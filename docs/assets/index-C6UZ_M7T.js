@@ -301,7 +301,7 @@ ${y}`}class I extends Error{constructor({message:e,code:t,cause:r,name:i}){var n
             Войдите в разделе «Личный кабинет» и активируйте роль Администратора (для первого владельца проекта).
           </p>
         </div>
-      `;return}const i=r==="admin";e.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка панели управления…</p></div>';try{const n=await Cs();if(!this.selectedLessonId&&n.lessons.length>0){const o=n.lessons.find(l=>l.lesson_type==="standard")||n.lessons[0];this.selectedLessonId=o.id}const a=async()=>{const o=await Cs(),l=[["lesson_studio","🎙 Редактор урока и Аудиостудия",!0],["tree","📚 Структура программы",i],["sources","🕌 Исламские источники (п. 9.6)",i],["translations","🌍 Переводы (п. 10)",i],["import","📥 Массовый импорт (Dry-Run)",i],["stats","📊 Статистика и роли",i]];e.innerHTML=`
+      `;return}const i=r==="admin";e.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка панели управления…</p></div>';try{const n=await Cs();if(!this.selectedLessonId&&n.lessons.length>0){const o=n.lessons.find(l=>l.lesson_type==="standard")||n.lessons[0];this.selectedLessonId=o.id}const a=async()=>{const o=await Cs(),l=[["lesson_studio","🎙 Редактор урока и Аудиостудия",!0],["tree","📚 Структура программы",i],["sources","🕌 Исламские источники",i],["translations","🌍 Переводы",i],["import","📥 Массовый импорт (Dry-Run)",i],["stats","📊 Статистика и роли",i]];e.innerHTML=`
           <div class="row" style="justify-content:space-between;margin-bottom:10px">
             <div>
               <span class="badge ok">Система управления содержанием Arabic Room · ${i?"Администратор":"Преподаватель"}</span>
@@ -321,8 +321,8 @@ ${y}`}class I extends Error{constructor({message:e,code:t,cause:r,name:i}){var n
         `,e.querySelectorAll("[data-admin-tab]").forEach(u=>{u.addEventListener("click",()=>{C.stop(),this.tab=u.dataset.adminTab||"lesson_studio",this.flash=null,a()})});const c=e.querySelector("#admin-tab-slot");c&&(this.tab==="lesson_studio"?await this.renderLessonStudioTab(c,o,i,t,a):this.tab==="tree"?this.renderTreeTab(c,o,t,a):this.tab==="sources"?await this.renderSourcesTab(c,o.lessons,t.profile?.id||null,a):this.tab==="translations"?await this.renderTranslationsTab(c,a):this.tab==="import"?this.renderImportTab(c,o.lessons,t,a):this.tab==="stats"&&await this.renderStatsTab(c,t.profile?.id||"",a))};await a()}catch(n){e.innerHTML=`<div class="card"><p style="color:var(--danger)">Ошибка загрузки админ-панели: ${m(n.message)}</p></div>`}}async renderLessonStudioTab(e,t,r,i,n){if(!t.lessons.length){e.innerHTML='<div class="card"><p class="muted">Сначала создайте первый урок во вкладке «Структура программы».</p></div>';return}const a=t.lessons.find(d=>d.id===this.selectedLessonId)||t.lessons[0];this.selectedLessonId=a.id,this.bundle=await or(a,!0);const o=this.bundle,c=o.sections.find(d=>d.kind==="alphabet")?.config?.audio_map||{};e.innerHTML=`
       <!-- Панель выбора урока и пакетной озвучки + сравнение дикторов Фусхи -->
       <div class="card" style="margin-bottom:16px">
-        <div class="row" style="justify-content:space-between;align-items:flex-end">
-          <div class="field" style="margin:0;flex:1;min-width:250px">
+        <div class="admin-toolbar">
+          <div class="field" style="margin:0">
             <label class="small muted" style="font-weight:700">Выберите урок для редактирования и озвучки:</label>
             <select id="adm-lesson-picker" class="admin-select">
               ${t.lessons.map(d=>`<option value="${d.id}" ${d.id===a.id?"selected":""}>[${d.status.toUpperCase()}] #${d.id} · ${m(d.title)}</option>`).join("")}
@@ -344,7 +344,7 @@ ${y}`}class I extends Error{constructor({message:e,code:t,cause:r,name:i}){var n
 
         <details style="margin-top:12px">
           <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
-            🎧 Сравнить 6 дикторов классической Фусхи на тестовой фразе «أَنَا طَالِبٌ جَدِيدٌ. نَعَمْ، بَارَكَ اللّٰهُ فِيكَ!»
+            🎧 Сравнить 6 дикторов классической Фусхи на фразе «<span class="ar" dir="rtl">أَنَا طَالِبٌ جَدِيدٌ. نَعَمْ، بَارَكَ اللّٰهُ فِيكَ!</span>»
           </summary>
           <div class="grid" style="margin-top:10px">
             ${It.map(d=>`
@@ -383,13 +383,13 @@ ${y}`}class I extends Error{constructor({message:e,code:t,cause:r,name:i}){var n
         <div class="list-stack">
           ${o.lines.map(d=>`
             <div class="admin-item-row">
-              <div style="flex:1">
+              <div style="flex:1;min-width:260px">
                 <div class="row" style="gap:8px;margin-bottom:4px">
                   <span class="badge">Реплика #${d.sort} · ${d.voice==="f"?"Жен.":"Муж."}</span>
                   ${Ne(d.audio_url)}
-                  ${d.tts_hint?`<span class="small muted">TTS: <code dir="rtl">${m(d.tts_hint)}</code></span>`:""}
+                  ${d.tts_hint?`<span class="badge" title="${m(d.tts_hint)}">🔧 Настроена фонетика TTS</span>`:""}
                 </div>
-                <div class="ar" style="font-size:24px">${m(d.ar_vocalized)}</div>
+                <div class="ar" style="font-size:25px;text-align:right;width:100%">${m(d.ar_vocalized)}</div>
                 <div class="small muted">${m(d.ru)}</div>
               </div>
               <div class="row">

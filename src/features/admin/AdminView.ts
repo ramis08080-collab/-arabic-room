@@ -79,8 +79,8 @@ export class AdminView {
         const tabs: Array<[AdminTab, string, boolean]> = [
           ['lesson_studio', '🎙 Редактор урока и Аудиостудия', true],
           ['tree', '📚 Структура программы', isAdmin],
-          ['sources', '🕌 Исламские источники (п. 9.6)', isAdmin],
-          ['translations', '🌍 Переводы (п. 10)', isAdmin],
+          ['sources', '🕌 Исламские источники', isAdmin],
+          ['translations', '🌍 Переводы', isAdmin],
           ['import', '📥 Массовый импорт (Dry-Run)', isAdmin],
           ['stats', '📊 Статистика и роли', isAdmin]
         ];
@@ -174,8 +174,8 @@ export class AdminView {
     slot.innerHTML = `
       <!-- Панель выбора урока и пакетной озвучки + сравнение дикторов Фусхи -->
       <div class="card" style="margin-bottom:16px">
-        <div class="row" style="justify-content:space-between;align-items:flex-end">
-          <div class="field" style="margin:0;flex:1;min-width:250px">
+        <div class="admin-toolbar">
+          <div class="field" style="margin:0">
             <label class="small muted" style="font-weight:700">Выберите урок для редактирования и озвучки:</label>
             <select id="adm-lesson-picker" class="admin-select">
               ${tree.lessons
@@ -208,7 +208,7 @@ export class AdminView {
 
         <details style="margin-top:12px">
           <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
-            🎧 Сравнить 6 дикторов классической Фусхи на тестовой фразе «أَنَا طَالِبٌ جَدِيدٌ. نَعَمْ، بَارَكَ اللّٰهُ فِيكَ!»
+            🎧 Сравнить 6 дикторов классической Фусхи на фразе «<span class="ar" dir="rtl">أَنَا طَالِبٌ جَدِيدٌ. نَعَمْ، بَارَكَ اللّٰهُ فِيكَ!</span>»
           </summary>
           <div class="grid" style="margin-top:10px">
             ${FUSHA_VOICES.map(
@@ -259,13 +259,13 @@ export class AdminView {
             .map(
               (l) => `
             <div class="admin-item-row">
-              <div style="flex:1">
+              <div style="flex:1;min-width:260px">
                 <div class="row" style="gap:8px;margin-bottom:4px">
                   <span class="badge">Реплика #${l.sort} · ${l.voice === 'f' ? 'Жен.' : 'Муж.'}</span>
                   ${audioOriginBadge(l.audio_url)}
-                  ${l.tts_hint ? `<span class="small muted">TTS: <code dir="rtl">${esc(l.tts_hint)}</code></span>` : ''}
+                  ${l.tts_hint ? `<span class="badge" title="${esc(l.tts_hint)}">🔧 Настроена фонетика TTS</span>` : ''}
                 </div>
-                <div class="ar" style="font-size:24px">${esc(l.ar_vocalized)}</div>
+                <div class="ar" style="font-size:25px;text-align:right;width:100%">${esc(l.ar_vocalized)}</div>
                 <div class="small muted">${esc(l.ru)}</div>
               </div>
               <div class="row">
