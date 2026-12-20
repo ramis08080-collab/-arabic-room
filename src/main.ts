@@ -7,6 +7,7 @@ import {
 } from './core/api';
 import { formatArabic, toArabicDigits } from './core/arabic';
 import { audioPlayer } from './core/audio';
+import { uiText } from './core/i18n';
 import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { ExerciseRunner } from './engine/ExerciseRunner';
@@ -39,13 +40,18 @@ interface AppState {
   userEmail: string | null;
   profile: Profile | null;
   unreadNotifications: number;
-  authMode: 'signin' | 'signup';
+  authMode: 'signin' | 'signup' | 'forgot';
+  passwordRecoveryMode: boolean;
   flash: string | null;
 }
 
+const initialRecovery =
+  window.location.hash.includes('type=recovery') ||
+  new URLSearchParams(window.location.search).get('type') === 'recovery';
+
 const state: AppState = {
   loading: true,
-  tab: window.location.hash === '#live' ? 'live' : 'program',
+  tab: initialRecovery ? 'cabinet' : window.location.hash === '#live' ? 'live' : 'program',
   overview: null,
   activeLesson: null,
   activeSkill: null,
@@ -55,6 +61,7 @@ const state: AppState = {
   profile: null,
   unreadNotifications: 0,
   authMode: 'signin',
+  passwordRecoveryMode: initialRecovery,
   flash: null
 };
 
@@ -75,9 +82,15 @@ async function bootstrap(): Promise<void> {
     state.userId = user?.id ?? null;
     state.userEmail = user?.email ?? null;
 
-    const [overview, profRes, unreadRes] = await Promise.all([
-      fetchCurriculumOverview(),
-      user ? sb.from('profiles').select('*').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
+    const profRes = user
+      ? await sb.from('profiles').select('*').eq('id', user.id).maybeSingle()
+      : { data: null };
+    state.profile = (profRes.data as Profile | null) ?? null;
+    settingsManager.syncFromProfile(state.profile);
+    const activeLang = settingsManager.prefs.lang;
+
+    const [overview, unreadRes] = await Promise.all([
+      fetchCurriculumOverview(activeLang),
       user
         ? sb
             .from('message_recipients')
@@ -88,9 +101,7 @@ async function bootstrap(): Promise<void> {
     ]);
 
     state.overview = overview;
-    state.profile = (profRes.data as Profile | null) ?? null;
     state.unreadNotifications = unreadRes.count ?? 0;
-    settingsManager.syncFromProfile(state.profile);
   } catch (err) {
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;
   } finally {
@@ -103,7 +114,7 @@ async function openLesson(lesson: Lesson): Promise<void> {
   state.loading = true;
   render();
   try {
-    state.activeLesson = await fetchLessonBundle(lesson);
+    state.activeLesson = await fetchLessonBundle(lesson, false, settingsManager.prefs.lang);
   } catch (err) {
     state.flash = `Не удалось открыть урок: ${(err as Error).message}`;
   } finally {
@@ -140,6 +151,7 @@ function render(): void {
   if (!root) return;
 
   const p = state.profile;
+  const lg = settingsManager.prefs.lang;
 
   root.innerHTML = `
     <header class="topbar">
@@ -151,7 +163,7 @@ function render(): void {
         ${
           state.userEmail
             ? `<span class="small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
-            : `<button type="button" class="btn outline sm" data-goto-tab="cabinet">Войти</button>`
+            : `<button type="button" class="btn outline sm" data-goto-tab="cabinet">${esc(uiText(lg, 'sign_in'))}</button>`
         }
         ${
           state.userId
@@ -165,7 +177,7 @@ function render(): void {
                </button>`
             : ''
         }
-        <button type="button" class="gear-btn" id="settings-btn" title="Настройки" aria-label="Настройки">
+        <button type="button" class="gear-btn" id="settings-btn" title="${esc(uiText(lg, 'settings'))}" aria-label="${esc(uiText(lg, 'settings'))}">
           ${ICON_GEAR}
         </button>
       </div>
@@ -174,20 +186,22 @@ function render(): void {
           ? ''
           : `
         <nav class="main-nav" aria-label="Основная навигация">
-          <button type="button" class="nav-tab ${state.tab === 'program' ? 'active' : ''}" data-goto-tab="program">📚 Программа и уроки</button>
-          <button type="button" class="nav-tab ${state.tab === 'words' ? 'active' : ''}" data-goto-tab="words">🗂 Слова и норма дня</button>
-          <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 5 Навыков</button>
-          <button type="button" class="nav-tab ${state.tab === 'exams' ? 'active' : ''}" data-goto-tab="exams">🎓 Экзамены и уровень</button>
-          <button type="button" class="nav-tab ${state.tab === 'live' ? 'active' : ''}" data-goto-tab="live">📹 ${
-            p?.role === 'teacher' || p?.role === 'admin' ? 'Видеокласс' : 'Эфир'
-          }</button>
-          <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 Личный кабинет</button>
+          <button type="button" class="nav-tab ${state.tab === 'program' ? 'active' : ''}" data-goto-tab="program">📚 ${esc(uiText(lg, 'nav_program'))}</button>
+          <button type="button" class="nav-tab ${state.tab === 'words' ? 'active' : ''}" data-goto-tab="words">🗂 ${esc(uiText(lg, 'nav_words'))}</button>
+          <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 ${esc(uiText(lg, 'nav_skills'))}</button>
+          <button type="button" class="nav-tab ${state.tab === 'exams' ? 'active' : ''}" data-goto-tab="exams">🎓 ${esc(uiText(lg, 'nav_exams'))}</button>
+          <button type="button" class="nav-tab ${state.tab === 'live' ? 'active' : ''}" data-goto-tab="live">📹 ${esc(
+            p?.role === 'teacher' || p?.role === 'admin'
+              ? uiText(lg, 'nav_live_teacher')
+              : uiText(lg, 'nav_live_student')
+          )}</button>
+          <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 ${esc(uiText(lg, 'nav_cabinet'))}</button>
           ${
             p?.role === 'teacher' || p?.role === 'admin'
-              ? `<button type="button" class="nav-tab ${state.tab === 'teacher' ? 'active' : ''}" data-goto-tab="teacher">👨‍🏫 Преподаватель</button>`
+              ? `<button type="button" class="nav-tab ${state.tab === 'teacher' ? 'active' : ''}" data-goto-tab="teacher">👨‍🏫 ${esc(uiText(lg, 'nav_teacher'))}</button>`
               : ''
           }
-          <button type="button" class="nav-tab ${state.tab === 'admin' ? 'active' : ''}" data-goto-tab="admin">🎙 Админ и Аудиостудия</button>
+          <button type="button" class="nav-tab ${state.tab === 'admin' ? 'active' : ''}" data-goto-tab="admin">🎙 ${esc(uiText(lg, 'nav_admin'))}</button>
         </nav>
       `
       }
@@ -241,6 +255,14 @@ function render(): void {
       onProfileNameUpdated: (newName) => {
         if (state.profile) {
           state.profile.full_name = newName;
+        }
+        render();
+      },
+      onLanguageChanged: async (newLang) => {
+        if (state.profile) state.profile.lang = newLang;
+        state.overview = await fetchCurriculumOverview(newLang);
+        if (state.activeLesson) {
+          state.activeLesson = await fetchLessonBundle(state.activeLesson.lesson, true, newLang);
         }
         render();
       }
@@ -553,19 +575,72 @@ function renderSkillsTab(slot: HTMLElement): void {
 }
 
 function renderCabinetTab(slot: HTMLElement): void {
+  if (state.passwordRecoveryMode) {
+    slot.innerHTML = `
+      ${state.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
+      <section class="card" style="max-width:520px;margin:0 auto">
+        <h3 style="margin:0 0 8px">🔑 Установка нового пароля</h3>
+        <p class="small muted" style="margin:0 0 14px">
+          Придумайте новый надёжный пароль для вашего аккаунта Arabic Room (не менее 6 символов).
+        </p>
+        <form id="new-password-form">
+          <div class="field">
+            <label class="small">Новый пароль</label>
+            <input name="new_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Не менее 6 символов" />
+          </div>
+          <div class="field">
+            <label class="small">Повторите новый пароль</label>
+            <input name="confirm_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Повторите пароль" />
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn" type="submit" style="flex:1">Сохранить новый пароль</button>
+            <button class="btn outline" type="button" id="cancel-recovery">Отмена</button>
+          </div>
+        </form>
+      </section>
+    `;
+
+    slot.querySelector('#cancel-recovery')?.addEventListener('click', () => {
+      state.passwordRecoveryMode = false;
+      state.flash = null;
+      if (window.location.hash.includes('type=recovery')) {
+        history.replaceState(null, '', window.location.pathname);
+      }
+      render();
+    });
+    return;
+  }
+
   if (!state.userEmail || !state.userId) {
     const isUp = state.authMode === 'signup';
+    const isForgot = state.authMode === 'forgot';
     slot.innerHTML = `
       ${state.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
       <section class="card" style="max-width:520px;margin:0 auto">
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
-          <h3 style="margin:0">${isUp ? 'Регистрация в Arabic Room' : 'Вход в личный кабинет'}</h3>
-          <button class="btn outline sm" type="button" id="toggle-auth">
-            ${isUp ? 'Уже есть аккаунт' : 'Создать аккаунт'}
-          </button>
+          <h3 style="margin:0">
+            ${
+              isForgot
+                ? 'Восстановление пароля'
+                : isUp
+                ? 'Регистрация в Arabic Room'
+                : 'Вход в личный кабинет'
+            }
+          </h3>
+          ${
+            isForgot
+              ? `<button class="btn outline sm" type="button" id="back-to-signin">← Назад ко входу</button>`
+              : `<button class="btn outline sm" type="button" id="toggle-auth">
+                   ${isUp ? 'Уже есть аккаунт' : 'Создать аккаунт'}
+                 </button>`
+          }
         </div>
         <p class="small muted" style="margin:0 0 14px">
-          Войдите, чтобы сохранять прогресс в облаке Supabase, проходить экзамены, синхронизировать устройства, вступить в группу преподавателя или управлять платформой.
+          ${
+            isForgot
+              ? 'Укажите адрес электронной почты вашего аккаунта — мы отправим ссылку для установки нового пароля.'
+              : 'Войдите, чтобы сохранять прогресс в облаке Supabase, проходить экзамены, синхронизировать устройства, вступить в группу преподавателя или подключиться к Видеоклассу.'
+          }
         </p>
         <form id="auth-form">
           ${
@@ -574,14 +649,40 @@ function renderCabinetTab(slot: HTMLElement): void {
               : ''
           }
           <div class="field"><label class="small">Электронная почта</label><input name="email" type="email" required placeholder="name@example.com" /></div>
-          <div class="field"><label class="small">Пароль</label><input name="password" type="password" required minlength="6" placeholder="Не менее 6 символов" /></div>
-          <button class="btn" type="submit" style="width:100%">${isUp ? 'Зарегистрироваться' : 'Войти'}</button>
+          ${
+            isForgot
+              ? ''
+              : `<div class="field"><label class="small">Пароль</label><input name="password" type="password" required minlength="6" placeholder="Не менее 6 символов" /></div>`
+          }
+          <button class="btn" type="submit" style="width:100%">
+            ${isForgot ? 'Отправить ссылку для сброса пароля' : isUp ? 'Зарегистрироваться' : 'Войти'}
+          </button>
+          ${
+            !isUp && !isForgot
+              ? `<div class="row" style="justify-content:space-between;margin-top:12px">
+                   <button type="button" class="btn outline sm" id="goto-forgot">Забыли пароль?</button>
+                   <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">Политика конфиденциальности</a>
+                 </div>`
+              : `<div style="text-align:center;margin-top:12px">
+                   <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">Политика конфиденциальности</a>
+                 </div>`
+          }
         </form>
       </section>
     `;
 
     slot.querySelector('#toggle-auth')?.addEventListener('click', () => {
       state.authMode = state.authMode === 'signin' ? 'signup' : 'signin';
+      state.flash = null;
+      render();
+    });
+    slot.querySelector('#goto-forgot')?.addEventListener('click', () => {
+      state.authMode = 'forgot';
+      state.flash = null;
+      render();
+    });
+    slot.querySelector('#back-to-signin')?.addEventListener('click', () => {
+      state.authMode = 'signin';
       state.flash = null;
       render();
     });
@@ -608,16 +709,7 @@ function renderCabinetTab(slot: HTMLElement): void {
       state.flash = error
         ? `Не удалось назначить администратора: ${error.message}`
         : 'Роль Администратора успешно назначена вашему аккаунту!';
-      await window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#live' && state.tab !== 'live') {
-    state.activeLesson = null;
-    state.activeSkill = null;
-    state.tab = 'live';
-    render();
-  }
-});
-
-bootstrap();
+      await bootstrap();
     },
     onOpenTab: (t) => {
       state.tab = t;
@@ -643,7 +735,7 @@ function renderAdminEntryTab(slot: HTMLElement): void {
     adminView.mount(slot, {
       profile: state.profile,
       onCurriculumChanged: async () => {
-        state.overview = await fetchCurriculumOverview();
+        state.overview = await fetchCurriculumOverview(settingsManager.prefs.lang);
       }
     });
     return;
@@ -680,16 +772,7 @@ function renderAdminEntryTab(slot: HTMLElement): void {
     state.flash = error
       ? `Не удалось назначить администратора: ${error.message}`
       : '✓ Права Администратора активированы!';
-    await window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#live' && state.tab !== 'live') {
-    state.activeLesson = null;
-    state.activeSkill = null;
-    state.tab = 'live';
-    render();
-  }
-});
-
-bootstrap();
+    await bootstrap();
   });
 }
 
@@ -702,11 +785,22 @@ document.addEventListener('submit', async (ev) => {
     const password = String(fd.get('password') || '');
     const fullName = String(fd.get('full_name') || '').trim();
 
+    if (state.authMode === 'forgot') {
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      state.flash = error
+        ? `Не удалось отправить письмо: ${error.message}`
+        : '✓ Ссылка для сброса пароля отправлена на вашу почту! Проверьте входящие (и папку «Спам»).';
+      state.authMode = 'signin';
+      render();
+      return;
+    }
+
     if (state.authMode === 'signup') {
       const { error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName } }
+        options: { data: { full_name: fullName, lang: settingsManager.prefs.lang } }
       });
       state.flash = error
         ? `Ошибка регистрации: ${error.message}`
@@ -715,16 +809,34 @@ document.addEventListener('submit', async (ev) => {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       state.flash = error ? `Ошибка входа: ${error.message}` : null;
     }
-    await window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#live' && state.tab !== 'live') {
-    state.activeLesson = null;
-    state.activeSkill = null;
-    state.tab = 'live';
-    render();
-  }
-});
-
-bootstrap();
+    await bootstrap();
+  } else if (form.id === 'new-password-form') {
+    ev.preventDefault();
+    const fd = new FormData(form);
+    const p1 = String(fd.get('new_password') || '');
+    const p2 = String(fd.get('confirm_password') || '');
+    if (p1.length < 6) {
+      state.flash = 'Пароль должен содержать не менее 6 символов.';
+      render();
+      return;
+    }
+    if (p1 !== p2) {
+      state.flash = 'Введённые пароли не совпадают.';
+      render();
+      return;
+    }
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) {
+      state.flash = `Ошибка обновления пароля: ${error.message}`;
+      render();
+      return;
+    }
+    state.passwordRecoveryMode = false;
+    state.flash = '✓ Новый пароль успешно сохранён!';
+    if (window.location.hash.includes('type=recovery')) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+    await bootstrap();
   } else if (form.id === 'join-group-form') {
     ev.preventDefault();
     const fd = new FormData(form);
@@ -732,16 +844,7 @@ bootstrap();
     if (!code) return;
     const { error } = await sb.rpc('join_group', { p_code: code });
     state.flash = error ? `Ошибка: ${error.message}` : 'Вы успешно присоединились к учебной группе!';
-    await window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#live' && state.tab !== 'live') {
-    state.activeLesson = null;
-    state.activeSkill = null;
-    state.tab = 'live';
-    render();
-  }
-});
-
-bootstrap();
+    await bootstrap();
   }
 });
 
@@ -756,6 +859,16 @@ window.addEventListener('hashchange', () => {
     state.activeLesson = null;
     state.activeSkill = null;
     state.tab = 'live';
+    render();
+  }
+});
+
+sb.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    state.passwordRecoveryMode = true;
+    state.activeLesson = null;
+    state.activeSkill = null;
+    state.tab = 'cabinet';
     render();
   }
 });

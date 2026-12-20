@@ -1,19 +1,19 @@
 {
-  "appId": "ru.darulmaarif.arabic",
-  "appName": "Класс арабского",
+  "appId": "ru.darulmaarif.arabicroom",
+  "appName": "Arabic Room",
   "webDir": "www",
-  "backgroundColor": "#000a98",
+  "backgroundColor": "#0d4f3f",
   "ios": {
     "contentInset": "never"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 600,
-      "backgroundColor": "#000a98",
+      "backgroundColor": "#0d4f3f",
       "showSpinner": false
     },
     "LocalNotifications": {
-      "iconColor": "#2f2a9e",
+      "iconColor": "#0f7a5e",
       "smallIcon": "ic_stat_notify"
     },
     "SocialLogin": {

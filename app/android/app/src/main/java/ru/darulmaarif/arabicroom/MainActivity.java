@@ -1,4 +1,4 @@
-package ru.darulmaarif.arabic;
+package ru.darulmaarif.arabicroom;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

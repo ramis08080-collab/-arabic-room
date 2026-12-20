@@ -42,31 +42,89 @@ export function getLocalLessonProgressMap(): Record<number, LocalLessonResult> {
   }
 }
 
-// Ленивая загрузка только метаданных дерева программы (без выгрузки текстов, словарей и упражнений всех уровней)
-export async function fetchCurriculumOverview(): Promise<CurriculumOverview> {
-  const [lvRes, modRes, chRes, lesRes, charRes] = await Promise.all([
+interface TranslationOverlayRow {
+  entity_type: string;
+  entity_id: string;
+  field: string;
+  text: string;
+}
+
+function buildTrLookup(rows: TranslationOverlayRow[]): (type: string, id: string | number, field?: string) => string | null {
+  const map = new Map<string, string>();
+  for (const r of rows) {
+    if (r.text) {
+      map.set(`${r.entity_type}:${r.entity_id}:${r.field}`, r.text);
+    }
+  }
+  return (type, id, field = 'text') => map.get(`${type}:${String(id)}:${field}`) ?? null;
+}
+
+// Ленивая загрузка только метаданных дерева программы (+ наложение опубликованных переводов при lang !== 'ru')
+export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOverview> {
+  const [lvRes, modRes, chRes, lesRes, charRes, trRes] = await Promise.all([
     sb.from('levels').select('*').order('sort').order('number'),
     sb.from('modules').select('*').order('sort').order('number'),
     sb.from('chapters').select('*').order('sort').order('number'),
     sb.from('lessons').select('*').order('sort').order('number'),
-    sb.from('characters').select('*').order('id')
+    sb.from('characters').select('*').order('id'),
+    lang !== 'ru'
+      ? sb
+          .from('translations')
+          .select('entity_type, entity_id, field, text')
+          .eq('lang', lang)
+          .eq('status', 'published')
+          .in('entity_type', ['level', 'module', 'chapter', 'lesson'])
+      : Promise.resolve({ data: null })
   ]);
 
   if (lvRes.error) throw lvRes.error;
 
+  let levels = (lvRes.data ?? []) as Level[];
+  let modules = (modRes.data ?? []) as Module[];
+  let chapters = (chRes.data ?? []) as Chapter[];
+  let lessons = (lesRes.data ?? []) as Lesson[];
+
+  if (lang !== 'ru' && trRes.data?.length) {
+    const tr = buildTrLookup(trRes.data as TranslationOverlayRow[]);
+    levels = levels.map((lv) => ({
+      ...lv,
+      title: tr('level', lv.id, 'title') ?? tr('level', lv.id, 'text') ?? lv.title,
+      description: tr('level', lv.id, 'description') ?? lv.description
+    }));
+    modules = modules.map((m) => ({
+      ...m,
+      title: tr('module', m.id, 'title') ?? tr('module', m.id, 'text') ?? m.title,
+      description: tr('module', m.id, 'description') ?? m.description
+    }));
+    chapters = chapters.map((c) => ({
+      ...c,
+      title: tr('chapter', c.id, 'title') ?? tr('chapter', c.id, 'text') ?? c.title,
+      theme: tr('chapter', c.id, 'theme') ?? c.theme
+    }));
+    lessons = lessons.map((l) => ({
+      ...l,
+      title: tr('lesson', l.id, 'title') ?? tr('lesson', l.id, 'text') ?? l.title,
+      summary: tr('lesson', l.id, 'summary') ?? l.summary
+    }));
+  }
+
   return {
-    levels: (lvRes.data ?? []) as Level[],
-    modules: (modRes.data ?? []) as Module[],
-    chapters: (chRes.data ?? []) as Chapter[],
-    lessons: (lesRes.data ?? []) as Lesson[],
+    levels,
+    modules,
+    chapters,
+    lessons,
     characters: (charRes.data ?? []) as Character[]
   };
 }
 
-// Ленивая загрузка полного пакета одного выбранного урока + IndexedDB кэширование по content_version
-export async function fetchLessonBundle(lesson: Lesson, forceRefresh = false): Promise<LessonBundle> {
-  if (!forceRefresh) {
-    const cached = await getCachedLesson(lesson.id, lesson.content_version);
+// Ленивая загрузка полного пакета одного выбранного урока + IndexedDB кэширование по (content_version, lang)
+export async function fetchLessonBundle(
+  lesson: Lesson,
+  forceRefresh = false,
+  lang = 'ru'
+): Promise<LessonBundle> {
+  if (!forceRefresh && lang === 'ru') {
+    const cached = await getCachedLesson(lesson.id, lesson.content_version, lang);
     if (cached) return cached;
   }
 
@@ -126,17 +184,79 @@ export async function fetchLessonBundle(lesson: Lesson, forceRefresh = false): P
     }
   }
 
+  let sections = (secRes.data ?? []) as LessonSection[];
+  let lines = (lineRes.data ?? []) as DialogLine[];
+  let grammar = (gramRes.data ?? []) as GrammarBlock[];
+  let exercises = (exRes.data ?? []) as Exercise[];
+  let sources = [...sourcesMap.values()];
+  let finalWords = words;
+
+  if (lang !== 'ru') {
+    const { data: trRows } = await sb
+      .from('translations')
+      .select('entity_type, entity_id, field, text')
+      .eq('lang', lang)
+      .eq('status', 'published')
+      .in('entity_type', [
+        'section',
+        'dialog_line',
+        'word',
+        'word_example',
+        'grammar_block',
+        'exercise',
+        'islamic_source'
+      ]);
+
+    if (trRows?.length) {
+      const tr = buildTrLookup(trRows as TranslationOverlayRow[]);
+      sections = sections.map((s) => ({
+        ...s,
+        title: tr('section', s.id, 'title') ?? tr('section', s.id, 'text') ?? s.title
+      }));
+      lines = lines.map((dl) => ({
+        ...dl,
+        ru: tr('dialog_line', dl.id, 'text') ?? tr('dialog_line', dl.id, 'ru') ?? dl.ru
+      }));
+      finalWords = finalWords.map((w) => ({
+        ...w,
+        ru: tr('word', w.id, 'text') ?? tr('word', w.id, 'ru') ?? w.ru,
+        grammar_notes: tr('word', w.id, 'grammar_notes') ?? w.grammar_notes,
+        examples: w.examples.map((ex) => ({
+          ...ex,
+          ru: tr('word_example', ex.id, 'text') ?? tr('word_example', ex.id, 'ru') ?? ex.ru
+        }))
+      }));
+      grammar = grammar.map((gb) => ({
+        ...gb,
+        title: tr('grammar_block', gb.id, 'title') ?? gb.title,
+        explanation_md: tr('grammar_block', gb.id, 'text') ?? tr('grammar_block', gb.id, 'explanation_md') ?? gb.explanation_md
+      }));
+      exercises = exercises.map((ex) => ({
+        ...ex,
+        prompt_ru: tr('exercise', ex.id, 'prompt_ru') ?? tr('exercise', ex.id, 'text') ?? ex.prompt_ru,
+        explanation: tr('exercise', ex.id, 'explanation') ?? ex.explanation
+      }));
+      sources = sources.map((src) => ({
+        ...src,
+        title: tr('islamic_source', src.id, 'title') ?? src.title,
+        ru_translation: tr('islamic_source', src.id, 'text') ?? tr('islamic_source', src.id, 'ru_translation') ?? src.ru_translation
+      }));
+    }
+  }
+
   const bundle: LessonBundle = {
     lesson,
-    sections: (secRes.data ?? []) as LessonSection[],
-    lines: (lineRes.data ?? []) as DialogLine[],
-    words,
-    grammar: (gramRes.data ?? []) as GrammarBlock[],
-    exercises: (exRes.data ?? []) as Exercise[],
-    sources: [...sourcesMap.values()]
+    sections,
+    lines,
+    words: finalWords,
+    grammar,
+    exercises,
+    sources
   };
 
-  await setCachedLesson(bundle);
+  if (lang === 'ru') {
+    await setCachedLesson(bundle, lang);
+  }
   return bundle;
 }
 

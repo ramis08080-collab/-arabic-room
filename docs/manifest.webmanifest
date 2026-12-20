@@ -1,15 +1,15 @@
 {
-  "name": "Класс арабского",
-  "short_name": "Класс арабского",
-  "description": "Арабский язык по учебнику «Аль-Арабийя байна ядайк»",
+  "name": "Arabic Room",
+  "short_name": "Arabic Room",
+  "description": "Интерактивная образовательная платформа для последовательного изучения арабского языка — от алфавита до первоисточников",
   "lang": "ru",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#000a98",
-  "theme_color": "#2f2a9e",
+  "background_color": "#0d4f3f",
+  "theme_color": "#0f7a5e",
   "icons": [
     {
       "src": "icons/icon-192.png",

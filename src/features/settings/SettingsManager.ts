@@ -1,3 +1,4 @@
+import { APP_LANGUAGES, type AppLang } from '../../core/i18n';
 import { sb } from '../../core/supabase';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
@@ -9,6 +10,7 @@ export type ArabicFont = 'amiri' | 'scheherazade' | 'notonaskh';
 export type LessonTextScale = 'normal' | 'large' | 'xlarge';
 
 export interface AppPreferences {
+  lang: AppLang;
   color: ThemeColor;
   mode: ThemeMode;
   uiFont: LessonUiFont;
@@ -62,6 +64,7 @@ class SettingsManager {
   private loadLocal(): AppPreferences {
     const legacyDark = localStorage.getItem('ar_theme') === 'dark';
     const fallback: AppPreferences = {
+      lang: 'ru',
       color: 'emerald',
       mode: legacyDark ? 'dark' : 'auto',
       uiFont: 'manrope',
@@ -74,6 +77,7 @@ class SettingsManager {
       if (!raw) return fallback;
       const parsed = JSON.parse(raw) as Partial<AppPreferences>;
       return {
+        lang: APP_LANGUAGES.some((x) => x.code === parsed.lang) ? (parsed.lang as AppLang) : fallback.lang,
         color: COLOR_OPTIONS.some((x) => x.id === parsed.color) ? (parsed.color as ThemeColor) : fallback.color,
         mode: MODE_OPTIONS.some((x) => x.id === parsed.mode) ? (parsed.mode as ThemeMode) : fallback.mode,
         uiFont: UI_FONT_OPTIONS.some((x) => x.id === parsed.uiFont) ? (parsed.uiFont as LessonUiFont) : fallback.uiFont,
@@ -109,6 +113,10 @@ class SettingsManager {
   syncFromProfile(profile: Profile | null): void {
     if (!profile) return;
     let changed = false;
+    if (profile.lang && APP_LANGUAGES.some((x) => x.code === profile.lang) && profile.lang !== this.prefs.lang) {
+      this.prefs.lang = profile.lang as AppLang;
+      changed = true;
+    }
     if (profile.theme && COLOR_OPTIONS.some((x) => x.id === profile.theme) && profile.theme !== this.prefs.color) {
       this.prefs.color = profile.theme as ThemeColor;
       changed = true;
@@ -133,6 +141,7 @@ class SettingsManager {
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const effectiveDark = this.prefs.mode === 'dark' || (this.prefs.mode === 'auto' && prefersDark);
 
+    html.lang = this.prefs.lang;
     html.setAttribute('data-palette', this.prefs.color);
     if (effectiveDark) {
       html.setAttribute('data-theme', 'dark');
@@ -165,6 +174,7 @@ class SettingsManager {
     await sb
       .from('profiles')
       .update({
+        lang: this.prefs.lang,
         theme: this.prefs.color,
         theme_mode: this.prefs.mode
       })
@@ -176,6 +186,7 @@ class SettingsManager {
     userEmail: string | null;
     profile: Profile | null;
     onProfileNameUpdated: (newName: string) => void;
+    onLanguageChanged?: (newLang: AppLang) => Promise<void> | void;
   }): Promise<void> {
     this.closeModal();
 
@@ -300,6 +311,20 @@ class SettingsManager {
             ).join('')}
           </div>
 
+          <div class="settings-section-label">Язык интерфейса и переводов</div>
+          <div class="settings-pills">
+            ${APP_LANGUAGES.map(
+              (lg) => `
+              <button
+                type="button"
+                class="settings-pill ${this.prefs.lang === lg.code ? 'active' : ''}"
+                data-set-lang="${lg.code}"
+                title="${esc(lg.label)}"
+              >${esc(lg.native)}</button>
+            `
+            ).join('')}
+          </div>
+
           ${
             opts.userId && opts.userEmail
               ? `
@@ -336,6 +361,11 @@ class SettingsManager {
           ${statusFlash ? `<div class="settings-flash">${esc(statusFlash)}</div>` : ''}
 
           <button type="button" class="btn gold settings-done-btn" id="settings-done">Готово</button>
+          <div style="text-align:center;margin-top:10px">
+            <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">
+              Политика конфиденциальности Arabic Room
+            </a>
+          </div>
         </div>
       `;
 
@@ -383,6 +413,22 @@ class SettingsManager {
           this.saveLocal();
           this.applyToDocument();
           draw();
+        });
+      });
+
+      backdrop.querySelectorAll<HTMLElement>('[data-set-lang]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const nextLang = btn.dataset.setLang as AppLang;
+          if (!nextLang || nextLang === this.prefs.lang) return;
+          this.prefs.lang = nextLang;
+          this.saveLocal();
+          this.applyToDocument();
+          await this.persistThemeToProfile(opts.userId);
+          statusFlash = `✓ Язык изменён (${APP_LANGUAGES.find((l) => l.code === nextLang)?.native || nextLang}).`;
+          draw();
+          if (opts.onLanguageChanged) {
+            await opts.onLanguageChanged(nextLang);
+          }
         });
       });
 
