@@ -1,0 +1,24 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+
+# Android build & local artifacts
+app/android/.gradle/
+app/android/.kotlin/
+app/android/.idea/
+app/android/build/
+app/android/app/build/
+app/android/app/release/
+app/android/local.properties
+*.jks
+*.keystore
+key.properties
+
+# iOS build & signing artifacts
+app/ios/App/build/
+app/ios/App/DerivedData/
+*.xcuserdata
+*.p8
+*.p12
+*.mobileprovision
