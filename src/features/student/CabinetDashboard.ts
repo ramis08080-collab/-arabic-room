@@ -3,6 +3,7 @@ import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
+import { mountStudentHomeworkSection } from './StudentHomeworkSection';
 
 interface XpEntry {
   id: number;
@@ -33,6 +34,7 @@ export async function mountStudentCabinetDashboard(
     onClaimAdmin: () => Promise<void>;
     onOpenTab: (tab: 'program' | 'words' | 'exams') => void;
     onOpenLesson: (lesson: Lesson) => void;
+    onProfileRefresh?: () => Promise<void> | void;
   }
 ): Promise<void> {
   const p = opts.profile;
@@ -212,13 +214,16 @@ export async function mountStudentCabinetDashboard(
       </div>
     </div>
 
-    <!-- Группа преподавателя и история занятий -->
+    <!-- Учебные группы преподавателя и домашние задания (Этап 7.4) -->
+    <div id="student-groups-hw-slot"></div>
+
+    <!-- История занятий и управление -->
     <div class="srs-top-cards">
       <section class="card">
         <h3 style="margin:0 0 10px">📅 История занятий и активности</h3>
         ${
           xpHistory.length === 0 && examAttempts.length === 0
-            ? `<p class="small muted" style="margin:0">Завершите первый урок, ежедневную норму или вступительный тест — здесь появится хронология ваших занятий.</p>`
+            ? `<p class="small muted" style="margin:0">Завершите первый урок, ежедневную норму, домашнее задание или вступительный тест — здесь появится хронология ваших занятий.</p>`
             : `
           <div class="list-stack">
             ${xpHistory
@@ -245,36 +250,24 @@ export async function mountStudentCabinetDashboard(
         }
       </section>
 
-      <div class="list-stack">
+      ${
+        p && p.role !== 'admin'
+          ? `
         <section class="card">
-          <h3 style="margin:0 0 6px">👨‍🏫 Учебная группа преподавателя</h3>
-          <p class="small muted" style="margin:0 0 10px">
-            Если вы учитесь с наставником, введите 6-значный код приглашения вашей группы:
-          </p>
-          <form id="join-group-form" class="row">
-            <input
-              name="code"
-              placeholder="КОД ГРУППЫ"
-              maxlength="12"
-              class="admin-select"
-              style="width:160px;text-transform:uppercase;font-weight:700"
-            />
-            <button class="btn sm" type="submit">Вступить</button>
-          </form>
+          <h3 style="margin:0 0 6px">Управление платформой</h3>
+          <p class="small muted" style="margin:0 0 10px">Для первого владельца проекта (пока администратор не назначен):</p>
+          <button type="button" class="btn gold sm" id="btn-claim-admin">Стать Администратором</button>
         </section>
-
-        ${
-          p && p.role !== 'admin'
-            ? `
-          <section class="card">
-            <h3 style="margin:0 0 6px">Управление платформой</h3>
-            <p class="small muted" style="margin:0 0 10px">Для первого владельца проекта (пока администратор не назначен):</p>
-            <button type="button" class="btn gold sm" id="btn-claim-admin">Стать Администратором</button>
-          </section>
-        `
-            : ''
-        }
-      </div>
+      `
+          : `
+        <section class="card">
+          <h3 style="margin:0 0 6px">Совет по эффективному обучению</h3>
+          <p class="small muted" style="margin:0">
+            Сочетайте прохождение новых уроков с <b>Ежедневной нормой слов</b> и письменной практикой в тетради — моторная память руки при письме справа налево ускоряет запоминание арабских корней в 2–3 раза.
+          </p>
+        </section>
+      `
+      }
     </div>
   `;
 
@@ -282,4 +275,15 @@ export async function mountStudentCabinetDashboard(
   slot.querySelector('#btn-claim-admin')?.addEventListener('click', opts.onClaimAdmin);
   slot.querySelector('#cab-open-placement')?.addEventListener('click', () => opts.onOpenTab('exams'));
   slot.querySelector('#cab-rec-btn')?.addEventListener('click', recAction);
+
+  const hwSlot = slot.querySelector<HTMLElement>('#student-groups-hw-slot');
+  if (hwSlot) {
+    await mountStudentHomeworkSection(hwSlot, {
+      studentId: opts.userId,
+      harakatMode: p?.harakat_mode || 'full',
+      onChanged: async () => {
+        if (opts.onProfileRefresh) await opts.onProfileRefresh();
+      }
+    });
+  }
 }

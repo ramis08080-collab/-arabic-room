@@ -16,12 +16,15 @@ import { ICON_GEAR, settingsManager } from './features/settings/SettingsManager'
 import { WordsSrsView } from './features/srs/WordsSrsView';
 import { mountStudentCabinetDashboard } from './features/student/CabinetDashboard';
 import { LessonView } from './features/student/LessonView';
+import { ICON_BELL, openNotificationsModal } from './features/student/NotificationsModal';
+import { TeacherView } from './features/teacher/TeacherView';
 import { esc } from './ui/helpers';
 
-type MainTab = 'program' | 'words' | 'skills' | 'exams' | 'cabinet' | 'admin';
+type MainTab = 'program' | 'words' | 'skills' | 'exams' | 'cabinet' | 'teacher' | 'admin';
 const adminView = new AdminView();
 const wordsSrsView = new WordsSrsView();
 const examsView = new ExamsView();
+const teacherView = new TeacherView();
 
 interface AppState {
   loading: boolean;
@@ -33,6 +36,7 @@ interface AppState {
   userId: string | null;
   userEmail: string | null;
   profile: Profile | null;
+  unreadNotifications: number;
   authMode: 'signin' | 'signup';
   flash: string | null;
 }
@@ -47,6 +51,7 @@ const state: AppState = {
   userId: null,
   userEmail: null,
   profile: null,
+  unreadNotifications: 0,
   authMode: 'signin',
   flash: null
 };
@@ -68,13 +73,21 @@ async function bootstrap(): Promise<void> {
     state.userId = user?.id ?? null;
     state.userEmail = user?.email ?? null;
 
-    const [overview, profRes] = await Promise.all([
+    const [overview, profRes, unreadRes] = await Promise.all([
       fetchCurriculumOverview(),
-      user ? sb.from('profiles').select('*').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null })
+      user ? sb.from('profiles').select('*').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
+      user
+        ? sb
+            .from('message_recipients')
+            .select('message_id', { count: 'exact', head: true })
+            .eq('student_id', user.id)
+            .is('read_at', null)
+        : Promise.resolve({ count: 0 })
     ]);
 
     state.overview = overview;
     state.profile = (profRes.data as Profile | null) ?? null;
+    state.unreadNotifications = unreadRes.count ?? 0;
     settingsManager.syncFromProfile(state.profile);
   } catch (err) {
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;
@@ -138,6 +151,18 @@ function render(): void {
             ? `<span class="small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
             : `<button type="button" class="btn outline sm" data-goto-tab="cabinet">Войти</button>`
         }
+        ${
+          state.userId
+            ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="Уведомления" aria-label="Уведомления">
+                 ${ICON_BELL}
+                 ${
+                   state.unreadNotifications > 0
+                     ? `<span class="bell-badge">${state.unreadNotifications > 9 ? '9+' : state.unreadNotifications}</span>`
+                     : ''
+                 }
+               </button>`
+            : ''
+        }
         <button type="button" class="gear-btn" id="settings-btn" title="Настройки" aria-label="Настройки">
           ${ICON_GEAR}
         </button>
@@ -152,6 +177,11 @@ function render(): void {
           <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 5 Навыков</button>
           <button type="button" class="nav-tab ${state.tab === 'exams' ? 'active' : ''}" data-goto-tab="exams">🎓 Экзамены и уровень</button>
           <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 Личный кабинет</button>
+          ${
+            p?.role === 'teacher' || p?.role === 'admin'
+              ? `<button type="button" class="nav-tab ${state.tab === 'teacher' ? 'active' : ''}" data-goto-tab="teacher">👨‍🏫 Преподаватель</button>`
+              : ''
+          }
           <button type="button" class="nav-tab ${state.tab === 'admin' ? 'active' : ''}" data-goto-tab="admin">🎙 Админ и Аудиостудия</button>
         </nav>
       `
@@ -167,6 +197,26 @@ function render(): void {
     state.activeSkill = null;
     state.tab = 'program';
     render();
+  });
+
+  root.querySelector('#notif-bell-btn')?.addEventListener('click', () => {
+    if (!state.userId) return;
+    openNotificationsModal({
+      studentId: state.userId,
+      onUnreadChanged: (cnt) => {
+        state.unreadNotifications = cnt;
+        const bellBtn = document.getElementById('notif-bell-btn');
+        if (bellBtn) {
+          bellBtn.innerHTML = `${ICON_BELL}${cnt > 0 ? `<span class="bell-badge">${cnt > 9 ? '9+' : cnt}</span>` : ''}`;
+        }
+      },
+      onOpenHomework: () => {
+        state.activeLesson = null;
+        state.activeSkill = null;
+        state.tab = 'cabinet';
+        render();
+      }
+    });
   });
 
   root.querySelector('#settings-btn')?.addEventListener('click', () => {
@@ -255,6 +305,16 @@ function render(): void {
         }
       }
     });
+  } else if (state.tab === 'teacher') {
+    if (!state.userId) {
+      renderCabinetTab(slot);
+    } else {
+      teacherView.mount(slot, {
+        userId: state.userId,
+        profile: state.profile,
+        overview: state.overview
+      });
+    }
   } else if (state.tab === 'admin') {
     renderAdminEntryTab(slot);
   } else {
@@ -514,6 +574,12 @@ function renderCabinetTab(slot: HTMLElement): void {
     onOpenLesson: (les) => {
       state.flash = null;
       openLesson(les);
+    },
+    onProfileRefresh: async () => {
+      if (state.userId) {
+        const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
+        if (data) state.profile = data as Profile;
+      }
     }
   });
 }

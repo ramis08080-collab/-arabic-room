@@ -272,7 +272,9 @@ button:disabled {
   font-weight: 700;
 }
 
-.gear-btn {
+.gear-btn,
+.bell-btn {
+  position: relative;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -284,8 +286,26 @@ button:disabled {
   flex-shrink: 0;
 }
 
-.gear-btn:hover {
+.gear-btn:hover,
+.bell-btn:hover {
   border-color: var(--gold);
+}
+
+.bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
 }
 
 .main-nav {
