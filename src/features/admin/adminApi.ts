@@ -69,12 +69,11 @@ export const FUSHA_VOICES: TtsVoiceOption[] = [
 ];
 
 export interface TranslationRow {
-  id: number;
   entity_type: 'level' | 'module' | 'chapter' | 'lesson' | 'dialog_line' | 'word' | 'word_example' | 'grammar_block' | 'exercise' | 'islamic_source';
   entity_id: string;
   field: string;
   lang: string;
-  value: string;
+  text: string;
   status: PublishStatus;
   updated_at: string;
 }

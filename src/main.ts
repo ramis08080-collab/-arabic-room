@@ -11,6 +11,7 @@ import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { ExerciseRunner } from './engine/ExerciseRunner';
 import { AdminView } from './features/admin/AdminView';
+import { ICON_GEAR, settingsManager } from './features/settings/SettingsManager';
 import { LessonView } from './features/student/LessonView';
 import { esc } from './ui/helpers';
 
@@ -20,7 +21,6 @@ const adminView = new AdminView();
 interface AppState {
   loading: boolean;
   tab: MainTab;
-  dark: boolean;
   overview: CurriculumOverview | null;
   activeLesson: LessonBundle | null;
   activeSkill: SkillType | null;
@@ -35,7 +35,6 @@ interface AppState {
 const state: AppState = {
   loading: true,
   tab: 'program',
-  dark: localStorage.getItem('ar_theme') === 'dark',
   overview: null,
   activeLesson: null,
   activeSkill: null,
@@ -47,15 +46,6 @@ const state: AppState = {
   flash: null
 };
 
-function applyTheme(): void {
-  if (state.dark) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-  }
-  localStorage.setItem('ar_theme', state.dark ? 'dark' : 'light');
-}
-
 function roleLabel(role?: string): string {
   if (role === 'admin') return 'Администратор';
   if (role === 'teacher') return 'Преподаватель';
@@ -63,7 +53,7 @@ function roleLabel(role?: string): string {
 }
 
 async function bootstrap(): Promise<void> {
-  applyTheme();
+  settingsManager.init();
   state.loading = true;
   render();
 
@@ -80,6 +70,7 @@ async function bootstrap(): Promise<void> {
 
     state.overview = overview;
     state.profile = (profRes.data as Profile | null) ?? null;
+    settingsManager.syncFromProfile(state.profile);
   } catch (err) {
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;
   } finally {
@@ -137,14 +128,14 @@ function render(): void {
           <span class="brand-mark">ض</span>
           <span>Arabic Room</span>
         </div>
-        <button type="button" class="seg-btn" id="theme-toggle" title="Переключить тему">
-          ${state.dark ? '☀ Светлая' : '☾ Тёмная'}
-        </button>
         ${
           state.userEmail
             ? `<span class="small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
             : `<button type="button" class="btn outline sm" data-goto-tab="cabinet">Войти</button>`
         }
+        <button type="button" class="gear-btn" id="settings-btn" title="Настройки" aria-label="Настройки">
+          ${ICON_GEAR}
+        </button>
       </div>
       ${
         state.activeLesson
@@ -171,10 +162,18 @@ function render(): void {
     render();
   });
 
-  root.querySelector('#theme-toggle')?.addEventListener('click', () => {
-    state.dark = !state.dark;
-    applyTheme();
-    render();
+  root.querySelector('#settings-btn')?.addEventListener('click', () => {
+    settingsManager.openModal({
+      userId: state.userId,
+      userEmail: state.userEmail,
+      profile: state.profile,
+      onProfileNameUpdated: (newName) => {
+        if (state.profile) {
+          state.profile.full_name = newName;
+        }
+        render();
+      }
+    });
   });
 
   root.querySelectorAll<HTMLElement>('[data-goto-tab]').forEach((btn) => {

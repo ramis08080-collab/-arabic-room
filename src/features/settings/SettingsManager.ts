@@ -1,0 +1,462 @@
+import { sb } from '../../core/supabase';
+import type { Profile } from '../../domain/types';
+import { esc } from '../../ui/helpers';
+
+export type ThemeColor = 'indigo' | 'emerald' | 'sand' | 'sea' | 'garnet' | 'night';
+export type ThemeMode = 'auto' | 'light' | 'dark';
+export type LessonUiFont = 'manrope' | 'literata' | 'ptserif' | 'golos';
+export type ArabicFont = 'amiri' | 'scheherazade' | 'notonaskh';
+export type LessonTextScale = 'normal' | 'large' | 'xlarge';
+
+export interface AppPreferences {
+  color: ThemeColor;
+  mode: ThemeMode;
+  uiFont: LessonUiFont;
+  arFont: ArabicFont;
+  textScale: LessonTextScale;
+  notificationsOn: boolean;
+}
+
+export const ICON_GEAR = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+
+const COLOR_OPTIONS: Array<{ id: ThemeColor; label: string; c1: string; c2: string }> = [
+  { id: 'indigo', label: 'Индиго', c1: '#3530b8', c2: '#ebb63f' },
+  { id: 'emerald', label: 'Изумруд', c1: '#0f7a5e', c2: '#e8b84a' },
+  { id: 'sand', label: 'Песок', c1: '#a8461f', c2: '#f2c14e' },
+  { id: 'sea', label: 'Синева', c1: '#1868b7', c2: '#ffbf2e' },
+  { id: 'garnet', label: 'Гранат', c1: '#962b50', c2: '#f0b84a' },
+  { id: 'night', label: 'Ночь и золото', c1: '#1f2433', c2: '#e3b94a' }
+];
+
+const MODE_OPTIONS: Array<{ id: ThemeMode; label: string }> = [
+  { id: 'auto', label: 'Как в системе' },
+  { id: 'light', label: 'Светлая' },
+  { id: 'dark', label: 'Тёмная' }
+];
+
+const UI_FONT_OPTIONS: Array<{ id: LessonUiFont; title: string; sub: string; cssFont: string }> = [
+  { id: 'manrope', title: 'Обычный', sub: 'Manrope · по умолчанию', cssFont: "'Manrope', system-ui, sans-serif" },
+  { id: 'literata', title: 'Книжный', sub: 'Literata', cssFont: "'Literata', Georgia, serif" },
+  { id: 'ptserif', title: 'Академический', sub: 'PT Serif', cssFont: "'PT Serif', Georgia, serif" },
+  { id: 'golos', title: 'Спокойный', sub: 'Golos Text', cssFont: "'Golos Text', system-ui, sans-serif" }
+];
+
+const AR_FONT_OPTIONS: Array<{ id: ArabicFont; label: string; cssFont: string }> = [
+  { id: 'amiri', label: 'Amiri', cssFont: "'Amiri', 'Noto Naskh Arabic', serif" },
+  { id: 'scheherazade', label: 'Scheherazade', cssFont: "'Scheherazade New', 'Amiri', serif" },
+  { id: 'notonaskh', label: 'Noto Naskh', cssFont: "'Noto Naskh Arabic', 'Amiri', serif" }
+];
+
+const SCALE_OPTIONS: Array<{ id: LessonTextScale; label: string }> = [
+  { id: 'normal', label: 'Обычный' },
+  { id: 'large', label: 'Крупнее' },
+  { id: 'xlarge', label: 'Большой' }
+];
+
+const STORAGE_KEY = 'arabic_room_prefs_v1';
+
+class SettingsManager {
+  public prefs: AppPreferences = this.loadLocal();
+  private mediaWatcherBound = false;
+
+  private loadLocal(): AppPreferences {
+    const legacyDark = localStorage.getItem('ar_theme') === 'dark';
+    const fallback: AppPreferences = {
+      color: 'emerald',
+      mode: legacyDark ? 'dark' : 'auto',
+      uiFont: 'manrope',
+      arFont: 'notonaskh',
+      textScale: 'normal',
+      notificationsOn: false
+    };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw) as Partial<AppPreferences>;
+      return {
+        color: COLOR_OPTIONS.some((x) => x.id === parsed.color) ? (parsed.color as ThemeColor) : fallback.color,
+        mode: MODE_OPTIONS.some((x) => x.id === parsed.mode) ? (parsed.mode as ThemeMode) : fallback.mode,
+        uiFont: UI_FONT_OPTIONS.some((x) => x.id === parsed.uiFont) ? (parsed.uiFont as LessonUiFont) : fallback.uiFont,
+        arFont: AR_FONT_OPTIONS.some((x) => x.id === parsed.arFont) ? (parsed.arFont as ArabicFont) : fallback.arFont,
+        textScale: SCALE_OPTIONS.some((x) => x.id === parsed.textScale)
+          ? (parsed.textScale as LessonTextScale)
+          : fallback.textScale,
+        notificationsOn: Boolean(parsed.notificationsOn)
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  private saveLocal(): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.prefs));
+    } catch {
+      // ignore
+    }
+  }
+
+  init(): void {
+    this.applyToDocument();
+    if (!this.mediaWatcherBound && typeof window.matchMedia === 'function') {
+      this.mediaWatcherBound = true;
+      window
+        .matchMedia('(prefers-color-scheme: dark)')
+        .addEventListener?.('change', () => this.applyToDocument());
+    }
+  }
+
+  syncFromProfile(profile: Profile | null): void {
+    if (!profile) return;
+    let changed = false;
+    if (profile.theme && COLOR_OPTIONS.some((x) => x.id === profile.theme) && profile.theme !== this.prefs.color) {
+      this.prefs.color = profile.theme as ThemeColor;
+      changed = true;
+    }
+    if (
+      profile.theme_mode &&
+      MODE_OPTIONS.some((x) => x.id === profile.theme_mode) &&
+      profile.theme_mode !== this.prefs.mode
+    ) {
+      this.prefs.mode = profile.theme_mode;
+      changed = true;
+    }
+    if (changed) {
+      this.saveLocal();
+      this.applyToDocument();
+    }
+  }
+
+  applyToDocument(): void {
+    const html = document.documentElement;
+    const prefersDark =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const effectiveDark = this.prefs.mode === 'dark' || (this.prefs.mode === 'auto' && prefersDark);
+
+    html.setAttribute('data-palette', this.prefs.color);
+    if (effectiveDark) {
+      html.setAttribute('data-theme', 'dark');
+    } else {
+      html.removeAttribute('data-theme');
+    }
+
+    const uiFontCss =
+      UI_FONT_OPTIONS.find((f) => f.id === this.prefs.uiFont)?.cssFont || UI_FONT_OPTIONS[0].cssFont;
+    const arFontCss =
+      AR_FONT_OPTIONS.find((f) => f.id === this.prefs.arFont)?.cssFont || AR_FONT_OPTIONS[2].cssFont;
+    const scaleNum =
+      this.prefs.textScale === 'xlarge' ? '1.24' : this.prefs.textScale === 'large' ? '1.12' : '1';
+
+    html.style.setProperty('--font-lesson', uiFontCss);
+    html.style.setProperty('--font-ar', arFontCss);
+    html.style.setProperty('--lesson-scale', scaleNum);
+
+    // Обновляем цвет системной строки браузера / мобильного WebView
+    requestAnimationFrame(() => {
+      if (!document.body) return;
+      const bg = getComputedStyle(document.body).backgroundColor;
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (meta && bg) meta.content = bg;
+    });
+  }
+
+  private async persistThemeToProfile(userId: string | null): Promise<void> {
+    if (!userId) return;
+    await sb
+      .from('profiles')
+      .update({
+        theme: this.prefs.color,
+        theme_mode: this.prefs.mode
+      })
+      .eq('id', userId);
+  }
+
+  async openModal(opts: {
+    userId: string | null;
+    userEmail: string | null;
+    profile: Profile | null;
+    onProfileNameUpdated: (newName: string) => void;
+  }): Promise<void> {
+    this.closeModal();
+
+    let groupLabel = opts.profile?.study_mode === 'group' ? 'Учебная группа' : 'Самостоятельно';
+    if (opts.userId) {
+      const { data: gm } = await sb
+        .from('group_members')
+        .select('groups(name)')
+        .eq('student_id', opts.userId)
+        .limit(1);
+      const firstGroup = (gm as unknown as Array<{ groups?: { name?: string } | null }> | null)?.[0]?.groups?.name;
+      if (firstGroup) {
+        groupLabel = firstGroup;
+      } else if (opts.profile?.role === 'admin') {
+        groupLabel = 'Администратор';
+      } else if (opts.profile?.role === 'teacher') {
+        groupLabel = 'Преподаватель';
+      }
+    }
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'settings-backdrop';
+    backdrop.id = 'arabic-room-settings-overlay';
+
+    let nameValue = opts.profile?.full_name || '';
+    let statusFlash = '';
+
+    const getNotificationStatusText = (): string => {
+      if (!('Notification' in window)) {
+        return 'Не поддерживаются в этом браузере';
+      }
+      if (Notification.permission === 'denied') {
+        return 'Заблокированы в настройках браузера';
+      }
+      if (Notification.permission === 'granted' && this.prefs.notificationsOn) {
+        return 'Включены на этом устройстве';
+      }
+      return 'Выключены на этом устройстве';
+    };
+
+    const draw = (): void => {
+      const notifActive =
+        'Notification' in window && Notification.permission === 'granted' && this.prefs.notificationsOn;
+
+      backdrop.innerHTML = `
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Настройки">
+          <h2 class="settings-title">Настройки</h2>
+
+          <div class="settings-section-label">Цвет</div>
+          <div class="settings-color-grid">
+            ${COLOR_OPTIONS.map(
+              (c) => `
+              <button
+                type="button"
+                class="settings-color-card ${this.prefs.color === c.id ? 'active' : ''}"
+                data-set-color="${c.id}"
+                aria-pressed="${this.prefs.color === c.id}"
+              >
+                <i class="settings-swatch" style="background:linear-gradient(135deg, ${c.c1} 0 52%, ${c.c2} 52% 100%)"></i>
+                <span>${esc(c.label)}</span>
+              </button>
+            `
+            ).join('')}
+          </div>
+
+          <div class="settings-section-label">Режим</div>
+          <div class="settings-pills">
+            ${MODE_OPTIONS.map(
+              (m) => `
+              <button
+                type="button"
+                class="settings-pill ${this.prefs.mode === m.id ? 'active' : ''}"
+                data-set-mode="${m.id}"
+              >${esc(m.label)}</button>
+            `
+            ).join('')}
+          </div>
+
+          <div class="settings-section-label">Шрифт текста уроков</div>
+          <div class="settings-font-grid">
+            ${UI_FONT_OPTIONS.map(
+              (f) => `
+              <button
+                type="button"
+                class="settings-font-card ${this.prefs.uiFont === f.id ? 'active' : ''}"
+                style="font-family:${f.cssFont}"
+                data-set-uifont="${f.id}"
+              >
+                <b>${esc(f.title)}</b>
+                <span class="small muted">${esc(f.sub)}</span>
+              </button>
+            `
+            ).join('')}
+          </div>
+
+          <div class="settings-section-label">Арабский шрифт</div>
+          <div class="settings-pills">
+            ${AR_FONT_OPTIONS.map(
+              (af) => `
+              <button
+                type="button"
+                class="settings-pill ar-font-pill ${this.prefs.arFont === af.id ? 'active' : ''}"
+                data-set-arfont="${af.id}"
+              >
+                <span class="ar" style="font-family:${af.cssFont};font-size:21px;line-height:1.2">الْحُسْنَى</span>
+                <span>${esc(af.label)}</span>
+              </button>
+            `
+            ).join('')}
+          </div>
+
+          <div class="settings-section-label">Размер текста в уроках</div>
+          <div class="settings-pills">
+            ${SCALE_OPTIONS.map(
+              (sc) => `
+              <button
+                type="button"
+                class="settings-pill ${this.prefs.textScale === sc.id ? 'active' : ''}"
+                data-set-scale="${sc.id}"
+              >${esc(sc.label)}</button>
+            `
+            ).join('')}
+          </div>
+
+          ${
+            opts.userId && opts.userEmail
+              ? `
+            <div class="settings-section-label">Имя</div>
+            <div class="settings-name-row">
+              <input
+                type="text"
+                id="settings-name-input"
+                class="settings-input"
+                value="${esc(nameValue)}"
+                maxlength="80"
+                placeholder="Ваше имя"
+              />
+              <button type="button" class="settings-outline-gold" id="settings-save-name">Сохранить</button>
+            </div>
+            <div class="small muted" style="margin:6px 0 14px">
+              Группа: <b style="color:var(--ink)">${esc(groupLabel)}</b> · ${esc(opts.userEmail)}
+            </div>
+          `
+              : ''
+          }
+
+          <div class="settings-section-label">Уведомления</div>
+          <div class="settings-notif-row">
+            <div style="font-weight:700">${esc(getNotificationStatusText())}</div>
+            <button type="button" class="settings-outline-gold" id="settings-toggle-notif">
+              ${notifActive ? 'Выключить' : 'Включить'}
+            </button>
+          </div>
+          <p class="small muted" style="margin:6px 0 18px">
+            Сообщения учителя, новые задания и напоминание за день до срока.
+          </p>
+
+          ${statusFlash ? `<div class="settings-flash">${esc(statusFlash)}</div>` : ''}
+
+          <button type="button" class="btn gold settings-done-btn" id="settings-done">Готово</button>
+        </div>
+      `;
+
+      backdrop.querySelectorAll<HTMLElement>('[data-set-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.prefs.color = btn.dataset.setColor as ThemeColor;
+          this.saveLocal();
+          this.applyToDocument();
+          this.persistThemeToProfile(opts.userId);
+          draw();
+        });
+      });
+
+      backdrop.querySelectorAll<HTMLElement>('[data-set-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.prefs.mode = btn.dataset.setMode as ThemeMode;
+          this.saveLocal();
+          this.applyToDocument();
+          this.persistThemeToProfile(opts.userId);
+          draw();
+        });
+      });
+
+      backdrop.querySelectorAll<HTMLElement>('[data-set-uifont]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.prefs.uiFont = btn.dataset.setUifont as LessonUiFont;
+          this.saveLocal();
+          this.applyToDocument();
+          draw();
+        });
+      });
+
+      backdrop.querySelectorAll<HTMLElement>('[data-set-arfont]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.prefs.arFont = btn.dataset.setArfont as ArabicFont;
+          this.saveLocal();
+          this.applyToDocument();
+          draw();
+        });
+      });
+
+      backdrop.querySelectorAll<HTMLElement>('[data-set-scale]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.prefs.textScale = btn.dataset.setScale as LessonTextScale;
+          this.saveLocal();
+          this.applyToDocument();
+          draw();
+        });
+      });
+
+      const nameInput = backdrop.querySelector<HTMLInputElement>('#settings-name-input');
+      nameInput?.addEventListener('input', () => {
+        nameValue = nameInput.value;
+      });
+
+      backdrop.querySelector('#settings-save-name')?.addEventListener('click', async () => {
+        if (!opts.userId) return;
+        const clean = nameValue.trim();
+        if (clean.length < 2) {
+          statusFlash = 'Введите имя длиной не менее 2 символов.';
+          draw();
+          return;
+        }
+        const { error } = await sb.from('profiles').update({ full_name: clean }).eq('id', opts.userId);
+        if (error) {
+          statusFlash = `Ошибка сохранения имени: ${error.message}`;
+        } else {
+          statusFlash = '✓ Имя сохранено!';
+          opts.onProfileNameUpdated(clean);
+        }
+        draw();
+      });
+
+      backdrop.querySelector('#settings-toggle-notif')?.addEventListener('click', async () => {
+        if (!('Notification' in window)) {
+          statusFlash = 'Уведомления не поддерживаются вашим браузером.';
+          draw();
+          return;
+        }
+        if (this.prefs.notificationsOn && Notification.permission === 'granted') {
+          this.prefs.notificationsOn = false;
+          this.saveLocal();
+          statusFlash = 'Уведомления на этом устройстве отключены.';
+          draw();
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          this.prefs.notificationsOn = true;
+          this.saveLocal();
+          statusFlash = '✓ Уведомления включены на этом устройстве!';
+        } else {
+          this.prefs.notificationsOn = false;
+          this.saveLocal();
+          statusFlash = 'Разрешите уведомления для сайта в настройках браузера.';
+        }
+        draw();
+      });
+
+      backdrop.querySelector('#settings-done')?.addEventListener('click', () => this.closeModal());
+    };
+
+    backdrop.addEventListener('click', (ev) => {
+      if (ev.target === backdrop) this.closeModal();
+    });
+
+    const onEsc = (ev: KeyboardEvent): void => {
+      if (ev.key === 'Escape') {
+        window.removeEventListener('keydown', onEsc);
+        this.closeModal();
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+
+    document.body.appendChild(backdrop);
+    draw();
+  }
+
+  closeModal(): void {
+    document.getElementById('arabic-room-settings-overlay')?.remove();
+  }
+}
+
+export const settingsManager = new SettingsManager();

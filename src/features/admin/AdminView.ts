@@ -1427,7 +1427,7 @@ export class AdminView {
         </div>
         <div class="field">
           <label class="small">Текст перевода *</label>
-          <input name="value" required placeholder="Например: talaba (узб.) / шәкерт (тат.)" />
+          <input name="text" required placeholder="Например: talaba (узб.) / шәкерт (тат.)" />
         </div>
         <button type="submit" class="btn sm">Сохранить перевод</button>
       </form>
@@ -1446,9 +1446,16 @@ export class AdminView {
                 <div>
                   <span class="badge">${esc(tr.lang)}</span>
                   <span class="badge">${esc(tr.entity_type)} #${esc(tr.entity_id)} · ${esc(tr.field)}</span>
-                  <div style="font-weight:700;margin-top:4px">${esc(tr.value)}</div>
+                  <div style="font-weight:700;margin-top:4px">${esc(tr.text)}</div>
                 </div>
-                <select class="admin-select" data-tr-status="${tr.id}" style="width:auto">
+                <select
+                  class="admin-select"
+                  data-tr-entity="${esc(tr.entity_type)}"
+                  data-tr-id="${esc(tr.entity_id)}"
+                  data-tr-field="${esc(tr.field)}"
+                  data-tr-lang="${esc(tr.lang)}"
+                  style="width:auto"
+                >
                   <option value="draft" ${tr.status === 'draft' ? 'selected' : ''}>draft</option>
                   <option value="reviewed" ${tr.status === 'reviewed' ? 'selected' : ''}>reviewed</option>
                   <option value="published" ${tr.status === 'published' ? 'selected' : ''}>published</option>
@@ -1471,12 +1478,15 @@ export class AdminView {
       });
     });
 
-    slot.querySelectorAll<HTMLSelectElement>('[data-tr-status]').forEach((sel) => {
+    slot.querySelectorAll<HTMLSelectElement>('[data-tr-entity]').forEach((sel) => {
       sel.addEventListener('change', async () => {
         await sb
           .from('translations')
           .update({ status: sel.value as PublishStatus, updated_at: new Date().toISOString() })
-          .eq('id', Number(sel.dataset.trStatus));
+          .eq('entity_type', sel.dataset.trEntity || '')
+          .eq('entity_id', sel.dataset.trId || '')
+          .eq('field', sel.dataset.trField || '')
+          .eq('lang', sel.dataset.trLang || '');
         this.flash = 'Статус перевода обновлён.';
         redraw();
       });
@@ -1491,7 +1501,7 @@ export class AdminView {
           entity_type: String(fd.get('entity_type')),
           entity_id: String(fd.get('entity_id')).trim(),
           field: String(fd.get('field')).trim(),
-          value: String(fd.get('value')).trim(),
+          text: String(fd.get('text')).trim(),
           status: String(fd.get('status')),
           updated_at: new Date().toISOString()
         },
