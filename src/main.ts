@@ -265,6 +265,14 @@ function render(): void {
           state.activeLesson = await fetchLessonBundle(state.activeLesson.lesson, true, newLang);
         }
         render();
+      },
+      onAccountDeleted: async () => {
+        state.userId = null;
+        state.userEmail = null;
+        state.profile = null;
+        state.unreadNotifications = 0;
+        state.flash = 'Ваш аккаунт и связанные данные безвозвратно удалены.';
+        render();
       }
     });
   });

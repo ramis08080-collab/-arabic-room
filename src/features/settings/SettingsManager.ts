@@ -187,6 +187,7 @@ class SettingsManager {
     profile: Profile | null;
     onProfileNameUpdated: (newName: string) => void;
     onLanguageChanged?: (newLang: AppLang) => Promise<void> | void;
+    onAccountDeleted?: () => Promise<void> | void;
   }): Promise<void> {
     this.closeModal();
 
@@ -361,10 +362,17 @@ class SettingsManager {
           ${statusFlash ? `<div class="settings-flash">${esc(statusFlash)}</div>` : ''}
 
           <button type="button" class="btn gold settings-done-btn" id="settings-done">Готово</button>
-          <div style="text-align:center;margin-top:10px">
+          <div style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px">
             <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">
               Политика конфиденциальности Arabic Room
             </a>
+            ${
+              opts.userId && opts.profile?.role !== 'admin'
+                ? `<button type="button" id="settings-delete-account" class="small" style="border:0;background:none;padding:0;color:var(--danger);text-decoration:underline;cursor:pointer">
+                     Удалить аккаунт
+                   </button>`
+                : ''
+            }
           </div>
         </div>
       `;
@@ -479,6 +487,25 @@ class SettingsManager {
           statusFlash = 'Разрешите уведомления для сайта в настройках браузера.';
         }
         draw();
+      });
+
+      backdrop.querySelector('#settings-delete-account')?.addEventListener('click', async () => {
+        if (!opts.userId) return;
+        const ok = window.confirm(
+          'Безвозвратно удалить ваш аккаунт Arabic Room, весь прогресс обучения, результаты экзаменов и файлы домашних заданий?'
+        );
+        if (!ok) return;
+        const { error } = await sb.rpc('delete_own_account');
+        if (error) {
+          statusFlash = `Не удалось удалить аккаунт: ${error.message}`;
+          draw();
+          return;
+        }
+        await sb.auth.signOut().catch(() => {});
+        this.closeModal();
+        if (opts.onAccountDeleted) {
+          await opts.onAccountDeleted();
+        }
       });
 
       backdrop.querySelector('#settings-done')?.addEventListener('click', () => this.closeModal());

@@ -1,1 +1,0 @@
--- group_board: «выучено» = stage>=3 OR known (как на главной). Старая версия: private.fn_backups name='group_board'.
