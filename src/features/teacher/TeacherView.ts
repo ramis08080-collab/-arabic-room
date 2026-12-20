@@ -1,6 +1,7 @@
 import type { CurriculumOverview } from '../../core/api';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
+import { mountLiveAudiencePanel } from '../live/LiveAudiencePanel';
 import {
   createGroupAssignment,
   createHomeworkSignedUrls,
@@ -29,10 +30,14 @@ import {
   type WrittenSubmissionRow
 } from './teacherApi';
 
-type TeacherSubTab = 'groups' | 'gradebook' | 'homework' | 'messages';
+type TeacherSubTab = 'groups' | 'gradebook' | 'homework' | 'messages' | 'live_audience';
 
 export class TeacherView {
   private subTab: TeacherSubTab = 'groups';
+
+  selectSubTab(tab: TeacherSubTab): void {
+    this.subTab = tab;
+  }
   private selectedGroupId: string | null = null;
   private selectedAssignmentId: string | null = null;
   private dmTargetStudent: { id: string; name: string } | null = null;
@@ -44,6 +49,7 @@ export class TeacherView {
       userId: string;
       profile: Profile | null;
       overview: CurriculumOverview | null;
+      onOpenLiveClassroom?: () => void;
     }
   ): Promise<void> {
     const isAdmin = opts.profile?.role === 'admin';
@@ -156,6 +162,9 @@ export class TeacherView {
             <button type="button" class="ltab ${this.subTab === 'messages' ? 'active' : ''}" data-t-tab="messages">
               🔔 Объявления и рассылка
             </button>
+            <button type="button" class="ltab ${this.subTab === 'live_audience' ? 'active' : ''}" data-t-tab="live_audience">
+              📹 Допуск к эфиру (Видеокласс)
+            </button>
           </div>
         </section>
 
@@ -196,6 +205,12 @@ export class TeacherView {
           signedUrlMap,
           reload
         );
+      } else if (this.subTab === 'live_audience') {
+        void mountLiveAudiencePanel(subSlot, {
+          onEnterLiveClassroom: () => {
+            if (opts.onOpenLiveClassroom) opts.onOpenLiveClassroom();
+          }
+        });
       } else {
         this.renderMessagesTab(subSlot, groups, gradebook, sentMessages, reload);
       }

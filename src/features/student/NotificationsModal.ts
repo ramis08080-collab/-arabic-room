@@ -12,6 +12,7 @@ export async function openNotificationsModal(opts: {
   studentId: string;
   onUnreadChanged: (unreadCount: number) => void;
   onOpenHomework: () => void;
+  onOpenLive?: () => void;
 }): Promise<void> {
   document.getElementById('ar-notif-backdrop')?.remove();
 
@@ -100,6 +101,10 @@ export async function openNotificationsModal(opts: {
                     ? `<div style="margin-top:8px">
                          <button type="button" class="btn sm" data-goto-hw="${esc(n.message_id)}">Открыть задание →</button>
                        </div>`
+                    : (n.audience_label && n.audience_label.includes('эфир')) || n.body.includes('#live')
+                    ? `<div style="margin-top:8px">
+                         <button type="button" class="btn gold sm" data-goto-live="${esc(n.message_id)}">📹 Войти в прямой эфир →</button>
+                       </div>`
                     : ''
                 }
               </div>
@@ -139,6 +144,17 @@ export async function openNotificationsModal(opts: {
         opts.onUnreadChanged(items.filter((x) => !x.read_at && x.message_id !== mid).length);
         close();
         opts.onOpenHomework();
+      });
+    });
+
+    bodySlot.querySelectorAll<HTMLElement>('[data-goto-live]').forEach((btn) => {
+      btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const mid = btn.dataset.gotoLive || '';
+        await markNotificationRead(mid);
+        opts.onUnreadChanged(items.filter((x) => !x.read_at && x.message_id !== mid).length);
+        close();
+        if (opts.onOpenLive) opts.onOpenLive();
       });
     });
   };

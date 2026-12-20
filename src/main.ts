@@ -12,6 +12,7 @@ import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domai
 import { ExerciseRunner } from './engine/ExerciseRunner';
 import { AdminView } from './features/admin/AdminView';
 import { ExamsView } from './features/exams/ExamsView';
+import { LiveClassroomView } from './features/live/LiveClassroomView';
 import { ICON_GEAR, settingsManager } from './features/settings/SettingsManager';
 import { WordsSrsView } from './features/srs/WordsSrsView';
 import { mountStudentCabinetDashboard } from './features/student/CabinetDashboard';
@@ -20,11 +21,12 @@ import { ICON_BELL, openNotificationsModal } from './features/student/Notificati
 import { TeacherView } from './features/teacher/TeacherView';
 import { esc } from './ui/helpers';
 
-type MainTab = 'program' | 'words' | 'skills' | 'exams' | 'cabinet' | 'teacher' | 'admin';
+type MainTab = 'program' | 'words' | 'skills' | 'exams' | 'live' | 'cabinet' | 'teacher' | 'admin';
 const adminView = new AdminView();
 const wordsSrsView = new WordsSrsView();
 const examsView = new ExamsView();
 const teacherView = new TeacherView();
+const liveClassroomView = new LiveClassroomView();
 
 interface AppState {
   loading: boolean;
@@ -43,7 +45,7 @@ interface AppState {
 
 const state: AppState = {
   loading: true,
-  tab: 'program',
+  tab: window.location.hash === '#live' ? 'live' : 'program',
   overview: null,
   activeLesson: null,
   activeSkill: null,
@@ -176,6 +178,9 @@ function render(): void {
           <button type="button" class="nav-tab ${state.tab === 'words' ? 'active' : ''}" data-goto-tab="words">🗂 Слова и норма дня</button>
           <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 5 Навыков</button>
           <button type="button" class="nav-tab ${state.tab === 'exams' ? 'active' : ''}" data-goto-tab="exams">🎓 Экзамены и уровень</button>
+          <button type="button" class="nav-tab ${state.tab === 'live' ? 'active' : ''}" data-goto-tab="live">📹 ${
+            p?.role === 'teacher' || p?.role === 'admin' ? 'Видеокласс' : 'Эфир'
+          }</button>
           <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 Личный кабинет</button>
           ${
             p?.role === 'teacher' || p?.role === 'admin'
@@ -193,9 +198,11 @@ function render(): void {
 
   root.querySelector('#brand-home')?.addEventListener('click', () => {
     audioPlayer.stop();
+    liveClassroomView.unmount();
     state.activeLesson = null;
     state.activeSkill = null;
     state.tab = 'program';
+    if (window.location.hash === '#live') history.replaceState(null, '', window.location.pathname);
     render();
   });
 
@@ -211,9 +218,16 @@ function render(): void {
         }
       },
       onOpenHomework: () => {
+        liveClassroomView.unmount();
         state.activeLesson = null;
         state.activeSkill = null;
         state.tab = 'cabinet';
+        render();
+      },
+      onOpenLive: () => {
+        state.activeLesson = null;
+        state.activeSkill = null;
+        state.tab = 'live';
         render();
       }
     });
@@ -236,9 +250,14 @@ function render(): void {
   root.querySelectorAll<HTMLElement>('[data-goto-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       audioPlayer.stop();
+      const nextTab = (btn.dataset.gotoTab as MainTab) || 'program';
+      if (state.tab === 'live' && nextTab !== 'live') {
+        liveClassroomView.unmount();
+        if (window.location.hash === '#live') history.replaceState(null, '', window.location.pathname);
+      }
       state.activeLesson = null;
       state.activeSkill = null;
-      state.tab = (btn.dataset.gotoTab as MainTab) || 'program';
+      state.tab = nextTab;
       render();
     });
   });
@@ -305,6 +324,27 @@ function render(): void {
         }
       }
     });
+  } else if (state.tab === 'live') {
+    liveClassroomView.mount(slot, {
+      userId: state.userId,
+      profile: state.profile,
+      onRequireSignIn: () => {
+        liveClassroomView.unmount();
+        state.tab = 'cabinet';
+        render();
+      },
+      onOpenJoinGroup: () => {
+        liveClassroomView.unmount();
+        state.tab = 'cabinet';
+        render();
+      },
+      onOpenAudienceSettings: () => {
+        liveClassroomView.unmount();
+        teacherView.selectSubTab('live_audience');
+        state.tab = 'teacher';
+        render();
+      }
+    });
   } else if (state.tab === 'teacher') {
     if (!state.userId) {
       renderCabinetTab(slot);
@@ -312,7 +352,11 @@ function render(): void {
       teacherView.mount(slot, {
         userId: state.userId,
         profile: state.profile,
-        overview: state.overview
+        overview: state.overview,
+        onOpenLiveClassroom: () => {
+          state.tab = 'live';
+          render();
+        }
       });
     }
   } else if (state.tab === 'admin') {
@@ -564,7 +608,16 @@ function renderCabinetTab(slot: HTMLElement): void {
       state.flash = error
         ? `Не удалось назначить администратора: ${error.message}`
         : 'Роль Администратора успешно назначена вашему аккаунту!';
-      await bootstrap();
+      await window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#live' && state.tab !== 'live') {
+    state.activeLesson = null;
+    state.activeSkill = null;
+    state.tab = 'live';
+    render();
+  }
+});
+
+bootstrap();
     },
     onOpenTab: (t) => {
       state.tab = t;
@@ -627,7 +680,16 @@ function renderAdminEntryTab(slot: HTMLElement): void {
     state.flash = error
       ? `Не удалось назначить администратора: ${error.message}`
       : '✓ Права Администратора активированы!';
-    await bootstrap();
+    await window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#live' && state.tab !== 'live') {
+    state.activeLesson = null;
+    state.activeSkill = null;
+    state.tab = 'live';
+    render();
+  }
+});
+
+bootstrap();
   });
 }
 
@@ -653,7 +715,16 @@ document.addEventListener('submit', async (ev) => {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       state.flash = error ? `Ошибка входа: ${error.message}` : null;
     }
-    await bootstrap();
+    await window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#live' && state.tab !== 'live') {
+    state.activeLesson = null;
+    state.activeSkill = null;
+    state.tab = 'live';
+    render();
+  }
+});
+
+bootstrap();
   } else if (form.id === 'join-group-form') {
     ev.preventDefault();
     const fd = new FormData(form);
@@ -661,7 +732,16 @@ document.addEventListener('submit', async (ev) => {
     if (!code) return;
     const { error } = await sb.rpc('join_group', { p_code: code });
     state.flash = error ? `Ошибка: ${error.message}` : 'Вы успешно присоединились к учебной группе!';
-    await bootstrap();
+    await window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#live' && state.tab !== 'live') {
+    state.activeLesson = null;
+    state.activeSkill = null;
+    state.tab = 'live';
+    render();
+  }
+});
+
+bootstrap();
   }
 });
 
@@ -670,5 +750,14 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#live' && state.tab !== 'live') {
+    state.activeLesson = null;
+    state.activeSkill = null;
+    state.tab = 'live';
+    render();
+  }
+});
 
 bootstrap();
