@@ -23,6 +23,17 @@ const ARABIC_KEYS = [
   'ئ', 'ء', 'ؤ', 'ر', 'ى', 'ة', 'و', 'ز', 'ظ', 'ذ'
 ];
 
+const ARABIC_HARAKAT_KEYS: Array<{ label: string; char: string; title: string }> = [
+  { label: 'ـَ', char: '\u064E', title: 'Фатха' },
+  { label: 'ـِ', char: '\u0650', title: 'Кясра' },
+  { label: 'ـُ', char: '\u064F', title: 'Дамма' },
+  { label: 'ـْ', char: '\u0652', title: 'Сукун' },
+  { label: 'ـّ', char: '\u0651', title: 'Шадда' },
+  { label: 'ـً', char: '\u064B', title: 'Танвин фатх' },
+  { label: 'ـٍ', char: '\u064D', title: 'Танвин кяср' },
+  { label: 'ـٌ', char: '\u064C', title: 'Танвин дамм' }
+];
+
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -71,6 +82,7 @@ export class ExerciseRunner {
   private matchLeftPick: number | null = null;
   private matchedPairs: Map<number, number> = new Map();
   private textAnswer = '';
+  private keyboardOpen = false;
   private recordedAudioUrl: string | null = null;
   private mediaRecorder: MediaRecorder | null = null;
 
@@ -124,7 +136,9 @@ export class ExerciseRunner {
     this.answered = null;
     this.lastExpected = '';
     this.selectedOption = null;
+    this.tilesPool = [];
     this.builtIndices = [];
+    this.matchRightPool = [];
     this.matchLeftPick = null;
     this.matchedPairs = new Map();
     this.textAnswer = '';
@@ -320,12 +334,13 @@ export class ExerciseRunner {
           >${esc(this.textAnswer)}</textarea>
 
           ${
-            this.tilesPool.length
-              ? `<div class="row" style="margin-top:8px" dir="rtl">
+            ex.type === 'dictation' && this.tilesPool.length
+              ? `<div class="small muted" style="margin-top:10px">Слоги для сборки слова:</div>
+                 <div class="row" style="margin-top:6px" dir="rtl">
                    ${this.tilesPool
                      .map(
                        (t) =>
-                         `<button type="button" class="word-tile" data-insert-word="${esc(t)}" ${locked ? 'disabled' : ''}><span class="ar">${esc(
+                         `<button type="button" class="word-tile" data-insert-syllable="${esc(t)}" ${locked ? 'disabled' : ''}><span class="ar">${esc(
                            t
                          )}</span></button>`
                      )
@@ -341,8 +356,8 @@ export class ExerciseRunner {
                    ${hints
                      .map(
                        (hw) =>
-                         `<button type="button" class="word-tile" data-insert-word="${esc(hw)} " ${locked ? 'disabled' : ''}><span class="ar">${esc(
-                           hw
+                         `<button type="button" class="word-tile" data-insert-word="${esc(hw.trim())}" ${locked ? 'disabled' : ''}><span class="ar">${esc(
+                           hw.trim()
                          )}</span></button>`
                      )
                      .join('')}
@@ -350,14 +365,19 @@ export class ExerciseRunner {
               : ''
           }
 
-          <details style="margin-top:10px">
-            <summary class="small muted" style="cursor:pointer">Экранная арабская клавиатура</summary>
+          <details id="ar-kbd-details" style="margin-top:10px" ${this.keyboardOpen ? 'open' : ''}>
+            <summary class="small muted" style="cursor:pointer;user-select:none">Экранная арабская клавиатура</summary>
             <div class="ar-kbd" dir="rtl">
               ${ARABIC_KEYS.map(
                 (k) => `<button type="button" class="kbd-key ar" data-kbd="${k}" ${locked ? 'disabled' : ''}>${k}</button>`
               ).join('')}
+              ${ARABIC_HARAKAT_KEYS.map(
+                (hk) =>
+                  `<button type="button" class="kbd-key ar" title="${esc(hk.title)}" data-kbd="${hk.char}" ${locked ? 'disabled' : ''}>${hk.label}</button>`
+              ).join('')}
               <button type="button" class="kbd-key" data-kbd=" " ${locked ? 'disabled' : ''}>Пробел</button>
-              <button type="button" class="kbd-key" data-kbd="BACK" ${locked ? 'disabled' : ''}>⌫</button>
+              <button type="button" class="kbd-key" title="Удалить символ" data-kbd="BACK" ${locked ? 'disabled' : ''}>⌫</button>
+              <button type="button" class="kbd-key" title="Очистить поле" data-kbd="CLEAR" ${locked ? 'disabled' : ''}>Очистить</button>
             </div>
           </details>
         </div>
@@ -556,6 +576,29 @@ export class ExerciseRunner {
     });
 
     const textarea = container.querySelector<HTMLTextAreaElement>('#ar-input');
+    const kbdDetails = container.querySelector<HTMLDetailsElement>('#ar-kbd-details');
+    if (kbdDetails) {
+      kbdDetails.addEventListener('toggle', () => {
+        this.keyboardOpen = kbdDetails.open;
+      });
+    }
+
+    const updateTextareaInPlace = (nextVal: string, caretPos?: number): void => {
+      this.textAnswer = nextVal;
+      if (textarea) {
+        textarea.value = nextVal;
+        const pos = caretPos ?? nextVal.length;
+        textarea.focus();
+        try {
+          textarea.setSelectionRange(pos, pos);
+        } catch {
+          // ignore if disabled
+        }
+      }
+      const submitBtn = container.querySelector<HTMLButtonElement>('#ex-submit');
+      if (submitBtn) submitBtn.disabled = !this.canSubmitCurrent(ex);
+    };
+
     if (textarea) {
       textarea.addEventListener('input', () => {
         this.textAnswer = textarea.value;
@@ -565,21 +608,67 @@ export class ExerciseRunner {
     }
 
     container.querySelectorAll<HTMLElement>('[data-insert-word]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
-        this.textAnswer += btn.dataset.insertWord || '';
-        redraw();
+        const word = (btn.dataset.insertWord || '').trim();
+        if (!word) return;
+        const cur = textarea ? textarea.value : this.textAnswer;
+        const start = textarea ? (textarea.selectionStart ?? cur.length) : cur.length;
+        const end = textarea ? (textarea.selectionEnd ?? cur.length) : cur.length;
+        const before = cur.slice(0, start);
+        const after = cur.slice(end);
+        const needLeadingSpace = before.length > 0 && !/\s$/.test(before);
+        const needTrailingSpace = after.length === 0 || !/^\s/.test(after);
+        const piece = `${needLeadingSpace ? ' ' : ''}${word}${needTrailingSpace ? ' ' : ''}`;
+        const next = before + piece + after;
+        updateTextareaInPlace(next, before.length + piece.length);
+      });
+    });
+
+    container.querySelectorAll<HTMLElement>('[data-insert-syllable]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        const syl = btn.dataset.insertSyllable || '';
+        if (!syl) return;
+        const cur = textarea ? textarea.value : this.textAnswer;
+        const start = textarea ? (textarea.selectionStart ?? cur.length) : cur.length;
+        const end = textarea ? (textarea.selectionEnd ?? cur.length) : cur.length;
+        const before = cur.slice(0, start);
+        const after = cur.slice(end);
+        const next = before + syl + after;
+        updateTextareaInPlace(next, before.length + syl.length);
       });
     });
 
     container.querySelectorAll<HTMLElement>('[data-kbd]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         const k = btn.dataset.kbd || '';
-        if (k === 'BACK') {
-          this.textAnswer = Array.from(this.textAnswer).slice(0, -1).join('');
-        } else {
-          this.textAnswer += k;
+        const cur = textarea ? textarea.value : this.textAnswer;
+        const start = textarea ? (textarea.selectionStart ?? cur.length) : cur.length;
+        const end = textarea ? (textarea.selectionEnd ?? cur.length) : cur.length;
+
+        if (k === 'CLEAR') {
+          updateTextareaInPlace('', 0);
+          return;
         }
-        redraw();
+        if (k === 'BACK') {
+          if (start !== end) {
+            const next = cur.slice(0, start) + cur.slice(end);
+            updateTextareaInPlace(next, start);
+          } else if (start > 0) {
+            const charsBefore = Array.from(cur.slice(0, start));
+            charsBefore.pop();
+            const newBefore = charsBefore.join('');
+            updateTextareaInPlace(newBefore + cur.slice(end), newBefore.length);
+          }
+          return;
+        }
+
+        const before = cur.slice(0, start);
+        const after = cur.slice(end);
+        const next = before + k + after;
+        updateTextareaInPlace(next, before.length + k.length);
       });
     });
 
