@@ -12,11 +12,13 @@ import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domai
 import { ExerciseRunner } from './engine/ExerciseRunner';
 import { AdminView } from './features/admin/AdminView';
 import { ICON_GEAR, settingsManager } from './features/settings/SettingsManager';
+import { WordsSrsView } from './features/srs/WordsSrsView';
 import { LessonView } from './features/student/LessonView';
 import { esc } from './ui/helpers';
 
-type MainTab = 'program' | 'skills' | 'cabinet' | 'admin';
+type MainTab = 'program' | 'words' | 'skills' | 'cabinet' | 'admin';
 const adminView = new AdminView();
+const wordsSrsView = new WordsSrsView();
 
 interface AppState {
   loading: boolean;
@@ -143,6 +145,7 @@ function render(): void {
           : `
         <nav class="main-nav" aria-label="Основная навигация">
           <button type="button" class="nav-tab ${state.tab === 'program' ? 'active' : ''}" data-goto-tab="program">📚 Программа и уроки</button>
+          <button type="button" class="nav-tab ${state.tab === 'words' ? 'active' : ''}" data-goto-tab="words">🗂 Слова и норма дня</button>
           <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 5 Навыков</button>
           <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 Личный кабинет</button>
           <button type="button" class="nav-tab ${state.tab === 'admin' ? 'active' : ''}" data-goto-tab="admin">🎙 Админ и Аудиостудия</button>
@@ -213,6 +216,22 @@ function render(): void {
 
   if (state.tab === 'program') {
     renderProgramTab(slot);
+  } else if (state.tab === 'words') {
+    wordsSrsView.mount(slot, {
+      studentId: state.userId,
+      profile: state.profile,
+      harakatMode: state.profile?.harakat_mode || 'full',
+      onRequireSignIn: () => {
+        state.tab = 'cabinet';
+        render();
+      },
+      onProfileUpdated: async () => {
+        if (state.userId) {
+          const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
+          if (data) state.profile = data as Profile;
+        }
+      }
+    });
   } else if (state.tab === 'skills') {
     renderSkillsTab(slot);
   } else if (state.tab === 'admin') {
@@ -252,6 +271,7 @@ function renderProgramTab(slot: HTMLElement): void {
               ? `<button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" data-open-lesson="${l1Lesson.id}">📖 Открыть Уровень 1 (Урок 1)</button>`
               : ''
           }
+          <button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" id="hero-open-norm">🗂 Ежедневная норма слов</button>
         </div>
       </div>
       <div class="hero-ar ar">${formatArabic('بِسْمِ اللَّهِ نَبْدَأُ طَريقَ العَرَبِيَّةِ')}</div>
@@ -334,6 +354,11 @@ function renderProgramTab(slot: HTMLElement): void {
       const found = lessons.find((l) => l.id === id);
       if (found) openLesson(found);
     });
+  });
+
+  slot.querySelector('#hero-open-norm')?.addEventListener('click', () => {
+    state.tab = 'words';
+    render();
   });
 }
 

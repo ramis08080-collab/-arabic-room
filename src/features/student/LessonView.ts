@@ -5,6 +5,7 @@ import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } 
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
 import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
 import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSection';
+import { getLocalFavorites, toggleFavoriteWord } from '../srs/srsApi';
 
 export type LessonTab = 'main' | 'vocabulary' | 'grammar' | 'exercises' | 'final_check';
 
@@ -144,7 +145,7 @@ export class LessonView {
           this.renderDialogs(body, bundle, charMap);
         }
       } else if (this.tab === 'vocabulary') {
-        this.renderVocabulary(body, bundle);
+        this.renderVocabulary(body, bundle, opts.studentId);
       } else if (this.tab === 'grammar') {
         this.renderGrammar(body, bundle);
       } else if (this.tab === 'exercises') {
@@ -305,9 +306,10 @@ export class LessonView {
     drawLines();
   }
 
-  private renderVocabulary(body: HTMLElement, bundle: LessonBundle): void {
+  private renderVocabulary(body: HTMLElement, bundle: LessonBundle, studentId: string | null): void {
     const roots = [...new Set(bundle.words.map((w) => w.root).filter((r): r is string => Boolean(r)))];
     const filtered = this.rootFilter ? bundle.words.filter((w) => w.root === this.rootFilter) : bundle.words;
+    const favSet = getLocalFavorites();
 
     body.innerHTML = `
       ${
@@ -341,9 +343,17 @@ export class LessonView {
                 ${w.part_of_speech ? `<span class="badge">${esc(posLabel(w.part_of_speech))}</span>` : ''}
                 ${w.gender ? `<span class="badge">${w.gender === 'm' ? 'м.р.' : 'ж.р.'}</span>` : ''}
               </div>
-              <button type="button" class="icon-btn" title="Прослушать слово" data-speak-word="${w.id}">
-                ${ICON_VOLUME}
-              </button>
+              <div class="row" style="gap:6px">
+                <button
+                  type="button"
+                  class="icon-btn ${favSet.has(w.id) ? 'fav-active' : ''}"
+                  title="${favSet.has(w.id) ? 'Убрать из избранного' : 'В избранное'}"
+                  data-fav-word="${w.id}"
+                >${favSet.has(w.id) ? '★' : '☆'}</button>
+                <button type="button" class="icon-btn" title="Прослушать слово" data-speak-word="${w.id}">
+                  ${ICON_VOLUME}
+                </button>
+              </div>
             </div>
 
             <div class="ar vocab-ar">${esc(formatArabic(w.ar_vocalized, this.harakat))}</div>
@@ -401,7 +411,18 @@ export class LessonView {
       btn.addEventListener('click', () => {
         const val = btn.dataset.root || '';
         this.rootFilter = val ? val : null;
-        this.renderVocabulary(body, bundle);
+        this.renderVocabulary(body, bundle, studentId);
+      });
+    });
+
+    body.querySelectorAll<HTMLElement>('[data-fav-word]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const wid = Number(btn.dataset.favWord);
+        const next = await toggleFavoriteWord(studentId, wid, favSet.has(wid));
+        if (next) favSet.add(wid);
+        else favSet.delete(wid);
+        btn.textContent = next ? '★' : '☆';
+        btn.classList.toggle('fav-active', next);
       });
     });
 
