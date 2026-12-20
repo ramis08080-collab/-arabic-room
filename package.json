@@ -1,0 +1,21 @@
+{
+  "name": "arabic-room",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Arabic Room — образовательная платформа для изучения арабского языка",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "build:mobile": "npm run build && node app/build-www.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.50.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vite": "^6.2.0"
+  }
+}
