@@ -27,6 +27,7 @@ export interface HarakatItem {
 export interface AlphabetConfig {
   letters?: LetterItem[];
   harakat?: HarakatItem[];
+  audio_map?: Record<string, string>;
 }
 
 export class AlphabetTrainer {
@@ -36,6 +37,7 @@ export class AlphabetTrainer {
   mount(container: HTMLElement, config: AlphabetConfig): void {
     const letters = config.letters ?? [];
     const harakat = config.harakat ?? [];
+    const audioMap = config.audio_map ?? {};
     if (!letters.length) {
       container.innerHTML = `<p class="muted">Материалы алфавита ещё не добавлены.</p>`;
       return;
@@ -171,7 +173,7 @@ export class AlphabetTrainer {
       container.querySelectorAll<HTMLElement>('[data-speak]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const txt = btn.dataset.speak || '';
-          audioPlayer.speakArabic(txt, 'm');
+          audioPlayer.speakArabic(txt, 'm', audioMap[txt] || null);
         });
       });
 

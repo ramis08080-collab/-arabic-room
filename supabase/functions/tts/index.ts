@@ -1,19 +1,25 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Озвучка слов и реплик через Azure Neural TTS (мужской голос: Саудовская Аравия Hamed; женский: Египет Salma).
-// Секреты: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION (Supabase → Edge Functions → Secrets).
-// Если у записи заполнено поле tts, оно читается вместо ar. В tts можно писать
-// {ph:IPA|арабский текст} — этот кусок будет произнесён по фонетической записи.
+// Озвучка слов, примеров, упражнений, реплик и слогов Уровня 0 через Azure Neural TTS,
+// а также зеркалирование эталонного чтения Корана (шейх Махмуд Халиль аль-Хусари, Хафс) в Supabase Storage.
+// Голоса классической литературной Фусхи: мужской ar-SA-HamedNeural, женский ar-SA-ZariyahNeural.
+// В поле tts_hint поддерживается фонетическая разметка IPA: {ph:IPA|арабский текст}.
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-tts-admin-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
-const xml = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]!));
+
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const xml = (s: string) =>
+  s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]!));
+
 const toSsml = (s: string) => {
-  let out = "", last = 0;
+  let out = "",
+    last = 0;
   for (const m of s.matchAll(/\{ph:([^|}]+)\|([^}]+)\}/g)) {
     out += xml(s.slice(last, m.index)) + `<phoneme alphabet='ipa' ph='${xml(m[1])}'>${xml(m[2])}</phoneme>`;
     last = (m.index ?? 0) + m[0].length;
@@ -21,70 +27,280 @@ const toSsml = (s: string) => {
   return out + xml(s.slice(last));
 };
 
-const VOICES = { m: "ar-SA-HamedNeural", f: "ar-EG-SalmaNeural" };
+const VOICES = { m: "ar-SA-HamedNeural", f: "ar-SA-ZariyahNeural" };
 const langOf = (v: string) => v.split("-").slice(0, 2).join("-");
-const BATCH = 25;
+const BATCH = 40;
+
+interface TtsJob {
+  kind: "w" | "we" | "l" | "ex" | "raw";
+  id: number | string;
+  text: string;
+  voiceName: string;
+  pitch: string;
+  rate?: string;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+
   try {
     const KEY = Deno.env.get("AZURE_SPEECH_KEY");
     const REGION = Deno.env.get("AZURE_SPEECH_REGION");
-    if (!KEY || !REGION) return json({ error: "Ключ Azure ещё не добавлен в секреты Supabase (AZURE_SPEECH_KEY, AZURE_SPEECH_REGION)" }, 400);
+    if (!KEY || !REGION) {
+      return json(
+        { error: "Секреты AZURE_SPEECH_KEY / AZURE_SPEECH_REGION не заданы в Supabase Edge Functions" },
+        400
+      );
+    }
 
     const url = Deno.env.get("SUPABASE_URL")!;
-    const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return json({ error: "Нужно войти" }, 401);
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).single();
-    if (prof?.role !== "teacher") return json({ error: "Озвучивать может только учитель" }, 403);
+
+    // Авторизация: либо CLI админ-токен из секрета TTS_ADMIN_TOKEN, либо JWT пользователя с ролью admin/teacher
+    const cliSecret = Deno.env.get("TTS_ADMIN_TOKEN");
+    const reqCliToken = req.headers.get("x-tts-admin-token");
+    const isCliAuthorized = Boolean(cliSecret && reqCliToken && cliSecret === reqCliToken);
+
+    if (!isCliAuthorized) {
+      const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      });
+      const {
+        data: { user },
+      } = await userClient.auth.getUser();
+      if (!user) return json({ error: "Необходима авторизация" }, 401);
+
+      const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).single();
+      if (prof?.role !== "admin" && prof?.role !== "teacher") {
+        return json({ error: "Озвучка доступна только администратору или преподавателю" }, 403);
+      }
+    }
 
     const body = await req.json().catch(() => ({}));
-    const chapterId = Number(body.chapter_id);
-    const rate = typeof body.rate === "string" ? body.rate : "-10%";
-    // Одиночная переозвучка: { item: "w:12" } или { item: "l:5" }
-    let items: { t: "w" | "l"; id: number; ar: string; voice: "m" | "f"; speaker?: string }[] = [];
-    if (body.item) {
-      const [t, id] = String(body.item).split(":");
-      const tbl = t === "w" ? "words" : "dialog_lines";
-      const { data } = await admin.from(tbl).select("*").eq("id", Number(id)).single();
-      if (!data) return json({ error: "Не найдено" }, 404);
-      items = [{ t: t as "w" | "l", id: data.id, ar: data.tts || data.ar, voice: data.voice ?? "m", speaker: data.speaker }];
-    } else {
-      if (!chapterId) return json({ error: "Нет chapter_id" }, 400);
-      const [w, l] = await Promise.all([
-        admin.from("words").select("id,ar,tts").eq("chapter_id", chapterId).is("audio_url", null).order("sort"),
-        admin.from("dialog_lines").select("id,ar,tts,voice,speaker").eq("chapter_id", chapterId).is("audio_url", null).order("sort"),
-      ]);
-      items = [
-        ...(w.data ?? []).map((x) => ({ t: "w" as const, id: x.id, ar: x.tts || x.ar, voice: "m" as const })),
-        ...(l.data ?? []).map((x) => ({ t: "l" as const, id: x.id, ar: x.tts || x.ar, voice: x.voice, speaker: x.speaker })),
-      ];
+    const lessonId = Number(body.lesson_id);
+    const force = Boolean(body.force);
+    const defaultRate = typeof body.rate === "string" ? body.rate : "-12%";
+
+    // Режим 1: Зеркалирование подлинного чтения аятов Корана (шейх аль-Хусари) в наш Supabase Storage
+    if (Array.isArray(body.quran_sources)) {
+      const qUrls: Record<string, string> = {};
+      const qErrors: string[] = [];
+      for (const q of body.quran_sources) {
+        const sourceId = String(q.source_id);
+        const ayahCode = String(q.ayah_code); // например "004086"
+        const remoteUrl = `https://everyayah.com/data/Husary_128kbps/${ayahCode}.mp3`;
+        const resp = await fetch(remoteUrl);
+        if (!resp.ok) {
+          qErrors.push(`${ayahCode}: HTTP ${resp.status}`);
+          continue;
+        }
+        const bytes = new Uint8Array(await resp.arrayBuffer());
+        const storagePath = `quran/${ayahCode}_husary.mp3`;
+        const up = await admin.storage.from("audio").upload(storagePath, bytes, {
+          contentType: "audio/mpeg",
+          upsert: true,
+        });
+        if (up.error) {
+          qErrors.push(`${ayahCode}: ${up.error.message}`);
+          continue;
+        }
+        const pub = admin.storage.from("audio").getPublicUrl(storagePath).data.publicUrl + `?v=${Date.now()}`;
+        qUrls[sourceId] = pub;
+        await admin.from("islamic_sources").update({ audio_url: pub }).eq("id", sourceId);
+      }
+      return json({ done: Object.keys(qUrls).length, urls: qUrls, errors: qErrors });
     }
-    const total = items.length;
-    const batch = items.slice(0, BATCH);
+
+    let jobs: TtsJob[] = [];
+
+    if (Array.isArray(body.raw_items)) {
+      jobs = body.raw_items.map((x: any) => ({
+        kind: "raw" as const,
+        id: String(x.key),
+        text: String(x.text),
+        voiceName: x.voice === "f" ? VOICES.f : VOICES.m,
+        pitch: typeof x.pitch === "string" ? x.pitch : "0%",
+        rate: typeof x.rate === "string" ? x.rate : defaultRate,
+      }));
+    } else if (body.item) {
+      const [kind, rawId] = String(body.item).split(":");
+      const id = Number(rawId);
+      if (kind === "w") {
+        const { data } = await admin.from("words").select("*").eq("id", id).single();
+        if (!data) return json({ error: "Слово не найдено" }, 404);
+        jobs = [{ kind: "w", id, text: data.tts_hint || data.ar_vocalized, voiceName: VOICES.m, pitch: "0%" }];
+      } else if (kind === "l") {
+        const { data } = await admin
+          .from("dialog_lines")
+          .select("*, characters(tts_voice, tts_pitch)")
+          .eq("id", id)
+          .single();
+        if (!data) return json({ error: "Реплика не найдена" }, 404);
+        const ch = (data as any).characters;
+        jobs = [
+          {
+            kind: "l",
+            id,
+            text: data.tts_hint || data.ar_vocalized,
+            voiceName: ch?.tts_voice || (data.voice === "f" ? VOICES.f : VOICES.m),
+            pitch: ch?.tts_pitch || (data.speaker_slot === "b" ? "-5%" : "0%"),
+          },
+        ];
+      }
+    } else if (lessonId) {
+      const [lwRes, linesRes, exRes] = await Promise.all([
+        admin.from("lesson_words").select("words(id, ar_vocalized, tts_hint, audio_url)").eq("lesson_id", lessonId),
+        admin
+          .from("dialog_lines")
+          .select("id, ar_vocalized, tts_hint, voice, speaker_slot, audio_url, characters(tts_voice, tts_pitch)")
+          .eq("lesson_id", lessonId)
+          .order("sort"),
+        admin
+          .from("exercises")
+          .select("id, type, prompt_ar, payload, audio_url")
+          .eq("lesson_id", lessonId)
+          .order("sort"),
+      ]);
+
+      const queryErr = lwRes.error || linesRes.error || exRes.error;
+      if (queryErr) {
+        return json({ error: `DB query error: ${queryErr.message}` }, 500);
+      }
+
+      const wordRows = ((lwRes.data ?? []) as any[])
+        .map((r) => r.words)
+        .filter((w) => w && (force || !w.audio_url));
+
+      const allWordIds = ((lwRes.data ?? []) as any[]).map((r) => r.words?.id).filter(Boolean);
+      let weRows: any[] = [];
+      if (allWordIds.length > 0) {
+        const weRes = await admin
+          .from("word_examples")
+          .select("id, ar_vocalized, tts_hint, audio_url")
+          .in("word_id", allWordIds);
+        weRows = (weRes.data ?? []).filter((we) => force || !we.audio_url);
+      }
+
+      const lineRows = (linesRes.data ?? []).filter((l) => force || !l.audio_url);
+      const exRows = (exRes.data ?? []).filter((ex) => {
+        if (!force && ex.audio_url) return false;
+        const explicitTts = ex.payload?.tts_text;
+        if (explicitTts) return true;
+        const promptAr = String(ex.prompt_ar || "").trim();
+        if (!promptAr || promptAr.includes("___") || promptAr.includes("...")) return false;
+        return true;
+      });
+
+      jobs = [
+        ...wordRows.map((w) => ({
+          kind: "w" as const,
+          id: w.id,
+          text: w.tts_hint || w.ar_vocalized,
+          voiceName: VOICES.m,
+          pitch: "0%",
+        })),
+        ...weRows.map((we) => ({
+          kind: "we" as const,
+          id: we.id,
+          text: we.tts_hint || we.ar_vocalized,
+          voiceName: VOICES.m,
+          pitch: "0%",
+        })),
+        ...lineRows.map((l: any) => {
+          const ch = l.characters;
+          const fallbackVoice = l.voice === "f" ? VOICES.f : VOICES.m;
+          return {
+            kind: "l" as const,
+            id: l.id,
+            text: l.tts_hint || l.ar_vocalized,
+            voiceName: ch?.tts_voice || fallbackVoice,
+            pitch: ch?.tts_pitch || (l.speaker_slot === "b" ? "-5%" : "0%"),
+          };
+        }),
+        ...exRows.map((ex) => {
+          const text = String(ex.payload?.tts_text || ex.prompt_ar).trim();
+          const isFemale = text.includes("تَفَضَّلي") || text.includes("تَفَضَّلِي");
+          return {
+            kind: "ex" as const,
+            id: ex.id,
+            text,
+            voiceName: isFemale ? VOICES.f : VOICES.m,
+            pitch: "0%",
+          };
+        }),
+      ];
+    } else {
+      return json({ error: "Передайте lesson_id, item, raw_items или quran_sources" }, 400);
+    }
+
+    const total = jobs.length;
+    const batch = jobs.slice(0, BATCH);
     let done = 0;
     const errors: string[] = [];
+    const urls: Record<string, string> = {};
+
     for (const it of batch) {
-      const pitch = it.speaker === "b" ? "-8%" : it.speaker === "c" ? "+6%" : "0%";
-      const vname = VOICES[it.voice] ?? VOICES.m;
-      const ssml = `<speak version='1.0' xml:lang='${langOf(vname)}'><voice name='${vname}'><prosody rate='${xml(rate)}' pitch='${pitch}'>${toSsml(it.ar)}</prosody></voice></speak>`;
+      const vname = it.voiceName || VOICES.m;
+      const itemRate = it.rate || defaultRate;
+      const ssml = `<speak version='1.0' xml:lang='${langOf(vname)}'><voice name='${xml(
+        vname
+      )}'><prosody rate='${xml(itemRate)}' pitch='${xml(it.pitch)}'>${toSsml(it.text)}</prosody></voice></speak>`;
+
       const r = await fetch(`https://${REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
         method: "POST",
-        headers: { "Ocp-Apim-Subscription-Key": KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "arabic-room" },
+        headers: {
+          "Ocp-Apim-Subscription-Key": KEY,
+          "Content-Type": "application/ssml+xml",
+          "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+          "User-Agent": "arabic-room",
+        },
         body: ssml,
       });
-      if (!r.ok) { errors.push(`${it.t}:${it.id} — Azure ${r.status} ${(await r.text()).slice(0, 120)}`); if (r.status === 401 || r.status === 403) break; continue; }
+
+      if (!r.ok) {
+        errors.push(`${it.kind}:${it.id} — Azure ${r.status} ${(await r.text()).slice(0, 140)}`);
+        if (r.status === 401 || r.status === 403) break;
+        continue;
+      }
+
       const audio = new Uint8Array(await r.arrayBuffer());
-      const path = `tts/${it.t === "w" ? "words" : "lines"}/${it.id}.mp3`;
-      const up = await admin.storage.from("audio").upload(path, audio, { contentType: "audio/mpeg", upsert: true });
-      if (up.error) { errors.push(`${it.t}:${it.id} — ${up.error.message}`); continue; }
+      const folder =
+        it.kind === "w"
+          ? "words"
+          : it.kind === "we"
+          ? "word_examples"
+          : it.kind === "l"
+          ? "lines"
+          : it.kind === "ex"
+          ? "exercises"
+          : "alpha";
+      const path = `tts/${folder}/${it.id}.mp3`;
+
+      const up = await admin.storage.from("audio").upload(path, audio, {
+        contentType: "audio/mpeg",
+        upsert: true,
+      });
+      if (up.error) {
+        errors.push(`${it.kind}:${it.id} — ${up.error.message}`);
+        continue;
+      }
+
       const pub = admin.storage.from("audio").getPublicUrl(path).data.publicUrl + `?v=${Date.now()}`;
-      await admin.from(it.t === "w" ? "words" : "dialog_lines").update({ audio_url: pub }).eq("id", it.id);
+      urls[`${it.kind}:${it.id}`] = pub;
+
+      if (it.kind === "w") {
+        await admin.from("words").update({ audio_url: pub }).eq("id", it.id);
+      } else if (it.kind === "we") {
+        await admin.from("word_examples").update({ audio_url: pub }).eq("id", it.id);
+      } else if (it.kind === "l") {
+        await admin.from("dialog_lines").update({ audio_url: pub }).eq("id", it.id);
+      } else if (it.kind === "ex") {
+        await admin.from("exercises").update({ audio_url: pub }).eq("id", it.id);
+      }
       done++;
     }
-    return json({ done, remaining: Math.max(0, total - done - errors.length), total, errors });
+
+    return json({ done, remaining: Math.max(0, total - done - errors.length), total, urls, errors });
   } catch (e: any) {
     return json({ error: String(e?.message ?? e) }, 500);
   }

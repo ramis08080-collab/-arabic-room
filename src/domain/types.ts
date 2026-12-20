@@ -238,6 +238,7 @@ export interface IslamicSource {
   title: string;
   ar_text: string;
   ru_translation: string;
+  audio_url: string | null;
   surah_number: number | null;
   surah_name_ar: string | null;
   surah_name_ru: string | null;

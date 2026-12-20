@@ -170,6 +170,14 @@ export class ExerciseRunner {
       const passageRu = !opts.finalCheckMode && p.passage_ru ? String(p.passage_ru) : '';
       return `
         <div class="reading-passage">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <span class="small muted" style="font-weight:700">Текст для чтения</span>
+            ${
+              ex.audio_url
+                ? `<button type="button" class="btn outline sm" data-play-stimulus="${esc(ex.prompt_ar)}">${ICON_VOLUME} <span>Прослушать текст</span></button>`
+                : ''
+            }
+          </div>
           <div class="ar" style="font-size:24px">${esc(formatArabic(ex.prompt_ar, opts.harakatMode))}</div>
           ${passageRu ? `<div class="small muted" style="margin-top:8px">${esc(passageRu)}</div>` : ''}
         </div>
@@ -177,12 +185,17 @@ export class ExerciseRunner {
     }
 
     if (ex.prompt_ar) {
+      const canSpeak = Boolean(ex.audio_url) || (!ex.prompt_ar.includes('___') && !ex.prompt_ar.includes('...'));
       return `
         <div class="stimulus-ar">
           <span class="ar">${esc(formatArabic(ex.prompt_ar, opts.harakatMode))}</span>
-          <button type="button" class="icon-btn" title="Озвучить" data-play-stimulus="${esc(ex.prompt_ar)}">
-            ${ICON_VOLUME}
-          </button>
+          ${
+            canSpeak
+              ? `<button type="button" class="icon-btn" title="Озвучить" data-play-stimulus="${esc(ex.prompt_ar)}">
+                   ${ICON_VOLUME}
+                 </button>`
+              : ''
+          }
         </div>
       `;
     }

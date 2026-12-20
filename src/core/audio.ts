@@ -1,15 +1,17 @@
 import type { DialogLine } from '../domain/types';
 
 // Единый аудиоплеер Arabic Room:
-// 1) Воспроизводит студийное/Azure MP3 по audio_url (в т.ч. фрагменты по таймкодам).
-// 2) Если MP3 ещё не загружен, использует встроенный арабский голос системы (Web Speech API ar-SA / ar-EG).
-// 3) Поддерживает непрерывное караоке-прослушивание всего диалога с подсветкой активной реплики.
+// 1) Воспроизводит студийные MP3 из Supabase Storage (Azure Neural TTS с IPA-разметкой / чтецы Корана)
+//    на естественной скорости 1.0 без браузерного искажения тембра.
+// 2) Если для чернового элемента MP3 ещё не сгенерирован (и fallback разрешён), использует Web Speech API.
+// 3) Для аятов Корана синтез речи строго отключён — воспроизводится только запись живого чтеца.
 
 class AudioPlayer {
   private current: HTMLAudioElement | null = null;
   private stopTimer: number | null = null;
   private sequenceToken = 0;
-  public rate = 0.92;
+  public studioRate = 1.0;
+  public fallbackTtsRate = 0.9;
 
   stop(): void {
     this.sequenceToken++;
@@ -26,35 +28,52 @@ class AudioPlayer {
     }
   }
 
-  async speakArabic(text: string, voiceGender: 'm' | 'f' = 'm', audioUrl?: string | null): Promise<void> {
+  async speakArabic(
+    text: string,
+    voiceGender: 'm' | 'f' = 'm',
+    audioUrl?: string | null,
+    allowBrowserFallback = true
+  ): Promise<void> {
     this.stop();
     const myToken = this.sequenceToken;
-    return this.playSingleInternal(text, voiceGender, audioUrl, myToken);
+    return this.playSingleInternal(text, voiceGender, audioUrl, myToken, allowBrowserFallback);
   }
 
   private playSingleInternal(
     text: string,
     voiceGender: 'm' | 'f',
     audioUrl: string | null | undefined,
-    token: number
+    token: number,
+    allowBrowserFallback = true
   ): Promise<void> {
     if (token !== this.sequenceToken) return Promise.resolve();
 
     if (audioUrl) {
       return new Promise((resolve) => {
         const audio = new Audio(audioUrl);
-        audio.playbackRate = this.rate;
+        audio.playbackRate = this.studioRate;
         this.current = audio;
         audio.onended = () => resolve();
         audio.onerror = () => {
-          this.speakWithBrowserTts(text, voiceGender).then(resolve);
+          if (allowBrowserFallback) {
+            this.speakWithBrowserTts(text, voiceGender).then(resolve);
+          } else {
+            resolve();
+          }
         };
         audio.play().catch(() => {
-          this.speakWithBrowserTts(text, voiceGender).then(resolve);
+          if (allowBrowserFallback) {
+            this.speakWithBrowserTts(text, voiceGender).then(resolve);
+          } else {
+            resolve();
+          }
         });
       });
     }
 
+    if (!allowBrowserFallback) {
+      return Promise.resolve();
+    }
     return this.speakWithBrowserTts(text, voiceGender);
   }
 
@@ -67,8 +86,8 @@ class AudioPlayer {
       const clean = text.replace(/___/g, ' ').trim();
       const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = 'ar-SA';
-      utter.rate = this.rate;
-      utter.pitch = voiceGender === 'f' ? 1.12 : 0.96;
+      utter.rate = this.fallbackTtsRate;
+      utter.pitch = voiceGender === 'f' ? 1.08 : 0.98;
 
       const voices = window.speechSynthesis.getVoices();
       const arVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ar'));
@@ -92,9 +111,9 @@ class AudioPlayer {
     for (const line of lines) {
       if (token !== this.sequenceToken) break;
       onActiveLine(line.id);
-      await this.playSingleInternal(line.ar_vocalized, line.voice, line.audio_url, token);
+      await this.playSingleInternal(line.ar_vocalized, line.voice, line.audio_url, token, true);
       if (token !== this.sequenceToken) break;
-      await new Promise((r) => window.setTimeout(r, 320));
+      await new Promise((r) => window.setTimeout(r, 300));
     }
 
     if (token === this.sequenceToken) {

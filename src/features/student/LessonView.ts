@@ -126,7 +126,10 @@ export class LessonView {
 
       container.querySelectorAll<HTMLElement>('[data-speak-source]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          audioPlayer.speakArabic(btn.dataset.speakSource || '', 'm');
+          const txt = btn.dataset.speakSource || '';
+          const url = btn.dataset.sourceAudio || null;
+          const isQuran = btn.dataset.sourceType === 'quran';
+          audioPlayer.speakArabic(txt, 'm', url, !isQuran);
         });
       });
 
@@ -175,8 +178,17 @@ export class LessonView {
         return `
           <aside class="source-card">
             <div class="row" style="justify-content:space-between">
-              <span class="badge ok">✓ Источник проверен · Акыда ахлю-с-Сунна</span>
-              <button type="button" class="btn outline sm" data-speak-source="${esc(src.ar_text)}">
+              <div class="row" style="gap:6px">
+                <span class="badge ok">✓ Источник проверен · Акыда ахлю-с-Сунна</span>
+                ${src.source_type === 'quran' ? `<span class="badge">🎙 Чтец: шейх аль-Хусари</span>` : ''}
+              </div>
+              <button
+                type="button"
+                class="btn outline sm"
+                data-speak-source="${esc(src.ar_text)}"
+                data-source-audio="${esc(src.audio_url || '')}"
+                data-source-type="${esc(src.source_type)}"
+              >
                 ${ICON_VOLUME} <span>Слушать</span>
               </button>
             </div>
@@ -364,8 +376,11 @@ export class LessonView {
                 ${w.examples
                   .map(
                     (ex) => `
-                  <div class="vocab-ex-item">
-                    <div class="ar" style="font-size:19px">${esc(formatArabic(ex.ar_vocalized, this.harakat))}</div>
+                  <div class="vocab-ex-item" style="cursor:pointer" data-speak-we="${esc(ex.ar_vocalized)}" data-speak-we-url="${esc(ex.audio_url || '')}" title="Нажмите, чтобы прослушать пример">
+                    <div class="row" style="justify-content:space-between;align-items:flex-start">
+                      <div class="ar" style="font-size:19px">${esc(formatArabic(ex.ar_vocalized, this.harakat))}</div>
+                      <span class="muted" style="opacity:.7">${ICON_VOLUME}</span>
+                    </div>
                     ${this.showTranslation ? `<div class="small muted">${esc(ex.ru)}</div>` : ''}
                   </div>
                 `
@@ -395,6 +410,14 @@ export class LessonView {
         const id = Number(btn.dataset.speakWord);
         const w = bundle.words.find((x) => x.id === id);
         if (w) audioPlayer.speakArabic(w.ar_vocalized, 'm', w.audio_url);
+      });
+    });
+
+    body.querySelectorAll<HTMLElement>('[data-speak-we]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const txt = el.dataset.speakWe || '';
+        const url = el.dataset.speakWeUrl || null;
+        audioPlayer.speakArabic(txt, 'm', url);
       });
     });
   }
@@ -474,8 +497,11 @@ export class LessonView {
             ${gb.examples_json
               .map(
                 (ex) => `
-              <div class="gram-example" data-speak-gram="${esc(ex.ar)}">
-                <div class="ar" style="font-size:22px">${esc(formatArabic(ex.ar, this.harakat))}</div>
+              <div class="gram-example" data-speak-gram="${esc(ex.ar)}" data-speak-gram-url="${esc(ex.audio_url || '')}">
+                <div class="row" style="justify-content:space-between">
+                  <div class="ar" style="font-size:22px">${esc(formatArabic(ex.ar, this.harakat))}</div>
+                  <span class="muted">${ICON_VOLUME}</span>
+                </div>
                 <div class="muted small">${esc(ex.ru)}</div>
               </div>
             `
@@ -492,7 +518,7 @@ export class LessonView {
 
     body.querySelectorAll<HTMLElement>('[data-speak-gram]').forEach((el) => {
       el.addEventListener('click', () => {
-        audioPlayer.speakArabic(el.dataset.speakGram || '', 'm');
+        audioPlayer.speakArabic(el.dataset.speakGram || '', 'm', el.dataset.speakGramUrl || null);
       });
     });
   }
