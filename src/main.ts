@@ -11,14 +11,17 @@ import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { ExerciseRunner } from './engine/ExerciseRunner';
 import { AdminView } from './features/admin/AdminView';
+import { ExamsView } from './features/exams/ExamsView';
 import { ICON_GEAR, settingsManager } from './features/settings/SettingsManager';
 import { WordsSrsView } from './features/srs/WordsSrsView';
+import { mountStudentCabinetDashboard } from './features/student/CabinetDashboard';
 import { LessonView } from './features/student/LessonView';
 import { esc } from './ui/helpers';
 
-type MainTab = 'program' | 'words' | 'skills' | 'cabinet' | 'admin';
+type MainTab = 'program' | 'words' | 'skills' | 'exams' | 'cabinet' | 'admin';
 const adminView = new AdminView();
 const wordsSrsView = new WordsSrsView();
+const examsView = new ExamsView();
 
 interface AppState {
   loading: boolean;
@@ -147,6 +150,7 @@ function render(): void {
           <button type="button" class="nav-tab ${state.tab === 'program' ? 'active' : ''}" data-goto-tab="program">📚 Программа и уроки</button>
           <button type="button" class="nav-tab ${state.tab === 'words' ? 'active' : ''}" data-goto-tab="words">🗂 Слова и норма дня</button>
           <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 5 Навыков</button>
+          <button type="button" class="nav-tab ${state.tab === 'exams' ? 'active' : ''}" data-goto-tab="exams">🎓 Экзамены и уровень</button>
           <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 Личный кабинет</button>
           <button type="button" class="nav-tab ${state.tab === 'admin' ? 'active' : ''}" data-goto-tab="admin">🎙 Админ и Аудиостудия</button>
         </nav>
@@ -234,6 +238,23 @@ function render(): void {
     });
   } else if (state.tab === 'skills') {
     renderSkillsTab(slot);
+  } else if (state.tab === 'exams') {
+    examsView.mount(slot, {
+      studentId: state.userId,
+      profile: state.profile,
+      overview: state.overview,
+      harakatMode: state.profile?.harakat_mode || 'full',
+      onRequireSignIn: () => {
+        state.tab = 'cabinet';
+        render();
+      },
+      onProfileUpdated: async () => {
+        if (state.userId) {
+          const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
+          if (data) state.profile = data as Profile;
+        }
+      }
+    });
   } else if (state.tab === 'admin') {
     renderAdminEntryTab(slot);
   } else {
@@ -272,6 +293,7 @@ function renderProgramTab(slot: HTMLElement): void {
               : ''
           }
           <button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" id="hero-open-norm">🗂 Ежедневная норма слов</button>
+          <button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" id="hero-open-placement">🧭 Определить уровень</button>
         </div>
       </div>
       <div class="hero-ar ar">${formatArabic('بِسْمِ اللَّهِ نَبْدَأُ طَريقَ العَرَبِيَّةِ')}</div>
@@ -360,6 +382,11 @@ function renderProgramTab(slot: HTMLElement): void {
     state.tab = 'words';
     render();
   });
+
+  slot.querySelector('#hero-open-placement')?.addEventListener('click', () => {
+    state.tab = 'exams';
+    render();
+  });
 }
 
 function renderSkillsTab(slot: HTMLElement): void {
@@ -422,12 +449,7 @@ function renderSkillsTab(slot: HTMLElement): void {
 }
 
 function renderCabinetTab(slot: HTMLElement): void {
-  const p = state.profile;
-  const progressMap = getLocalLessonProgressMap();
-  const completedCount = Object.values(progressMap).filter((x) => x.best_score >= 70).length;
-  const goldenCount = Object.values(progressMap).filter((x) => x.golden).length;
-
-  if (!state.userEmail) {
+  if (!state.userEmail || !state.userId) {
     const isUp = state.authMode === 'signup';
     slot.innerHTML = `
       ${state.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
@@ -439,7 +461,7 @@ function renderCabinetTab(slot: HTMLElement): void {
           </button>
         </div>
         <p class="small muted" style="margin:0 0 14px">
-          Войдите, чтобы сохранять прогресс в облаке Supabase, синхронизировать устройства, вступить в группу преподавателя или активировать права Администратора платформы.
+          Войдите, чтобы сохранять прогресс в облаке Supabase, проходить экзамены, синхронизировать устройства, вступить в группу преподавателя или управлять платформой.
         </p>
         <form id="auth-form">
           ${
@@ -462,66 +484,37 @@ function renderCabinetTab(slot: HTMLElement): void {
     return;
   }
 
-  slot.innerHTML = `
-    ${state.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
-
-    <section class="card">
-      <div class="row" style="justify-content:space-between">
-        <div>
-          <span class="badge ok">Режим: ${p?.study_mode === 'group' ? 'В группе с преподавателем' : 'Самостоятельное обучение'}</span>
-          <h2 style="margin:8px 0 4px">${esc(p?.full_name || state.userEmail)}</h2>
-          <p class="small muted" style="margin:0">
-            Роль: <b>${roleLabel(p?.role)}</b> · Очки опыта: <b>${p?.xp ?? 0}</b> · Серия дней: <b>${p?.streak ?? 0}</b>
-          </p>
-        </div>
-        <button type="button" class="btn outline sm" id="btn-signout">Выйти</button>
-      </div>
-
-      <div class="grid" style="margin-top:18px">
-        <div class="card" style="background:var(--bg)">
-          <div class="small muted">Пройдено уроков</div>
-          <div style="font-size:30px;font-weight:800">${completedCount}</div>
-          <div class="small muted">Золотых уроков: <b>${goldenCount}</b></div>
-        </div>
-
-        <div class="card" style="background:var(--bg)">
-          <div class="small muted">Группа преподавателя</div>
-          <form id="join-group-form" class="row" style="margin-top:8px">
-            <input name="code" placeholder="Код группы" maxlength="12" style="padding:8px 11px;border-radius:10px;border:1px solid var(--border);width:135px;text-transform:uppercase" />
-            <button class="btn outline sm" type="submit">Вступить</button>
-          </form>
-        </div>
-
-        ${
-          p && p.role !== 'admin'
-            ? `
-          <div class="card" style="background:var(--bg)">
-            <div class="small muted">Управление платформой</div>
-            <p class="small muted" style="margin:4px 0 10px">Для первого владельца проекта (пока администратор не назначен):</p>
-            <button type="button" class="btn gold sm" id="btn-claim-admin">Стать Администратором</button>
-          </div>
-        `
-            : ''
-        }
-      </div>
-    </section>
-  `;
-
-  slot.querySelector('#btn-signout')?.addEventListener('click', async () => {
-    await sb.auth.signOut();
-    state.userId = null;
-    state.userEmail = null;
-    state.profile = null;
-    state.flash = 'Вы вышли из аккаунта.';
-    render();
-  });
-
-  slot.querySelector('#btn-claim-admin')?.addEventListener('click', async () => {
-    const { error } = await sb.rpc('claim_initial_admin');
-    state.flash = error
-      ? `Не удалось назначить администратора: ${error.message}`
-      : 'Роль Администратора успешно назначена вашему аккаунту!';
-    await bootstrap();
+  slot.innerHTML = `<div class="card"><p class="muted" style="margin:0">Загрузка личного кабинета…</p></div>`;
+  mountStudentCabinetDashboard(slot, {
+    userId: state.userId,
+    userEmail: state.userEmail,
+    profile: state.profile,
+    overview: state.overview,
+    flash: state.flash,
+    onSignOut: async () => {
+      await sb.auth.signOut();
+      state.userId = null;
+      state.userEmail = null;
+      state.profile = null;
+      state.flash = 'Вы вышли из аккаунта.';
+      render();
+    },
+    onClaimAdmin: async () => {
+      const { error } = await sb.rpc('claim_initial_admin');
+      state.flash = error
+        ? `Не удалось назначить администратора: ${error.message}`
+        : 'Роль Администратора успешно назначена вашему аккаунту!';
+      await bootstrap();
+    },
+    onOpenTab: (t) => {
+      state.tab = t;
+      state.flash = null;
+      render();
+    },
+    onOpenLesson: (les) => {
+      state.flash = null;
+      openLesson(les);
+    }
   });
 }
 
