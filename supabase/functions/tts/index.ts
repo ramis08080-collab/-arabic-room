@@ -3,7 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // Озвучка слов, примеров, упражнений, реплик и слогов Уровня 0 через Azure Neural TTS,
 // а также зеркалирование эталонного чтения Корана (шейх Махмуд Халиль аль-Хусари, Хафс) в Supabase Storage.
 // Голоса классической литературной Фусхи: мужской ar-SA-HamedNeural, женский ar-SA-ZariyahNeural.
-// В поле tts_hint поддерживается фонетическая разметка IPA: {ph:IPA|арабский текст}.
+// Поддерживаемая разметка в tts_hint:
+//   {ph:IPA|арабский текст} — точная фонетика IPA (в ar-SA используется гласная 'a'/'aː')
+//   {br:250}                — пауза SSML <break time='250ms'/> без сглатывания конечной огласовки (вакфа)
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -17,11 +19,30 @@ const json = (b: unknown, s = 200) =>
 const xml = (s: string) =>
   s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]!));
 
-const toSsml = (s: string) => {
+// Правило таджвида для имени Аллаха (لام لفظ الجلالة):
+// Если перед «اللَّه» НЕ стоит кясра (ـِ) или буква ي (например, в بِسْمِ اللَّهِ / لِلَّهِ — мягкое чтение таркик),
+// то после фатхи и даммы (بَارَكَ اللَّهُ, وَرَحْمَةُ اللَّهِ) или в начале речи заменяем фатху над шаддой
+// на кинжальный алиф «اللّٰه» (\u0651\u0670), чтобы голосовой движок читал твёрдо (тафхым) без хамзы.
+function applyTajweedAllah(text: string): string {
+  return text.replace(/(^|[^\u0650\u064A\s])(\s*)الل(?:\u0651\u064E|\u064E\u0651)ه/g, (_, prev, sp) => {
+    return `${prev}${sp}الل\u0651\u0670ه`;
+  });
+}
+
+const toSsml = (rawInput: string) => {
+  const s = applyTajweedAllah(rawInput);
   let out = "",
     last = 0;
-  for (const m of s.matchAll(/\{ph:([^|}]+)\|([^}]+)\}/g)) {
-    out += xml(s.slice(last, m.index)) + `<phoneme alphabet='ipa' ph='${xml(m[1])}'>${xml(m[2])}</phoneme>`;
+  const tokenRe = /\{ph:([^|}]+)\|([^}]+)\}|\{br:(\d+)\}/g;
+  for (const m of s.matchAll(tokenRe)) {
+    out += xml(s.slice(last, m.index));
+    if (m[3]) {
+      out += `<break time='${m[3]}ms'/>`;
+    } else {
+      // В фонетическом наборе Azure ar-SA открытая гласная всегда кодируется как 'a' (не 'ɑ' U+0251)
+      const cleanIpa = m[1].replace(/ɑ/g, "a");
+      out += `<phoneme alphabet='ipa' ph='${xml(cleanIpa)}'>${xml(m[2])}</phoneme>`;
+    }
     last = (m.index ?? 0) + m[0].length;
   }
   return out + xml(s.slice(last));
@@ -56,7 +77,6 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // Авторизация: либо CLI админ-токен из секрета TTS_ADMIN_TOKEN, либо JWT пользователя с ролью admin/teacher
     const cliSecret = Deno.env.get("TTS_ADMIN_TOKEN");
     const reqCliToken = req.headers.get("x-tts-admin-token");
     const isCliAuthorized = Boolean(cliSecret && reqCliToken && cliSecret === reqCliToken);
@@ -81,13 +101,12 @@ Deno.serve(async (req) => {
     const force = Boolean(body.force);
     const defaultRate = typeof body.rate === "string" ? body.rate : "-12%";
 
-    // Режим 1: Зеркалирование подлинного чтения аятов Корана (шейх аль-Хусари) в наш Supabase Storage
     if (Array.isArray(body.quran_sources)) {
       const qUrls: Record<string, string> = {};
       const qErrors: string[] = [];
       for (const q of body.quran_sources) {
         const sourceId = String(q.source_id);
-        const ayahCode = String(q.ayah_code); // например "004086"
+        const ayahCode = String(q.ayah_code);
         const remoteUrl = `https://everyayah.com/data/Husary_128kbps/${ayahCode}.mp3`;
         const resp = await fetch(remoteUrl);
         if (!resp.ok) {
@@ -242,9 +261,11 @@ Deno.serve(async (req) => {
     for (const it of batch) {
       const vname = it.voiceName || VOICES.m;
       const itemRate = it.rate || defaultRate;
-      const ssml = `<speak version='1.0' xml:lang='${langOf(vname)}'><voice name='${xml(
+      const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${langOf(
         vname
-      )}'><prosody rate='${xml(itemRate)}' pitch='${xml(it.pitch)}'>${toSsml(it.text)}</prosody></voice></speak>`;
+      )}'><voice name='${xml(vname)}'><prosody rate='${xml(itemRate)}' pitch='${xml(it.pitch)}'>${toSsml(
+        it.text
+      )}</prosody></voice></speak>`;
 
       const r = await fetch(`https://${REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
         method: "POST",
