@@ -6,12 +6,15 @@ import { fileURLToPath } from 'node:url';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const WWW = fileURLToPath(new URL('./www', import.meta.url));
+const DOCS = fileURLToPath(new URL('../docs', import.meta.url));
 
 if (!existsSync(join(DIST, 'index.html'))) {
   throw new Error('Папка dist/ не найдена. Сначала выполните npm run build в корне проекта.');
 }
 
-rmSync(WWW, { recursive: true, force: true });
-mkdirSync(WWW, { recursive: true });
-cpSync(DIST, WWW, { recursive: true });
-console.log('app/www обновлена из dist/ для Capacitor (iOS / Android).');
+for (const target of [WWW, DOCS]) {
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  cpSync(DIST, target, { recursive: true });
+}
+console.log('app/www (Capacitor) и docs/ (GitHub Pages) обновлены из dist/.');

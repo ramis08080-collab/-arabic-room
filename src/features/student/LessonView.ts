@@ -1,0 +1,532 @@
+import { saveLessonCheckResult } from '../../core/api';
+import { formatArabic } from '../../core/arabic';
+import { audioPlayer } from '../../core/audio';
+import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } from '../../domain/types';
+import { ExerciseRunner } from '../../engine/ExerciseRunner';
+import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
+import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSection';
+
+export type LessonTab = 'main' | 'vocabulary' | 'grammar' | 'exercises' | 'final_check';
+
+export interface LessonViewOptions {
+  bundle: LessonBundle;
+  characters: Character[];
+  studentId: string | null;
+  initialHarakat: HarakatMode;
+  onBack: () => void;
+  onProgressUpdated: () => void;
+}
+
+export class LessonView {
+  private tab: LessonTab = 'main';
+  private harakat: HarakatMode = 'full';
+  private showTranslation = true;
+  private rootFilter: string | null = null;
+  private playingSectionId: number | null = null;
+  private activeLineId: number | null = null;
+
+  mount(container: HTMLElement, opts: LessonViewOptions): void {
+    this.harakat = opts.initialHarakat;
+    this.tab = 'main';
+    this.rootFilter = null;
+
+    const { bundle } = opts;
+    const isAlpha = bundle.lesson.lesson_type === 'alphabet';
+    const charMap = new Map(opts.characters.map((c) => [c.id, c]));
+
+    const draw = (): void => {
+      audioPlayer.stop();
+      this.playingSectionId = null;
+      this.activeLineId = null;
+
+      const tabs: Array<[LessonTab, string]> = [
+        ['main', isAlpha ? '✍️ Буквы и пропись' : '📖 Диалог'],
+        ['vocabulary', `🔤 Словарь (${bundle.words.length})`],
+        ['grammar', '📐 Грамматика'],
+        ['exercises', `🧩 Упражнения (${bundle.exercises.length})`],
+        ['final_check', '⭐ Итоговая проверка']
+      ];
+
+      container.innerHTML = `
+        <div class="lesson-topbar">
+          <button type="button" class="btn outline sm" id="lesson-back">← К программе</button>
+          <div class="row">
+            <div class="seg-group" role="group" aria-label="Режим огласовок">
+              ${(
+                [
+                  ['full', 'Огласовки: все'],
+                  ['endings', 'Окончания'],
+                  ['plain', 'Без огласовок']
+                ] as Array<[HarakatMode, string]>
+              )
+                .map(
+                  ([m, lbl]) =>
+                    `<button type="button" class="seg-btn ${this.harakat === m ? 'active' : ''}" data-harakat="${m}">${lbl}</button>`
+                )
+                .join('')}
+            </div>
+            <button type="button" class="seg-btn ${this.showTranslation ? 'active' : ''}" id="toggle-tr">
+              ${this.showTranslation ? 'Перевод: ВКЛ' : 'Перевод: СКРЫТ'}
+            </button>
+          </div>
+        </div>
+
+        <section class="card lesson-banner">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge ok">${isAlpha ? 'Уровень 0 · Письменность' : 'Уровень 1 · Основной курс'} · ~${bundle.lesson.estimated_min} мин</span>
+          </div>
+          <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,30px)">${esc(bundle.lesson.title)}</h1>
+          ${
+            bundle.lesson.title_ar
+              ? `<div class="ar" style="font-size:26px;color:var(--brand)">${esc(
+                  formatArabic(bundle.lesson.title_ar, this.harakat)
+                )}</div>`
+              : ''
+          }
+          ${bundle.lesson.summary ? `<p class="small muted" style="margin:8px 0 0">${esc(bundle.lesson.summary)}</p>` : ''}
+        </section>
+
+        ${bundle.sources.length ? this.renderIslamicSources(bundle.sources) : ''}
+
+        <nav class="lesson-tabs" aria-label="Разделы урока">
+          ${tabs
+            .map(
+              ([k, label]) =>
+                `<button type="button" class="ltab ${this.tab === k ? 'active' : ''}" data-ltab="${k}">${label}</button>`
+            )
+            .join('')}
+        </nav>
+
+        <div id="lesson-tab-body" style="margin-top:16px"></div>
+      `;
+
+      container.querySelector('#lesson-back')?.addEventListener('click', () => {
+        audioPlayer.stop();
+        opts.onBack();
+      });
+
+      container.querySelectorAll<HTMLElement>('[data-harakat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.harakat = (btn.dataset.harakat as HarakatMode) || 'full';
+          draw();
+        });
+      });
+
+      container.querySelector('#toggle-tr')?.addEventListener('click', () => {
+        this.showTranslation = !this.showTranslation;
+        draw();
+      });
+
+      container.querySelectorAll<HTMLElement>('[data-ltab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.tab = (btn.dataset.ltab as LessonTab) || 'main';
+          draw();
+        });
+      });
+
+      container.querySelectorAll<HTMLElement>('[data-speak-source]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          audioPlayer.speakArabic(btn.dataset.speakSource || '', 'm');
+        });
+      });
+
+      const body = container.querySelector<HTMLElement>('#lesson-tab-body');
+      if (!body) return;
+
+      if (this.tab === 'main') {
+        if (isAlpha) {
+          const alphaSec = bundle.sections.find((s) => s.kind === 'alphabet');
+          new AlphabetTrainer().mount(body, (alphaSec?.config || {}) as AlphabetConfig);
+        } else {
+          this.renderDialogs(body, bundle, charMap);
+        }
+      } else if (this.tab === 'vocabulary') {
+        this.renderVocabulary(body, bundle);
+      } else if (this.tab === 'grammar') {
+        this.renderGrammar(body, bundle);
+      } else if (this.tab === 'exercises') {
+        new ExerciseRunner().mount(body, {
+          exercises: bundle.exercises,
+          harakatMode: this.harakat,
+          finalCheckMode: false
+        });
+      } else if (this.tab === 'final_check') {
+        this.renderFinalCheck(body, opts);
+      }
+    };
+
+    draw();
+  }
+
+  private renderIslamicSources(sources: IslamicSource[]): string {
+    return sources
+      .map((src) => {
+        let citation = src.title;
+        if (src.source_type === 'quran' && src.surah_name_ru && src.ayah_from) {
+          const ayahRange =
+            src.ayah_to && src.ayah_to !== src.ayah_from ? `${src.ayah_from}–${src.ayah_to}` : `${src.ayah_from}`;
+          citation = `Священный Коран · Сура ${src.surah_number} «${src.surah_name_ru}», аят ${ayahRange}`;
+        } else if (src.source_type === 'hadith' && src.collection_name) {
+          citation = `Хадис · ${src.collection_name}${src.hadith_number ? `, № ${src.hadith_number}` : ''} (${
+            src.authenticity_grade === 'sahih' ? 'достоверный — сахих' : src.authenticity_grade || ''
+          })`;
+        }
+
+        return `
+          <aside class="source-card">
+            <div class="row" style="justify-content:space-between">
+              <span class="badge ok">✓ Источник проверен · Акыда ахлю-с-Сунна</span>
+              <button type="button" class="btn outline sm" data-speak-source="${esc(src.ar_text)}">
+                ${ICON_VOLUME} <span>Слушать</span>
+              </button>
+            </div>
+            <div class="ar source-ar">﴿ ${esc(formatArabic(src.ar_text, this.harakat))} ﴾</div>
+            ${this.showTranslation ? `<div class="source-ru">«${esc(src.ru_translation)}»</div>` : ''}
+            <div class="small muted" style="margin-top:6px;font-weight:600">${esc(citation)}</div>
+          </aside>
+        `;
+      })
+      .join('');
+  }
+
+  private renderDialogs(body: HTMLElement, bundle: LessonBundle, charMap: Map<number, Character>): void {
+    const dialogSections = bundle.sections.filter((s) => s.kind === 'dialog' || s.kind === 'text');
+    const groups: Array<{ id: number; title: string; titleAr: string | null; lines: DialogLine[] }> =
+      dialogSections.length > 0
+        ? dialogSections.map((sec) => ({
+            id: sec.id,
+            title: sec.title,
+            titleAr: sec.title_ar,
+            lines: bundle.lines.filter((l) => l.section_id === sec.id)
+          }))
+        : [{ id: 0, title: 'Диалог урока', titleAr: null, lines: bundle.lines }];
+
+    const drawLines = (): void => {
+      body.innerHTML = `
+        <p class="small muted" style="margin:0 0 12px">
+          Нажмите на любую реплику, чтобы услышать её отдельно, или включите последовательное прослушивание всей сцены с подсветкой.
+        </p>
+        ${groups
+          .map(
+            (g) => `
+          <div class="card" style="margin-bottom:16px">
+            <div class="row" style="justify-content:space-between;margin-bottom:14px">
+              <div>
+                <h3 style="margin:0">${esc(g.title)}</h3>
+                ${g.titleAr ? `<div class="ar small muted">${esc(formatArabic(g.titleAr, this.harakat))}</div>` : ''}
+              </div>
+              <button type="button" class="btn sm ${this.playingSectionId === g.id ? 'gold' : ''}" data-play-scene="${g.id}">
+                ${this.playingSectionId === g.id ? `${ICON_STOP} <span>Остановить</span>` : `${ICON_PLAY} <span>Прослушать весь диалог</span>`}
+              </button>
+            </div>
+
+            <div class="dialog-list">
+              ${g.lines
+                .map((l) => {
+                  const ch = l.character_id ? charMap.get(l.character_id) : undefined;
+                  const speakerRu = ch?.name_ru || '';
+                  const speakerAr = l.speaker_name_ar || ch?.name_ar || '';
+                  const isActive = this.activeLineId === l.id;
+                  return `
+                    <div class="dlg-line slot-${l.speaker_slot} ${isActive ? 'speaking' : ''}" data-line-id="${l.id}">
+                      <div class="dlg-avatar slot-${l.speaker_slot}">
+                        <span class="ar">${esc((speakerAr || 'أ').slice(0, 1))}</span>
+                      </div>
+                      <div class="dlg-bubble">
+                        <div class="dlg-meta">
+                          <span class="small muted">${esc(speakerRu)}</span>
+                          ${speakerAr ? `<span class="ar small muted">${esc(formatArabic(speakerAr, this.harakat))}</span>` : ''}
+                        </div>
+                        <div class="ar dlg-ar">${esc(formatArabic(l.ar_vocalized, this.harakat))}</div>
+                        ${this.showTranslation ? `<div class="dlg-ru">${esc(l.ru)}</div>` : ''}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      `;
+
+      body.querySelectorAll<HTMLElement>('[data-line-id]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = Number(el.dataset.lineId);
+          const line = bundle.lines.find((x) => x.id === id);
+          if (!line) return;
+          this.playingSectionId = null;
+          this.activeLineId = line.id;
+          drawLines();
+          audioPlayer.speakArabic(line.ar_vocalized, line.voice, line.audio_url).then(() => {
+            if (this.activeLineId === line.id) {
+              this.activeLineId = null;
+              drawLines();
+            }
+          });
+        });
+      });
+
+      body.querySelectorAll<HTMLElement>('[data-play-scene]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const secId = Number(btn.dataset.playScene);
+          if (this.playingSectionId === secId) {
+            audioPlayer.stop();
+            this.playingSectionId = null;
+            this.activeLineId = null;
+            drawLines();
+            return;
+          }
+          const grp = groups.find((x) => x.id === secId);
+          if (!grp) return;
+          this.playingSectionId = secId;
+          audioPlayer.playDialogSequence(grp.lines, (activeId) => {
+            this.activeLineId = activeId;
+            if (activeId === null) this.playingSectionId = null;
+            drawLines();
+          });
+        });
+      });
+    };
+
+    drawLines();
+  }
+
+  private renderVocabulary(body: HTMLElement, bundle: LessonBundle): void {
+    const roots = [...new Set(bundle.words.map((w) => w.root).filter((r): r is string => Boolean(r)))];
+    const filtered = this.rootFilter ? bundle.words.filter((w) => w.root === this.rootFilter) : bundle.words;
+
+    body.innerHTML = `
+      ${
+        roots.length
+          ? `
+        <div class="card" style="margin-bottom:14px">
+          <div class="small muted" style="font-weight:700;margin-bottom:8px">🌿 Навигатор арабских корней урока (нажмите, чтобы увидеть однокоренные слова):</div>
+          <div class="row">
+            <button type="button" class="seg-btn ${this.rootFilter === null ? 'active' : ''}" data-root="">Все слова (${bundle.words.length})</button>
+            ${roots
+              .map(
+                (r) =>
+                  `<button type="button" class="seg-btn ${this.rootFilter === r ? 'active' : ''}" data-root="${esc(r)}"><span class="ar">${esc(
+                    r
+                  )}</span></button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      <div class="vocab-grid">
+        ${filtered
+          .map(
+            (w) => `
+          <article class="card vocab-card">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:6px">
+                ${w.part_of_speech ? `<span class="badge">${esc(posLabel(w.part_of_speech))}</span>` : ''}
+                ${w.gender ? `<span class="badge">${w.gender === 'm' ? 'м.р.' : 'ж.р.'}</span>` : ''}
+              </div>
+              <button type="button" class="icon-btn" title="Прослушать слово" data-speak-word="${w.id}">
+                ${ICON_VOLUME}
+              </button>
+            </div>
+
+            <div class="ar vocab-ar">${esc(formatArabic(w.ar_vocalized, this.harakat))}</div>
+            ${w.transcription ? `<div class="small muted">[${esc(w.transcription)}]</div>` : ''}
+            ${this.showTranslation ? `<div class="vocab-ru">${esc(w.ru)}</div>` : ''}
+
+            <div class="vocab-meta">
+              ${
+                w.plural_ar
+                  ? `<div><span class="muted">Мн. ч.:</span> <span class="ar" style="font-size:18px">${esc(
+                      formatArabic(w.plural_ar, this.harakat)
+                    )}</span></div>`
+                  : ''
+              }
+              ${
+                w.root
+                  ? `<div><span class="muted">Корень:</span> <button type="button" class="link-chip ar" data-root="${esc(
+                      w.root
+                    )}">${esc(w.root)}</button></div>`
+                  : ''
+              }
+            </div>
+
+            ${w.grammar_notes ? `<p class="small muted" style="margin:8px 0 0">${esc(w.grammar_notes)}</p>` : ''}
+
+            ${
+              w.examples.length
+                ? `
+              <div class="vocab-examples">
+                ${w.examples
+                  .map(
+                    (ex) => `
+                  <div class="vocab-ex-item">
+                    <div class="ar" style="font-size:19px">${esc(formatArabic(ex.ar_vocalized, this.harakat))}</div>
+                    ${this.showTranslation ? `<div class="small muted">${esc(ex.ru)}</div>` : ''}
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+                : ''
+            }
+          </article>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+
+    body.querySelectorAll<HTMLElement>('[data-root]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.root || '';
+        this.rootFilter = val ? val : null;
+        this.renderVocabulary(body, bundle);
+      });
+    });
+
+    body.querySelectorAll<HTMLElement>('[data-speak-word]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.speakWord);
+        const w = bundle.words.find((x) => x.id === id);
+        if (w) audioPlayer.speakArabic(w.ar_vocalized, 'm', w.audio_url);
+      });
+    });
+  }
+
+  private renderGrammar(body: HTMLElement, bundle: LessonBundle): void {
+    if (!bundle.grammar.length) {
+      body.innerHTML = `<div class="card"><p class="muted">Грамматический разбор для этого урока не требуется.</p></div>`;
+      return;
+    }
+
+    body.innerHTML = bundle.grammar
+      .map(
+        (gb) => `
+      <section class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 4px;font-size:21px">${esc(gb.title)}</h2>
+        ${gb.title_ar ? `<div class="ar muted" style="font-size:20px;margin-bottom:10px">${esc(gb.title_ar)}</div>` : ''}
+        <div class="gram-prose">${renderMarkdownLite(gb.explanation_md)}</div>
+
+        ${(gb.tables_json || [])
+          .map(
+            (tbl) => `
+          <div class="table-wrap" style="margin-top:16px">
+            ${tbl.caption ? `<div class="small muted" style="font-weight:700;margin-bottom:6px">${esc(tbl.caption)}</div>` : ''}
+            <table class="gram-table">
+              <thead>
+                <tr>${tbl.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>
+              </thead>
+              <tbody>
+                ${tbl.rows
+                  .map(
+                    (row) =>
+                      `<tr>${row
+                        .map((cell) =>
+                          /[\u0600-\u06FF]/.test(cell)
+                            ? `<td class="ar" style="font-size:20px">${esc(formatArabic(cell, this.harakat))}</td>`
+                            : `<td>${esc(cell)}</td>`
+                        )
+                        .join('')}</tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `
+          )
+          .join('')}
+
+        ${
+          (gb.comparisons_json || []).length
+            ? `
+          <h3 style="margin:18px 0 8px">Сравнение конструкций</h3>
+          <div class="list-stack">
+            ${gb.comparisons_json
+              .map(
+                (cmp) => `
+              <div class="compare-box">
+                <div class="compare-pair">
+                  <div class="ar" style="font-size:20px">${esc(cmp.left)}</div>
+                  <div style="font-weight:800;color:var(--brand)">↔</div>
+                  <div class="ar" style="font-size:20px">${esc(cmp.right)}</div>
+                </div>
+                <div class="small muted" style="margin-top:6px">${esc(cmp.note)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+
+        ${
+          (gb.examples_json || []).length
+            ? `
+          <h3 style="margin:18px 0 8px">Примеры с озвучкой</h3>
+          <div class="list-stack">
+            ${gb.examples_json
+              .map(
+                (ex) => `
+              <div class="gram-example" data-speak-gram="${esc(ex.ar)}">
+                <div class="ar" style="font-size:22px">${esc(formatArabic(ex.ar, this.harakat))}</div>
+                <div class="muted small">${esc(ex.ru)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+      </section>
+    `
+      )
+      .join('');
+
+    body.querySelectorAll<HTMLElement>('[data-speak-gram]').forEach((el) => {
+      el.addEventListener('click', () => {
+        audioPlayer.speakArabic(el.dataset.speakGram || '', 'm');
+      });
+    });
+  }
+
+  private renderFinalCheck(body: HTMLElement, opts: LessonViewOptions): void {
+    const checkPool = opts.bundle.exercises.filter((e) => e.type !== 'pronunciation_repeat');
+    body.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 6px">⭐ Итоговая проверка урока без подсказок</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          Вопросы идут подряд без подсказок и без раскрытия ответов до завершения. Результат сохраняется, а в конце вы увидите полный разбор всех ошибок. При результате от <b>90%</b> урок получает золотой статус.
+        </p>
+        <button type="button" class="btn gold" id="start-final-check">Начать проверку (${checkPool.length} заданий)</button>
+      </div>
+      <div id="final-runner-slot"></div>
+    `;
+
+    body.querySelector('#start-final-check')?.addEventListener('click', () => {
+      const slot = body.querySelector<HTMLElement>('#final-runner-slot');
+      if (!slot) return;
+      new ExerciseRunner().mount(slot, {
+        exercises: checkPool,
+        harakatMode: this.harakat,
+        finalCheckMode: true,
+        onComplete: async (scorePct, mistakes) => {
+          await saveLessonCheckResult(
+            opts.studentId,
+            opts.bundle.lesson.id,
+            scorePct,
+            mistakes.map((m) => ({ prompt: m.prompt, yours: m.yours, expected: m.expected }))
+          );
+          opts.onProgressUpdated();
+        }
+      });
+    });
+  }
+}
