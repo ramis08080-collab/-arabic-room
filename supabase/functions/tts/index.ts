@@ -1,11 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Озвучка слов, примеров, упражнений, реплик и слогов Уровня 0 через Azure Neural TTS,
-// а также зеркалирование эталонного чтения Корана (шейх Махмуд Халиль аль-Хусари, Хафс) в Supabase Storage.
-// Голоса классической литературной Фусхи: мужской ar-SA-HamedNeural, женский ar-SA-ZariyahNeural.
-// Поддерживаемая разметка в tts_hint:
-//   {ph:IPA|арабский текст} — точная фонетика IPA (в ar-SA используется гласная 'a'/'aː')
-//   {br:250}                — пауза SSML <break time='250ms'/> без сглатывания конечной огласовки (вакфа)
+// ARABIC ROOM — Облачная аудиостудия Azure Neural TTS + зеркалирование чтецов Корана
+// Поддерживаемые классические голоса Фусхи:
+//   Мужские: ar-SA-HamedNeural, ar-OM-AbdullahNeural, ar-QA-MoazNeural, ar-JO-TaimNeural, ar-AE-HamdanNeural
+//   Женские: ar-SA-ZariyahNeural, ar-QA-AmalNeural, ar-JO-SanaNeural, ar-AE-FatimaNeural
+// Разметка в tts_hint:
+//   {ph:IPA|арабский текст} — точечная фонетика IPA только для орфографических исключений (напр. {ph:ˈʔa.na|أَنَا})
+//   {br:250}                — пауза SSML <break time='250ms'/>
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -20,9 +21,8 @@ const xml = (s: string) =>
   s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]!));
 
 // Правило таджвида для имени Аллаха (لام لفظ الجلالة):
-// Если перед «اللَّه» НЕ стоит кясра (ـِ) или буква ي (например, в بِسْمِ اللَّهِ / لِلَّهِ — мягкое чтение таркик),
-// то после фатхи и даммы (بَارَكَ اللَّهُ, وَرَحْمَةُ اللَّهِ) или в начале речи заменяем фатху над шаддой
-// на кинжальный алиф «اللّٰه» (\u0651\u0670), чтобы голосовой движок читал твёрдо (тафхым) без хамзы.
+// После фатхи, даммы или в начале фразы заменяем обычную фатху над шаддой на кинжальный алиф «اللّٰه»,
+// чтобы голосовой движок читал твёрдо (тафхым) и слитно без хамзы. После кясры (بِسْمِ اللَّهِ) оставляем мягко.
 function applyTajweedAllah(text: string): string {
   return text.replace(/(^|[^\u0650\u064A\s])(\s*)الل(?:\u0651\u064E|\u064E\u0651)ه/g, (_, prev, sp) => {
     return `${prev}${sp}الل\u0651\u0670ه`;
@@ -39,7 +39,6 @@ const toSsml = (rawInput: string) => {
     if (m[3]) {
       out += `<break time='${m[3]}ms'/>`;
     } else {
-      // В фонетическом наборе Azure ar-SA открытая гласная всегда кодируется как 'a' (не 'ɑ' U+0251)
       const cleanIpa = m[1].replace(/ɑ/g, "a");
       out += `<phoneme alphabet='ipa' ph='${xml(cleanIpa)}'>${xml(m[2])}</phoneme>`;
     }
@@ -48,7 +47,13 @@ const toSsml = (rawInput: string) => {
   return out + xml(s.slice(last));
 };
 
-const VOICES = { m: "ar-SA-HamedNeural", f: "ar-SA-ZariyahNeural" };
+const DEFAULT_VOICES = { m: "ar-SA-HamedNeural", f: "ar-QA-AmalNeural" };
+const resolveVoice = (v: unknown, fallbackGender: "m" | "f" = "m"): string => {
+  if (typeof v === "string" && v.includes("Neural")) return v;
+  if (v === "f") return DEFAULT_VOICES.f;
+  if (v === "m") return DEFAULT_VOICES.m;
+  return DEFAULT_VOICES[fallbackGender];
+};
 const langOf = (v: string) => v.split("-").slice(0, 2).join("-");
 const BATCH = 40;
 
@@ -59,6 +64,7 @@ interface TtsJob {
   voiceName: string;
   pitch: string;
   rate?: string;
+  lessonIdToBump?: number | null;
 }
 
 Deno.serve(async (req) => {
@@ -100,7 +106,9 @@ Deno.serve(async (req) => {
     const lessonId = Number(body.lesson_id);
     const force = Boolean(body.force);
     const defaultRate = typeof body.rate === "string" ? body.rate : "-12%";
+    const voiceOverride = typeof body.voice_override === "string" ? body.voice_override : null;
 
+    // Зеркалирование подлинного чтения аятов Корана (шейх Махмуд Халиль аль-Хусари)
     if (Array.isArray(body.quran_sources)) {
       const qUrls: Record<string, string> = {};
       const qErrors: string[] = [];
@@ -131,24 +139,58 @@ Deno.serve(async (req) => {
     }
 
     let jobs: TtsJob[] = [];
+    const lessonsToBump = new Set<number>();
 
     if (Array.isArray(body.raw_items)) {
       jobs = body.raw_items.map((x: any) => ({
         kind: "raw" as const,
         id: String(x.key),
         text: String(x.text),
-        voiceName: x.voice === "f" ? VOICES.f : VOICES.m,
+        voiceName: resolveVoice(x.voice, "m"),
         pitch: typeof x.pitch === "string" ? x.pitch : "0%",
         rate: typeof x.rate === "string" ? x.rate : defaultRate,
       }));
     } else if (body.item) {
       const [kind, rawId] = String(body.item).split(":");
       const id = Number(rawId);
+      const hintOverride = typeof body.tts_hint === "string" ? body.tts_hint.trim() : undefined;
+
       if (kind === "w") {
+        if (hintOverride !== undefined) {
+          await admin.from("words").update({ tts_hint: hintOverride || null }).eq("id", id);
+        }
         const { data } = await admin.from("words").select("*").eq("id", id).single();
         if (!data) return json({ error: "Слово не найдено" }, 404);
-        jobs = [{ kind: "w", id, text: data.tts_hint || data.ar_vocalized, voiceName: VOICES.m, pitch: "0%" }];
+        jobs = [
+          {
+            kind: "w",
+            id,
+            text: data.tts_hint || data.ar_vocalized,
+            voiceName: voiceOverride ? resolveVoice(voiceOverride, "m") : DEFAULT_VOICES.m,
+            pitch: typeof body.pitch === "string" ? body.pitch : "0%",
+          },
+        ];
+        const { data: lw } = await admin.from("lesson_words").select("lesson_id").eq("word_id", id);
+        (lw ?? []).forEach((r: any) => lessonsToBump.add(r.lesson_id));
+      } else if (kind === "we") {
+        if (hintOverride !== undefined) {
+          await admin.from("word_examples").update({ tts_hint: hintOverride || null }).eq("id", id);
+        }
+        const { data } = await admin.from("word_examples").select("*").eq("id", id).single();
+        if (!data) return json({ error: "Пример не найден" }, 404);
+        jobs = [
+          {
+            kind: "we",
+            id,
+            text: data.tts_hint || data.ar_vocalized,
+            voiceName: voiceOverride ? resolveVoice(voiceOverride, "m") : DEFAULT_VOICES.m,
+            pitch: "0%",
+          },
+        ];
       } else if (kind === "l") {
+        if (hintOverride !== undefined) {
+          await admin.from("dialog_lines").update({ tts_hint: hintOverride || null }).eq("id", id);
+        }
         const { data } = await admin
           .from("dialog_lines")
           .select("*, characters(tts_voice, tts_pitch)")
@@ -156,17 +198,40 @@ Deno.serve(async (req) => {
           .single();
         if (!data) return json({ error: "Реплика не найдена" }, 404);
         const ch = (data as any).characters;
+        lessonsToBump.add(data.lesson_id);
         jobs = [
           {
             kind: "l",
             id,
             text: data.tts_hint || data.ar_vocalized,
-            voiceName: ch?.tts_voice || (data.voice === "f" ? VOICES.f : VOICES.m),
-            pitch: ch?.tts_pitch || (data.speaker_slot === "b" ? "-5%" : "0%"),
+            voiceName: voiceOverride
+              ? resolveVoice(voiceOverride, data.voice === "f" ? "f" : "m")
+              : ch?.tts_voice || resolveVoice(data.voice, "m"),
+            pitch: typeof body.pitch === "string" ? body.pitch : ch?.tts_pitch || (data.speaker_slot === "b" ? "-5%" : "0%"),
+          },
+        ];
+      } else if (kind === "ex") {
+        const { data } = await admin.from("exercises").select("*").eq("id", id).single();
+        if (!data) return json({ error: "Упражнение не найдено" }, 404);
+        let payload = data.payload ?? {};
+        if (hintOverride !== undefined) {
+          payload = { ...payload, tts_text: hintOverride || undefined };
+          await admin.from("exercises").update({ payload }).eq("id", id);
+        }
+        if (data.lesson_id) lessonsToBump.add(data.lesson_id);
+        const text = String(payload.tts_text || data.prompt_ar || "").trim();
+        jobs = [
+          {
+            kind: "ex",
+            id,
+            text,
+            voiceName: voiceOverride ? resolveVoice(voiceOverride, "m") : DEFAULT_VOICES.m,
+            pitch: "0%",
           },
         ];
       }
     } else if (lessonId) {
+      lessonsToBump.add(lessonId);
       const [lwRes, linesRes, exRes] = await Promise.all([
         admin.from("lesson_words").select("words(id, ar_vocalized, tts_hint, audio_url)").eq("lesson_id", lessonId),
         admin
@@ -210,29 +275,31 @@ Deno.serve(async (req) => {
         return true;
       });
 
+      const maleVoice = voiceOverride ? resolveVoice(voiceOverride, "m") : DEFAULT_VOICES.m;
+
       jobs = [
         ...wordRows.map((w) => ({
           kind: "w" as const,
           id: w.id,
           text: w.tts_hint || w.ar_vocalized,
-          voiceName: VOICES.m,
+          voiceName: maleVoice,
           pitch: "0%",
         })),
         ...weRows.map((we) => ({
           kind: "we" as const,
           id: we.id,
           text: we.tts_hint || we.ar_vocalized,
-          voiceName: VOICES.m,
+          voiceName: maleVoice,
           pitch: "0%",
         })),
         ...lineRows.map((l: any) => {
           const ch = l.characters;
-          const fallbackVoice = l.voice === "f" ? VOICES.f : VOICES.m;
+          const fallbackVoice = resolveVoice(l.voice, "m");
           return {
             kind: "l" as const,
             id: l.id,
             text: l.tts_hint || l.ar_vocalized,
-            voiceName: ch?.tts_voice || fallbackVoice,
+            voiceName: voiceOverride && l.voice !== "f" ? maleVoice : ch?.tts_voice || fallbackVoice,
             pitch: ch?.tts_pitch || (l.speaker_slot === "b" ? "-5%" : "0%"),
           };
         }),
@@ -243,7 +310,7 @@ Deno.serve(async (req) => {
             kind: "ex" as const,
             id: ex.id,
             text,
-            voiceName: isFemale ? VOICES.f : VOICES.m,
+            voiceName: isFemale ? DEFAULT_VOICES.f : maleVoice,
             pitch: "0%",
           };
         }),
@@ -259,7 +326,7 @@ Deno.serve(async (req) => {
     const urls: Record<string, string> = {};
 
     for (const it of batch) {
-      const vname = it.voiceName || VOICES.m;
+      const vname = it.voiceName || DEFAULT_VOICES.m;
       const itemRate = it.rate || defaultRate;
       const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${langOf(
         vname
@@ -319,6 +386,17 @@ Deno.serve(async (req) => {
         await admin.from("exercises").update({ audio_url: pub }).eq("id", it.id);
       }
       done++;
+    }
+
+    // Автоматический инкремент content_version затронутых уроков для сброса IndexedDB кеша учеников
+    for (const lid of lessonsToBump) {
+      const { data: les } = await admin.from("lessons").select("content_version").eq("id", lid).single();
+      if (les) {
+        await admin
+          .from("lessons")
+          .update({ content_version: Number(les.content_version || 1) + 1 })
+          .eq("id", lid);
+      }
     }
 
     return json({ done, remaining: Math.max(0, total - done - errors.length), total, urls, errors });

@@ -10,10 +10,12 @@ import { audioPlayer } from './core/audio';
 import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { ExerciseRunner } from './engine/ExerciseRunner';
+import { AdminView } from './features/admin/AdminView';
 import { LessonView } from './features/student/LessonView';
 import { esc } from './ui/helpers';
 
-type MainTab = 'program' | 'skills' | 'cabinet';
+type MainTab = 'program' | 'skills' | 'cabinet' | 'admin';
+const adminView = new AdminView();
 
 interface AppState {
   loading: boolean;
@@ -152,6 +154,7 @@ function render(): void {
           <button type="button" class="nav-tab ${state.tab === 'program' ? 'active' : ''}" data-goto-tab="program">📚 Программа и уроки</button>
           <button type="button" class="nav-tab ${state.tab === 'skills' ? 'active' : ''}" data-goto-tab="skills">🎯 5 Навыков</button>
           <button type="button" class="nav-tab ${state.tab === 'cabinet' ? 'active' : ''}" data-goto-tab="cabinet">👤 Личный кабинет</button>
+          <button type="button" class="nav-tab ${state.tab === 'admin' ? 'active' : ''}" data-goto-tab="admin">🎙 Админ и Аудиостудия</button>
         </nav>
       `
       }
@@ -213,6 +216,8 @@ function render(): void {
     renderProgramTab(slot);
   } else if (state.tab === 'skills') {
     renderSkillsTab(slot);
+  } else if (state.tab === 'admin') {
+    renderAdminEntryTab(slot);
   } else {
     renderCabinetTab(slot);
   }
@@ -492,6 +497,53 @@ function renderCabinetTab(slot: HTMLElement): void {
     state.flash = error
       ? `Не удалось назначить администратора: ${error.message}`
       : 'Роль Администратора успешно назначена вашему аккаунту!';
+    await bootstrap();
+  });
+}
+
+function renderAdminEntryTab(slot: HTMLElement): void {
+  const role = state.profile?.role;
+  if (role === 'admin' || role === 'teacher') {
+    adminView.mount(slot, {
+      profile: state.profile,
+      onCurriculumChanged: async () => {
+        state.overview = await fetchCurriculumOverview();
+      }
+    });
+    return;
+  }
+
+  if (!state.userEmail) {
+    slot.innerHTML = `
+      <div class="card" style="max-width:560px;margin:0 auto 16px;border-color:var(--brand)">
+        <h3 style="margin:0 0 6px">🎙 Вход в Админ-панель и Аудиостудию</h3>
+        <p class="small muted" style="margin:0">
+          Зарегистрируйтесь или войдите ниже (займёт 10 секунд), затем нажмите кнопку <b>«Стать Администратором»</b>, чтобы записывать живой голос с микрофона, управлять уроками, проверять исламские источники и импортировать материалы.
+        </p>
+      </div>
+      <div id="admin-auth-slot"></div>
+    `;
+    const authSlot = slot.querySelector<HTMLElement>('#admin-auth-slot');
+    if (authSlot) renderCabinetTab(authSlot);
+    return;
+  }
+
+  slot.innerHTML = `
+    <div class="card" style="max-width:560px;margin:0 auto">
+      <h3 style="margin:0 0 8px">Активация прав Администратора</h3>
+      <p class="small muted" style="margin:0 0 14px">
+        Вы вошли как <b>${esc(state.profile?.full_name || state.userEmail)}</b> (текущая роль: <b>${roleLabel(role)}</b>).
+        Если вы владелец проекта и первый администратор ещё не назначен, нажмите кнопку ниже:
+      </p>
+      <button type="button" class="btn gold" id="adm-claim-now">Стать Администратором и открыть Аудиостудию</button>
+    </div>
+  `;
+
+  slot.querySelector('#adm-claim-now')?.addEventListener('click', async () => {
+    const { error } = await sb.rpc('claim_initial_admin');
+    state.flash = error
+      ? `Не удалось назначить администратора: ${error.message}`
+      : '✓ Права Администратора активированы!';
     await bootstrap();
   });
 }
