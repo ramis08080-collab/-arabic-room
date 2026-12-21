@@ -6,6 +6,7 @@ import {
 } from './core/api';
 import { audioPlayer } from './core/audio';
 import { APP_LANGUAGES, type AppLang, uiText } from './core/i18n';
+import { getNativePlatform, initNativeBridge, registerNativePush, startOAuthSignIn } from './core/nativeBridge';
 import {
   fetchProgressionState,
   launchTargetedWordsWorkout,
@@ -240,6 +241,19 @@ function clearPendingInviteCode(): void {
 
 async function bootstrap(): Promise<void> {
   capturePendingInviteFromUrl();
+  initNativeBridge({
+    onOAuthCompleted: () => {
+      void bootstrap();
+    },
+    onInviteCodeReceived: (code) => {
+      try {
+        localStorage.setItem(PENDING_INVITE_KEY, code);
+      } catch {
+        // ignore
+      }
+      void bootstrap();
+    }
+  });
   settingsManager.init();
   state.loading = true;
   render();
@@ -298,6 +312,7 @@ async function bootstrap(): Promise<void> {
     state.overview = overview;
     state.progression = await fetchProgressionState(overview, state.userId, state.profile);
     state.unreadNotifications = unreadRes.count ?? 0;
+    void registerNativePush(user.id);
   } catch (err) {
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;
   } finally {
@@ -1007,6 +1022,16 @@ function renderProfileTab(slot: HTMLElement): void {
                    </svg>
                    <span>${esc(uiText(lg, 'auth_btn_google'))}</span>
                  </button>
+                 ${
+                   getNativePlatform() === 'ios'
+                     ? `<button class="btn-apple" type="button" id="apple-auth-btn" style="margin-top:8px">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                          </svg>
+                          <span>Sign in with Apple</span>
+                        </button>`
+                     : ''
+                 }
                  <div class="auth-divider"><span>${esc(uiText(lg, 'auth_or_email'))}</span></div>`
               : ''
           }
@@ -1059,17 +1084,20 @@ function renderProfileTab(slot: HTMLElement): void {
     slot.querySelector('#google-auth-btn')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget as HTMLButtonElement;
       btn.disabled = true;
-      const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo,
-          queryParams: { prompt: 'select_account' }
-        }
-      });
+      const { error } = await startOAuthSignIn('google');
       if (error) {
         btn.disabled = false;
-        state.flash = `Не удалось войти через Google: ${error.message}`;
+        state.flash = `Не удалось войти через Google: ${error}`;
+        render();
+      }
+    });
+    slot.querySelector('#apple-auth-btn')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      const { error } = await startOAuthSignIn('apple');
+      if (error) {
+        btn.disabled = false;
+        state.flash = `Не удалось войти через Apple: ${error}`;
         render();
       }
     });

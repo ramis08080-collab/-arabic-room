@@ -2795,3 +2795,26 @@ button.is-locked,
     grid-template-columns: 1fr;
   }
 }
+
+.btn-apple {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid #111;
+  background: #111;
+  color: #fff;
+  font: 600 15px/1.2 var(--font-ui, inherit);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.btn-apple:hover {
+  opacity: 0.9;
+}
+.btn-apple:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
