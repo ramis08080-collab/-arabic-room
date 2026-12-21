@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Arabic Room · Демо-стенд проверки тафхыма в слове «Аллах»</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0c1714;
+        --surface: #12231e;
+        --surface-alt: #182e28;
+        --border: rgba(164, 224, 202, 0.16);
+        --ink: #f1f7f5;
+        --muted: #9db5ad;
+        --brand: #1fa97c;
+        --brand-soft: rgba(31, 169, 124, 0.16);
+        --gold: #e4ad3b;
+        --gold-ink: #1b1404;
+        --danger: #e26d5c;
+        --danger-soft: rgba(226, 109, 92, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+        line-height: 1.5;
+        padding: 20px 14px 56px;
+      }
+
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+      }
+
+      .head {
+        background: linear-gradient(135deg, #13352b, #0e221c);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 20px 22px;
+        margin-bottom: 18px;
+      }
+
+      .head h1 {
+        margin: 8px 0 6px;
+        font-size: clamp(20px, 3vw, 26px);
+      }
+
+      .head p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        background: var(--surface-alt);
+        color: var(--brand);
+      }
+
+      .badge.ok {
+        background: var(--brand-soft);
+        color: #5ee2b7;
+      }
+
+      .badge.warn {
+        background: rgba(228, 173, 59, 0.2);
+        color: #f4c867;
+      }
+
+      .badge.soft-err {
+        background: var(--danger-soft);
+        color: #ff9c8d;
+      }
+
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+      }
+
+      .card.recommended {
+        border-color: var(--brand);
+      }
+
+      .card h2 {
+        margin: 8px 0 4px;
+        font-size: 18px;
+      }
+
+      .desc {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .samples {
+        display: grid;
+        gap: 10px;
+      }
+
+      .sample-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 14px;
+        border-radius: 13px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+      }
+
+      .sample-text {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .ar {
+        font-family: 'Amiri', serif;
+        direction: rtl;
+        font-size: 24px;
+        line-height: 1.65;
+        color: var(--ink);
+      }
+
+      .ru {
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .play-btn {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 0;
+        border-radius: 11px;
+        padding: 9px 15px;
+        min-height: 40px;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 800;
+        cursor: pointer;
+        background: var(--brand);
+        color: #fff;
+        transition: opacity 0.15s ease, transform 0.12s ease;
+      }
+
+      .play-btn.gold {
+        background: var(--gold);
+        color: var(--gold-ink);
+      }
+
+      .play-btn.outline {
+        background: transparent;
+        border: 1.5px solid var(--border);
+        color: var(--ink);
+      }
+
+      .play-btn.playing {
+        background: var(--gold);
+        color: var(--gold-ink);
+      }
+
+      .section-label {
+        margin: 22px 0 10px;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .variants-stack {
+        display: grid;
+        gap: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="head">
+        <span class="badge warn">Изолированный демо-стенд · Основная база не затронута</span>
+        <h1>Проверка твёрдого чтения «ل» (тафхым) в имени Аллаха</h1>
+        <p>
+          Нажмите «Слушать» на эталоне и сравните 3 подготовленных мужских варианта на трёх фразах (после даммы и после фатхи). Когда выберете подходящий номер варианта — мы применим его к основной версии.
+        </p>
+      </header>
+
+      <div class="section-label">1. Сравнение текущего звучания (Эталон vs Текущий мужской)</div>
+      <div class="ref-grid">
+        <section class="card recommended">
+          <span class="badge ok">✓ Эталон · Реплика #7 (Женский голос)</span>
+          <h2>Марьям (ar-SA-ZariyahNeural)</h2>
+          <p class="desc">Твёрдое чтение буквы «ل» в слове «اللَّهِ» после даммы — так, как должно звучать по таджвиду.</p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Реплика #7 · Женский голос (правильно, твёрдо)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/lines/7.mp3?v=1797783633242">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكِ. تَفَضَّلِي إِلَى الدَّرْسِ!</div>
+                <div class="ru">Реплика #12 · Устаза Сальма (после фатхи)</div>
+              </div>
+              <button class="play-btn outline" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/lines/12.mp3?v=1797783637072">
+                ▶ Слушать
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <span class="badge soft-err">✕ Сейчас в уроке · Реплика #1 (Мужской)</span>
+          <h2>Текущий мужской (HamedNeural без IPA)</h2>
+          <p class="desc">Для сравнения: здесь буква «ل» в «اللَّهِ» сейчас смягчается (звучит мягко).</p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Реплика #1 · Текущая запись (мягко)</div>
+              </div>
+              <button class="play-btn outline" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/lines/1.mp3?v=1797783629847">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Реплика #6 · Текущая запись</div>
+              </div>
+              <button class="play-btn outline" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/lines/6.mp3?v=1797783632729">
+                ▶ Слушать
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="section-label">2. Варианты исправления мужского голоса (выберите лучший на слух)</div>
+      <div class="variants-stack">
+        <!-- ВАРИАНТ 1 -->
+        <section class="card recommended">
+          <span class="badge ok">Вариант 1 · Рекомендуемый академический тафхым</span>
+          <h2>Диктор классической Фусхи Шакир (ar-EG-ShakirNeural)</h2>
+          <p class="desc">
+            Глубокий академический голос классической Фусхи: отчётливо и твёрдо читает «اللَّهِ» и «اللَّهُ» и после даммы, и после фатхи, без разрыва связки (васла).
+          </p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Фраза 1 · После даммы (в конце предложения)</div>
+              </div>
+              <button class="play-btn gold" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v2_shakir_r1.mp3?v=1797847479414">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Фраза 2 · После даммы (в середине предложения, с кясрой ـهِ)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v2_shakir_r2.mp3?v=1797847480651">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Фраза 3 · После фатхи («баарака-Ллаху фик»)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v2_shakir_r6_exact.mp3?v=1797847481688">
+                ▶ Слушать
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ВАРИАНТ 2 -->
+        <section class="card">
+          <span class="badge">Вариант 2 · Классическая Фусха Персидского залива</span>
+          <h2>Диктор классической Фусхи Фахд (ar-KW-FahedNeural)</h2>
+          <p class="desc">
+            Спокойный дикторский мужской тембр Залива с естественным твёрдым произношением «اللَّهِ» и аккуратными огласовками.
+          </p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Фраза 1 · После даммы (в конце предложения)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v1_fahed_r1.mp3?v=1797847477141">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Фраза 2 · После даммы (в середине предложения)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v1_fahed_r2.mp3?v=1797847477826">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Фраза 3 · После фатхи</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v1_fahed_r6_exact.mp3?v=1797847479074">
+                ▶ Слушать
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ВАРИАНТ 3 -->
+        <section class="card">
+          <span class="badge">Вариант 3 · Сохранение текущего диктора + IPA-тафхым</span>
+          <h2>Текущий диктор Хамед (ar-SA-HamedNeural) + фонетика lˤ + aˤː (-4% тон)</h2>
+          <p class="desc">
+            Тот же мужской голос, что сейчас озвучивает Ясира и Мансура, но с принудительной фарингализованной IPA-транскрипцией удвоенной «لّ» и понижением тона для более плотного звучания.
+          </p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Фраза 1 · После даммы (в конце предложения)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v4_hamed_r1.mp3?v=1797847484093">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Фраза 2 · После даммы (в середине предложения)</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v4_hamed_r2.mp3?v=1797847484751">
+                ▶ Слушать
+              </button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Фраза 3 · После фатхи</div>
+              </div>
+              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/demo_final_v4_hamed_r6_exact.mp3?v=1797847485232">
+                ▶ Слушать
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      let activeAudio = null;
+      let activeBtn = null;
+
+      function resetBtn() {
+        if (activeBtn) {
+          activeBtn.classList.remove('playing');
+          activeBtn.textContent = '▶ Слушать';
+          activeBtn = null;
+        }
+      }
+
+      document.querySelectorAll('[data-audio]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const url = btn.getAttribute('data-audio');
+          if (activeAudio && activeBtn === btn) {
+            activeAudio.pause();
+            activeAudio = null;
+            resetBtn();
+            return;
+          }
+          if (activeAudio) {
+            activeAudio.pause();
+            activeAudio = null;
+            resetBtn();
+          }
+          const audio = new Audio(url);
+          activeAudio = audio;
+          activeBtn = btn;
+          btn.classList.add('playing');
+          btn.textContent = '■ Стоп';
+          audio.addEventListener('ended', () => {
+            if (activeAudio === audio) {
+              activeAudio = null;
+              resetBtn();
+            }
+          });
+          audio.addEventListener('error', () => {
+            btn.textContent = 'Ошибка';
+            activeAudio = null;
+            activeBtn = null;
+          });
+          audio.play();
+        });
+      });
+    </script>
+  </body>
+</html>
