@@ -60,7 +60,7 @@ export class LessonView {
 
       container.innerHTML = `
         <div class="lesson-topbar">
-          <button type="button" class="btn outline sm" id="lesson-back">← К программе</button>
+          <button type="button" class="btn outline sm" id="lesson-back">← К урокам модуля</button>
           <div class="row">
             <div class="seg-group" role="group" aria-label="Режим огласовок">
               ${(

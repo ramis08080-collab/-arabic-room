@@ -33,6 +33,8 @@ interface AppState {
   loading: boolean;
   tab: MainTab;
   overview: CurriculumOverview | null;
+  selectedLevelId: number | null;
+  activeModuleId: number | null;
   activeLesson: LessonBundle | null;
   activeSkill: SkillType | null;
   skillExercises: Exercise[];
@@ -53,6 +55,8 @@ const state: AppState = {
   loading: true,
   tab: initialRecovery ? 'cabinet' : window.location.hash === '#live' ? 'live' : 'program',
   overview: null,
+  selectedLevelId: null,
+  activeModuleId: null,
   activeLesson: null,
   activeSkill: null,
   skillExercises: [],
@@ -111,6 +115,14 @@ async function bootstrap(): Promise<void> {
 }
 
 async function openLesson(lesson: Lesson): Promise<void> {
+  if (state.overview) {
+    const ch = state.overview.chapters.find((c) => c.id === lesson.chapter_id);
+    if (ch) {
+      state.activeModuleId = ch.module_id;
+      const mod = state.overview.modules.find((m) => m.id === ch.module_id);
+      if (mod) state.selectedLevelId = mod.level_id;
+    }
+  }
   state.loading = true;
   render();
   try {
@@ -214,6 +226,7 @@ function render(): void {
     audioPlayer.stop();
     liveClassroomView.unmount();
     state.activeLesson = null;
+    state.activeModuleId = null;
     state.activeSkill = null;
     state.tab = 'program';
     if (window.location.hash === '#live') history.replaceState(null, '', window.location.pathname);
@@ -284,6 +297,9 @@ function render(): void {
       if (state.tab === 'live' && nextTab !== 'live') {
         liveClassroomView.unmount();
         if (window.location.hash === '#live') history.replaceState(null, '', window.location.pathname);
+      }
+      if (nextTab === 'program' && state.tab === 'program') {
+        state.activeModuleId = null;
       }
       state.activeLesson = null;
       state.activeSkill = null;
@@ -404,105 +420,286 @@ function renderProgramTab(slot: HTMLElement): void {
   const levels = ov?.levels ?? [];
   const progressMap = getLocalLessonProgressMap();
 
-  const l0Lesson = lessons.find((l) => l.lesson_type === 'alphabet');
-  const l1Lesson = lessons.find((l) => l.lesson_type === 'standard');
+  // Определяем выбранный уровень по умолчанию (уровень профиля ученика или Уровень 1)
+  if (state.selectedLevelId === null || !levels.some((lv) => lv.id === state.selectedLevelId)) {
+    const profileLv = state.profile?.current_level_id
+      ? levels.find((lv) => lv.id === state.profile?.current_level_id)
+      : undefined;
+    const lv1 = levels.find((lv) => lv.number === 1 && modules.some((m) => m.level_id === lv.id));
+    const firstWithMods = levels.find((lv) => modules.some((m) => m.level_id === lv.id));
+    state.selectedLevelId = (profileLv ?? lv1 ?? firstWithMods ?? levels[0])?.id ?? null;
+  }
+
+  // ==========================================================================
+  // ЭКРАН ВНУТРИ ВЫБРАННОГО МОДУЛЯ (Вариант 1 — чистый список глав и уроков)
+  // ==========================================================================
+  const activeMod = state.activeModuleId !== null ? modules.find((m) => m.id === state.activeModuleId) : undefined;
+  if (activeMod) {
+    const parentLv = levels.find((lv) => lv.id === activeMod.level_id);
+    const modChaps = chapters.filter((c) => c.module_id === activeMod.id);
+    const modLessons = modChaps.flatMap((ch) => lessons.filter((l) => l.chapter_id === ch.id));
+    const doneCount = modLessons.filter((l) => Boolean(progressMap[l.id])).length;
+    const pct = modLessons.length > 0 ? Math.round((doneCount / modLessons.length) * 100) : 0;
+    const objectives = Array.isArray(activeMod.objectives) ? activeMod.objectives : [];
+
+    slot.innerHTML = `
+      ${state.flash ? `<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
+
+      <div class="module-topbar">
+        <button type="button" class="btn outline sm" id="back-to-modules">← Все модули</button>
+        <div class="row" style="gap:8px">
+          ${parentLv ? `<span class="badge">${esc(parentLv.code)} · ${esc(parentLv.title)}</span>` : ''}
+          <span class="badge ok">Пройдено: ${doneCount} из ${modLessons.length} (${pct}%)</span>
+        </div>
+      </div>
+
+      <section class="card module-hero-card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="flex:1;min-width:220px">
+            <h1 class="module-detail-title">${esc(activeMod.title)}</h1>
+            ${activeMod.title_ar ? `<div class="ar" style="font-size:24px;color:var(--brand)">${esc(activeMod.title_ar)}</div>` : ''}
+            ${activeMod.description ? `<p class="small muted" style="margin:8px 0 0">${esc(activeMod.description)}</p>` : ''}
+          </div>
+        </div>
+        <div class="mod-progress-track" style="margin-top:12px">
+          <div class="mod-progress-fill" style="width:${pct}%"></div>
+        </div>
+        ${
+          objectives.length > 0
+            ? `
+          <details class="mod-objectives">
+            <summary class="small">🎯 Чему вы научитесь в этом модуле (${objectives.length})</summary>
+            <ul>
+              ${objectives.map((obj) => `<li class="small muted">${esc(String(obj))}</li>`).join('')}
+            </ul>
+          </details>
+        `
+            : ''
+        }
+      </section>
+
+      <div class="list-stack" style="margin-top:16px">
+        ${modChaps
+          .map((ch) => {
+            const chLessons = lessons.filter((l) => l.chapter_id === ch.id);
+            const chDone = chLessons.filter((l) => Boolean(progressMap[l.id])).length;
+            return `
+              <section class="card chapter-group-card">
+                <div class="chapter-group-head">
+                  <div>
+                    <div class="chapter-group-title">${esc(ch.title)}</div>
+                    ${ch.theme ? `<div class="small muted">${esc(ch.theme)}</div>` : ''}
+                  </div>
+                  <span class="badge ${chDone === chLessons.length && chLessons.length > 0 ? 'ok' : ''}">
+                    ${chDone}/${chLessons.length} ур.
+                  </span>
+                </div>
+
+                <div class="list-stack" style="margin-top:10px">
+                  ${chLessons
+                    .map((les) => {
+                      const pr = progressMap[les.id];
+                      const typeBadge =
+                        les.lesson_type === 'alphabet'
+                          ? '✍️ Пропись'
+                          : les.lesson_type === 'reading'
+                            ? '📜 Текст'
+                            : '📖 Диалог';
+                      return `
+                        <button type="button" class="lesson-row-btn" data-open-lesson="${les.id}">
+                          <div class="lesson-row-main">
+                            <div class="row" style="gap:6px;margin-bottom:3px">
+                              <span class="lesson-kind-pill">${typeBadge}</span>
+                              <span class="small muted">~${les.estimated_min} мин</span>
+                              ${
+                                pr
+                                  ? pr.golden
+                                    ? `<span class="badge ok">⭐ ${pr.best_score}%</span>`
+                                    : `<span class="badge">${pr.best_score}%</span>`
+                                  : ''
+                              }
+                            </div>
+                            <div class="lesson-row-title">${esc(les.title)}</div>
+                            ${les.title_ar ? `<div class="ar small muted lesson-row-ar">${esc(les.title_ar)}</div>` : ''}
+                          </div>
+                          <span class="lesson-row-arrow" aria-hidden="true">→</span>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </section>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+
+    slot.querySelector('#back-to-modules')?.addEventListener('click', () => {
+      state.activeModuleId = null;
+      render();
+      window.scrollTo(0, 0);
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-open-lesson]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.openLesson);
+        const found = lessons.find((l) => l.id === id);
+        if (found) openLesson(found);
+      });
+    });
+    return;
+  }
+
+  // ==========================================================================
+  // ГЛАВНЫЙ ЭКРАН ПРОГРАММЫ: КОМПАКТНЫЙ БАННЕР + ВЫБОР УРОВНЯ + КАРТОЧКИ МОДУЛЕЙ
+  // ==========================================================================
+  const activeLevel = levels.find((lv) => lv.id === state.selectedLevelId) ?? levels[0];
+  const lvMods = activeLevel ? modules.filter((m) => m.level_id === activeLevel.id) : [];
+
+  // Находим следующий непройденный урок выбранного уровня для кнопки «Продолжить»
+  const lvLessons = lvMods.flatMap((m) =>
+    chapters.filter((c) => c.module_id === m.id).flatMap((c) => lessons.filter((l) => l.chapter_id === c.id))
+  );
+  const nextLesson = lvLessons.find((l) => !progressMap[l.id]) ?? lvLessons[0];
 
   slot.innerHTML = `
-    ${state.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
+    ${state.flash ? `<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
 
-    <section class="hero">
+    <section class="hero hero-compact">
       <div>
-        <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">Arabic Room · Интерактивная платформа</span>
-        <h1>Изучайте арабский язык системно — от первой буквы до первоисточников</h1>
-        <p>Собственная 9-уровневая программа, живые диалоги, прописи, наглядная грамматика, 12 видов упражнений и выверенное исламское содержание.</p>
-        <div class="row" style="margin-top:18px">
+        <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">Arabic Room · Образовательная система</span>
+        <h1>Системный путь от первой буквы до первоисточников</h1>
+        <p class="hero-sub">Выберите уровень и откройте нужный модуль — все уроки, диалоги, книжные тексты и проверки аккуратно собраны внутри модулей.</p>
+        <div class="row hero-actions">
           ${
-            l0Lesson
-              ? `<button type="button" class="btn gold" data-open-lesson="${l0Lesson.id}">✍️ Открыть Уровень 0 (Письменность)</button>`
+            nextLesson
+              ? `<button type="button" class="btn gold sm" data-open-lesson="${nextLesson.id}">▶ ${
+                  progressMap[nextLesson.id] ? 'Повторить' : 'Начать'
+                }: ${esc(nextLesson.title.split('·')[0].trim())}</button>`
               : ''
           }
-          ${
-            l1Lesson
-              ? `<button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" data-open-lesson="${l1Lesson.id}">📖 Открыть Уровень 1 (Урок 1)</button>`
-              : ''
-          }
-          <button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" id="hero-open-norm">🗂 Ежедневная норма слов</button>
-          <button type="button" class="btn" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4)" id="hero-open-placement">🧭 Определить уровень</button>
+          <button type="button" class="btn sm" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38)" id="hero-open-norm">🗂 Норма дня</button>
+          <button type="button" class="btn sm" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38)" id="hero-open-placement">🧭 Определить уровень</button>
         </div>
       </div>
       <div class="hero-ar ar">${formatArabic('بِسْمِ اللَّهِ نَبْدَأُ طَريقَ العَرَبِيَّةِ')}</div>
     </section>
 
-    <h2 style="margin:28px 0 6px">Доступные уровни и уроки</h2>
-    <p class="small muted" style="margin:0 0 16px">Выберите урок, чтобы пройти диалог, прописи, словарь, грамматику, упражнения и итоговую проверку без подсказок.</p>
-
-    <div class="list-stack">
-      ${levels
-        .map((lv) => {
-          const lvMods = modules.filter((m) => m.level_id === lv.id);
-          return `
-            <section class="card">
-              <div class="row" style="justify-content:space-between">
-                <span class="badge ${lv.status === 'published' ? 'ok' : ''}">
-                  ${lv.cefr_hint ? esc(lv.cefr_hint) + ' · ' : ''}${lv.status === 'published' ? 'Открыт' : 'Черновик'}
-                </span>
-                <span class="ar" style="font-size:22px;color:var(--brand)">${toArabicDigits(lv.number)}</span>
-              </div>
-              <h3 style="margin:8px 0 2px;font-size:20px">${esc(lv.title)}</h3>
-              ${lv.title_ar ? `<div class="ar muted" style="font-size:20px">${esc(lv.title_ar)}</div>` : ''}
-              <p class="small muted" style="margin:6px 0 14px">${esc(lv.description || '')}</p>
-
-              ${lvMods
-                .map((mod) => {
-                  const modChaps = chapters.filter((c) => c.module_id === mod.id);
-                  return `
-                    <div style="padding-top:12px;border-top:1px solid var(--border);margin-top:12px">
-                      <div style="font-weight:800">${esc(mod.title)}</div>
-                      ${modChaps
-                        .map((ch) => {
-                          const chLessons = lessons.filter((l) => l.chapter_id === ch.id);
-                          return `
-                            <div class="small muted" style="margin:6px 0 10px">${esc(ch.title)}</div>
-                            <div class="list-stack">
-                              ${chLessons
-                                .map((les) => {
-                                  const pr = progressMap[les.id];
-                                  return `
-                                    <div class="row" style="justify-content:space-between;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--border)">
-                                      <div>
-                                        <div style="font-weight:700">${esc(les.title)}</div>
-                                        ${
-                                          les.title_ar
-                                            ? `<div class="ar small muted" style="font-size:18px">${esc(les.title_ar)}</div>`
-                                            : ''
-                                        }
-                                        ${
-                                          pr
-                                            ? `<div class="small" style="margin-top:4px">
-                                                 ${pr.golden ? '<span class="badge ok">⭐ Золотой урок</span>' : `<span class="badge">Лучший результат: ${pr.best_score}%</span>`}
-                                               </div>`
-                                            : ''
-                                        }
-                                      </div>
-                                      <button type="button" class="btn sm" data-open-lesson="${les.id}">Открыть урок →</button>
-                                    </div>
-                                  `;
-                                })
-                                .join('')}
-                            </div>
-                          `;
-                        })
-                        .join('')}
-                    </div>
-                  `;
-                })
-                .join('')}
-            </section>
-          `;
-        })
-        .join('')}
+    <div class="level-switcher-wrap">
+      <div class="small muted" style="font-weight:700;margin-bottom:8px">Выберите уровень обучения:</div>
+      <div class="level-pills" role="tablist" aria-label="Уровни программы">
+        ${levels
+          .map((lv) => {
+            const mCount = modules.filter((m) => m.level_id === lv.id).length;
+            const isSelected = activeLevel?.id === lv.id;
+            const isReady = lv.status === 'published' && mCount > 0;
+            return `
+              <button
+                type="button"
+                role="tab"
+                aria-selected="${isSelected}"
+                class="level-pill ${isSelected ? 'active' : ''} ${isReady ? '' : 'soon'}"
+                data-select-level="${lv.id}"
+              >
+                <span class="level-pill-code">${esc(lv.code)}</span>
+                <span class="level-pill-name">${esc(lv.title.replace(/^Уровень\s*\d+\s*·\s*/i, ''))}</span>
+                ${isReady ? `<span class="level-pill-cnt">${mCount} мод.</span>` : `<span class="level-pill-cnt">Скоро</span>`}
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
     </div>
+
+    ${
+      activeLevel
+        ? `
+      <div class="active-level-head">
+        <div>
+          <div class="row" style="gap:8px;margin-bottom:4px">
+            <span class="badge ${activeLevel.status === 'published' && lvMods.length > 0 ? 'ok' : ''}">
+              ${activeLevel.cefr_hint ? esc(activeLevel.cefr_hint) + ' · ' : ''}${
+                activeLevel.status === 'published' && lvMods.length > 0 ? `${lvLessons.length} уроков доступно` : 'В разработке'
+              }
+            </span>
+            <span class="ar" style="font-size:20px;color:var(--brand)">${toArabicDigits(activeLevel.number)}</span>
+          </div>
+          <h2 style="margin:0;font-size:clamp(19px,2.5vw,24px)">${esc(activeLevel.title)}</h2>
+          ${activeLevel.description ? `<p class="small muted" style="margin:4px 0 0">${esc(activeLevel.description)}</p>` : ''}
+        </div>
+      </div>
+
+      ${
+        lvMods.length > 0
+          ? `
+        <div class="modules-grid">
+          ${lvMods
+            .map((mod) => {
+              const modChaps = chapters.filter((c) => c.module_id === mod.id);
+              const modLessons = modChaps.flatMap((ch) => lessons.filter((l) => l.chapter_id === ch.id));
+              const doneCount = modLessons.filter((l) => Boolean(progressMap[l.id])).length;
+              const goldenCount = modLessons.filter((l) => Boolean(progressMap[l.id]?.golden)).length;
+              const pct = modLessons.length > 0 ? Math.round((doneCount / modLessons.length) * 100) : 0;
+              return `
+                <button type="button" class="card module-card" data-open-module="${mod.id}">
+                  <div class="row" style="justify-content:space-between;width:100%">
+                    <span class="badge">${modChaps.length} гл. · ${modLessons.length} ур.</span>
+                    ${
+                      goldenCount > 0
+                        ? `<span class="badge ok">⭐ ${goldenCount}</span>`
+                        : doneCount > 0
+                          ? `<span class="badge ok">${pct}%</span>`
+                          : `<span class="small muted">Модуль ${mod.number}</span>`
+                    }
+                  </div>
+                  <div class="module-card-title">${esc(mod.title)}</div>
+                  ${mod.title_ar ? `<div class="ar module-card-ar">${esc(mod.title_ar)}</div>` : ''}
+                  ${mod.description ? `<p class="small muted module-card-desc">${esc(mod.description)}</p>` : ''}
+
+                  <div class="module-card-footer">
+                    <div class="mod-progress-track">
+                      <div class="mod-progress-fill" style="width:${pct}%"></div>
+                    </div>
+                    <div class="row" style="justify-content:space-between;margin-top:8px">
+                      <span class="small muted">Пройдено: <b>${doneCount}</b> из ${modLessons.length}</span>
+                      <span class="module-card-cta">Открыть уроки →</span>
+                    </div>
+                  </div>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      `
+          : `
+        <div class="card" style="margin-top:12px">
+          <p class="muted" style="margin:0">
+            Модули для <b>${esc(activeLevel.title)}</b> готовятся к публикации по утверждённой методической программе. Пока выберите открытые уровни <b>L0</b> или <b>L1</b> выше.
+          </p>
+        </div>
+      `
+      }
+    `
+        : ''
+    }
   `;
+
+  slot.querySelectorAll<HTMLElement>('[data-select-level]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selectedLevelId = Number(btn.dataset.selectLevel);
+      state.activeModuleId = null;
+      render();
+    });
+  });
+
+  slot.querySelectorAll<HTMLElement>('[data-open-module]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeModuleId = Number(btn.dataset.openModule);
+      render();
+      window.scrollTo(0, 0);
+    });
+  });
 
   slot.querySelectorAll<HTMLElement>('[data-open-lesson]').forEach((btn) => {
     btn.addEventListener('click', () => {
