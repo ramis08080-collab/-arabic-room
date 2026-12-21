@@ -932,25 +932,27 @@ function renderProfileTab(slot: HTMLElement): void {
     const isForgot = state.authMode === 'forgot';
     const lg = settingsManager.prefs.lang;
     slot.innerHTML = `
-      ${state.flash ? `<div class="card" style="margin:0 auto 16px;max-width:480px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
+      ${state.flash ? `<div class="auth-flash">${esc(state.flash)}</div>` : ''}
       <div class="auth-gate-wrap">
-        <div class="auth-gate-hero">
-          <div class="auth-gate-emblem">ض</div>
-          <h1 class="auth-gate-title">Arabic Room</h1>
-          <p class="auth-gate-subtitle">${esc(uiText(lg, 'auth_subtitle'))}</p>
-          <div class="auth-gate-pills">
-            <span class="pill">${esc(uiText(lg, 'auth_pill_1'))}</span>
-            <span class="pill">${esc(uiText(lg, 'auth_pill_2'))}</span>
-            <span class="pill">${esc(uiText(lg, 'auth_pill_3'))}</span>
+        <div class="auth-gate-left">
+          <div class="auth-gate-hero">
+            <div class="auth-gate-emblem">ض</div>
+            <h1 class="auth-gate-title">Arabic Room</h1>
+            <p class="auth-gate-subtitle">${esc(uiText(lg, 'auth_subtitle'))}</p>
+            <div class="auth-gate-pills">
+              <span class="auth-feature-pill">✦ ${esc(uiText(lg, 'auth_pill_1'))}</span>
+              <span class="auth-feature-pill">✦ ${esc(uiText(lg, 'auth_pill_2'))}</span>
+              <span class="auth-feature-pill">✦ ${esc(uiText(lg, 'auth_pill_3'))}</span>
+            </div>
           </div>
-        </div>
 
-        <div class="auth-lang-box">
-          <div class="auth-lang-label">${esc(uiText(lg, 'auth_choose_lang'))}</div>
-          <div class="auth-lang-bar" role="group" aria-label="${esc(uiText(lg, 'auth_choose_lang'))}">
-            ${APP_LANGUAGES.map(
-              (item) => `<button type="button" class="auth-lang-pill ${lg === item.code ? 'active' : ''}" data-auth-lang="${item.code}">${esc(item.native)}</button>`
-            ).join('')}
+          <div class="auth-lang-box">
+            <div class="auth-lang-label">${esc(uiText(lg, 'auth_choose_lang'))}</div>
+            <div class="auth-lang-bar" role="group" aria-label="${esc(uiText(lg, 'auth_choose_lang'))}">
+              ${APP_LANGUAGES.map(
+                (item) => `<button type="button" class="auth-lang-pill ${lg === item.code ? 'active' : ''}" data-auth-lang="${item.code}">${esc(item.native)}</button>`
+              ).join('')}
+            </div>
           </div>
         </div>
 

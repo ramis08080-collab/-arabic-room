@@ -3825,23 +3825,25 @@ ${y}`}class te extends Error{constructor({message:e,code:t,cause:i,name:r}){var 
         </form>
       </section>
     `,s.querySelector("#cancel-recovery")?.addEventListener("click",()=>{v.passwordRecoveryMode=!1,v.flash=null,window.location.hash.includes("type=recovery")&&history.replaceState(null,"",window.location.pathname),G()});return}if(!v.userEmail||!v.userId){const e=v.authMode==="signup",t=v.authMode==="forgot",i=fe.prefs.lang;s.innerHTML=`
-      ${v.flash?`<div class="card" style="margin:0 auto 16px;max-width:480px;border-color:var(--brand)">${m(v.flash)}</div>`:""}
+      ${v.flash?`<div class="auth-flash">${m(v.flash)}</div>`:""}
       <div class="auth-gate-wrap">
-        <div class="auth-gate-hero">
-          <div class="auth-gate-emblem">ض</div>
-          <h1 class="auth-gate-title">Arabic Room</h1>
-          <p class="auth-gate-subtitle">${m(N(i,"auth_subtitle"))}</p>
-          <div class="auth-gate-pills">
-            <span class="pill">${m(N(i,"auth_pill_1"))}</span>
-            <span class="pill">${m(N(i,"auth_pill_2"))}</span>
-            <span class="pill">${m(N(i,"auth_pill_3"))}</span>
+        <div class="auth-gate-left">
+          <div class="auth-gate-hero">
+            <div class="auth-gate-emblem">ض</div>
+            <h1 class="auth-gate-title">Arabic Room</h1>
+            <p class="auth-gate-subtitle">${m(N(i,"auth_subtitle"))}</p>
+            <div class="auth-gate-pills">
+              <span class="auth-feature-pill">✦ ${m(N(i,"auth_pill_1"))}</span>
+              <span class="auth-feature-pill">✦ ${m(N(i,"auth_pill_2"))}</span>
+              <span class="auth-feature-pill">✦ ${m(N(i,"auth_pill_3"))}</span>
+            </div>
           </div>
-        </div>
 
-        <div class="auth-lang-box">
-          <div class="auth-lang-label">${m(N(i,"auth_choose_lang"))}</div>
-          <div class="auth-lang-bar" role="group" aria-label="${m(N(i,"auth_choose_lang"))}">
-            ${st.map(r=>`<button type="button" class="auth-lang-pill ${i===r.code?"active":""}" data-auth-lang="${r.code}">${m(r.native)}</button>`).join("")}
+          <div class="auth-lang-box">
+            <div class="auth-lang-label">${m(N(i,"auth_choose_lang"))}</div>
+            <div class="auth-lang-bar" role="group" aria-label="${m(N(i,"auth_choose_lang"))}">
+              ${st.map(r=>`<button type="button" class="auth-lang-pill ${i===r.code?"active":""}" data-auth-lang="${r.code}">${m(r.native)}</button>`).join("")}
+            </div>
           </div>
         </div>
 

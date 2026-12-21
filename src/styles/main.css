@@ -2595,43 +2595,60 @@ button.is-locked,
   background: var(--border);
 }
 
-/* Экран строгого входа (Вариант 2) */
+/* Экран строгого входа (адаптивный: 2 колонки на ПК, компактная 1 колонка на телефоне) */
 .container-auth-gate {
-  padding-bottom: 40px !important;
+  padding-bottom: 32px !important;
+}
+.auth-flash {
+  max-width: 960px;
+  margin: 0 auto 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--brand);
+  color: var(--ink);
+  font-size: 14px;
+  text-align: center;
 }
 .auth-gate-wrap {
-  max-width: 480px;
-  margin: 12px auto 0;
+  max-width: 460px;
+  margin: 4px auto 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
+}
+.auth-gate-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .auth-gate-hero {
   text-align: center;
-  padding: 6px 8px 0;
+  padding: 0 4px;
 }
 .auth-gate-emblem {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 12px;
-  border-radius: 16px;
+  display: none;
+  width: 60px;
+  height: 60px;
+  margin: 0 0 16px;
+  border-radius: 18px;
   background: linear-gradient(135deg, var(--brand), var(--brand-2, var(--brand)));
   color: #fff;
-  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
-  box-shadow: 0 10px 24px rgba(15, 122, 94, 0.25);
+  box-shadow: 0 12px 28px rgba(15, 122, 94, 0.25);
 }
 .auth-gate-title {
-  margin: 0 0 6px;
-  font-size: 26px;
-  line-height: 1.2;
+  display: none;
+  margin: 0 0 10px;
+  font-size: 34px;
+  line-height: 1.15;
 }
 .auth-gate-subtitle {
-  margin: 0 auto 14px;
-  max-width: 400px;
+  margin: 0 auto 10px;
+  max-width: 420px;
   font-size: 14px;
   line-height: 1.5;
   color: var(--muted);
@@ -2640,10 +2657,21 @@ button.is-locked,
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+}
+.auth-feature-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+  background: rgba(15, 122, 94, 0.09);
+  border: 1px solid rgba(15, 122, 94, 0.2);
 }
 .auth-gate-card {
-  padding: 22px;
+  padding: 20px;
 }
 
 /* Выбор языка обучения на стартовом экране до входа */
@@ -2651,23 +2679,23 @@ button.is-locked,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 .auth-lang-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 .auth-lang-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 .auth-lang-pill {
-  padding: 7px 14px;
+  padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -2684,6 +2712,55 @@ button.is-locked,
   border-color: var(--brand);
   color: #fff;
   box-shadow: 0 4px 12px rgba(15, 122, 94, 0.25);
+}
+
+/* Десктоп и широкий планшет: 2-колоночный split-экран */
+@media (min-width: 900px) {
+  .auth-gate-wrap {
+    max-width: 960px;
+    margin: 24px auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(380px, 440px);
+    align-items: center;
+    gap: 44px;
+    min-height: calc(100vh - 180px);
+  }
+  .auth-gate-left {
+    gap: 24px;
+  }
+  .auth-gate-hero {
+    text-align: left;
+    padding: 0;
+  }
+  .auth-gate-emblem {
+    display: flex;
+  }
+  .auth-gate-title {
+    display: block;
+  }
+  .auth-gate-subtitle {
+    margin: 0 0 18px;
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .auth-gate-pills {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .auth-feature-pill {
+    padding: 6px 13px;
+    font-size: 13px;
+  }
+  .auth-lang-box {
+    align-items: flex-start;
+  }
+  .auth-lang-bar {
+    justify-content: flex-start;
+  }
+  .auth-gate-card {
+    padding: 26px;
+  }
 }
 
 /* 1-шаговый выбор формата обучения после первого входа */
