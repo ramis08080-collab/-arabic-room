@@ -62,18 +62,44 @@ export async function fetchExamsAndAttempts(studentId: string | null): Promise<{
   attempts: ExamAttemptRow[];
   levels: Level[];
 }> {
-  const [exRes, lvRes, attRes] = await Promise.all([
+  const [exRes, lvRes, modRes, chRes, attRes] = await Promise.all([
     sb.from('exams').select('*').order('created_at', { ascending: true }),
     sb.from('levels').select('*').order('number'),
+    sb.from('modules').select('id, level_id, status'),
+    sb.from('chapters').select('id, module_id, status'),
     studentId
       ? sb.from('exam_attempts').select('*').eq('student_id', studentId).order('finished_at', { ascending: false })
       : Promise.resolve({ data: [] })
   ]);
   if (exRes.error) throw exRes.error;
+
+  const publishedLevels = ((lvRes.data ?? []) as Level[]).filter((lv) => lv.status === 'published');
+  const pubLevelIds = new Set<number>(publishedLevels.map((lv) => lv.id));
+
+  const pubModuleIds = new Set<number>(
+    ((modRes.data ?? []) as Array<{ id: number; level_id: number; status: string }>)
+      .filter((m) => m.status === 'published' && pubLevelIds.has(m.level_id))
+      .map((m) => m.id)
+  );
+
+  const pubChapterIds = new Set<number>(
+    ((chRes.data ?? []) as Array<{ id: number; module_id: number; status: string }>)
+      .filter((c) => c.status === 'published' && pubModuleIds.has(c.module_id))
+      .map((c) => c.id)
+  );
+
+  const visibleExams = ((exRes.data ?? []) as ExamRow[]).filter(
+    (ex) =>
+      ex.status === 'published' &&
+      (ex.level_id === null || pubLevelIds.has(ex.level_id)) &&
+      (ex.module_id === null || pubModuleIds.has(ex.module_id)) &&
+      (ex.chapter_id === null || pubChapterIds.has(ex.chapter_id))
+  );
+
   return {
-    exams: (exRes.data ?? []) as ExamRow[],
+    exams: visibleExams,
     attempts: (attRes.data ?? []) as ExamAttemptRow[],
-    levels: (lvRes.data ?? []) as Level[]
+    levels: publishedLevels
   };
 }
 
@@ -134,10 +160,11 @@ export async function createCustomExam(input: {
   if (error) throw error;
 }
 
-// Ступенчатый расчёт рекомендованного уровня (0..5) по результатам Вступительного теста
+// Ступенчатый расчёт рекомендованного уровня (0..5 или 1..5, если Уровень 0 отключён)
 export function evaluatePlacementDiagnostic(
   questions: Exercise[],
-  mistakePrompts: Set<string>
+  mistakePrompts: Set<string>,
+  hasLevel0 = true
 ): PlacementDiagnostic {
   const buckets: Record<string, { label: string; correct: number; total: number }> = {
     t0: { label: 'Уровень 0 · Письменность и чтение огласовок', correct: 0, total: 0 },
@@ -181,14 +208,19 @@ export function evaluatePlacementDiagnostic(
     }
   }
 
-  let rec = 0;
-  let summary =
-    'Рекомендуем начать с Уровня 0 (Арабская письменность), чтобы уверенно освоить соединение букв, огласовки, шадду и беглое чтение.';
+  let rec = hasLevel0 ? 0 : 1;
+  let summary = hasLevel0
+    ? 'Рекомендуем начать с Уровня 0 (Арабская письменность), чтобы уверенно освоить соединение букв, огласовки, шадду и беглое чтение.'
+    : 'Рекомендуем начать с Уровня 1 (Начальный I), чтобы последовательно освоить приветствия, именное предложение, базовые диалоги и словарь.';
 
-  if (t0Tot > 0 && t0Ok >= Math.ceil(t0Tot * 0.75)) {
-    rec = 1;
-    summary =
-      'Вы уверенно читаете по-арабски и знаете правила письма! Вам не нужно проходить Уровень 0 — рекомендуем начать сразу с Уровня 1 (Начальный I).';
+  const passedTier0 = !hasLevel0 || t0Tot === 0 || t0Ok >= Math.ceil(t0Tot * 0.75);
+
+  if (passedTier0) {
+    if (hasLevel0 && t0Tot > 0) {
+      rec = 1;
+      summary =
+        'Вы уверенно читаете по-арабски и знаете правила письма! Вам не нужно проходить Уровень 0 — рекомендуем начать сразу с Уровня 1 (Начальный I).';
+    }
 
     if (t1Tot > 0 && t1Ok >= Math.ceil(t1Tot * 0.75)) {
       rec = 2;
@@ -211,9 +243,13 @@ export function evaluatePlacementDiagnostic(
     }
   }
 
+  const tierScores = hasLevel0 && t0Tot > 0
+    ? [buckets.t0, buckets.t1, buckets.t2, buckets.t35]
+    : [buckets.t1, buckets.t2, buckets.t35];
+
   return {
     recommendedLevelNumber: rec,
-    tierScores: [buckets.t0, buckets.t1, buckets.t2, buckets.t35],
+    tierScores,
     summaryText: summary
   };
 }

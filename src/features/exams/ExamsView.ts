@@ -80,6 +80,11 @@ export class ExamsView {
           return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         };
 
+        const hasLevel0Active = levels.some((l) => l.number === 0);
+        const displayExamTitle = !hasLevel0Active
+          ? exam.title.replace(/Уровни\s*0[–-]5/gi, 'Уровни 1–5')
+          : exam.title;
+
         container.innerHTML = `
           <div class="lesson-topbar">
             <button type="button" class="btn outline sm" id="exam-abort">← Выйти из экзамена</button>
@@ -88,14 +93,14 @@ export class ExamsView {
               ${
                 exam.scope !== 'placement'
                   ? `<span class="badge warn">Проходной балл: ${exam.pass_pct}%</span>`
-                  : `<span class="badge ok">Диагностика Уровней 0–5</span>`
+                  : `<span class="badge ok">Диагностика Уровней ${hasLevel0Active ? '0' : '1'}–5</span>`
               }
               <span class="badge ok" id="exam-timer-badge" style="font-size:14px">⏱ ${fmtClock(this.remainingSec)}</span>
             </div>
           </div>
 
           <section class="card" style="margin-bottom:16px">
-            <h2 style="margin:0 0 4px">${esc(exam.title)}</h2>
+            <h2 style="margin:0 0 4px">${esc(displayExamTitle)}</h2>
             <p class="small muted" style="margin:0">
               Во время экзамена подсказки и правильные ответы скрыты. Полный результат и подробный разбор ошибок откроются сразу после ответа на все вопросы (${this.activeQuestions.length}).
             </p>
@@ -127,7 +132,8 @@ export class ExamsView {
               // ignore storage errors
             }
             const mistakeSet = new Set<string>(mistakes.map((m) => m.prompt));
-            const diag = evaluatePlacementDiagnostic(this.activeQuestions, mistakeSet);
+            const hasLevel0 = levels.some((l) => l.number === 0);
+            const diag = evaluatePlacementDiagnostic(this.activeQuestions, mistakeSet, hasLevel0);
             const recLv = levels.find((l) => l.number === diag.recommendedLevelNumber);
 
             if (opts.studentId) {
@@ -289,6 +295,8 @@ export class ExamsView {
       };
 
       const drawHub = (): void => {
+        const hasLevel0 = levels.some((l) => l.number === 0);
+        const minLvNum = levels[0]?.number ?? (hasLevel0 ? 0 : 1);
         const placementExam = exams.find((e) => e.scope === 'placement' && e.status === 'published');
         const regularExams = exams.filter((e) => e.scope !== 'placement');
         const visibleExams =
@@ -313,13 +321,13 @@ export class ExamsView {
             <section class="hero" style="margin-bottom:22px">
               <div>
                 <span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
-                  Вступительное тестирование · Уровни 0–5
+                  Вступительное тестирование · Уровни ${minLvNum}–5
                 </span>
                 <h1 style="margin:8px 0 8px;font-size:clamp(22px,3vw,32px)">
-                  Не начинайте с нуля, если уже умеете читать или знаете базу
+                  Не начинайте с самого начала, если уже знаете базу
                 </h1>
                 <p style="margin:0 0 14px">
-                  Пройдите диагностический тест из 15 вопросов (от алфавита и огласовок до глаголов, идафы, частиц إِنَّ / كَانَ и чтения текста). Система определит ваш уровень и настроит программу под вас.
+                  Пройдите диагностический тест (${hasLevel0 ? 'от алфавита и огласовок' : 'от базовых приветствий и именного предложения'} до глаголов, идафы, частиц إِنَّ / كَانَ и чтения текста). Система определит ваш уровень и настроит программу под вас.
                 </p>
                 <div class="row">
                   <button type="button" class="btn gold" id="btn-start-placement">
@@ -500,7 +508,7 @@ export class ExamsView {
                             <td>
                               ${
                                 exObj?.scope === 'placement'
-                                  ? `<span class="badge ok">Рекомендован: ${esc(recLvObj?.code || 'L0')}</span>`
+                                  ? `<span class="badge ok">Рекомендован: ${esc(recLvObj?.code || `L${minLvNum}`)}</span>`
                                   : att.passed
                                   ? `<span class="badge ok">✓ Сдан</span>`
                                   : `<span class="badge danger-badge">Не сдан</span>`

@@ -250,13 +250,17 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
   state.loading = true;
   render();
   try {
-    const { data, error } = await sb
+    const activeLessonIds = (state.overview?.lessons ?? []).map((l) => l.id);
+    let query = sb
       .from('exercises')
       .select('*')
       .eq('skill', skill)
       .eq('status', 'published')
-      .order('sort')
-      .limit(12);
+      .eq('is_exam_pool', false);
+    if (activeLessonIds.length > 0) {
+      query = query.in('lesson_id', activeLessonIds);
+    }
+    const { data, error } = await query.order('sort').limit(12);
     if (error) throw error;
     state.activeSkill = skill;
     state.skillExercises = (data ?? []) as Exercise[];

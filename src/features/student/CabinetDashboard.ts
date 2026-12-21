@@ -67,20 +67,24 @@ export async function mountStudentCabinetDashboard(
     completed_at: string | null;
   }>;
 
+  const allLessons = (ov?.lessons ?? []).filter((l) => l.status === 'published');
+  const activeLessonIds = new Set<number>(allLessons.map((l) => l.id));
+
   const completedLessonIds = new Set<number>();
   const goldenLessonIds = new Set<number>();
 
   for (const [lidStr, loc] of Object.entries(localProg)) {
     const lid = Number(lidStr);
+    if (!activeLessonIds.has(lid)) continue;
     if (loc.best_score >= 70) completedLessonIds.add(lid);
     if (loc.golden) goldenLessonIds.add(lid);
   }
   for (const sl of serverLessons) {
+    if (!activeLessonIds.has(sl.lesson_id)) continue;
     if (sl.best_score >= 70 || sl.completed_at) completedLessonIds.add(sl.lesson_id);
     if (sl.golden) goldenLessonIds.add(sl.lesson_id);
   }
 
-  const allLessons = (ov?.lessons ?? []).filter((l) => l.status === 'published');
   const totalPublishedLessons = Math.max(1, allLessons.length);
   const completionPct = Math.min(100, Math.round((completedLessonIds.size / totalPublishedLessons) * 100));
 
@@ -122,7 +126,7 @@ export async function mountStudentCabinetDashboard(
   if (!p?.placement_completed_at) {
     recBadge = 'Определение уровня';
     recTitle = 'Пройдите Вступительное тестирование';
-    recDesc = 'Узнайте свой точный стартовый уровень (от Уровня 0 до Уровня 5), чтобы не повторять знакомые темы.';
+    recDesc = `Узнайте свой точный стартовый уровень (от Уровня ${ov?.levels[0]?.number ?? 1} до Уровня 5), чтобы не повторять знакомые темы.`;
     recBtnLabel = 'Определить уровень →';
     recAction = () => opts.onOpenTab('exams');
   } else if (!p?.daily_goal || !normDoneToday) {

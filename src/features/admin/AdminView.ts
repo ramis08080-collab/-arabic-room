@@ -958,11 +958,16 @@ export class AdminView {
               const mods = tree.modules.filter((m) => m.level_id === lv.id);
               return `
                 <div style="padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--border)">
-                  <div class="row" style="justify-content:space-between">
-                    <b>${esc(lv.title)} (${esc(lv.code)})</b>
-                    <select class="admin-select" data-lv-status="${lv.id}" style="width:auto">
-                      <option value="draft" ${lv.status === 'draft' ? 'selected' : ''}>draft</option>
-                      <option value="published" ${lv.status === 'published' ? 'selected' : ''}>published</option>
+                  <div class="row" style="justify-content:space-between;gap:10px">
+                    <div class="row" style="gap:8px">
+                      <b>${esc(lv.title)} (${esc(lv.code)})</b>
+                      <span class="badge ${lv.status === 'published' ? 'ok' : 'warn'}">
+                        ${lv.status === 'published' ? 'Виден ученикам' : 'Скрыт от учеников'}
+                      </span>
+                    </div>
+                    <select class="admin-select" data-lv-status="${lv.id}" data-lv-title="${esc(lv.title)}" style="width:auto">
+                      <option value="draft" ${lv.status === 'draft' ? 'selected' : ''}>Скрыт от учеников (draft)</option>
+                      <option value="published" ${lv.status === 'published' ? 'selected' : ''}>Виден ученикам (published)</option>
                     </select>
                   </div>
                   ${mods
@@ -1003,11 +1008,17 @@ export class AdminView {
 
     slot.querySelectorAll<HTMLSelectElement>('[data-lv-status]').forEach((sel) => {
       sel.addEventListener('change', async () => {
+        const nextStatus = sel.value as PublishStatus;
+        const lvTitle = sel.dataset.lvTitle || 'Уровень';
         await sb
           .from('levels')
-          .update({ status: sel.value as PublishStatus })
+          .update({ status: nextStatus })
           .eq('id', Number(sel.dataset.lvStatus));
-        this.flash = 'Статус уровня обновлён.';
+        navigator.serviceWorker?.controller?.postMessage('clear-api');
+        this.flash =
+          nextStatus === 'published'
+            ? `✓ «${lvTitle}» включён: его модули, уроки, словарь и экзамены снова видны ученикам.`
+            : `✓ «${lvTitle}» временно отключён: его модули, уроки, словарь и экзамены полностью скрыты от учеников.`;
         await opts.onCurriculumChanged();
         redraw();
       });

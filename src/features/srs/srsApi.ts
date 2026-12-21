@@ -150,24 +150,45 @@ export async function toggleFavoriteWord(
 export async function fetchSrsDashboard(studentId: string | null, tz = 'Europe/Moscow'): Promise<SrsDashboardData> {
   const todayStr = getLocalTodayIso(tz);
 
-  const [wordsRes, lwRes, lessonsRes] = await Promise.all([
+  const [wordsRes, lwRes, lessonsRes, chRes, modRes, lvRes] = await Promise.all([
     sb.from('words').select('*').eq('status', 'published').order('id'),
     sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort'),
-    sb.from('lessons').select('id, chapter_id, number, sort').eq('status', 'published').order('sort').order('number')
+    sb.from('lessons').select('id, chapter_id, number, sort').eq('status', 'published').order('sort').order('number'),
+    sb.from('chapters').select('id, module_id').eq('status', 'published'),
+    sb.from('modules').select('id, level_id').eq('status', 'published'),
+    sb.from('levels').select('id').eq('status', 'published')
   ]);
 
   if (wordsRes.error) throw wordsRes.error;
   const allWordsMap = new Map<number, Word>(((wordsRes.data ?? []) as Word[]).map((w) => [w.id, w]));
 
-  // Упорядочиваем слова по последовательности уроков программы
+  const pubLevelIds = new Set<number>(((lvRes.data ?? []) as Array<{ id: number }>).map((x) => x.id));
+  const pubModuleIds = new Set<number>(
+    ((modRes.data ?? []) as Array<{ id: number; level_id: number }>)
+      .filter((m) => pubLevelIds.has(m.level_id))
+      .map((m) => m.id)
+  );
+  const pubChapterIds = new Set<number>(
+    ((chRes.data ?? []) as Array<{ id: number; module_id: number }>)
+      .filter((c) => pubModuleIds.has(c.module_id))
+      .map((c) => c.id)
+  );
+  const activeLessons = ((lessonsRes.data ?? []) as Array<{ id: number; chapter_id: number }>).filter((l) =>
+    pubChapterIds.has(l.chapter_id)
+  );
+  const activeLessonIds = new Set<number>(activeLessons.map((l) => l.id));
+
+  // Упорядочиваем слова строго по урокам активных опубликованных уровней
   const orderedWords: Word[] = [];
   const seen = new Set<number>();
   const lessonRank = new Map<number, number>();
-  ((lessonsRes.data ?? []) as Array<{ id: number }>).forEach((l, idx) => lessonRank.set(l.id, idx));
+  activeLessons.forEach((l, idx) => lessonRank.set(l.id, idx));
 
-  const sortedLinks = [...((lwRes.data ?? []) as Array<{ lesson_id: number; word_id: number; sort: number }>)].sort(
-    (a, b) => (lessonRank.get(a.lesson_id) ?? 9999) - (lessonRank.get(b.lesson_id) ?? 9999) || a.sort - b.sort
-  );
+  const rawLinks = (lwRes.data ?? []) as Array<{ lesson_id: number; word_id: number; sort: number }>;
+  const allLinkedWordIds = new Set<number>(rawLinks.map((lk) => lk.word_id));
+  const sortedLinks = rawLinks
+    .filter((lk) => activeLessonIds.has(lk.lesson_id))
+    .sort((a, b) => (lessonRank.get(a.lesson_id) ?? 9999) - (lessonRank.get(b.lesson_id) ?? 9999) || a.sort - b.sort);
 
   for (const lk of sortedLinks) {
     const w = allWordsMap.get(lk.word_id);
@@ -177,7 +198,7 @@ export async function fetchSrsDashboard(studentId: string | null, tz = 'Europe/M
     }
   }
   for (const w of allWordsMap.values()) {
-    if (!seen.has(w.id)) {
+    if (!seen.has(w.id) && !allLinkedWordIds.has(w.id)) {
       seen.add(w.id);
       orderedWords.push(w);
     }

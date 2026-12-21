@@ -49,6 +49,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   const modules = ov?.modules ?? [];
   const chapters = ov?.chapters ?? [];
   const lessons = (ov?.lessons ?? []).filter((l) => l.status === 'published');
+  const activeLessonIds = new Set<number>(lessons.map((l) => l.id));
   const p = opts.profile;
 
   const localProg = getLocalLessonProgressMap();
@@ -57,6 +58,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
 
   for (const [lidStr, rec] of Object.entries(localProg)) {
     const lid = Number(lidStr);
+    if (!activeLessonIds.has(lid)) continue;
     if (rec.best_score >= 70) completedIds.add(lid);
     if (rec.golden) goldenIds.add(lid);
   }
@@ -81,6 +83,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
         golden: boolean;
         completed_at: string | null;
       }>) {
+        if (!activeLessonIds.has(row.lesson_id)) continue;
         if (row.best_score >= 70 || row.completed_at) completedIds.add(row.lesson_id);
         if (row.golden) goldenIds.add(row.lesson_id);
       }

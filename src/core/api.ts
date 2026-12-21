@@ -79,10 +79,22 @@ export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOv
 
   if (lvRes.error) throw lvRes.error;
 
-  let levels = (lvRes.data ?? []) as Level[];
-  let modules = (modRes.data ?? []) as Module[];
-  let chapters = (chRes.data ?? []) as Chapter[];
-  let lessons = (lesRes.data ?? []) as Lesson[];
+  let levels = ((lvRes.data ?? []) as Level[]).filter((lv) => lv.status === 'published');
+  const pubLevelIds = new Set<number>(levels.map((lv) => lv.id));
+
+  let modules = ((modRes.data ?? []) as Module[]).filter(
+    (m) => m.status === 'published' && pubLevelIds.has(m.level_id)
+  );
+  const pubModuleIds = new Set<number>(modules.map((m) => m.id));
+
+  let chapters = ((chRes.data ?? []) as Chapter[]).filter(
+    (c) => c.status === 'published' && pubModuleIds.has(c.module_id)
+  );
+  const pubChapterIds = new Set<number>(chapters.map((c) => c.id));
+
+  let lessons = ((lesRes.data ?? []) as Lesson[]).filter(
+    (l) => l.status === 'published' && pubChapterIds.has(l.chapter_id)
+  );
 
   if (lang !== 'ru' && trRes.data?.length) {
     const tr = buildTrLookup(trRes.data as TranslationOverlayRow[]);
