@@ -22,6 +22,7 @@ export class LessonView {
   private tab: LessonTab = 'main';
   private harakat: HarakatMode = 'full';
   private showTranslation = true;
+  private readingTrMode: 'paragraph' | 'sentences' = 'paragraph';
   private rootFilter: string | null = null;
   private playingSectionId: number | null = null;
   private activeLineId: number | null = null;
@@ -33,6 +34,15 @@ export class LessonView {
 
     const { bundle } = opts;
     const isAlpha = bundle.lesson.lesson_type === 'alphabet';
+    const hasDialogSec = bundle.sections.some((s) => s.kind === 'dialog');
+    const hasTextSec = bundle.sections.some((s) => s.kind === 'text') || bundle.lesson.lesson_type === 'reading';
+    const mainTabLabel = isAlpha
+      ? '✍️ Буквы и пропись'
+      : hasTextSec && !hasDialogSec
+        ? '📜 Текст для чтения'
+        : hasTextSec && hasDialogSec
+          ? '📖 Диалог и текст'
+          : '📖 Диалог';
     const charMap = new Map(opts.characters.map((c) => [c.id, c]));
 
     const draw = (): void => {
@@ -41,7 +51,7 @@ export class LessonView {
       this.activeLineId = null;
 
       const tabs: Array<[LessonTab, string]> = [
-        ['main', isAlpha ? '✍️ Буквы и пропись' : '📖 Диалог'],
+        ['main', mainTabLabel],
         ['vocabulary', `🔤 Словарь (${bundle.words.length})`],
         ['grammar', '📐 Грамматика'],
         ['exercises', `🧩 Упражнения (${bundle.exercises.length})`],
@@ -74,7 +84,13 @@ export class LessonView {
 
         <section class="card lesson-banner">
           <div class="row" style="justify-content:space-between">
-            <span class="badge ok">${isAlpha ? 'Уровень 0 · Письменность' : 'Уровень 1 · Основной курс'} · ~${bundle.lesson.estimated_min} мин</span>
+            <span class="badge ok">${
+              isAlpha
+                ? 'Уровень 0 · Письменность'
+                : hasTextSec && !hasDialogSec
+                  ? '📜 Книжное чтение · Связный текст'
+                  : 'Основной курс'
+            } · ~${bundle.lesson.estimated_min} мин</span>
           </div>
           <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,30px)">${esc(bundle.lesson.title)}</h1>
           ${
@@ -204,65 +220,160 @@ export class LessonView {
 
   private renderDialogs(body: HTMLElement, bundle: LessonBundle, charMap: Map<number, Character>): void {
     const dialogSections = bundle.sections.filter((s) => s.kind === 'dialog' || s.kind === 'text');
-    const groups: Array<{ id: number; title: string; titleAr: string | null; lines: DialogLine[] }> =
+    const isLessonReading = bundle.lesson.lesson_type === 'reading';
+    const groups: Array<{ id: number; kind: 'dialog' | 'text'; title: string; titleAr: string | null; lines: DialogLine[] }> =
       dialogSections.length > 0
         ? dialogSections.map((sec) => ({
             id: sec.id,
+            kind: sec.kind === 'text' || isLessonReading ? 'text' : 'dialog',
             title: sec.title,
             titleAr: sec.title_ar,
             lines: bundle.lines.filter((l) => l.section_id === sec.id)
           }))
-        : [{ id: 0, title: 'Диалог урока', titleAr: null, lines: bundle.lines }];
+        : [{ id: 0, kind: isLessonReading ? 'text' : 'dialog', title: isLessonReading ? 'Текст для чтения' : 'Диалог урока', titleAr: null, lines: bundle.lines }];
+
+    const onlyText = groups.every((g) => g.kind === 'text');
 
     const drawLines = (): void => {
       body.innerHTML = `
         <p class="small muted" style="margin:0 0 12px">
-          Нажмите на любую реплику, чтобы услышать её отдельно, или включите последовательное прослушивание всей сцены с подсветкой.
+          ${
+            onlyText
+              ? 'Читайте связный арабский абзац справа налево как страницу книги: нажмите на любое предложение для его озвучки или включите чтение всего текста с живой подсветкой.'
+              : 'Нажмите на любую реплику или предложение, чтобы услышать их отдельно, или включите последовательное прослушивание с подсветкой.'
+          }
         </p>
         ${groups
-          .map(
-            (g) => `
-          <div class="card" style="margin-bottom:16px">
-            <div class="row" style="justify-content:space-between;margin-bottom:14px">
-              <div>
-                <h3 style="margin:0">${esc(g.title)}</h3>
-                ${g.titleAr ? `<div class="ar small muted">${esc(formatArabic(g.titleAr, this.harakat))}</div>` : ''}
-              </div>
-              <button type="button" class="btn sm ${this.playingSectionId === g.id ? 'gold' : ''}" data-play-scene="${g.id}">
-                ${this.playingSectionId === g.id ? `${ICON_STOP} <span>Остановить</span>` : `${ICON_PLAY} <span>Прослушать весь диалог</span>`}
-              </button>
-            </div>
-
-            <div class="dialog-list">
-              ${g.lines
-                .map((l) => {
-                  const ch = l.character_id ? charMap.get(l.character_id) : undefined;
-                  const speakerRu = ch?.name_ru || '';
-                  const speakerAr = l.speaker_name_ar || ch?.name_ar || '';
-                  const isActive = this.activeLineId === l.id;
-                  return `
-                    <div class="dlg-line slot-${l.speaker_slot} ${isActive ? 'speaking' : ''}" data-line-id="${l.id}">
-                      <div class="dlg-avatar slot-${l.speaker_slot}">
-                        <span class="ar">${esc((speakerAr || 'أ').slice(0, 1))}</span>
-                      </div>
-                      <div class="dlg-bubble">
-                        <div class="dlg-meta">
-                          <span class="small muted">${esc(speakerRu)}</span>
-                          ${speakerAr ? `<span class="ar small muted">${esc(formatArabic(speakerAr, this.harakat))}</span>` : ''}
-                        </div>
-                        <div class="ar dlg-ar">${esc(formatArabic(l.ar_vocalized, this.harakat))}</div>
-                        ${this.showTranslation ? `<div class="dlg-ru">${esc(l.ru)}</div>` : ''}
-                      </div>
+          .map((g) => {
+            if (g.kind === 'text') {
+              return `
+                <article class="card reading-book-card" style="margin-bottom:16px">
+                  <div class="row" style="justify-content:space-between;margin-bottom:14px;gap:10px">
+                    <div>
+                      <span class="badge" style="margin-bottom:6px">📜 Связный текст для чтения</span>
+                      <h3 style="margin:0">${esc(g.title)}</h3>
+                      ${g.titleAr ? `<div class="ar small muted">${esc(formatArabic(g.titleAr, this.harakat))}</div>` : ''}
                     </div>
-                  `;
-                })
-                .join('')}
-            </div>
-          </div>
-        `
-          )
+                    <div class="row" style="gap:8px">
+                      ${
+                        this.showTranslation
+                          ? `
+                        <div class="seg-group" role="group" aria-label="Вид перевода текста">
+                          <button type="button" class="seg-btn ${this.readingTrMode === 'paragraph' ? 'active' : ''}" data-tr-mode="paragraph">Абзацем</button>
+                          <button type="button" class="seg-btn ${this.readingTrMode === 'sentences' ? 'active' : ''}" data-tr-mode="sentences">По предложениям</button>
+                        </div>
+                      `
+                          : ''
+                      }
+                      <button type="button" class="btn sm ${this.playingSectionId === g.id ? 'gold' : ''}" data-play-scene="${g.id}">
+                        ${this.playingSectionId === g.id ? `${ICON_STOP} <span>Остановить</span>` : `${ICON_PLAY} <span>Прослушать весь текст</span>`}
+                      </button>
+                    </div>
+                  </div>
+
+                  ${
+                    this.showTranslation && this.readingTrMode === 'sentences'
+                      ? `
+                    <div class="reading-sentences-list">
+                      ${g.lines
+                        .map((l, idx) => {
+                          const isActive = this.activeLineId === l.id;
+                          return `
+                            <div class="reading-sentence-row ${isActive ? 'speaking' : ''}" data-line-id="${l.id}">
+                              <div class="reading-sentence-num">${idx + 1}</div>
+                              <div style="flex:1">
+                                <div class="ar reading-ar-line" dir="rtl">${esc(formatArabic(l.ar_vocalized, this.harakat))}</div>
+                                <div class="reading-ru-line">${esc(l.ru)}</div>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  `
+                      : `
+                    <div class="reading-page">
+                      <div class="ar reading-prose" dir="rtl">
+                        ${g.lines
+                          .map((l) => {
+                            const isActive = this.activeLineId === l.id;
+                            return `<span class="reading-sentence ${isActive ? 'speaking' : ''}" data-line-id="${l.id}" title="Нажмите, чтобы прослушать это предложение">${esc(
+                              formatArabic(l.ar_vocalized, this.harakat)
+                            )}</span>`;
+                          })
+                          .join(' ')}
+                      </div>
+                      ${
+                        this.showTranslation
+                          ? `
+                        <div class="reading-divider" aria-hidden="true"><span>✦ Перевод текста ✦</span></div>
+                        <div class="reading-tr-prose">
+                          ${g.lines
+                            .map((l) => {
+                              const isActive = this.activeLineId === l.id;
+                              return `<span class="reading-tr-sentence ${isActive ? 'speaking' : ''}" data-line-id="${l.id}">${esc(l.ru)}</span>`;
+                            })
+                            .join(' ')}
+                        </div>
+                      `
+                          : ''
+                      }
+                    </div>
+                  `
+                  }
+                </article>
+              `;
+            }
+
+            return `
+              <div class="card" style="margin-bottom:16px">
+                <div class="row" style="justify-content:space-between;margin-bottom:14px">
+                  <div>
+                    <h3 style="margin:0">${esc(g.title)}</h3>
+                    ${g.titleAr ? `<div class="ar small muted">${esc(formatArabic(g.titleAr, this.harakat))}</div>` : ''}
+                  </div>
+                  <button type="button" class="btn sm ${this.playingSectionId === g.id ? 'gold' : ''}" data-play-scene="${g.id}">
+                    ${this.playingSectionId === g.id ? `${ICON_STOP} <span>Остановить</span>` : `${ICON_PLAY} <span>Прослушать весь диалог</span>`}
+                  </button>
+                </div>
+
+                <div class="dialog-list">
+                  ${g.lines
+                    .map((l) => {
+                      const ch = l.character_id ? charMap.get(l.character_id) : undefined;
+                      const speakerRu = ch?.name_ru || '';
+                      const speakerAr = l.speaker_name_ar || ch?.name_ar || '';
+                      const isActive = this.activeLineId === l.id;
+                      return `
+                        <div class="dlg-line slot-${l.speaker_slot} ${isActive ? 'speaking' : ''}" data-line-id="${l.id}">
+                          <div class="dlg-avatar slot-${l.speaker_slot}">
+                            <span class="ar">${esc((speakerAr || 'أ').slice(0, 1))}</span>
+                          </div>
+                          <div class="dlg-bubble">
+                            <div class="dlg-meta">
+                              <span class="small muted">${esc(speakerRu)}</span>
+                              ${speakerAr ? `<span class="ar small muted">${esc(formatArabic(speakerAr, this.harakat))}</span>` : ''}
+                            </div>
+                            <div class="ar dlg-ar">${esc(formatArabic(l.ar_vocalized, this.harakat))}</div>
+                            ${this.showTranslation ? `<div class="dlg-ru">${esc(l.ru)}</div>` : ''}
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `;
+          })
           .join('')}
       `;
+
+      body.querySelectorAll<HTMLElement>('[data-tr-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.readingTrMode = (btn.dataset.trMode as 'paragraph' | 'sentences') || 'paragraph';
+          drawLines();
+        });
+      });
 
       body.querySelectorAll<HTMLElement>('[data-line-id]').forEach((el) => {
         el.addEventListener('click', () => {
