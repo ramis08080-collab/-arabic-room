@@ -1,6 +1,7 @@
 import { getLocalPracticedWordIds } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Word } from '../../domain/types';
+import { settingsManager } from '../settings/SettingsManager';
 
 export type DailyGoalTier = 3 | 5 | 7 | 10;
 export type DailyStepKey = 'intro' | 'speak' | 'practice' | 'review' | 'final';
@@ -156,17 +157,38 @@ export async function fetchSrsDashboard(
 ): Promise<SrsDashboardData> {
   const todayStr = getLocalTodayIso(tz);
 
-  const [wordsRes, lwRes, lessonsRes, chRes, modRes, lvRes] = await Promise.all([
+  const activeLang = settingsManager.prefs.lang;
+  const [wordsRes, lwRes, lessonsRes, chRes, modRes, lvRes, wordTrRes] = await Promise.all([
     sb.from('words').select('*').eq('status', 'published').order('id'),
     sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort'),
     sb.from('lessons').select('id, chapter_id, number, sort').eq('status', 'published').order('sort').order('number'),
     sb.from('chapters').select('id, module_id').eq('status', 'published'),
     sb.from('modules').select('id, level_id').eq('status', 'published'),
-    sb.from('levels').select('id').eq('status', 'published')
+    sb.from('levels').select('id').eq('status', 'published'),
+    activeLang !== 'ru'
+      ? sb
+          .from('translations')
+          .select('entity_id, field, text')
+          .eq('entity_type', 'word')
+          .eq('lang', activeLang)
+          .eq('status', 'published')
+          .limit(2000)
+      : Promise.resolve({ data: null })
   ]);
 
   if (wordsRes.error) throw wordsRes.error;
-  const allWordsMap = new Map<number, Word>(((wordsRes.data ?? []) as Word[]).map((w) => [w.id, w]));
+  const wordTrMap = new Map<string, string>();
+  for (const r of (wordTrRes.data ?? []) as Array<{ entity_id: string; field: string; text: string }>) {
+    if (r.text && (r.field === 'text' || r.field === 'ru')) {
+      wordTrMap.set(r.entity_id, r.text);
+    }
+  }
+  const allWordsMap = new Map<number, Word>(
+    ((wordsRes.data ?? []) as Word[]).map((w) => [
+      w.id,
+      wordTrMap.has(String(w.id)) ? { ...w, ru: wordTrMap.get(String(w.id))! } : w
+    ])
+  );
 
   const pubLevelIds = new Set<number>(((lvRes.data ?? []) as Array<{ id: number }>).map((x) => x.id));
   const pubModuleIds = new Set<number>(

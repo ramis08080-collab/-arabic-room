@@ -5,7 +5,7 @@ import {
   type CurriculumOverview
 } from './core/api';
 import { audioPlayer } from './core/audio';
-import { uiText } from './core/i18n';
+import { APP_LANGUAGES, type AppLang, uiText } from './core/i18n';
 import {
   fetchProgressionState,
   launchTargetedWordsWorkout,
@@ -234,6 +234,21 @@ async function bootstrap(): Promise<void> {
 
     const profRes = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     state.profile = (profRes.data as Profile | null) ?? null;
+
+    // Если ученик выбрал язык на стартовом экране до входа (в т.ч. через Google), сохраняем его в профиль
+    try {
+      const preAuthLang = localStorage.getItem('arabic_room_preauth_lang') as AppLang | null;
+      if (preAuthLang && APP_LANGUAGES.some((x) => x.code === preAuthLang)) {
+        localStorage.removeItem('arabic_room_preauth_lang');
+        if (state.profile && state.profile.lang !== preAuthLang) {
+          state.profile.lang = preAuthLang;
+          await sb.from('profiles').update({ lang: preAuthLang }).eq('id', user.id);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
     settingsManager.syncFromProfile(state.profile);
     const activeLang = settingsManager.prefs.lang;
 
@@ -762,17 +777,27 @@ function renderProfileTab(slot: HTMLElement): void {
   if (!state.userEmail || !state.userId) {
     const isUp = state.authMode === 'signup';
     const isForgot = state.authMode === 'forgot';
+    const lg = settingsManager.prefs.lang;
     slot.innerHTML = `
       ${state.flash ? `<div class="card" style="margin:0 auto 16px;max-width:480px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
       <div class="auth-gate-wrap">
         <div class="auth-gate-hero">
           <div class="auth-gate-emblem">ض</div>
           <h1 class="auth-gate-title">Arabic Room</h1>
-          <p class="auth-gate-subtitle">Системный путь к пониманию арабского языка — от первых диалогов до первоисточников</p>
+          <p class="auth-gate-subtitle">${esc(uiText(lg, 'auth_subtitle'))}</p>
           <div class="auth-gate-pills">
-            <span class="pill">Уровни и живые диалоги</span>
-            <span class="pill">Студийная озвучка и Коран</span>
-            <span class="pill">Словарь, 5 навыков и экзамены</span>
+            <span class="pill">${esc(uiText(lg, 'auth_pill_1'))}</span>
+            <span class="pill">${esc(uiText(lg, 'auth_pill_2'))}</span>
+            <span class="pill">${esc(uiText(lg, 'auth_pill_3'))}</span>
+          </div>
+        </div>
+
+        <div class="auth-lang-box">
+          <div class="auth-lang-label">${esc(uiText(lg, 'auth_choose_lang'))}</div>
+          <div class="auth-lang-bar" role="group" aria-label="${esc(uiText(lg, 'auth_choose_lang'))}">
+            ${APP_LANGUAGES.map(
+              (item) => `<button type="button" class="auth-lang-pill ${lg === item.code ? 'active' : ''}" data-auth-lang="${item.code}">${esc(item.native)}</button>`
+            ).join('')}
           </div>
         </div>
 
@@ -781,26 +806,22 @@ function renderProfileTab(slot: HTMLElement): void {
             <h3 style="margin:0">
               ${
                 isForgot
-                  ? 'Восстановление пароля'
+                  ? esc(uiText(lg, 'auth_title_forgot'))
                   : isUp
-                    ? 'Регистрация'
-                    : 'Вход в личный кабинет'
+                    ? esc(uiText(lg, 'auth_title_signup'))
+                    : esc(uiText(lg, 'auth_title_signin'))
               }
             </h3>
             ${
               isForgot
-                ? `<button class="btn outline sm" type="button" id="back-to-signin">← Ко входу</button>`
+                ? `<button class="btn outline sm" type="button" id="back-to-signin">${esc(uiText(lg, 'auth_back_signin'))}</button>`
                 : `<button class="btn outline sm" type="button" id="toggle-auth">
-                     ${isUp ? 'Уже есть аккаунт' : 'Создать аккаунт'}
+                     ${isUp ? esc(uiText(lg, 'auth_toggle_signin')) : esc(uiText(lg, 'auth_toggle_signup'))}
                    </button>`
             }
           </div>
           <p class="small muted" style="margin:0 0 14px">
-            ${
-              isForgot
-                ? 'Укажите электронную почту вашего аккаунта — мы отправим ссылку для установки нового пароля.'
-                : 'Войдите, чтобы открыть учебную программу, личный словарь, практику и экзамены.'
-            }
+            ${isForgot ? esc(uiText(lg, 'auth_desc_forgot')) : esc(uiText(lg, 'auth_desc_signin'))}
           </p>
           ${
             !isForgot
@@ -811,40 +832,56 @@ function renderProfileTab(slot: HTMLElement): void {
                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
                    </svg>
-                   <span>Продолжить через Google</span>
+                   <span>${esc(uiText(lg, 'auth_btn_google'))}</span>
                  </button>
-                 <div class="auth-divider"><span>или по почте</span></div>`
+                 <div class="auth-divider"><span>${esc(uiText(lg, 'auth_or_email'))}</span></div>`
               : ''
           }
           <form id="auth-form">
             ${
               isUp
-                ? `<div class="field"><label class="small">Имя и фамилия</label><input name="full_name" required minlength="2" placeholder="Например: Ясир Ахмадов" /></div>`
+                ? `<div class="field"><label class="small">${esc(uiText(lg, 'auth_label_name'))}</label><input name="full_name" required minlength="2" placeholder="Ясир Ахмадов" /></div>`
                 : ''
             }
-            <div class="field"><label class="small">Электронная почта</label><input name="email" type="email" required placeholder="name@example.com" /></div>
+            <div class="field"><label class="small">${esc(uiText(lg, 'auth_label_email'))}</label><input name="email" type="email" required placeholder="name@example.com" /></div>
             ${
               isForgot
                 ? ''
-                : `<div class="field"><label class="small">Пароль</label><input name="password" type="password" required minlength="6" placeholder="Не менее 6 символов" /></div>`
+                : `<div class="field"><label class="small">${esc(uiText(lg, 'auth_label_pass'))}</label><input name="password" type="password" required minlength="6" placeholder="••••••••" /></div>`
             }
             <button class="btn" type="submit" style="width:100%">
-              ${isForgot ? 'Отправить ссылку для сброса пароля' : isUp ? 'Зарегистрироваться' : 'Войти'}
+              ${isForgot ? esc(uiText(lg, 'auth_btn_forgot')) : isUp ? esc(uiText(lg, 'auth_btn_signup')) : esc(uiText(lg, 'auth_btn_signin'))}
             </button>
             ${
               !isUp && !isForgot
                 ? `<div class="row" style="justify-content:space-between;margin-top:12px">
-                     <button type="button" class="btn outline sm" id="goto-forgot">Забыли пароль?</button>
-                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">Политика конфиденциальности</a>
+                     <button type="button" class="btn outline sm" id="goto-forgot">${esc(uiText(lg, 'auth_forgot_link'))}</button>
+                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">${esc(uiText(lg, 'auth_privacy'))}</a>
                    </div>`
                 : `<div style="text-align:center;margin-top:12px">
-                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">Политика конфиденциальности</a>
+                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">${esc(uiText(lg, 'auth_privacy'))}</a>
                    </div>`
             }
           </form>
         </section>
       </div>
     `;
+
+    slot.querySelectorAll<HTMLElement>('[data-auth-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.dataset.authLang as AppLang;
+        if (!nextLang || nextLang === settingsManager.prefs.lang) return;
+        settingsManager.prefs.lang = nextLang;
+        try {
+          localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
+          localStorage.setItem('arabic_room_preauth_lang', nextLang);
+        } catch {
+          // ignore
+        }
+        document.documentElement.lang = nextLang;
+        render();
+      });
+    });
 
     slot.querySelector('#google-auth-btn')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget as HTMLButtonElement;

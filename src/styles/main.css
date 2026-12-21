@@ -2645,3 +2645,43 @@ button.is-locked,
 .auth-gate-card {
   padding: 22px;
 }
+
+/* Выбор языка обучения на стартовом экране до входа */
+.auth-lang-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.auth-lang-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.auth-lang-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.auth-lang-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 13px/1.2 var(--font-ui, inherit);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.auth-lang-pill:hover {
+  border-color: var(--brand);
+}
+.auth-lang-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(15, 122, 94, 0.25);
+}

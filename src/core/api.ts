@@ -143,7 +143,7 @@ export async function fetchLessonBundle(
   forceRefresh = false,
   lang = 'ru'
 ): Promise<LessonBundle> {
-  if (!forceRefresh && lang === 'ru') {
+  if (!forceRefresh) {
     const cached = await getCachedLesson(lesson.id, lesson.content_version, lang);
     if (cached) return cached;
   }
@@ -212,20 +212,36 @@ export async function fetchLessonBundle(
   let finalWords = words;
 
   if (lang !== 'ru') {
-    const { data: trRows } = await sb
-      .from('translations')
-      .select('entity_type, entity_id, field, text')
-      .eq('lang', lang)
-      .eq('status', 'published')
-      .in('entity_type', [
-        'section',
-        'dialog_line',
-        'word',
-        'word_example',
-        'grammar_block',
-        'exercise',
-        'islamic_source'
-      ]);
+    const entityIds = new Set<string>();
+    sections.forEach((s) => entityIds.add(String(s.id)));
+    lines.forEach((dl) => entityIds.add(String(dl.id)));
+    finalWords.forEach((w) => {
+      entityIds.add(String(w.id));
+      w.examples.forEach((ex) => entityIds.add(String(ex.id)));
+    });
+    grammar.forEach((gb) => entityIds.add(String(gb.id)));
+    exercises.forEach((ex) => entityIds.add(String(ex.id)));
+    sources.forEach((src) => entityIds.add(String(src.id)));
+
+    const idList = [...entityIds];
+    const { data: trRows } =
+      idList.length > 0
+        ? await sb
+            .from('translations')
+            .select('entity_type, entity_id, field, text')
+            .eq('lang', lang)
+            .eq('status', 'published')
+            .in('entity_id', idList)
+            .in('entity_type', [
+              'section',
+              'dialog_line',
+              'word',
+              'word_example',
+              'grammar_block',
+              'exercise',
+              'islamic_source'
+            ])
+        : { data: null };
 
     if (trRows?.length) {
       const tr = buildTrLookup(trRows as TranslationOverlayRow[]);
@@ -274,9 +290,7 @@ export async function fetchLessonBundle(
     sources
   };
 
-  if (lang === 'ru') {
-    await setCachedLesson(bundle, lang);
-  }
+  await setCachedLesson(bundle, lang);
   return bundle;
 }
 
