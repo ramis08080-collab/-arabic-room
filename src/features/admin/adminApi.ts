@@ -31,8 +31,20 @@ export interface TtsVoiceOption {
 
 export const FUSHA_VOICES: TtsVoiceOption[] = [
   {
+    id: 'el:TL2AdQgi37ZHBi9kafrE',
+    label: 'Mohammed · ElevenLabs v4 (глубокий диктор · эталонный тафхым)',
+    gender: 'm',
+    sampleUrl: './demo-el/mohammed_v4_r1.mp3'
+  },
+  {
+    id: 'el:BrKeRgI6Ivb2zWjD6qte',
+    label: 'Celil · ElevenLabs v4 (классическая Фусха · эталонный тафхым)',
+    gender: 'm',
+    sampleUrl: './demo-el/celil_v4_r1.mp3'
+  },
+  {
     id: 'ar-SA-HamedNeural',
-    label: 'Хамед (Фусха · Сауд. Аравия — эталонный мадд и ج)',
+    label: 'Хамед (Azure · Сауд. Аравия)',
     gender: 'm',
     sampleUrl: 'https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_sa_hamed.mp3?v=1797783121886'
   },

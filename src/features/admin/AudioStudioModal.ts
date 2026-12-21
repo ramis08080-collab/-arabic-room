@@ -25,6 +25,7 @@ export function audioOriginBadge(url: string | null | undefined): string {
   if (!url) return `<span class="badge warn">Нет аудио</span>`;
   if (url.includes('/human/')) return `<span class="badge ok">🎙 Живой голос диктора</span>`;
   if (url.includes('/quran/')) return `<span class="badge ok">🕌 Чтец Корана</span>`;
+  if (url.includes('/el/')) return `<span class="badge ok">⚡ ИИ (ElevenLabs v4)</span>`;
   return `<span class="badge">⚡ ИИ (Azure Neural)</span>`;
 }
 
@@ -42,7 +43,7 @@ export class AudioStudioModal {
     backdrop.id = 'arabic-room-audio-studio';
 
     let selectedVoice =
-      target.defaultGender === 'f' ? 'ar-QA-AmalNeural' : 'ar-SA-HamedNeural';
+      target.defaultGender === 'f' ? 'ar-SA-ZariyahNeural' : 'el:TL2AdQgi37ZHBi9kafrE';
     let selectedRate = '-12%';
     let ttsHintVal = target.currentTtsHint ?? '';
     let statusMsg = '';

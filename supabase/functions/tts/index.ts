@@ -1,11 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// ARABIC ROOM — Облачная аудиостудия Azure Neural TTS + зеркалирование чтецов Корана
+// ARABIC ROOM — Облачная аудиостудия (ElevenLabs v4 + Azure Neural TTS) + зеркалирование чтецов Корана
 // Поддерживаемые классические голоса Фусхи:
-//   Мужские: ar-SA-HamedNeural, ar-OM-AbdullahNeural, ar-QA-MoazNeural, ar-JO-TaimNeural, ar-AE-HamdanNeural
-//   Женские: ar-SA-ZariyahNeural, ar-QA-AmalNeural, ar-JO-SanaNeural, ar-AE-FatimaNeural
+//   ElevenLabs v4 (мужские, эталонный тафхым): el:TL2AdQgi37ZHBi9kafrE (Mohammed), el:BrKeRgI6Ivb2zWjD6qte (Celil), el:AaPQgKx5hTECmrEMhiZn (Mahmoud)
+//   Azure Neural: ar-SA-HamedNeural, ar-QA-MoazNeural, ar-JO-TaimNeural, ar-OM-AbdullahNeural, ar-SA-ZariyahNeural, ar-QA-AmalNeural
 // Разметка в tts_hint:
-//   {ph:IPA|арабский текст} — точечная фонетика IPA только для орфографических исключений (напр. {ph:ˈʔa.na|أَنَا})
+//   {ph:IPA|арабский текст} — точечная фонетика IPA для Azure (для ElevenLabs автоматически очищается до чистого огласованного текста)
 //   {br:250}                — пауза SSML <break time='250ms'/>
 
 const CORS = {
@@ -47,9 +47,19 @@ const toSsml = (rawInput: string) => {
   return out + xml(s.slice(last));
 };
 
-const DEFAULT_VOICES = { m: "ar-SA-HamedNeural", f: "ar-QA-AmalNeural" };
+// Очистка разметки tts_hint для ElevenLabs v4: оставляем чистый огласованный арабский текст со стандартным «اللَّه»
+function toElevenLabsText(rawInput: string): string {
+  return rawInput
+    .replace(/\{ph:[^|}]+\|([^}]+)\}/g, "$1")
+    .replace(/\{br:\d+\}/g, "، ")
+    .replace(/الل\u0651\u0670ه/g, "الل\u0651\u064Eه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const DEFAULT_VOICES = { m: "el:TL2AdQgi37ZHBi9kafrE", f: "ar-QA-AmalNeural" };
 const resolveVoice = (v: unknown, fallbackGender: "m" | "f" = "m"): string => {
-  if (typeof v === "string" && v.includes("Neural")) return v;
+  if (typeof v === "string" && (v.startsWith("el:") || v.includes("Neural"))) return v;
   if (v === "f") return DEFAULT_VOICES.f;
   if (v === "m") return DEFAULT_VOICES.m;
   return DEFAULT_VOICES[fallbackGender];
@@ -73,9 +83,10 @@ Deno.serve(async (req) => {
   try {
     const KEY = Deno.env.get("AZURE_SPEECH_KEY");
     const REGION = Deno.env.get("AZURE_SPEECH_REGION");
-    if (!KEY || !REGION) {
+    const EL_KEY = Deno.env.get("ELEVENLABS_API_KEY");
+    if (!KEY && !EL_KEY) {
       return json(
-        { error: "Секреты AZURE_SPEECH_KEY / AZURE_SPEECH_REGION не заданы в Supabase Edge Functions" },
+        { error: "Не заданы ключи озвучки AZURE_SPEECH_KEY / ELEVENLABS_API_KEY в секретах Supabase" },
         400
       );
     }
@@ -328,30 +339,73 @@ Deno.serve(async (req) => {
     for (const it of batch) {
       const vname = it.voiceName || DEFAULT_VOICES.m;
       const itemRate = it.rate || defaultRate;
-      const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${langOf(
-        vname
-      )}'><voice name='${xml(vname)}'><prosody rate='${xml(itemRate)}' pitch='${xml(it.pitch)}'>${toSsml(
-        it.text
-      )}</prosody></voice></speak>`;
+      const isElevenLabs = vname.startsWith("el:");
+      let audio: Uint8Array;
 
-      const r = await fetch(`https://${REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-        method: "POST",
-        headers: {
-          "Ocp-Apim-Subscription-Key": KEY,
-          "Content-Type": "application/ssml+xml",
-          "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
-          "User-Agent": "arabic-room",
-        },
-        body: ssml,
-      });
+      if (isElevenLabs) {
+        if (!EL_KEY) {
+          errors.push(`${it.kind}:${it.id} — не задан секрет ELEVENLABS_API_KEY`);
+          continue;
+        }
+        const voiceId = vname.slice(3).trim();
+        const elText = toElevenLabsText(it.text);
+        const r = await fetch(
+          `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+          {
+            method: "POST",
+            headers: {
+              "xi-api-key": EL_KEY,
+              "Content-Type": "application/json",
+              Accept: "audio/mpeg",
+            },
+            body: JSON.stringify({
+              text: elText,
+              model_id: "eleven_v4",
+              language_code: "ar",
+              voice_settings: {
+                stability: 0.65,
+                similarity_boost: 0.8,
+              },
+            }),
+          }
+        );
 
-      if (!r.ok) {
-        errors.push(`${it.kind}:${it.id} — Azure ${r.status} ${(await r.text()).slice(0, 140)}`);
-        if (r.status === 401 || r.status === 403) break;
-        continue;
+        if (!r.ok) {
+          errors.push(`${it.kind}:${it.id} — ElevenLabs ${r.status} ${(await r.text()).slice(0, 140)}`);
+          if (r.status === 401 || r.status === 403) break;
+          continue;
+        }
+        audio = new Uint8Array(await r.arrayBuffer());
+      } else {
+        if (!KEY || !REGION) {
+          errors.push(`${it.kind}:${it.id} — не заданы AZURE_SPEECH_KEY / AZURE_SPEECH_REGION`);
+          continue;
+        }
+        const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${langOf(
+          vname
+        )}'><voice name='${xml(vname)}'><prosody rate='${xml(itemRate)}' pitch='${xml(it.pitch)}'>${toSsml(
+          it.text
+        )}</prosody></voice></speak>`;
+
+        const r = await fetch(`https://${REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+          method: "POST",
+          headers: {
+            "Ocp-Apim-Subscription-Key": KEY,
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+            "User-Agent": "arabic-room",
+          },
+          body: ssml,
+        });
+
+        if (!r.ok) {
+          errors.push(`${it.kind}:${it.id} — Azure ${r.status} ${(await r.text()).slice(0, 140)}`);
+          if (r.status === 401 || r.status === 403) break;
+          continue;
+        }
+        audio = new Uint8Array(await r.arrayBuffer());
       }
 
-      const audio = new Uint8Array(await r.arrayBuffer());
       const folder =
         it.kind === "w"
           ? "words"
@@ -362,7 +416,7 @@ Deno.serve(async (req) => {
           : it.kind === "ex"
           ? "exercises"
           : "alpha";
-      const path = `tts/${folder}/${it.id}.mp3`;
+      const path = isElevenLabs ? `tts/el/${folder}/${it.id}.mp3` : `tts/${folder}/${it.id}.mp3`;
 
       const up = await admin.storage.from("audio").upload(path, audio, {
         contentType: "audio/mpeg",
