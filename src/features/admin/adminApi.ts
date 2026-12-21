@@ -43,6 +43,24 @@ export const FUSHA_VOICES: TtsVoiceOption[] = [
     sampleUrl: './demo-el/celil_v4_r1.mp3'
   },
   {
+    id: 'el:brtiSvnurnJNVsq4iW0N',
+    label: 'Farah · ElevenLabs v4 (Женский · Устаза Сальма)',
+    gender: 'f',
+    sampleUrl: './demo-el-f/farah_r7.mp3'
+  },
+  {
+    id: 'el:XqBsupHsDWDlQoYIcsuE',
+    label: 'Zagu · ElevenLabs v4 (Женский · Марьям)',
+    gender: 'f',
+    sampleUrl: './demo-el-f/zagu_r7.mp3'
+  },
+  {
+    id: 'el:AHbaqQt1RVWdzjGu18Q4',
+    label: 'Leen · ElevenLabs v4 (Женский · Амина)',
+    gender: 'f',
+    sampleUrl: './demo-el-f/leen_r7.mp3'
+  },
+  {
     id: 'ar-SA-HamedNeural',
     label: 'Хамед (Azure · Сауд. Аравия)',
     gender: 'm',

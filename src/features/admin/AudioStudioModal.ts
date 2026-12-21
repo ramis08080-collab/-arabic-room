@@ -43,7 +43,7 @@ export class AudioStudioModal {
     backdrop.id = 'arabic-room-audio-studio';
 
     let selectedVoice =
-      target.defaultGender === 'f' ? 'ar-SA-ZariyahNeural' : 'el:TL2AdQgi37ZHBi9kafrE';
+      target.defaultGender === 'f' ? 'el:brtiSvnurnJNVsq4iW0N' : 'el:TL2AdQgi37ZHBi9kafrE';
     let selectedRate = '-12%';
     let ttsHintVal = target.currentTtsHint ?? '';
     let statusMsg = '';

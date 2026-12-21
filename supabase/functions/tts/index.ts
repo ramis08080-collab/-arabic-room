@@ -57,7 +57,7 @@ function toElevenLabsText(rawInput: string): string {
     .trim();
 }
 
-const DEFAULT_VOICES = { m: "el:TL2AdQgi37ZHBi9kafrE", f: "ar-QA-AmalNeural" };
+const DEFAULT_VOICES = { m: "el:TL2AdQgi37ZHBi9kafrE", f: "el:brtiSvnurnJNVsq4iW0N" };
 const resolveVoice = (v: unknown, fallbackGender: "m" | "f" = "m"): string => {
   if (typeof v === "string" && (v.startsWith("el:") || v.includes("Neural"))) return v;
   if (v === "f") return DEFAULT_VOICES.f;
