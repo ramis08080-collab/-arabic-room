@@ -194,8 +194,11 @@ function openSettingsModal(): void {
       state.userId = null;
       state.userEmail = null;
       state.profile = null;
+      state.overview = null;
+      state.progression = null;
+      state.activeLesson = null;
+      state.activeSkill = null;
       state.unreadNotifications = 0;
-      state.progression = await fetchProgressionState(state.overview, null, null);
       state.flash = 'Ваш аккаунт и связанные данные безвозвратно удалены.';
       navigateToTab('home');
     }
@@ -213,22 +216,34 @@ async function bootstrap(): Promise<void> {
     state.userId = user?.id ?? null;
     state.userEmail = user?.email ?? null;
 
-    const profRes = user
-      ? await sb.from('profiles').select('*').eq('id', user.id).maybeSingle()
-      : { data: null };
+    if (!user) {
+      state.profile = null;
+      state.overview = null;
+      state.progression = null;
+      state.activeLesson = null;
+      state.activeSkill = null;
+      state.unreadNotifications = 0;
+      const params = new URLSearchParams(window.location.search);
+      const oauthErr = params.get('error_description') || params.get('error');
+      if (oauthErr) {
+        state.flash = `Ошибка входа через Google: ${oauthErr}`;
+        history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+      }
+      return;
+    }
+
+    const profRes = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     state.profile = (profRes.data as Profile | null) ?? null;
     settingsManager.syncFromProfile(state.profile);
     const activeLang = settingsManager.prefs.lang;
 
     const [overview, unreadRes] = await Promise.all([
       fetchCurriculumOverview(activeLang),
-      user
-        ? sb
-            .from('message_recipients')
-            .select('message_id', { count: 'exact', head: true })
-            .eq('student_id', user.id)
-            .is('read_at', null)
-        : Promise.resolve({ count: 0 })
+      sb
+        .from('message_recipients')
+        .select('message_id', { count: 'exact', head: true })
+        .eq('student_id', user.id)
+        .is('read_at', null)
     ]);
 
     state.overview = overview;
@@ -325,6 +340,7 @@ function render(): void {
   const lg = settingsManager.prefs.lang;
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
+  const isAuthGate = !state.userId || state.passwordRecoveryMode;
 
   // Подсветка активного пункта среди 5 основных разделов ученика
   const activeBottomTab: MainTab =
@@ -338,24 +354,28 @@ function render(): void {
           <span class="brand-title">Arabic Room</span>
         </div>
 
-        <button
-          type="button"
-          class="topbar-live-pill ${state.tab === 'live' ? 'active' : ''}"
-          data-goto-tab="live"
-          title="${esc(isTeacherOrAdmin ? uiText(lg, 'nav_live_teacher') : uiText(lg, 'nav_live_student'))}"
-        >
-          ${ICON_NAV_LIVE}
-          <span>${esc(isTeacherOrAdmin ? uiText(lg, 'nav_live_teacher') : uiText(lg, 'nav_live_student'))}</span>
-        </button>
-
         ${
-          state.userEmail
-            ? `<span class="topbar-user-meta small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
-            : `<button type="button" class="btn outline sm topbar-signin-btn" data-goto-tab="profile">${esc(uiText(lg, 'sign_in'))}</button>`
+          isAuthGate
+            ? ''
+            : `<button
+                 type="button"
+                 class="topbar-live-pill ${state.tab === 'live' ? 'active' : ''}"
+                 data-goto-tab="live"
+                 title="${esc(isTeacherOrAdmin ? uiText(lg, 'nav_live_teacher') : uiText(lg, 'nav_live_student'))}"
+               >
+                 ${ICON_NAV_LIVE}
+                 <span>${esc(isTeacherOrAdmin ? uiText(lg, 'nav_live_teacher') : uiText(lg, 'nav_live_student'))}</span>
+               </button>`
         }
 
         ${
-          state.userId
+          state.userEmail && !isAuthGate
+            ? `<span class="topbar-user-meta small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
+            : ''
+        }
+
+        ${
+          state.userId && !isAuthGate
             ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="Уведомления" aria-label="Уведомления">
                  ${ICON_BELL}
                  ${
@@ -373,7 +393,7 @@ function render(): void {
       </div>
 
       ${
-        state.activeLesson
+        state.activeLesson || isAuthGate
           ? ''
           : `
         <!-- Десктопная и планшетная верхняя навигация (5 основных разделов + ролевые вкладки только для teacher/admin) -->
@@ -412,10 +432,10 @@ function render(): void {
       }
     </header>
 
-    <main class="container ${state.activeLesson ? 'container-lesson' : ''}" id="main-slot"></main>
+    <main class="container ${state.activeLesson ? 'container-lesson' : ''} ${isAuthGate ? 'container-auth-gate' : ''}" id="main-slot"></main>
 
     ${
-      state.activeLesson
+      state.activeLesson || isAuthGate
         ? ''
         : `
       <!-- Фиксированная нижняя мобильная навигация для смартфонов и iPhone (п. 4 ТЗ) -->
@@ -483,6 +503,11 @@ function render(): void {
 
   if (state.loading) {
     slot.innerHTML = `<div class="card"><p class="muted" style="margin:0">Загрузка…</p></div>`;
+    return;
+  }
+
+  if (isAuthGate) {
+    renderProfileTab(slot);
     return;
   }
 
@@ -738,17 +763,28 @@ function renderProfileTab(slot: HTMLElement): void {
     const isUp = state.authMode === 'signup';
     const isForgot = state.authMode === 'forgot';
     slot.innerHTML = `
-      ${state.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
-      <div style="max-width:540px;margin:0 auto" class="list-stack">
-        <section class="card">
+      ${state.flash ? `<div class="card" style="margin:0 auto 16px;max-width:480px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
+      <div class="auth-gate-wrap">
+        <div class="auth-gate-hero">
+          <div class="auth-gate-emblem">ض</div>
+          <h1 class="auth-gate-title">Arabic Room</h1>
+          <p class="auth-gate-subtitle">Системный путь к пониманию арабского языка — от первых диалогов до первоисточников</p>
+          <div class="auth-gate-pills">
+            <span class="pill">Уровни и живые диалоги</span>
+            <span class="pill">Студийная озвучка и Коран</span>
+            <span class="pill">Словарь, 5 навыков и экзамены</span>
+          </div>
+        </div>
+
+        <section class="card auth-gate-card">
           <div class="row" style="justify-content:space-between;margin-bottom:8px">
             <h3 style="margin:0">
               ${
                 isForgot
                   ? 'Восстановление пароля'
                   : isUp
-                    ? 'Регистрация в Arabic Room'
-                    : 'Профиль и вход в аккаунт'
+                    ? 'Регистрация'
+                    : 'Вход в личный кабинет'
               }
             </h3>
             ${
@@ -763,7 +799,7 @@ function renderProfileTab(slot: HTMLElement): void {
             ${
               isForgot
                 ? 'Укажите электронную почту вашего аккаунта — мы отправим ссылку для установки нового пароля.'
-                : 'Войдите, чтобы синхронизировать прогресс, сохранять результаты экзаменов, статистику слов и заниматься в группе преподавателя.'
+                : 'Войдите, чтобы открыть учебную программу, личный словарь, практику и экзамены.'
             }
           </p>
           ${
@@ -806,19 +842,6 @@ function renderProfileTab(slot: HTMLElement): void {
                    </div>`
             }
           </form>
-        </section>
-
-        <section class="card">
-          <div class="row" style="justify-content:space-between">
-            <div>
-              <b>Настройки интерфейса и прямой эфир</b>
-              <div class="small muted">Тема оформления, шрифт арабского текста, язык и переход в Эфир.</div>
-            </div>
-            <div class="row" style="gap:8px">
-              <button type="button" class="btn outline sm" id="guest-open-settings">${ICON_GEAR} <span>Настройки</span></button>
-              <button type="button" class="btn outline sm" id="guest-open-live">${ICON_NAV_LIVE} <span>Эфир</span></button>
-            </div>
-          </div>
         </section>
       </div>
     `;
@@ -873,7 +896,11 @@ function renderProfileTab(slot: HTMLElement): void {
       state.userId = null;
       state.userEmail = null;
       state.profile = null;
-      state.progression = await fetchProgressionState(state.overview, null, null);
+      state.overview = null;
+      state.progression = null;
+      state.activeLesson = null;
+      state.activeSkill = null;
+      state.unreadNotifications = 0;
       state.flash = 'Вы вышли из аккаунта.';
       render();
     },

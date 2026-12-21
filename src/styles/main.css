@@ -2594,3 +2594,54 @@ button.is-locked,
   height: 1px;
   background: var(--border);
 }
+
+/* Экран строгого входа (Вариант 2) */
+.container-auth-gate {
+  padding-bottom: 40px !important;
+}
+.auth-gate-wrap {
+  max-width: 480px;
+  margin: 12px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.auth-gate-hero {
+  text-align: center;
+  padding: 6px 8px 0;
+}
+.auth-gate-emblem {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2, var(--brand)));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(15, 122, 94, 0.25);
+}
+.auth-gate-title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.auth-gate-subtitle {
+  margin: 0 auto 14px;
+  max-width: 400px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.auth-gate-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.auth-gate-card {
+  padding: 22px;
+}
