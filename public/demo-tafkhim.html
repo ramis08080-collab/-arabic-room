@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Arabic Room · Демо-стенд v2: проверка тафхыма в слове «Аллах»</title>
+    <title>Arabic Room · Демо-стенд ElevenLabs (тафхым в слове «Аллах»)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -141,23 +141,23 @@
   <body>
     <div class="wrap">
       <header class="head">
-        <span class="badge warn">Демо-стенд v2 (без кинжального алифа и без кясры ـهِ) · Основная база не затронута</span>
-        <h1>Проверка твёрдого чтения «ل» (тафхым) — 2 новых лидера по спектру F2</h1>
+        <span class="badge warn">Демо-стенд ElevenLabs v3 / v4 · Основная база не затронута</span>
+        <h1>Проверка твёрдого чтения «لّ» (тафхым) в слове «اللَّه» через ElevenLabs</h1>
         <p>
-          Мы нашли причину мягкого чтения в первой версии: кинжальный алиф «اللّٰهِ» + кясра «ـهِ» сбивали словарь Azure. После их снятия («السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ الله.») спектральная плотность тафхыма у двух голосов ниже выросла в 2–3 раза. Послушайте их в сравнении с эталоном:
+          Записано на 3 профессиональных мужских арабских голосах из вашего аккаунта ElevenLabs (классическая Фусха) с моделями Eleven v4 и Eleven v3. Послушайте и напишите, какой голос звучит наиболее правильно и естественно.
         </p>
       </header>
 
-      <div class="section-label">1. Ориентир (Эталон vs Текущий мягкий мужской)</div>
+      <div class="section-label">1. Ориентир (Эталон vs Старый мужской Azure)</div>
       <div class="ref-grid">
         <section class="card recommended">
           <span class="badge ok">✓ Эталон · Реплика #7 (Женский)</span>
-          <h2>Марьям (ar-SA-ZariyahNeural)</h2>
+          <h2>Марьям (Azure ZariyahNeural)</h2>
           <div class="samples">
             <div class="sample-row">
               <div class="sample-text">
                 <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
-                <div class="ru">Реплика #7 (твёрдо)</div>
+                <div class="ru">Твёрдая «لّ» в «اللَّهِ»</div>
               </div>
               <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/lines/7.mp3?v=1797783633242">▶ Слушать</button>
             </div>
@@ -165,13 +165,13 @@
         </section>
 
         <section class="card">
-          <span class="badge soft-err">✕ Сейчас в уроке · Реплика #1 (Мужской)</span>
-          <h2>Текущий мягкий (HamedNeural)</h2>
+          <span class="badge soft-err">✕ Старая запись · Реплика #1 (Мужской Azure)</span>
+          <h2>Текущий мягкий (Azure HamedNeural)</h2>
           <div class="samples">
             <div class="sample-row">
               <div class="sample-text">
                 <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
-                <div class="ru">Реплика #1 (мягко · F2-индекс 4.0)</div>
+                <div class="ru">Мягкая «لّ» в «اللَّهِ»</div>
               </div>
               <button class="play-btn outline" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/lines/1.mp3?v=1797783629847">▶ Слушать</button>
             </div>
@@ -179,66 +179,124 @@
         </section>
       </div>
 
-      <div class="section-label">2. Новые кандидаты (без кинжального алифа и без кясры ـهِ)</div>
+      <div class="section-label">2. Профессиональные мужские голоса ElevenLabs (ваш аккаунт)</div>
       <div class="variants-stack">
+        <!-- 1. Mahmoud v4 -->
         <section class="card recommended">
-          <span class="badge ok">Вариант А · Максимальный индекс твёрдости (13.35)</span>
-          <h2>Диктор Фахд (ar-KW-FahedNeural) — чистая запись «وَرَحْمَةُ الله.»</h2>
-          <p class="desc">
-            Самый высокий показатель низкого F2 (тафхым) среди всех 13 арабских мужских голосов Azure при записи без кясры и без кинжального алифа.
-          </p>
+          <span class="badge ok">Вариант 1 · ElevenLabs Eleven v4</span>
+          <h2>Mahmoud — Arabic Teacher (Eleven v4)</h2>
+          <p class="desc">Профессиональный голос преподавателя арабского языка (Modern Standard Arabic) на новейшей модели Eleven v4.</p>
           <div class="samples">
             <div class="sample-row">
               <div class="sample-text">
-                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ الله.</div>
-                <div class="ru">Реплика #1 · Без кясры на ه (индекс твёрдости 13.35)</div>
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Реплика #1 · После даммы (в конце фразы)</div>
               </div>
-              <button class="play-btn gold" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/b5_fahed_r1.mp3?v=1797847982315">▶ Слушать</button>
+              <button class="play-btn gold" data-audio="./demo-el/mahmoud_v4_r1.mp3?v=3">▶ Слушать</button>
             </div>
             <div class="sample-row">
               <div class="sample-text">
-                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ الله وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
-                <div class="ru">Реплика #2 · В середине фразы</div>
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Реплика #2 · После даммы (в середине фразы)</div>
               </div>
-              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/b5_fahed_r2.mp3?v=1797847982869">▶ Слушать</button>
+              <button class="play-btn" data-audio="./demo-el/mahmoud_v4_r2.mp3?v=3">▶ Слушать</button>
             </div>
             <div class="sample-row">
               <div class="sample-text">
-                <div class="ar">نَعَمْ، بَارَكَ اللهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
                 <div class="ru">Реплика #6 · После фатхи</div>
               </div>
-              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/b5_fahed_r6.mp3?v=1797847983457">▶ Слушать</button>
+              <button class="play-btn" data-audio="./demo-el/mahmoud_v4_r6.mp3?v=3">▶ Слушать</button>
             </div>
           </div>
         </section>
 
+        <!-- 2. Mahmoud v3 -->
         <section class="card">
-          <span class="badge">Вариант Б · Индекс твёрдости 7.46 + полные огласовки بِكَ / فِيكَ</span>
-          <h2>Диктор Хеди (ar-TN-HediNeural) — чистая запись «وَرَحْمَةُ الله.»</h2>
-          <p class="desc">
-            Второй результат по твёрдости среди всех 13 мужских голосов Azure, при этом полностью и слитно проговаривает «بَارَكَ اللهُ فِيكَ» и «أَهْلًا بِكَ».
-          </p>
+          <span class="badge">Вариант 2 · ElevenLabs Eleven v3</span>
+          <h2>Mahmoud — Arabic Teacher (Eleven v3)</h2>
+          <p class="desc">Тот же голос преподавателя Mahmoud, но на модели Eleven v3 — для сравнения интонации и твёрдости «لّ».</p>
           <div class="samples">
             <div class="sample-row">
               <div class="sample-text">
-                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ الله.</div>
-                <div class="ru">Реплика #1 · Без кясры на ه</div>
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Реплика #1</div>
               </div>
-              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/b5_hedi_r1.mp3?v=1797847984582">▶ Слушать</button>
+              <button class="play-btn" data-audio="./demo-el/mahmoud_v3_r1.mp3?v=3">▶ Слушать</button>
             </div>
             <div class="sample-row">
               <div class="sample-text">
-                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ الله وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
-                <div class="ru">Реплика #2 · С полным «أَهْلًا بِكَ»</div>
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Реплика #2</div>
               </div>
-              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/b5_hedi_r2.mp3?v=1797847985214">▶ Слушать</button>
+              <button class="play-btn" data-audio="./demo-el/mahmoud_v3_r2.mp3?v=3">▶ Слушать</button>
             </div>
             <div class="sample-row">
               <div class="sample-text">
-                <div class="ar">نَعَمْ، بَارَكَ اللهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
-                <div class="ru">Реплика #6 · С полным «بَارَكَ اللهُ فِيكَ»</div>
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Реплика #6</div>
               </div>
-              <button class="play-btn" data-audio="https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/b5_hedi_r6.mp3?v=1797847985818">▶ Слушать</button>
+              <button class="play-btn" data-audio="./demo-el/mahmoud_v3_r6.mp3?v=3">▶ Слушать</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Mohammed v4 -->
+        <section class="card">
+          <span class="badge">Вариант 3 · ElevenLabs Eleven v4</span>
+          <h2>Mohammed — Deep Arabic Narrator (Eleven v4)</h2>
+          <p class="desc">Глубокий дикторский мужской голос классического арабского языка (отлично подходит для Устаза Мансура и чтения текстов).</p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Реплика #1</div>
+              </div>
+              <button class="play-btn" data-audio="./demo-el/mohammed_v4_r1.mp3?v=3">▶ Слушать</button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Реплика #2</div>
+              </div>
+              <button class="play-btn" data-audio="./demo-el/mohammed_v4_r2.mp3?v=3">▶ Слушать</button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Реплика #6</div>
+              </div>
+              <button class="play-btn" data-audio="./demo-el/mohammed_v4_r6.mp3?v=3">▶ Слушать</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Celil v4 -->
+        <section class="card">
+          <span class="badge">Вариант 4 · ElevenLabs Eleven v4</span>
+          <h2>Celil — Arabic Narrator (Eleven v4)</h2>
+          <p class="desc">Третий профессиональный мужской диктор Фусхи из вашего аккаунта ElevenLabs.</p>
+          <div class="samples">
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ.</div>
+                <div class="ru">Реплика #1</div>
+              </div>
+              <button class="play-btn" data-audio="./demo-el/celil_v4_r1.mp3?v=3">▶ Слушать</button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. أَهْلًا بِكَ!</div>
+                <div class="ru">Реплика #2</div>
+              </div>
+              <button class="play-btn" data-audio="./demo-el/celil_v4_r2.mp3?v=3">▶ Слушать</button>
+            </div>
+            <div class="sample-row">
+              <div class="sample-text">
+                <div class="ar">نَعَمْ، بَارَكَ اللَّهُ فِيكَ. تَفَضَّلْ إِلَى الدَّرْسِ!</div>
+                <div class="ru">Реплика #6</div>
+              </div>
+              <button class="play-btn" data-audio="./demo-el/celil_v4_r6.mp3?v=3">▶ Слушать</button>
             </div>
           </div>
         </section>
