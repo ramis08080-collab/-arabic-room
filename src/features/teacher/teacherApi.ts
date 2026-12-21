@@ -303,6 +303,35 @@ export async function sendTeacherAnnouncement(params: {
     p_assignment_id: null
   });
   if (error) throw error;
+
+  // Параллельная отправка Push-уведомлений на iPhone / Android устройства получателей (если настроен FCM)
+  void (async () => {
+    try {
+      let studentIds: string[] = [];
+      if (params.audience === 'student' && params.audienceRef) {
+        studentIds = [params.audienceRef];
+      } else if (params.audience === 'group' && params.audienceRef) {
+        const { data: gm } = await sb
+          .from('group_members')
+          .select('student_id')
+          .eq('group_id', params.audienceRef);
+        studentIds = (gm ?? []).map((x: { student_id: string }) => x.student_id);
+      }
+      if (studentIds.length > 0) {
+        await sb.functions.invoke('send-push', {
+          body: {
+            student_ids: studentIds,
+            title: params.title,
+            body: params.body,
+            data: { audience: params.audience }
+          }
+        });
+      }
+    } catch {
+      // Push-доставка не блокирует внутриприложенческие уведомления
+    }
+  })();
+
   return Number(data ?? 0);
 }
 

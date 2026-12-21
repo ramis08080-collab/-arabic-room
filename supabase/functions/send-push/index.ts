@@ -1,69 +1,168 @@
-// Push-уведомления о сообщении учителя: Android через Firebase Cloud Messaging (HTTP v1), iPhone/iPad напрямую через APNs.
-// Секреты: FIREBASE_SERVICE_ACCOUNT (JSON сервисного аккаунта Firebase), APNS_KEY (текст .p8), APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID.
-// Вызывает учитель сразу после send_message: { message_id }.
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import { SignJWT, importPKCS8 } from 'npm:jose@5';
+import { createClient } from "npm:@supabase/supabase-js@2";
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const BUNDLE = Deno.env.get('APNS_BUNDLE_ID') || 'ru.darulmaarif.arabic';
+// ARABIC ROOM — Серверная отправка Push-уведомлений (Android + iOS через FCM HTTP v1 API)
+// Требует секрет Supabase: FCM_SERVICE_ACCOUNT_JSON (JSON сервисного аккаунта Firebase)
 
-async function fcmAccess(sa: any) {
-  const key = await importPKCS8(sa.private_key, 'RS256');
-  const now = Math.floor(Date.now() / 1000);
-  const jwt = await new SignJWT({ scope: 'https://www.googleapis.com/auth/firebase.messaging' })
-    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' }).setIssuer(sa.client_email).setAudience('https://oauth2.googleapis.com/token')
-    .setIssuedAt(now).setExpirationTime(now + 3600).sign(key);
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
-  const j = await r.json(); if (!j.access_token) throw new Error('FCM auth: ' + JSON.stringify(j)); return j.access_token as string;
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+function base64UrlEncode(input: Uint8Array | string): string {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-async function apnsJwt(p8: string, kid: string, team: string) {
-  const key = await importPKCS8(p8.includes('BEGIN') ? p8 : `-----BEGIN PRIVATE KEY-----\n${p8}\n-----END PRIVATE KEY-----`, 'ES256');
-  return await new SignJWT({}).setProtectedHeader({ alg: 'ES256', kid }).setIssuer(team).setIssuedAt().sign(key);
+
+async function getGoogleAccessToken(sa: { client_email: string; private_key: string }): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = base64UrlEncode(
+    JSON.stringify({
+      iss: sa.client_email,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    })
+  );
+  const unsigned = `${header}.${claim}`;
+
+  const pem = sa.private_key
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s+/g, "");
+  const keyBuf = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const cryptoKey = await crypto.subtle.importKey(
+    "pkcs8",
+    keyBuf,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = new Uint8Array(
+    await crypto.subtle.sign("RSASSA-PKCS1-v1_5", cryptoKey, new TextEncoder().encode(unsigned))
+  );
+  const jwt = `${unsigned}.${base64UrlEncode(sig)}`;
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: jwt,
+    }),
+  });
+  if (!res.ok) throw new Error(`Google OAuth token error: ${res.status} ${(await res.text()).slice(0, 160)}`);
+  const data = await res.json();
+  return String(data.access_token);
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const { data: u } = await admin.auth.getUser(token);
-  if (!u?.user) return json({ error: 'Нужно войти' }, 401);
-  const { message_id } = await req.json().catch(() => ({}));
-  const { data: m } = await admin.from('messages').select('id,title,body,teacher_id').eq('id', message_id).maybeSingle();
-  if (!m || m.teacher_id !== u.user.id) return json({ error: 'Сообщение не найдено' }, 404);
-  const { data: rc } = await admin.from('message_recipients').select('student_id').eq('message_id', m.id);
-  const ids = (rc || []).map((x: any) => x.student_id);
-  const { data: toks } = ids.length ? await admin.from('device_tokens').select('token,platform,user_id').in('user_id', ids) : { data: [] as any[] };
-  const body = (m.body || '').slice(0, 180);
-  const out = { android: 0, ios: 0, failed: 0, removed: 0, skipped: [] as string[] };
-  const dead: string[] = [];
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
-  const and = (toks || []).filter((t: any) => t.platform === 'android');
-  const saRaw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT');
-  if (and.length && !saRaw) out.skipped.push('android: нет FIREBASE_SERVICE_ACCOUNT');
-  if (and.length && saRaw) {
-    const sa = JSON.parse(saRaw); const at = await fcmAccess(sa);
-    await Promise.all(and.map(async (t: any) => {
-      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, { method: 'POST', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: t.token, notification: { title: m.title, body }, data: { message_id: m.id }, android: { priority: 'high', notification: { sound: 'default' } } } }) });
-      if (r.ok) out.android++; else { out.failed++; const e = await r.text(); if (/UNREGISTERED|NOT_FOUND|INVALID_ARGUMENT/.test(e)) dead.push(t.token); }
-    }));
-  }
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    });
 
-  const ios = (toks || []).filter((t: any) => t.platform === 'ios');
-  const p8 = Deno.env.get('APNS_KEY'), kid = Deno.env.get('APNS_KEY_ID'), team = Deno.env.get('APNS_TEAM_ID') || '';
-  if (ios.length && !(p8 && kid && team)) out.skipped.push('ios: нет APNS_KEY / APNS_KEY_ID / APNS_TEAM_ID');
-  if (ios.length && p8 && kid && team) {
-    const jwt = await apnsJwt(p8, kid, team);
-    const payload = JSON.stringify({ aps: { alert: { title: m.title, body }, sound: 'default' }, message_id: m.id });
-    const send = (host: string, tk: string) => fetch(`https://${host}/3/device/${tk}`, { method: 'POST', headers: { authorization: `bearer ${jwt}`, 'apns-topic': BUNDLE, 'apns-push-type': 'alert', 'apns-priority': '10' }, body: payload });
-    await Promise.all(ios.map(async (t: any) => {
-      let r = await send('api.push.apple.com', t.token);
-      if (r.status === 400) { const e = await r.text(); if (e.includes('BadDeviceToken')) r = await send('api.sandbox.push.apple.com', t.token); }
-      if (r.ok) out.ios++; else { out.failed++; const e = await r.text().catch(() => ''); if (r.status === 410 || e.includes('Unregistered')) dead.push(t.token); }
-    }));
+    const {
+      data: { user },
+    } = await userClient.auth.getUser();
+    if (!user) return json({ error: "Необходима авторизация" }, 401);
+
+    const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).single();
+    if (prof?.role !== "admin" && prof?.role !== "teacher") {
+      return json({ error: "Отправка push-уведомлений доступна только преподавателям и администраторам" }, 403);
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const studentIds: string[] = Array.isArray(body.student_ids) ? body.student_ids.map(String).filter(Boolean) : [];
+    const title = String(body.title || "Arabic Room").trim();
+    const msgBody = String(body.body || "").trim();
+    const extraData: Record<string, string> = {};
+    if (body.data && typeof body.data === "object") {
+      for (const [k, v] of Object.entries(body.data)) {
+        extraData[String(k)] = String(v ?? "");
+      }
+    }
+
+    if (!studentIds.length || !msgBody) {
+      return json({ sent: 0, skipped: "Пустой список получателей или текст" });
+    }
+
+    const rawSa = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
+    if (!rawSa) {
+      return json({
+        sent: 0,
+        configured: false,
+        message: "Секрет FCM_SERVICE_ACCOUNT_JSON ещё не добавлен в Supabase Edge Function Secrets.",
+      });
+    }
+
+    const sa = JSON.parse(rawSa);
+    const projectId = String(sa.project_id || "");
+    if (!projectId || !sa.client_email || !sa.private_key) {
+      return json({ error: "Некорректный формат FCM_SERVICE_ACCOUNT_JSON" }, 400);
+    }
+
+    const { data: tokens, error: tokErr } = await admin
+      .from("device_tokens")
+      .select("id, token, platform")
+      .in("user_id", studentIds);
+
+    if (tokErr) return json({ error: tokErr.message }, 500);
+    if (!tokens?.length) return json({ sent: 0, devices: 0 });
+
+    const accessToken = await getGoogleAccessToken(sa);
+    const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
+
+    let sent = 0;
+    const staleIds: number[] = [];
+    const errors: string[] = [];
+
+    for (const row of tokens) {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: {
+            token: row.token,
+            notification: { title, body: msgBody },
+            data: extraData,
+            apns: { payload: { aps: { sound: "default" } } },
+            android: { priority: "high" },
+          },
+        }),
+      });
+      if (resp.ok) {
+        sent++;
+      } else {
+        const errTxt = await resp.text();
+        if (resp.status === 404 || errTxt.includes("UNREGISTERED")) {
+          staleIds.push(row.id);
+        } else {
+          errors.push(`${row.platform}: HTTP ${resp.status} ${errTxt.slice(0, 100)}`);
+        }
+      }
+    }
+
+    if (staleIds.length > 0) {
+      await admin.from("device_tokens").delete().in("id", staleIds);
+    }
+
+    return json({ sent, devices: tokens.length, cleaned_stale: staleIds.length, errors });
+  } catch (e: any) {
+    return json({ error: String(e?.message ?? e) }, 500);
   }
-  if (dead.length) { await admin.from('device_tokens').delete().in('token', dead); out.removed = dead.length; }
-  return json(out);
 });
