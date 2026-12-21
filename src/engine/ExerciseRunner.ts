@@ -127,6 +127,13 @@ export class ExerciseRunner {
       `;
 
       this.bindEvents(container, ex, opts, draw);
+
+      // На мобильных (iPhone) после ответа плавно подтягиваем карточку, чтобы и пояснение, и кнопка «Дальше →» были видны целиком
+      if (this.answered !== null) {
+        window.requestAnimationFrame(() => {
+          container.querySelector('#ex-next')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      }
     };
 
     draw();
@@ -717,6 +724,9 @@ export class ExerciseRunner {
         this.prepareQuestion(opts.exercises[this.index], opts.finalCheckMode);
       }
       redraw();
+      window.requestAnimationFrame(() => {
+        container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
     });
   }
 

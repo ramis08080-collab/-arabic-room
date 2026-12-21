@@ -1842,6 +1842,48 @@ html[data-theme='dark'] .canvas-wrap {
   margin-top: 16px;
 }
 
+@media (max-width: 720px) {
+  .ex-card {
+    padding: 14px;
+  }
+
+  .ex-prompt {
+    font-size: 16px;
+    margin: 0 0 10px;
+  }
+
+  .stimulus-ar {
+    padding: 11px 14px;
+    margin-bottom: 11px;
+  }
+
+  .options-grid {
+    gap: 8px;
+  }
+
+  .opt-btn {
+    padding: 10px 14px;
+    min-height: 46px;
+  }
+
+  .feedback-box {
+    margin-top: 11px;
+    padding: 10px 13px;
+  }
+
+  .ex-card .ex-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
+    margin: 12px -14px -14px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.16);
+  }
+}
+
 /* Admin Panel & Built-in Audio Studio */
 .admin-select {
   width: 100%;
