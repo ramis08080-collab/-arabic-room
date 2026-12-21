@@ -2,6 +2,8 @@ import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/a
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
+import { ICON_NAV_ADMIN, ICON_NAV_LIVE, ICON_NAV_TEACHER } from '../../ui/navIcons';
+import { ICON_GEAR } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 import { mountStudentHomeworkSection } from './StudentHomeworkSection';
 
@@ -31,8 +33,11 @@ export async function mountStudentCabinetDashboard(
     overview: CurriculumOverview | null;
     flash: string | null;
     onSignOut: () => Promise<void>;
-    onClaimAdmin: () => Promise<void>;
-    onOpenTab: (tab: 'program' | 'words' | 'exams') => void;
+    onOpenSettings: () => void;
+    onOpenLive: () => void;
+    onOpenTeacher?: () => void;
+    onOpenAdmin?: () => void;
+    onOpenTab: (tab: 'study' | 'practice' | 'exams') => void;
     onOpenLesson: (lesson: Lesson) => void;
     onProfileRefresh?: () => Promise<void> | void;
   }
@@ -98,6 +103,7 @@ export async function mountStudentCabinetDashboard(
 
   const curLevel =
     ov?.levels.find((lv) => lv.id === p?.current_level_id) ||
+    ov?.levels.find((lv) => lv.number === 1) ||
     ov?.levels.find((lv) => lv.number === 0) ||
     null;
   const curModule =
@@ -105,125 +111,224 @@ export async function mountStudentCabinetDashboard(
     ov?.modules.find((m) => m.level_id === curLevel?.id) ||
     null;
 
-  // Умная персональная рекомендация (п. 13 ТЗ)
+  // Персональная рекомендация
   const nextUnfinishedLesson = allLessons.find((l) => !completedLessonIds.has(l.id)) || allLessons[0] || null;
-  let recBadge = 'Персональная рекомендация';
+  let recBadge = 'Рекомендация';
   let recTitle = 'Продолжайте движение по программе';
   let recDesc = 'Выберите следующий урок или выполните тренировку слов.';
-  let recBtnLabel = 'К программе →';
-  let recAction: () => void = () => opts.onOpenTab('program');
+  let recBtnLabel = 'К обучению →';
+  let recAction: () => void = () => opts.onOpenTab('study');
 
   if (!p?.placement_completed_at) {
-    recBadge = 'Шаг 1 · Определение уровня';
+    recBadge = 'Определение уровня';
     recTitle = 'Пройдите Вступительное тестирование';
-    recDesc =
-      'Узнайте свой точный стартовый уровень (от письменности Уровня 0 до среднего Уровня 5), чтобы не тратить время на уже знакомые темы.';
-    recBtnLabel = '🧭 Определить мой уровень →';
+    recDesc = 'Узнайте свой точный стартовый уровень (от Уровня 0 до Уровня 5), чтобы не повторять знакомые темы.';
+    recBtnLabel = 'Определить уровень →';
     recAction = () => opts.onOpenTab('exams');
   } else if (!p?.daily_goal || !normDoneToday) {
-    recBadge = 'Ежедневная привычка';
-    recTitle = p?.daily_goal ? 'Закройте сегодняшнюю Ежедневную норму слов' : 'Выберите комфортный темп изучения слов';
-    recDesc = 'Интервальное повторение закрепляет лексику в долговременной памяти и приносит +50 очков опыта в день.';
-    recBtnLabel = '🗂 Открыть Ежедневную норму →';
-    recAction = () => opts.onOpenTab('words');
+    recBadge = 'Ежедневная норма';
+    recTitle = p?.daily_goal ? 'Закройте сегодняшнюю норму слов' : 'Выберите комфортный темп изучения слов';
+    recDesc = 'Интервальное повторение закрепляет лексику в долговременной памяти и приносит +50 XP в день.';
+    recBtnLabel = 'Перейти к практике →';
+    recAction = () => opts.onOpenTab('practice');
   } else if (nextUnfinishedLesson && !completedLessonIds.has(nextUnfinishedLesson.id)) {
-    recBadge = 'Следующий урок по программе';
+    recBadge = 'Следующий урок';
     recTitle = nextUnfinishedLesson.title;
-    recDesc = 'Пройдите диалог, словарь, грамматику и закройте итоговую проверку на 90%+, чтобы урок стал золотым.';
-    recBtnLabel = '📖 Открыть урок →';
+    recDesc = 'Пройдите урок и закройте итоговую проверку на 90%+, чтобы получить золотую отметку.';
+    recBtnLabel = 'Открыть урок →';
     recAction = () => opts.onOpenLesson(nextUnfinishedLesson);
   } else {
     recBadge = 'Контроль знаний';
     recTitle = 'Проверьте себя на экзамене главы или модуля';
-    recDesc = 'Все доступные уроки пройдены — закрепите успех контрольным экзаменом с таймером (+40 очков).';
-    recBtnLabel = '🎓 Перейти к экзаменам →';
+    recDesc = 'Закрепите изученный материал контрольным экзаменом с таймером (+40 XP).';
+    recBtnLabel = 'Перейти к экзаменам →';
     recAction = () => opts.onOpenTab('exams');
   }
 
-  const roleText = p?.role === 'admin' ? 'Администратор' : p?.role === 'teacher' ? 'Преподаватель' : 'Ученик';
+  // Система достижений ученика (п. 2 ТЗ — Профиль: Достижения)
+  const milestones: Array<{ title: string; sub: string; unlocked: boolean }> = [
+    {
+      title: 'Первый шаг',
+      sub: 'Завершён первый урок программы',
+      unlocked: completedLessonIds.size >= 1
+    },
+    {
+      title: 'Золотой стандарт',
+      sub: 'Урок сдан на 90%+ без подсказок',
+      unlocked: goldenLessonIds.size >= 1
+    },
+    {
+      title: 'Постоянство',
+      sub: 'Серия занятий от 3 дней подряд',
+      unlocked: (p?.streak ?? 0) >= 3
+    },
+    {
+      title: 'Крепкий словарь',
+      sub: 'Закреплено 25+ арабских слов',
+      unlocked: learnedWordsCount >= 25
+    },
+    {
+      title: 'Испытание пройдено',
+      sub: 'Успешно сдан контрольный экзамен',
+      unlocked: passedExamsCount >= 1
+    },
+    {
+      title: 'Модуль освоен',
+      sub: 'Пройдено 12+ уроков курса',
+      unlocked: completedLessonIds.size >= 12
+    }
+  ];
+
+  const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
+  const isAdmin = p?.role === 'admin';
+  const roleText = isAdmin ? 'Администратор' : p?.role === 'teacher' ? 'Преподаватель' : 'Ученик';
 
   slot.innerHTML = `
     ${opts.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(opts.flash)}</div>` : ''}
 
-    <!-- Шапка профиля -->
+    <!-- Шапка профиля и настройки -->
     <section class="card" style="margin-bottom:16px">
-      <div class="row" style="justify-content:space-between">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
         <div>
           <div class="row" style="gap:8px">
-            <span class="badge ok">Режим: ${p?.study_mode === 'group' ? 'В группе с преподавателем' : 'Самостоятельное обучение'}</span>
+            <span class="badge ok">${p?.study_mode === 'group' ? 'В группе с преподавателем' : 'Самостоятельное обучение'}</span>
             <span class="badge">${roleText}</span>
           </div>
           <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,28px)">${esc(p?.full_name || opts.userEmail)}</h1>
-          <p class="small muted" style="margin:0">
-            Текущий уровень: <b style="color:var(--ink)">${esc(curLevel?.title || 'Уровень 0')}</b>
-            ${curModule ? ` · Изучаемый модуль: <b style="color:var(--ink)">${esc(curModule.title)}</b>` : ''}
+          <p class="small muted" style="margin:0">${esc(opts.userEmail)}</p>
+          <p class="small muted" style="margin:4px 0 0">
+            Текущий уровень: <b style="color:var(--ink)">${esc(curLevel?.title || 'Уровень 1')}</b>
+            ${curModule ? ` · Модуль: <b style="color:var(--ink)">${esc(curModule.title)}</b>` : ''}
           </p>
         </div>
-        <div class="row">
-          <button type="button" class="btn outline sm" id="cab-open-placement">🧭 Сменить / проверить уровень</button>
+
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn outline sm" id="prof-open-settings">
+            ${ICON_GEAR} <span>Настройки профиля</span>
+          </button>
+          <button type="button" class="btn outline sm" id="prof-open-live">
+            ${ICON_NAV_LIVE} <span>Эфир</span>
+          </button>
           <button type="button" class="btn outline sm" id="btn-signout">Выйти</button>
         </div>
       </div>
 
-      <!-- Прогресс прохождения доступной программы -->
       <div style="margin-top:16px">
         <div class="row" style="justify-content:space-between;font-size:14px;margin-bottom:6px">
-          <span>Процент прохождения доступных уроков</span>
+          <span>Общий прогресс по опубликованной программе</span>
           <b>${completedLessonIds.size} из ${allLessons.length} уроков (${completionPct}%)</b>
         </div>
-        <div class="progress-track"><i style="width:${completionPct}%;background:var(--ok)"></i></div>
+        <div class="mod-progress-track"><div class="mod-progress-fill" style="width:${completionPct}%"></div></div>
       </div>
     </section>
 
-    <!-- Персональная рекомендация -->
-    <section class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
-      <div class="row" style="justify-content:space-between">
-        <div>
-          <span class="badge ok">${esc(recBadge)}</span>
-          <h3 style="margin:8px 0 4px">${esc(recTitle)}</h3>
-          <p class="small muted" style="margin:0">${esc(recDesc)}</p>
+    ${
+      isTeacherOrAdmin
+        ? `
+      <!-- Ролевая панель управления (отображается ТОЛЬКО преподавателю и администратору — п. 5 ТЗ) -->
+      <section class="card" style="margin-bottom:16px;border-color:var(--brand)">
+        <div class="row" style="justify-content:space-between;gap:12px">
+          <div>
+            <span class="badge ok">Управление и преподавание</span>
+            <h3 style="margin:8px 0 4px">${isAdmin ? 'Панель администратора и преподавателя' : 'Кабинет преподавателя'}</h3>
+            <p class="small muted" style="margin:0">
+              ${
+                isAdmin
+                  ? 'Управление курсами, уроками, исламскими источниками, переводами, Аудиостудией, учениками и эфирами.'
+                  : 'Управление учебными группами, проверка домашних заданий, назначение экзаменов и проведение эфиров.'
+              }
+            </p>
+          </div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn outline sm" id="prof-open-teacher">
+              ${ICON_NAV_TEACHER} <span>Кабинет преподавателя</span>
+            </button>
+            ${
+              isAdmin
+                ? `<button type="button" class="btn sm" id="prof-open-admin">
+                     ${ICON_NAV_ADMIN} <span>Администрирование</span>
+                   </button>`
+                : ''
+            }
+          </div>
         </div>
-        <button type="button" class="btn gold" id="cab-rec-btn">${esc(recBtnLabel)}</button>
-      </div>
-    </section>
+      </section>
+    `
+        : ''
+    }
 
-    <!-- Ключевые показатели ученика (п. 13 ТЗ) -->
+    <!-- Статистика обучения -->
     <div class="grid" style="margin-top:0;margin-bottom:16px">
       <div class="card">
         <div class="small muted">Пройдено уроков</div>
-        <div style="font-size:30px;font-weight:800">${completedLessonIds.size}</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0">${completedLessonIds.size}</div>
         <div class="small muted">Золотых уроков (90%+): <b>${goldenLessonIds.size}</b></div>
       </div>
 
       <div class="card">
         <div class="small muted">Словарный запас</div>
-        <div style="font-size:30px;font-weight:800;color:var(--ok)">${learnedWordsCount}</div>
+        <div style="font-size:28px;font-weight:800;color:var(--ok);margin:4px 0">${learnedWordsCount}</div>
         <div class="small muted">Выучено · На закреплении: <b>${learningWordsCount}</b></div>
       </div>
 
       <div class="card">
-        <div class="small muted">Экзамены и зачёты</div>
-        <div style="font-size:30px;font-weight:800">${passedExamsCount}</div>
+        <div class="small muted">Экзамены и тесты</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0">${passedExamsCount}</div>
         <div class="small muted">Успешно сдано · Попыток: <b>${examAttempts.length}</b></div>
       </div>
 
       <div class="card">
-        <div class="small muted">Ежедневная активность</div>
-        <div style="font-size:30px;font-weight:800;color:var(--brand)">🔥 ${p?.streak ?? 0} дн.</div>
-        <div class="small muted">Всего очков: <b>${p?.xp ?? 0}</b> · За сегодня: <b>+${todayXp}</b></div>
+        <div class="small muted">Активность и опыт</div>
+        <div style="font-size:28px;font-weight:800;color:var(--brand);margin:4px 0">${p?.streak ?? 0} дн.</div>
+        <div class="small muted">Всего: <b>${p?.xp ?? 0} XP</b> · Сегодня: <b>+${todayXp}</b></div>
       </div>
     </div>
 
-    <!-- Учебные группы преподавателя и домашние задания (Этап 7.4) -->
+    <!-- Достижения ученика -->
+    <section class="card" style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h3 style="margin:0">Достижения</h3>
+        <span class="badge ok">Открыто: ${milestones.filter((m) => m.unlocked).length} из ${milestones.length}</span>
+      </div>
+      <div class="ach-grid">
+        ${milestones
+          .map(
+            (m) => `
+          <div class="ach-chip ${m.unlocked ? 'unlocked' : ''}">
+            <div class="ach-dot">${m.unlocked ? '✓' : '•'}</div>
+            <div>
+              <div class="ach-title">${esc(m.title)}</div>
+              <div class="small muted">${esc(m.sub)}</div>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <!-- Персональная рекомендация -->
+    <section class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
+      <div class="row" style="justify-content:space-between;gap:12px">
+        <div>
+          <span class="badge ok">${esc(recBadge)}</span>
+          <h3 style="margin:8px 0 4px">${esc(recTitle)}</h3>
+          <p class="small muted" style="margin:0">${esc(recDesc)}</p>
+        </div>
+        <button type="button" class="btn gold sm" id="cab-rec-btn">${esc(recBtnLabel)}</button>
+      </div>
+    </section>
+
+    <!-- Учебные группы преподавателя и домашние задания -->
     <div id="student-groups-hw-slot"></div>
 
-    <!-- История занятий и управление -->
+    <!-- История занятий и настройки уровня -->
     <div class="srs-top-cards">
       <section class="card">
-        <h3 style="margin:0 0 10px">📅 История занятий и активности</h3>
+        <h3 style="margin:0 0 10px">История занятий</h3>
         ${
           xpHistory.length === 0 && examAttempts.length === 0
-            ? `<p class="small muted" style="margin:0">Завершите первый урок, ежедневную норму, домашнее задание или вступительный тест — здесь появится хронология ваших занятий.</p>`
+            ? `<p class="small muted" style="margin:0">Завершите урок, ежедневную норму, домашнее задание или экзамен — здесь появится хронология ваших занятий.</p>`
             : `
           <div class="list-stack">
             ${xpHistory
@@ -250,29 +355,25 @@ export async function mountStudentCabinetDashboard(
         }
       </section>
 
-      ${
-        p && p.role !== 'admin'
-          ? `
-        <section class="card">
-          <h3 style="margin:0 0 6px">Управление платформой</h3>
-          <p class="small muted" style="margin:0 0 10px">Для первого владельца проекта (пока администратор не назначен):</p>
-          <button type="button" class="btn gold sm" id="btn-claim-admin">Стать Администратором</button>
-        </section>
-      `
-          : `
-        <section class="card">
-          <h3 style="margin:0 0 6px">Совет по эффективному обучению</h3>
-          <p class="small muted" style="margin:0">
-            Сочетайте прохождение новых уроков с <b>Ежедневной нормой слов</b> и письменной практикой в тетради — моторная память руки при письме справа налево ускоряет запоминание арабских корней в 2–3 раза.
-          </p>
-        </section>
-      `
-      }
+      <section class="card">
+        <h3 style="margin:0 0 6px">Параметры обучения и оформления</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          Вы можете изменить цветовую тему, размер и начертание арабского шрифта, язык интерфейса или заново пройти диагностику уровня.
+        </p>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn outline sm" id="cab-open-settings-card">Открыть настройки</button>
+          <button type="button" class="btn outline sm" id="cab-open-placement">Проверить уровень</button>
+        </div>
+      </section>
     </div>
   `;
 
   slot.querySelector('#btn-signout')?.addEventListener('click', opts.onSignOut);
-  slot.querySelector('#btn-claim-admin')?.addEventListener('click', opts.onClaimAdmin);
+  slot.querySelector('#prof-open-settings')?.addEventListener('click', opts.onOpenSettings);
+  slot.querySelector('#cab-open-settings-card')?.addEventListener('click', opts.onOpenSettings);
+  slot.querySelector('#prof-open-live')?.addEventListener('click', opts.onOpenLive);
+  slot.querySelector('#prof-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
+  slot.querySelector('#prof-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
   slot.querySelector('#cab-open-placement')?.addEventListener('click', () => opts.onOpenTab('exams'));
   slot.querySelector('#cab-rec-btn')?.addEventListener('click', recAction);
 

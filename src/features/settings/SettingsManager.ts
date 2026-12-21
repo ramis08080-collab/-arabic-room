@@ -62,11 +62,11 @@ class SettingsManager {
   private mediaWatcherBound = false;
 
   private loadLocal(): AppPreferences {
-    const legacyDark = localStorage.getItem('ar_theme') === 'dark';
+    const legacyTheme = localStorage.getItem('ar_theme');
     const fallback: AppPreferences = {
       lang: 'ru',
       color: 'emerald',
-      mode: legacyDark ? 'dark' : 'auto',
+      mode: legacyTheme === 'light' ? 'light' : 'dark',
       uiFont: 'manrope',
       arFont: 'notonaskh',
       textScale: 'normal',
@@ -147,6 +147,11 @@ class SettingsManager {
       html.setAttribute('data-theme', 'dark');
     } else {
       html.removeAttribute('data-theme');
+    }
+
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.content = effectiveDark ? '#0c1413' : '#0f6e56';
     }
 
     const uiFontCss =

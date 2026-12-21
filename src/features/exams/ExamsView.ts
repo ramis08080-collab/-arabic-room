@@ -121,6 +121,11 @@ export class ExamsView {
           if (!resultSlot) return;
 
           if (exam.scope === 'placement') {
+            try {
+              localStorage.setItem('ar_placement_done', '1');
+            } catch {
+              // ignore storage errors
+            }
             const mistakeSet = new Set<string>(mistakes.map((m) => m.prompt));
             const diag = evaluatePlacementDiagnostic(this.activeQuestions, mistakeSet);
             const recLv = levels.find((l) => l.number === diag.recommendedLevelNumber);

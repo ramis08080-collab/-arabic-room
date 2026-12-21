@@ -50,6 +50,8 @@ export class TeacherView {
       profile: Profile | null;
       overview: CurriculumOverview | null;
       onOpenLiveClassroom?: () => void;
+      onOpenCourses?: () => void;
+      onOpenExams?: () => void;
     }
   ): Promise<void> {
     const isAdmin = opts.profile?.role === 'admin';
@@ -139,13 +141,18 @@ export class TeacherView {
 
       container.innerHTML = `
         <section class="card" style="margin-bottom:16px">
-          <div class="row" style="justify-content:space-between">
+          <div class="row" style="justify-content:space-between;gap:12px">
             <div>
-              <span class="badge ok">Кабинет наставника · ${isAdmin ? 'Администратор' : 'Преподаватель'}</span>
-              <h1 style="margin:6px 0 4px;font-size:clamp(22px,3vw,28px)">Учебные группы, журнал и проверка заданий</h1>
+              <span class="badge ok">Кабинет преподавателя · ${isAdmin ? 'Администратор' : 'Преподаватель'}</span>
+              <h1 style="margin:6px 0 4px;font-size:clamp(22px,3vw,28px)">Курсы, ученики, проверка заданий и эфиры</h1>
               <p class="small muted" style="margin:0">
-                Создавайте мужские и женские группы с 6-значным кодом входа, отслеживайте прогресс учеников, проверяйте письменные тетради и отправляйте объявления.
+                Создавайте учебные группы с 6-значным кодом входа, отслеживайте успеваемость учеников, проверяйте задания, назначайте экзамены и ведите эфиры.
               </p>
+            </div>
+            <div class="row" style="gap:8px">
+              ${opts.onOpenCourses ? `<button type="button" class="btn outline sm" id="tch-goto-courses">Курсы</button>` : ''}
+              ${opts.onOpenExams ? `<button type="button" class="btn outline sm" id="tch-goto-exams">Экзамены</button>` : ''}
+              <button type="button" class="btn sm" id="tch-goto-live">Открыть эфир</button>
             </div>
           </div>
 
@@ -178,6 +185,10 @@ export class TeacherView {
 
         <div id="teacher-sub-slot"></div>
       `;
+
+      container.querySelector('#tch-goto-courses')?.addEventListener('click', () => opts.onOpenCourses?.());
+      container.querySelector('#tch-goto-exams')?.addEventListener('click', () => opts.onOpenExams?.());
+      container.querySelector('#tch-goto-live')?.addEventListener('click', () => opts.onOpenLiveClassroom?.());
 
       container.querySelectorAll<HTMLElement>('[data-t-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {

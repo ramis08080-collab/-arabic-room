@@ -36,6 +36,9 @@ type AdminTab = 'lesson_studio' | 'tree' | 'sources' | 'translations' | 'import'
 export interface AdminViewOptions {
   profile: Profile | null;
   onCurriculumChanged: () => Promise<void> | void;
+  onOpenExamsManager?: () => void;
+  onOpenPlatformSettings?: () => void;
+  onOpenLiveConfig?: () => void;
 }
 
 export class AdminView {
@@ -86,10 +89,27 @@ export class AdminView {
         ];
 
         container.innerHTML = `
-          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;gap:12px">
             <div>
-              <span class="badge ok">Система управления содержанием Arabic Room · ${isAdmin ? 'Администратор' : 'Преподаватель'}</span>
-              <h1 style="margin:6px 0 0;font-size:clamp(22px,3vw,28px)">Управление программой и Аудиостудия</h1>
+              <span class="badge ok">Администрирование · ${isAdmin ? 'Администратор' : 'Преподаватель'}</span>
+              <h1 style="margin:6px 0 0;font-size:clamp(22px,3vw,28px)">Управление курсами, уроками и Аудиостудия</h1>
+            </div>
+            <div class="row" style="gap:8px">
+              ${
+                opts.onOpenExamsManager
+                  ? `<button type="button" class="btn outline sm" id="adm-goto-exams">Управление экзаменами</button>`
+                  : ''
+              }
+              ${
+                opts.onOpenLiveConfig
+                  ? `<button type="button" class="btn outline sm" id="adm-goto-live">Эфиры</button>`
+                  : ''
+              }
+              ${
+                opts.onOpenPlatformSettings
+                  ? `<button type="button" class="btn outline sm" id="adm-goto-settings">Настройки платформы</button>`
+                  : ''
+              }
             </div>
           </div>
 
@@ -113,6 +133,10 @@ export class AdminView {
 
           <div id="admin-tab-slot"></div>
         `;
+
+        container.querySelector('#adm-goto-exams')?.addEventListener('click', () => opts.onOpenExamsManager?.());
+        container.querySelector('#adm-goto-live')?.addEventListener('click', () => opts.onOpenLiveConfig?.());
+        container.querySelector('#adm-goto-settings')?.addEventListener('click', () => opts.onOpenPlatformSettings?.());
 
         container.querySelectorAll<HTMLElement>('[data-admin-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {
