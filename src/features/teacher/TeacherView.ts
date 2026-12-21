@@ -306,7 +306,8 @@ export class TeacherView {
                     <div class="row" style="justify-content:space-between;margin-top:4px">
                       <code style="font-size:22px;font-weight:800;letter-spacing:2px;color:var(--brand)">${esc(g.invite_code)}</code>
                       <div class="row" style="gap:6px">
-                        <button type="button" class="btn outline sm" data-copy-code="${esc(g.invite_code)}">Копировать</button>
+                        <button type="button" class="btn outline sm" data-copy-code="${esc(g.invite_code)}">Код</button>
+                        <button type="button" class="btn outline sm" data-copy-link="${esc(g.invite_code)}" title="Скопировать ссылку-приглашение">Ссылка</button>
                         <button type="button" class="btn outline sm" title="Сгенерировать новый код" data-regen-code="${g.id}">↻</button>
                       </div>
                     </div>
@@ -354,12 +355,29 @@ export class TeacherView {
         const code = btn.dataset.copyCode || '';
         try {
           await navigator.clipboard.writeText(code);
-          btn.textContent = '✓ Скопировано';
+          btn.textContent = '✓ Код';
           window.setTimeout(() => {
-            btn.textContent = 'Копировать';
+            btn.textContent = 'Код';
           }, 1500);
         } catch {
           this.flash = `Код приглашения: ${code}`;
+          await reload();
+        }
+      });
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-copy-link]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = btn.dataset.copyLink || '';
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(code)}`;
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+          btn.textContent = '✓ Ссылка';
+          window.setTimeout(() => {
+            btn.textContent = 'Ссылка';
+          }, 1500);
+        } catch {
+          this.flash = `Ссылка-приглашение: ${inviteUrl}`;
           await reload();
         }
       });

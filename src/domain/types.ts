@@ -267,6 +267,7 @@ export interface Profile {
   current_level_id: number | null;
   current_module_id: number | null;
   placement_completed_at: string | null;
+  onboarding_completed_at?: string | null;
   daily_goal: number | null;
   xp: number;
   streak: number;

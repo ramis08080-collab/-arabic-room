@@ -205,7 +205,41 @@ function openSettingsModal(): void {
   });
 }
 
+const PENDING_INVITE_KEY = 'arabic_room_pending_invite_v1';
+
+function capturePendingInviteFromUrl(): void {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const inv = (params.get('invite') || '').trim().toUpperCase();
+    if (inv && inv.length >= 4) {
+      localStorage.setItem(PENDING_INVITE_KEY, inv);
+      params.delete('invite');
+      const qs = params.toString();
+      history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function getPendingInviteCode(): string {
+  try {
+    return (localStorage.getItem(PENDING_INVITE_KEY) || '').trim().toUpperCase();
+  } catch {
+    return '';
+  }
+}
+
+function clearPendingInviteCode(): void {
+  try {
+    localStorage.removeItem(PENDING_INVITE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 async function bootstrap(): Promise<void> {
+  capturePendingInviteFromUrl();
   settingsManager.init();
   state.loading = true;
   render();
@@ -356,6 +390,13 @@ function render(): void {
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
   const isAuthGate = !state.userId || state.passwordRecoveryMode;
+  const isOnboardingGate = Boolean(
+    !isAuthGate &&
+      state.profile &&
+      state.profile.role === 'student' &&
+      (!state.profile.onboarding_completed_at || Boolean(getPendingInviteCode()))
+  );
+  const hideAppChrome = isAuthGate || isOnboardingGate;
 
   // Подсветка активного пункта среди 5 основных разделов ученика
   const activeBottomTab: MainTab =
@@ -370,7 +411,7 @@ function render(): void {
         </div>
 
         ${
-          isAuthGate
+          hideAppChrome
             ? ''
             : `<button
                  type="button"
@@ -384,13 +425,13 @@ function render(): void {
         }
 
         ${
-          state.userEmail && !isAuthGate
+          state.userEmail && !hideAppChrome
             ? `<span class="topbar-user-meta small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
             : ''
         }
 
         ${
-          state.userId && !isAuthGate
+          state.userId && !hideAppChrome
             ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="Уведомления" aria-label="Уведомления">
                  ${ICON_BELL}
                  ${
@@ -408,7 +449,7 @@ function render(): void {
       </div>
 
       ${
-        state.activeLesson || isAuthGate
+        state.activeLesson || hideAppChrome
           ? ''
           : `
         <!-- Десктопная и планшетная верхняя навигация (5 основных разделов + ролевые вкладки только для teacher/admin) -->
@@ -447,10 +488,10 @@ function render(): void {
       }
     </header>
 
-    <main class="container ${state.activeLesson ? 'container-lesson' : ''} ${isAuthGate ? 'container-auth-gate' : ''}" id="main-slot"></main>
+    <main class="container ${state.activeLesson ? 'container-lesson' : ''} ${hideAppChrome ? 'container-auth-gate' : ''}" id="main-slot"></main>
 
     ${
-      state.activeLesson || isAuthGate
+      state.activeLesson || hideAppChrome
         ? ''
         : `
       <!-- Фиксированная нижняя мобильная навигация для смартфонов и iPhone (п. 4 ТЗ) -->
@@ -523,6 +564,11 @@ function render(): void {
 
   if (isAuthGate) {
     renderProfileTab(slot);
+    return;
+  }
+
+  if (isOnboardingGate) {
+    renderStudyModeOnboarding(slot);
     return;
   }
 
@@ -735,6 +781,113 @@ function renderAccessDenied(slot: HTMLElement, message: string): void {
     </section>
   `;
   slot.querySelector('#denied-go-home')?.addEventListener('click', () => navigateToTab('home'));
+}
+
+function renderStudyModeOnboarding(slot: HTMLElement): void {
+  const lg = settingsManager.prefs.lang;
+  const pendingInvite = getPendingInviteCode();
+
+  slot.innerHTML = `
+    ${state.flash ? `<div class="card" style="margin:0 auto 16px;max-width:720px;border-color:var(--brand)">${esc(state.flash)}</div>` : ''}
+    <div class="onboarding-wrap">
+      <div class="auth-gate-hero">
+        <div class="auth-gate-emblem">ض</div>
+        <h1 class="auth-gate-title">${esc(uiText(lg, 'ob_title'))}</h1>
+        <p class="auth-gate-subtitle">${esc(uiText(lg, 'ob_subtitle'))}</p>
+      </div>
+
+      ${
+        pendingInvite
+          ? `<div class="card" style="border-color:var(--brand);text-align:center;padding:12px 16px">
+               <b>${esc(uiText(lg, 'ob_invite_detected'))}</b>
+             </div>`
+          : ''
+      }
+
+      <div class="onboarding-grid">
+        <section class="card onboarding-card ${pendingInvite ? '' : 'onboarding-card-featured'}">
+          <div class="onboarding-icon">🧭</div>
+          <h3 style="margin:0 0 8px">${esc(uiText(lg, 'ob_solo_title'))}</h3>
+          <p class="small muted" style="margin:0 0 18px;flex:1">${esc(uiText(lg, 'ob_solo_desc'))}</p>
+          <button type="button" class="btn ${pendingInvite ? 'outline' : ''}" id="ob-choose-solo" style="width:100%">
+            ${esc(uiText(lg, 'ob_solo_cta'))}
+          </button>
+        </section>
+
+        <section class="card onboarding-card ${pendingInvite ? 'onboarding-card-featured' : ''}">
+          <div class="onboarding-icon">🎓</div>
+          <h3 style="margin:0 0 8px">${esc(uiText(lg, 'ob_group_title'))}</h3>
+          <p class="small muted" style="margin:0 0 14px;flex:1">${esc(uiText(lg, 'ob_group_desc'))}</p>
+          <form id="ob-group-form" style="display:flex;flex-direction:column;gap:10px">
+            <input
+              name="invite_code"
+              value="${esc(pendingInvite)}"
+              maxlength="12"
+              required
+              autocomplete="off"
+              style="text-transform:uppercase;letter-spacing:2px;font-weight:700;text-align:center"
+              placeholder="${esc(uiText(lg, 'ob_code_placeholder'))}"
+            />
+            <button type="submit" class="btn ${pendingInvite ? '' : 'outline'}" style="width:100%">
+              ${esc(uiText(lg, 'ob_code_submit'))}
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <p class="small muted" style="text-align:center;margin:0">${esc(uiText(lg, 'ob_footer_note'))}</p>
+    </div>
+  `;
+
+  slot.querySelector('#ob-choose-solo')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    btn.disabled = true;
+    clearPendingInviteCode();
+    const nowIso = new Date().toISOString();
+    if (state.userId) {
+      await sb
+        .from('profiles')
+        .update({ study_mode: 'solo', onboarding_completed_at: nowIso })
+        .eq('id', state.userId);
+      if (state.profile) {
+        state.profile.study_mode = 'solo';
+        state.profile.onboarding_completed_at = nowIso;
+      }
+    }
+    state.flash = null;
+    navigateToTab('home');
+  });
+
+  slot.querySelector('#ob-group-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const form = ev.currentTarget as HTMLFormElement;
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const fd = new FormData(form);
+    const code = String(fd.get('invite_code') || '').trim().toUpperCase();
+    if (!code) return;
+    if (submitBtn) submitBtn.disabled = true;
+    const { error } = await sb.rpc('join_group', { p_code: code });
+    if (error) {
+      if (submitBtn) submitBtn.disabled = false;
+      state.flash = `Не удалось присоединиться к группе: ${error.message}`;
+      render();
+      return;
+    }
+    clearPendingInviteCode();
+    const nowIso = new Date().toISOString();
+    if (state.userId) {
+      await sb
+        .from('profiles')
+        .update({ study_mode: 'group', onboarding_completed_at: nowIso })
+        .eq('id', state.userId);
+      if (state.profile) {
+        state.profile.study_mode = 'group';
+        state.profile.onboarding_completed_at = nowIso;
+      }
+    }
+    state.flash = '✓ Вы успешно присоединились к учебной группе преподавателя!';
+    navigateToTab('home');
+  });
 }
 
 function renderProfileTab(slot: HTMLElement): void {

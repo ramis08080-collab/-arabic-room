@@ -48,7 +48,18 @@ export type UiKey =
   | 'auth_toggle_signin'
   | 'auth_back_signin'
   | 'auth_forgot_link'
-  | 'auth_privacy';
+  | 'auth_privacy'
+  | 'ob_title'
+  | 'ob_subtitle'
+  | 'ob_solo_title'
+  | 'ob_solo_desc'
+  | 'ob_solo_cta'
+  | 'ob_group_title'
+  | 'ob_group_desc'
+  | 'ob_code_placeholder'
+  | 'ob_code_submit'
+  | 'ob_footer_note'
+  | 'ob_invite_detected';
 
 const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
   ru: {
@@ -91,7 +102,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     auth_toggle_signin: 'Уже есть аккаунт',
     auth_back_signin: '← Ко входу',
     auth_forgot_link: 'Забыли пароль?',
-    auth_privacy: 'Политика конфиденциальности'
+    auth_privacy: 'Политика конфиденциальности',
+    ob_title: 'Как вы планируете обучаться?',
+    ob_subtitle: 'Выберите удобный формат — так мы сразу настроим ваш личный кабинет.',
+    ob_solo_title: 'Учиться самостоятельно',
+    ob_solo_desc: 'Свободный ритм, личная ежедневная норма слов, поэтапное открытие уроков, 5 навыков и экзамены.',
+    ob_solo_cta: 'Начать самостоятельно',
+    ob_group_title: 'У меня есть код от преподавателя',
+    ob_group_desc: 'Присоединитесь к учебной группе: домашние задания, проверка от устаза, уведомления и живой «Эфир».',
+    ob_code_placeholder: 'Код группы (например: A1B2C3)',
+    ob_code_submit: 'Присоединиться к группе',
+    ob_footer_note: 'Формат всегда можно изменить позже в разделе «Профиль».',
+    ob_invite_detected: 'Обнаружен код приглашения от преподавателя — просто нажмите кнопку ниже!'
   },
   uz: {
     nav_home: 'Asosiy',
@@ -133,7 +155,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     auth_toggle_signin: 'Akkauntim bor',
     auth_back_signin: '← Kirishga qaytish',
     auth_forgot_link: 'Parolni unutdingizmi?',
-    auth_privacy: 'Maxfiylik siyosati'
+    auth_privacy: 'Maxfiylik siyosati',
+    ob_title: 'Qanday tarzda taʼlim olmoqchisiz?',
+    ob_subtitle: 'Qulay formatni tanlang — shaxsiy kabinetingizni shunga moslab beramiz.',
+    ob_solo_title: 'Mustaqil oʻrganish',
+    ob_solo_desc: 'Erkin jadval, kunlik soʻz meʼyori, darslarni bosqichma-bosqich ochish, 5 koʻnikma va imtihonlar.',
+    ob_solo_cta: 'Mustaqil boshlash',
+    ob_group_title: 'Ustozdan guruh kodim bor',
+    ob_group_desc: 'Oʻquv guruhiga qoʻshiling: uy vazifalari, ustoz tekshiruvi, bildirishnomalar va jonli «Efir».',
+    ob_code_placeholder: 'Guruh kodi (masalan: A1B2C3)',
+    ob_code_submit: 'Guruhga qoʻshilish',
+    ob_footer_note: 'Formatni istalgan vaqtda «Profil» boʻlimida oʻzgartirishingiz mumkin.',
+    ob_invite_detected: 'Ustozning taklif kodi topildi — quyidagi tugmani bosing!'
   },
   'uz-Cyrl': {
     nav_home: 'Асосий',
@@ -175,7 +208,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     auth_toggle_signin: 'Аккаунтим бор',
     auth_back_signin: '← Киришга қайтиш',
     auth_forgot_link: 'Паролни унутдингизми?',
-    auth_privacy: 'Махфийлик сиёсати'
+    auth_privacy: 'Махфийлик сиёсати',
+    ob_title: 'Қандай тарзда таълим олмоқчисиз?',
+    ob_subtitle: 'Қулай форматни танланг — шахсий кабинетингизни шунга мослаб берамиз.',
+    ob_solo_title: 'Мустақил ўрганиш',
+    ob_solo_desc: 'Эркин жадвал, кунлик сўз меъёри, дарсларни босқичма-босқич очиш, 5 кўникма ва имтиҳонлар.',
+    ob_solo_cta: 'Мустақил бошлаш',
+    ob_group_title: 'Устоздан гуруҳ кодим бор',
+    ob_group_desc: 'Ўқув гуруҳига қўшилинг: уй вазифалари, устоз текшируви, билдиришномалар ва жонли «Эфир».',
+    ob_code_placeholder: 'Гуруҳ коди (масалан: A1B2C3)',
+    ob_code_submit: 'Гуруҳга қўшилиш',
+    ob_footer_note: 'Форматни исталган вақтда «Профил» бўлимида ўзгартиришингиз мумкин.',
+    ob_invite_detected: 'Устознинг таклиф коди топилди — қуйидаги тугмани босинг!'
   },
   tt: {
     nav_home: 'Баш бит',
@@ -217,7 +261,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     auth_toggle_signin: 'Аккаунтым бар',
     auth_back_signin: '← Керүгә кайту',
     auth_forgot_link: 'Серсүзне оныттыгызмы?',
-    auth_privacy: 'Хосусыйлык сәясәте'
+    auth_privacy: 'Хосусыйлык сәясәте',
+    ob_title: 'Ничек укырга җыенасыз?',
+    ob_subtitle: 'Уңайлы форматны сайлагыз — шәхси кабинетыгызны шундук көйләрбез.',
+    ob_solo_title: 'Мөстәкыйль уку',
+    ob_solo_desc: 'Ирекле график, көнлек сүз нормасы, дәресләрне эзлекле ачу, 5 күнекмә һәм имтиханнар.',
+    ob_solo_cta: 'Мөстәкыйль башлау',
+    ob_group_title: 'Укытучыдан төркем кодым бар',
+    ob_group_desc: 'Уку төркеменә кушылыгыз: өй эшләре, остаз тикшерүе, хәбәрләр һәм җанлы «Эфир».',
+    ob_code_placeholder: 'Төркем коды (мәсәлән: A1B2C3)',
+    ob_code_submit: 'Төркемгә кушылу',
+    ob_footer_note: 'Форматны теләсә кайсы вакытта «Профиль» бүлегендә үзгәртеп була.',
+    ob_invite_detected: 'Укытучыдан чакыру коды табылды — түбәндәге төймәгә басыгыз!'
   },
   tg: {
     nav_home: 'Асосӣ',
@@ -259,7 +314,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     auth_toggle_signin: 'Аллакай аккаунт дорам',
     auth_back_signin: '← Бозгашт ба воридшавӣ',
     auth_forgot_link: 'Рамзро фаромӯш кардед?',
-    auth_privacy: 'Сиёсати махфият'
+    auth_privacy: 'Сиёсати махфият',
+    ob_title: 'Чӣ гуна омӯхтан мехоҳед?',
+    ob_subtitle: 'Формати мувофиқро интихоб кунед — мо утоқи шахсии шуморо мувофиқан танзим мекунем.',
+    ob_solo_title: 'Омӯзиши мустақилона',
+    ob_solo_desc: 'Ҷадвали озод, меъёри рӯзонаи калимаҳо, кушодани марҳилавии дарсҳо, 5 малака ва имтиҳонҳо.',
+    ob_solo_cta: 'Мустақилона оғоз кардан',
+    ob_group_title: 'Аз устоз рамзи гурӯҳ дорам',
+    ob_group_desc: 'Ба гурӯҳи таълимӣ пайваст шавед: вазифаҳои хонагӣ, санҷиши устоз, огоҳиномаҳо ва «Эфир»-и зинда.',
+    ob_code_placeholder: 'Рамзи гурӯҳ (масалан: A1B2C3)',
+    ob_code_submit: 'Пайваст шудан ба гурӯҳ',
+    ob_footer_note: 'Форматро ҳар вақт дар бахши «Профил» иваз кардан мумкин аст.',
+    ob_invite_detected: 'Рамзи даъвати устоз ёфт шуд — тугмаи зерро пахш кунед!'
   }
 };
 
