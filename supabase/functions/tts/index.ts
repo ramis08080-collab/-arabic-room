@@ -120,26 +120,59 @@ Deno.serve(async (req) => {
     const voiceOverride = typeof body.voice_override === "string" ? body.voice_override : null;
 
     // Зеркалирование подлинного чтения аятов Корана (шейх Махмуд Халиль аль-Хусари)
+    // Поддерживает один аят ("017078") или несколько через запятую ("103001,103002,103003")
     if (Array.isArray(body.quran_sources)) {
       const qUrls: Record<string, string> = {};
       const qErrors: string[] = [];
       for (const q of body.quran_sources) {
         const sourceId = String(q.source_id);
-        const ayahCode = String(q.ayah_code);
-        const remoteUrl = `https://everyayah.com/data/Husary_128kbps/${ayahCode}.mp3`;
-        const resp = await fetch(remoteUrl);
-        if (!resp.ok) {
-          qErrors.push(`${ayahCode}: HTTP ${resp.status}`);
-          continue;
+        const codes = String(q.ayah_code)
+          .split(",")
+          .map((c) => c.trim())
+          .filter(Boolean);
+        if (!codes.length) continue;
+
+        const chunks: Uint8Array[] = [];
+        let fetchFailed = false;
+        for (let idx = 0; idx < codes.length; idx++) {
+          const code = codes[idx];
+          const remoteUrl = `https://everyayah.com/data/Husary_128kbps/${code}.mp3`;
+          const resp = await fetch(remoteUrl);
+          if (!resp.ok) {
+            qErrors.push(`${code}: HTTP ${resp.status}`);
+            fetchFailed = true;
+            break;
+          }
+          let chunk = new Uint8Array(await resp.arrayBuffer());
+          // Для последующих аятов в склейке убираем заголовок ID3v2, если он есть
+          if (idx > 0 && chunk.length > 10 && chunk[0] === 0x49 && chunk[1] === 0x44 && chunk[2] === 0x33) {
+            const id3Size =
+              ((chunk[6] & 0x7f) << 21) |
+              ((chunk[7] & 0x7f) << 14) |
+              ((chunk[8] & 0x7f) << 7) |
+              (chunk[9] & 0x7f);
+            chunk = chunk.subarray(Math.min(chunk.length, 10 + id3Size));
+          }
+          chunks.push(chunk);
         }
-        const bytes = new Uint8Array(await resp.arrayBuffer());
-        const storagePath = `quran/${ayahCode}_husary.mp3`;
+        if (fetchFailed) continue;
+
+        const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+        const bytes = new Uint8Array(totalLen);
+        let off = 0;
+        for (const c of chunks) {
+          bytes.set(c, off);
+          off += c.length;
+        }
+
+        const fileKey = codes.length > 1 ? `${codes[0]}_${codes[codes.length - 1]}` : codes[0];
+        const storagePath = `quran/${fileKey}_husary.mp3`;
         const up = await admin.storage.from("audio").upload(storagePath, bytes, {
           contentType: "audio/mpeg",
           upsert: true,
         });
         if (up.error) {
-          qErrors.push(`${ayahCode}: ${up.error.message}`);
+          qErrors.push(`${fileKey}: ${up.error.message}`);
           continue;
         }
         const pub = admin.storage.from("audio").getPublicUrl(storagePath).data.publicUrl + `?v=${Date.now()}`;
