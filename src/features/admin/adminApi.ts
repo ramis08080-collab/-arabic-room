@@ -38,9 +38,15 @@ export const FUSHA_VOICES: TtsVoiceOption[] = [
   },
   {
     id: 'el:BrKeRgI6Ivb2zWjD6qte',
-    label: 'Celil · ElevenLabs v4 (классическая Фусха · эталонный тафхым)',
+    label: 'Celil · ElevenLabs v4 (Ясир · классическая Фусха)',
     gender: 'm',
     sampleUrl: './demo-el/celil_v4_r1.mp3'
+  },
+  {
+    id: 'el:AaPQgKx5hTECmrEMhiZn',
+    label: 'Mahmoud · ElevenLabs v4 (Тарик · Arabic Teacher)',
+    gender: 'm',
+    sampleUrl: './demo-el/mahmoud_v4_r1.mp3'
   },
   {
     id: 'el:brtiSvnurnJNVsq4iW0N',
