@@ -1,3 +1,4 @@
+import { getLocalPracticedWordIds } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Word } from '../../domain/types';
 
@@ -50,6 +51,7 @@ export interface ReviewHistoryItem {
 
 export interface SrsDashboardData {
   words: Word[];
+  totalProgramWords: number;
   progressMap: Map<number, WordProgressRow>;
   favorites: Set<number>;
   todayStr: string;
@@ -146,8 +148,12 @@ export async function toggleFavoriteWord(
   return next;
 }
 
-// Загрузка упорядоченного словаря всей программы и личных данных SRS ученика
-export async function fetchSrsDashboard(studentId: string | null, tz = 'Europe/Moscow'): Promise<SrsDashboardData> {
+// Загрузка упорядоченного словаря открытых уроков программы и личных данных SRS ученика
+export async function fetchSrsDashboard(
+  studentId: string | null,
+  tz = 'Europe/Moscow',
+  unlockedWordIds: Set<number> | null = null
+): Promise<SrsDashboardData> {
   const todayStr = getLocalTodayIso(tz);
 
   const [wordsRes, lwRes, lessonsRes, chRes, modRes, lvRes] = await Promise.all([
@@ -185,7 +191,6 @@ export async function fetchSrsDashboard(studentId: string | null, tz = 'Europe/M
   activeLessons.forEach((l, idx) => lessonRank.set(l.id, idx));
 
   const rawLinks = (lwRes.data ?? []) as Array<{ lesson_id: number; word_id: number; sort: number }>;
-  const allLinkedWordIds = new Set<number>(rawLinks.map((lk) => lk.word_id));
   const sortedLinks = rawLinks
     .filter((lk) => activeLessonIds.has(lk.lesson_id))
     .sort((a, b) => (lessonRank.get(a.lesson_id) ?? 9999) - (lessonRank.get(b.lesson_id) ?? 9999) || a.sort - b.sort);
@@ -197,17 +202,36 @@ export async function fetchSrsDashboard(studentId: string | null, tz = 'Europe/M
       orderedWords.push(w);
     }
   }
-  for (const w of allWordsMap.values()) {
-    if (!seen.has(w.id) && !allLinkedWordIds.has(w.id)) {
-      seen.add(w.id);
-      orderedWords.push(w);
-    }
-  }
+
+  const totalProgramWords = orderedWords.length;
+  const localPracticed = getLocalPracticedWordIds();
 
   if (!studentId) {
+    const guestProg = new Map<number, WordProgressRow>();
+    for (const wid of localPracticed) {
+      guestProg.set(wid, {
+        student_id: 'guest',
+        word_id: wid,
+        stage: 1,
+        known: false,
+        mistakes: 0,
+        lapses: 0,
+        interval_days: 1,
+        first_seen: todayStr,
+        next_review: null,
+        last_rating: 2,
+        learned_at: todayStr,
+        updated_at: todayStr
+      });
+    }
+    const visibleGuestWords = unlockedWordIds
+      ? orderedWords.filter((w) => unlockedWordIds.has(w.id) || localPracticed.has(w.id))
+      : orderedWords;
+
     return {
-      words: orderedWords,
-      progressMap: new Map(),
+      words: visibleGuestWords,
+      totalProgramWords,
+      progressMap: guestProg,
       favorites: getLocalFavorites(),
       todayStr,
       todayLog: null,
@@ -235,8 +259,17 @@ export async function fetchSrsDashboard(studentId: string | null, tz = 'Europe/M
   const favorites = new Set<number>(((favRes.data ?? []) as Array<{ word_id: number }>).map((f) => f.word_id));
   saveLocalFavorites(favorites);
 
+  const visibleWords = unlockedWordIds
+    ? orderedWords.filter((w) => {
+        if (unlockedWordIds.has(w.id)) return true;
+        const p = progressMap.get(w.id);
+        return Boolean(p && (p.stage > 0 || p.known));
+      })
+    : orderedWords;
+
   return {
-    words: orderedWords,
+    words: visibleWords,
+    totalProgramWords,
     progressMap,
     favorites,
     todayStr,

@@ -1,4 +1,5 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
+import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
@@ -31,6 +32,7 @@ export async function mountStudentCabinetDashboard(
     userEmail: string;
     profile: Profile | null;
     overview: CurriculumOverview | null;
+    progression?: ProgressionState | null;
     flash: string | null;
     onSignOut: () => Promise<void>;
     onOpenSettings: () => void;
@@ -76,12 +78,12 @@ export async function mountStudentCabinetDashboard(
   for (const [lidStr, loc] of Object.entries(localProg)) {
     const lid = Number(lidStr);
     if (!activeLessonIds.has(lid)) continue;
-    if (loc.best_score >= 70) completedLessonIds.add(lid);
+    if (loc.best_score >= LESSON_PASS_PCT) completedLessonIds.add(lid);
     if (loc.golden) goldenLessonIds.add(lid);
   }
   for (const sl of serverLessons) {
     if (!activeLessonIds.has(sl.lesson_id)) continue;
-    if (sl.best_score >= 70 || sl.completed_at) completedLessonIds.add(sl.lesson_id);
+    if (sl.best_score >= LESSON_PASS_PCT || sl.completed_at) completedLessonIds.add(sl.lesson_id);
     if (sl.golden) goldenLessonIds.add(sl.lesson_id);
   }
 
@@ -115,8 +117,10 @@ export async function mountStudentCabinetDashboard(
     ov?.modules.find((m) => m.level_id === curLevel?.id) ||
     null;
 
-  // Персональная рекомендация
-  const nextUnfinishedLesson = allLessons.find((l) => !completedLessonIds.has(l.id)) || allLessons[0] || null;
+  // Персональная рекомендация (строго среди открытых уроков)
+  const prog = opts.progression ?? null;
+  const openLessons = prog ? allLessons.filter((l) => prog.unlockedLessonIds.has(l.id)) : allLessons;
+  const nextUnfinishedLesson = openLessons.find((l) => !completedLessonIds.has(l.id)) || openLessons[0] || null;
   let recBadge = 'Рекомендация';
   let recTitle = 'Продолжайте движение по программе';
   let recDesc = 'Выберите следующий урок или выполните тренировку слов.';

@@ -22,6 +22,7 @@ export interface CurriculumOverview {
   chapters: Chapter[];
   lessons: Lesson[];
   characters: Character[];
+  lessonWordLinks: Array<{ lesson_id: number; word_id: number }>;
 }
 
 export interface LocalLessonResult {
@@ -61,12 +62,13 @@ function buildTrLookup(rows: TranslationOverlayRow[]): (type: string, id: string
 
 // Ленивая загрузка только метаданных дерева программы (+ наложение опубликованных переводов при lang !== 'ru')
 export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOverview> {
-  const [lvRes, modRes, chRes, lesRes, charRes, trRes] = await Promise.all([
+  const [lvRes, modRes, chRes, lesRes, charRes, lwRes, trRes] = await Promise.all([
     sb.from('levels').select('*').order('sort').order('number'),
     sb.from('modules').select('*').order('sort').order('number'),
     sb.from('chapters').select('*').order('sort').order('number'),
     sb.from('lessons').select('*').order('sort').order('number'),
     sb.from('characters').select('*').order('id'),
+    sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort'),
     lang !== 'ru'
       ? sb
           .from('translations')
@@ -120,12 +122,18 @@ export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOv
     }));
   }
 
+  const pubLessonIds = new Set<number>(lessons.map((l) => l.id));
+  const lessonWordLinks = ((lwRes.data ?? []) as Array<{ lesson_id: number; word_id: number }>).filter((lk) =>
+    pubLessonIds.has(lk.lesson_id)
+  );
+
   return {
     levels,
     modules,
     chapters,
     lessons,
-    characters: (charRes.data ?? []) as Character[]
+    characters: (charRes.data ?? []) as Character[],
+    lessonWordLinks
   };
 }
 
@@ -302,7 +310,7 @@ export async function saveLessonCheckResult(
       golden: next.golden,
       attempts: next.attempts,
       last_mistakes: mistakes,
-      completed_at: scorePct >= 70 ? new Date().toISOString() : null,
+      completed_at: next.best_score >= 75 ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
     });
   }

@@ -2419,3 +2419,93 @@ body.live-fullscreen-on header.topbar {
   font-size: 32px;
   font-weight: 800;
 }
+
+/* Поэтапное обучение (Вариант 2): замки, рубежи глав и модулей */
+.is-locked {
+  opacity: 0.76;
+}
+
+button.is-locked,
+.module-card.is-locked,
+.lesson-row-btn.is-locked {
+  cursor: not-allowed;
+}
+
+.module-card.is-locked:hover,
+.lesson-row-btn.is-locked:hover {
+  border-color: var(--border);
+  transform: none;
+  background: var(--surface);
+}
+
+.lesson-row-btn.is-locked {
+  background: var(--surface-alt);
+}
+
+.badge.lock-badge {
+  background: var(--surface-alt);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.gate-lock-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--surface-alt);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.gate-lock-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.chapter-gate-box {
+  margin-top: 14px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.chapter-gate-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.chapter-gate-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gate-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.gate-step-chip.done {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.module-exam-gate-card {
+  border-color: var(--brand);
+}

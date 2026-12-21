@@ -6,6 +6,11 @@ import {
 } from './core/api';
 import { audioPlayer } from './core/audio';
 import { uiText } from './core/i18n';
+import {
+  fetchProgressionState,
+  launchTargetedWordsWorkout,
+  type ProgressionState
+} from './core/progression';
 import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { AdminView } from './features/admin/AdminView';
@@ -45,6 +50,8 @@ interface AppState {
   tab: MainTab;
   practiceSubTab: PracticeSubTab;
   overview: CurriculumOverview | null;
+  progression: ProgressionState | null;
+  focusExamId: string | null;
   selectedLevelId: number | null;
   activeModuleId: number | null;
   activeLesson: LessonBundle | null;
@@ -113,6 +120,8 @@ const state: AppState = {
   tab: initialRecovery ? 'profile' : initialRoute.tab,
   practiceSubTab: initialRoute.practiceSub ?? 'words',
   overview: null,
+  progression: null,
+  focusExamId: null,
   selectedLevelId: null,
   activeModuleId: null,
   activeLesson: null,
@@ -153,6 +162,14 @@ function navigateToTab(nextTab: MainTab, opts?: { practiceSub?: PracticeSubTab; 
   window.scrollTo(0, 0);
 }
 
+async function refreshProgressionAndProfile(): Promise<void> {
+  if (state.userId) {
+    const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
+    if (data) state.profile = data as Profile;
+  }
+  state.progression = await fetchProgressionState(state.overview, state.userId, state.profile);
+}
+
 function openSettingsModal(): void {
   settingsManager.openModal({
     userId: state.userId,
@@ -167,6 +184,7 @@ function openSettingsModal(): void {
     onLanguageChanged: async (newLang) => {
       if (state.profile) state.profile.lang = newLang;
       state.overview = await fetchCurriculumOverview(newLang);
+      state.progression = await fetchProgressionState(state.overview, state.userId, state.profile);
       if (state.activeLesson) {
         state.activeLesson = await fetchLessonBundle(state.activeLesson.lesson, true, newLang);
       }
@@ -177,6 +195,7 @@ function openSettingsModal(): void {
       state.userEmail = null;
       state.profile = null;
       state.unreadNotifications = 0;
+      state.progression = await fetchProgressionState(state.overview, null, null);
       state.flash = 'Ваш аккаунт и связанные данные безвозвратно удалены.';
       navigateToTab('home');
     }
@@ -213,6 +232,7 @@ async function bootstrap(): Promise<void> {
     ]);
 
     state.overview = overview;
+    state.progression = await fetchProgressionState(overview, state.userId, state.profile);
     state.unreadNotifications = unreadRes.count ?? 0;
   } catch (err) {
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;
@@ -223,6 +243,14 @@ async function bootstrap(): Promise<void> {
 }
 
 async function openLesson(lesson: Lesson, returnTab?: MainTab): Promise<void> {
+  if (state.progression && !state.progression.bypassLocks) {
+    const gate = state.progression.lessons.get(lesson.id);
+    if (gate && !gate.unlocked) {
+      state.flash = gate.lockReason || 'Этот урок откроется после прохождения предыдущего этапа.';
+      render();
+      return;
+    }
+  }
   rememberLastOpenedLesson(lesson.id);
   state.activeLessonReturnTab = returnTab ?? (state.tab === 'home' ? 'home' : 'study');
   if (state.overview) {
@@ -250,20 +278,37 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
   state.loading = true;
   render();
   try {
-    const activeLessonIds = (state.overview?.lessons ?? []).map((l) => l.id);
+    const allActiveIds = (state.overview?.lessons ?? []).map((l) => l.id);
+    const allowedLessonIds =
+      state.progression && !state.progression.bypassLocks
+        ? allActiveIds.filter((id) => state.progression!.unlockedLessonIds.has(id))
+        : allActiveIds;
+
     let query = sb
       .from('exercises')
       .select('*')
       .eq('skill', skill)
       .eq('status', 'published')
       .eq('is_exam_pool', false);
-    if (activeLessonIds.length > 0) {
-      query = query.in('lesson_id', activeLessonIds);
+    if (allowedLessonIds.length > 0) {
+      query = query.in('lesson_id', allowedLessonIds);
     }
-    const { data, error } = await query.order('sort').limit(12);
+    const { data, error } = await query.order('sort').limit(48);
     if (error) throw error;
-    state.activeSkill = skill;
-    state.skillExercises = (data ?? []) as Exercise[];
+    const pool = [...((data ?? []) as Exercise[])];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    if (pool.length === 0) {
+      state.flash = 'В открытых вами уроках пока нет упражнений этого типа — откройте следующий урок в разделе «Обучение».';
+      state.activeSkill = null;
+      state.skillExercises = [];
+    } else {
+      state.flash = null;
+      state.activeSkill = skill;
+      state.skillExercises = pool.slice(0, 12);
+    }
   } catch (err) {
     state.flash = `Не удалось загрузить тренировку: ${(err as Error).message}`;
   } finally {
@@ -442,32 +487,75 @@ function render(): void {
   }
 
   if (state.activeLesson && state.overview) {
+    const curBundle = state.activeLesson;
     new LessonView().mount(slot, {
-      bundle: state.activeLesson,
+      bundle: curBundle,
       characters: state.overview.characters,
       studentId: state.userId,
       initialHarakat: state.profile?.harakat_mode || 'full',
+      practicedWordIds: state.progression?.practicedWordIds,
+      onPracticeLessonWords: () => {
+        const wids = curBundle.words.map((w) => w.id);
+        launchTargetedWordsWorkout({
+          title: `Слова урока: ${curBundle.lesson.title}`,
+          targetWordIds: wids,
+          fallbackAllWordIds: [...(state.progression?.unlockedWordIds ?? wids)],
+          harakatMode: state.profile?.harakat_mode || 'full',
+          studentSignedIn: Boolean(state.userId),
+          onFinished: async () => {
+            await refreshProgressionAndProfile();
+            render();
+          }
+        });
+      },
       onBack: () => {
         state.activeLesson = null;
         state.tab = state.activeLessonReturnTab;
         syncHashForTab(state.tab);
         render();
       },
-      onProgressUpdated: () => {
-        // Локальный и серверный прогресс сохранён
+      onProgressUpdated: async () => {
+        await refreshProgressionAndProfile();
       }
     });
     return;
   }
+
+  const handlePracticeChapterWords = (
+    chapterTitle: string,
+    targetWordIds: number[],
+    allChapterWordIds: number[]
+  ): void => {
+    launchTargetedWordsWorkout({
+      title: `Слова главы: ${chapterTitle}`,
+      targetWordIds,
+      fallbackAllWordIds: allChapterWordIds,
+      harakatMode: state.profile?.harakat_mode || 'full',
+      studentSignedIn: Boolean(state.userId),
+      onFinished: async () => {
+        await refreshProgressionAndProfile();
+        render();
+      }
+    });
+  };
+
+  const handleOpenExamById = (examId: string): void => {
+    state.focusExamId = examId;
+    navigateToTab('exams');
+  };
 
   if (state.tab === 'home') {
     mountHomeView(slot, {
       userId: state.userId,
       profile: state.profile,
       overview: state.overview,
+      progression: state.progression,
       flash: state.flash,
       onOpenLesson: (les) => openLesson(les, 'home'),
       onOpenModuleInStudy: (levelId, moduleId) => {
+        if (state.progression && !state.progression.bypassLocks && state.progression.modules.get(moduleId)?.unlocked === false) {
+          return;
+        }
         state.selectedLevelId = levelId;
         state.activeModuleId = moduleId;
         navigateToTab('study');
@@ -476,6 +564,8 @@ function render(): void {
       onOpenDailyNorm: () => navigateToTab('practice', { practiceSub: 'words' }),
       onOpenPlacement: () => navigateToTab('exams'),
       onOpenExams: () => navigateToTab('exams'),
+      onOpenExamId: handleOpenExamById,
+      onPracticeChapterWords: handlePracticeChapterWords,
       onOpenLive: () => navigateToTab('live'),
       onOpenTeacher: () => navigateToTab('teacher'),
       onOpenAdmin: () => navigateToTab('admin')
@@ -484,6 +574,7 @@ function render(): void {
     renderStudyView(slot, {
       overview: state.overview,
       profile: state.profile,
+      progression: state.progression,
       selectedLevelId: state.selectedLevelId,
       activeModuleId: state.activeModuleId,
       flash: state.flash,
@@ -493,12 +584,23 @@ function render(): void {
         render();
       },
       onSelectModule: (moduleId) => {
+        if (
+          moduleId !== null &&
+          state.progression &&
+          !state.progression.bypassLocks &&
+          state.progression.modules.get(moduleId)?.unlocked === false
+        ) {
+          return;
+        }
         state.activeModuleId = moduleId;
         render();
       },
-      onOpenLesson: (les) => openLesson(les, 'study')
+      onOpenLesson: (les) => openLesson(les, 'study'),
+      onPracticeChapterWords: handlePracticeChapterWords,
+      onOpenExam: handleOpenExamById
     });
   } else if (state.tab === 'practice') {
+    const enforceLocks = Boolean(state.progression && !state.progression.bypassLocks);
     mountPracticeView(slot, {
       subTab: state.practiceSubTab,
       activeSkill: state.activeSkill,
@@ -506,6 +608,9 @@ function render(): void {
       studentId: state.userId,
       profile: state.profile,
       harakatMode: state.profile?.harakat_mode || 'full',
+      unlockedWordIds: enforceLocks ? state.progression!.unlockedWordIds : null,
+      unlockedLessonsCount: enforceLocks ? state.progression!.unlockedLessonIds.size : undefined,
+      totalLessonsCount: state.overview?.lessons.length,
       wordsSrsView,
       onChangeSubTab: (sub) => {
         state.practiceSubTab = sub;
@@ -519,10 +624,7 @@ function render(): void {
       },
       onRequireSignIn: () => navigateToTab('profile'),
       onProfileUpdated: async () => {
-        if (state.userId) {
-          const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
-          if (data) state.profile = data as Profile;
-        }
+        await refreshProgressionAndProfile();
       }
     });
   } else if (state.tab === 'exams') {
@@ -530,13 +632,15 @@ function render(): void {
       studentId: state.userId,
       profile: state.profile,
       overview: state.overview,
+      progression: state.progression,
+      focusExamId: state.focusExamId,
+      onClearFocusExam: () => {
+        state.focusExamId = null;
+      },
       harakatMode: state.profile?.harakat_mode || 'full',
       onRequireSignIn: () => navigateToTab('profile'),
       onProfileUpdated: async () => {
-        if (state.userId) {
-          const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
-          if (data) state.profile = data as Profile;
-        }
+        await refreshProgressionAndProfile();
       }
     });
   } else if (state.tab === 'live') {
@@ -731,12 +835,14 @@ function renderProfileTab(slot: HTMLElement): void {
     userEmail: state.userEmail,
     profile: state.profile,
     overview: state.overview,
+    progression: state.progression,
     flash: state.flash,
     onSignOut: async () => {
       await sb.auth.signOut();
       state.userId = null;
       state.userEmail = null;
       state.profile = null;
+      state.progression = await fetchProgressionState(state.overview, null, null);
       state.flash = 'Вы вышли из аккаунта.';
       render();
     },
@@ -753,10 +859,7 @@ function renderProfileTab(slot: HTMLElement): void {
       openLesson(les, 'profile');
     },
     onProfileRefresh: async () => {
-      if (state.userId) {
-        const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
-        if (data) state.profile = data as Profile;
-      }
+      await refreshProgressionAndProfile();
     }
   });
 }
@@ -768,6 +871,7 @@ function renderAdminRoute(slot: HTMLElement): void {
       profile: state.profile,
       onCurriculumChanged: async () => {
         state.overview = await fetchCurriculumOverview(settingsManager.prefs.lang);
+        state.progression = await fetchProgressionState(state.overview, state.userId, state.profile);
       },
       onOpenExamsManager: () => navigateToTab('exams'),
       onOpenLiveConfig: () => navigateToTab('live'),

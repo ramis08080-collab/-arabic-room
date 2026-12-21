@@ -1,5 +1,6 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
+import { recordLocalPracticedWords } from '../../core/progression';
 import type { HarakatMode, Word } from '../../domain/types';
 import { esc, ICON_VOLUME } from '../../ui/helpers';
 import { WavRecorder, type RecordedClip } from '../admin/WavRecorder';
@@ -258,6 +259,7 @@ export class DailySessionModal {
         });
 
         backdrop.querySelector('#srs-mark-known')?.addEventListener('click', async () => {
+          recordLocalPracticedWords([w.id]);
           await rpcMarkWordKnown(w.id);
           curLog.new_ids = curLog.new_ids.filter((id) => id !== w.id);
           drawCard();
@@ -325,6 +327,7 @@ export class DailySessionModal {
 
     const finishDaily = async (): Promise<void> => {
       backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">Завершаем дневную норму…</p></div>`;
+      recordLocalPracticedWords([...curLog.new_ids, ...curLog.review_ids]);
       let streakNow = opts.currentStreak;
       if (!opts.extraMode && !curLog.completed_at) {
         curLog = await rpcCompleteDay(finalAccuracy ?? 100);
@@ -452,6 +455,12 @@ export class DailySessionModal {
         const n = resultsMap.size;
         const ok = [...resultsMap.values()].filter(Boolean).length;
         const acc = n > 0 ? Math.round((ok / n) * 100) : 100;
+
+        // Записываем локально и на сервер все слова, отвеченные в тренировке
+        const practicedNow = [...resultsMap.entries()]
+          .filter(([, isOk]) => isOk)
+          .map(([id]) => id);
+        recordLocalPracticedWords(practicedNow.length > 0 ? practicedNow : [...resultsMap.keys()]);
 
         if (opts.studentSignedIn) {
           backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">Сохраняем прогресс…</p></div>`;

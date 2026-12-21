@@ -1,9 +1,15 @@
 import type { CurriculumOverview } from '../../core/api';
 import { audioPlayer } from '../../core/audio';
+import {
+  recordLocalPassedExam,
+  recordLocalPlacementLevelNumber,
+  type ProgressionState
+} from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Exercise, HarakatMode, Profile } from '../../domain/types';
 import { ExerciseRunner, type MistakeRecord } from '../../engine/ExerciseRunner';
 import { esc } from '../../ui/helpers';
+import { ICON_LOCK } from '../../ui/navIcons';
 import {
   applyRecommendedLevel,
   createCustomExam,
@@ -21,6 +27,9 @@ export interface ExamsViewOptions {
   studentId: string | null;
   profile: Profile | null;
   overview: CurriculumOverview | null;
+  progression?: ProgressionState | null;
+  focusExamId?: string | null;
+  onClearFocusExam?: () => void;
   harakatMode: HarakatMode;
   onRequireSignIn: () => void;
   onProfileUpdated: () => Promise<void> | void;
@@ -51,6 +60,13 @@ export class ExamsView {
       };
 
       const startExamSession = async (exam: ExamRow): Promise<void> => {
+        const gate = opts.progression?.isExamUnlocked(exam) ?? { unlocked: true, reason: null };
+        if (!gate.unlocked) {
+          this.flash = gate.reason || 'Этот экзамен откроется после прохождения предыдущих этапов.';
+          drawHub();
+          return;
+        }
+        opts.onClearFocusExam?.();
         container.innerHTML = `<div class="card"><p class="muted" style="margin:0">Подготовка экзаменационного билета…</p></div>`;
         try {
           const qs = await fetchExamQuestions(exam.id);
@@ -185,8 +201,11 @@ export class ExamsView {
                     ? `<button type="button" class="btn gold" id="exam-apply-level">
                          ✓ Установить «${esc(recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`)}» как мой текущий уровень
                        </button>`
-                    : `<button type="button" class="btn gold" id="exam-signin-apply">
-                         Войти, чтобы сохранить рекомендованный уровень
+                    : `<button type="button" class="btn gold" id="exam-guest-apply-level">
+                         ✓ Применить «${esc(recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`)}» сейчас
+                       </button>
+                       <button type="button" class="btn outline" id="exam-signin-apply">
+                         Войти и сохранить в аккаунт
                        </button>`
                 }
                 <button type="button" class="btn outline" id="exam-back-hub">К списку экзаменов</button>
@@ -195,9 +214,19 @@ export class ExamsView {
             resultSlot.prepend(diagCard);
 
             diagCard.querySelector('#exam-apply-level')?.addEventListener('click', async () => {
+              recordLocalPlacementLevelNumber(diag.recommendedLevelNumber);
               await applyRecommendedLevel(diag.recommendedLevelNumber);
               this.activeExam = null;
               this.flash = `✓ Ваш текущий уровень обучения установлен: ${
+                recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`
+              }!`;
+              await reloadAll();
+            });
+
+            diagCard.querySelector('#exam-guest-apply-level')?.addEventListener('click', async () => {
+              recordLocalPlacementLevelNumber(diag.recommendedLevelNumber);
+              this.activeExam = null;
+              this.flash = `✓ На этом устройстве применён уровень: ${
                 recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`
               }!`;
               await reloadAll();
@@ -217,6 +246,9 @@ export class ExamsView {
 
           // Обычный экзамен (после главы / модуля / уровня / авторский)
           const passed = scorePct >= exam.pass_pct;
+          if (passed) {
+            recordLocalPassedExam(exam.id);
+          }
           let savedRow: ExamAttemptRow | null = null;
           if (opts.studentId) {
             try {
@@ -226,10 +258,12 @@ export class ExamsView {
                 mistakes: mistakes.map((m) => ({ prompt: m.prompt, yours: m.yours, expected: m.expected })),
                 breakdown: { total: this.activeQuestions.length, mistakes: mistakes.length }
               });
-              await opts.onProfileUpdated();
             } catch {
               // ignore
             }
+          }
+          if (passed) {
+            await opts.onProfileUpdated();
           }
 
           const banner = document.createElement('div');
@@ -305,12 +339,32 @@ export class ExamsView {
         const canAuthor = opts.profile?.role === 'admin' || opts.profile?.role === 'teacher';
         const currentLv = levels.find((l) => l.id === opts.profile?.current_level_id);
 
+        const focusedExam = opts.focusExamId ? regularExams.find((e) => e.id === opts.focusExamId) : undefined;
+        const focusedGate = focusedExam
+          ? (opts.progression?.isExamUnlocked(focusedExam) ?? { unlocked: true, reason: null })
+          : null;
+
         container.innerHTML = `
           ${
             this.flash
               ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${esc(
                   this.flash
                 )}</b></div>`
+              : ''
+          }
+
+          ${
+            focusedExam && focusedGate?.unlocked
+              ? `
+            <div class="card" style="margin-bottom:16px;border-color:var(--gold);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <span class="badge ok">Рубежный контроль готов к сдаче</span>
+                <h3 style="margin:6px 0 2px">${esc(focusedExam.title)}</h3>
+                <div class="small muted">Лимит ${focusedExam.time_limit_min} мин. · Проходной балл ${focusedExam.pass_pct}% — после сдачи откроется следующий этап программы.</div>
+              </div>
+              <button type="button" class="btn gold sm" data-start-exam="${esc(focusedExam.id)}">Начать экзамен сейчас →</button>
+            </div>
+          `
               : ''
           }
 
@@ -435,29 +489,42 @@ export class ExamsView {
               .map((ex) => {
                 const myAtts = attempts.filter((a) => a.exam_id === ex.id);
                 const bestScore = myAtts.reduce((mx, a) => Math.max(mx, a.score_pct ?? 0), 0);
-                const isPassed = myAtts.some((a) => a.passed);
+                const isPassed = myAtts.some((a) => a.passed) || Boolean(opts.progression?.passedExamIds.has(ex.id));
                 const qCount = ex.config?.question_count ?? 10;
+                const gate = opts.progression?.isExamUnlocked(ex) ?? { unlocked: true, reason: null };
 
                 return `
-                  <article class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+                  <article class="card ${gate.unlocked ? '' : 'is-locked'}" style="display:flex;flex-direction:column;justify-content:space-between">
                     <div>
                       <div class="row" style="justify-content:space-between">
                         <span class="badge">${esc(scopeLabel(ex.scope))}</span>
                         ${
-                          isPassed
-                            ? `<span class="badge ok">✓ Сдан · ${bestScore}%</span>`
-                            : myAtts.length > 0
-                            ? `<span class="badge warn">Лучший: ${bestScore}%</span>`
-                            : ''
+                          !gate.unlocked
+                            ? `<span class="badge lock-badge">${ICON_LOCK} <span>По очереди</span></span>`
+                            : isPassed
+                              ? `<span class="badge ok">✓ Сдан${bestScore > 0 ? ` · ${bestScore}%` : ''}</span>`
+                              : myAtts.length > 0
+                                ? `<span class="badge warn">Лучший: ${bestScore}%</span>`
+                                : ''
                         }
                       </div>
                       <h3 style="margin:10px 0 6px">${esc(ex.title)}</h3>
-                      <p class="small muted" style="margin:0 0 14px">
+                      <p class="small muted" style="margin:0 0 12px">
                         Случайная выборка до <b>${qCount}</b> заданий · Лимит <b>${ex.time_limit_min} мин.</b> · Проходной балл <b>${ex.pass_pct}%</b> (+40 очков).
                       </p>
+                      ${
+                        !gate.unlocked && gate.reason
+                          ? `<div class="gate-lock-note" style="margin:0 0 12px">${ICON_LOCK} <span>${esc(gate.reason)}</span></div>`
+                          : ''
+                      }
                     </div>
-                    <button type="button" class="btn ${isPassed ? 'outline' : ''} sm" data-start-exam="${esc(ex.id)}">
-                      ${myAtts.length > 0 ? 'Пройти ещё раз →' : 'Начать экзамен →'}
+                    <button
+                      type="button"
+                      class="btn ${!gate.unlocked ? 'outline' : isPassed ? 'outline' : ''} sm"
+                      data-start-exam="${esc(ex.id)}"
+                      ${gate.unlocked ? '' : 'disabled'}
+                    >
+                      ${!gate.unlocked ? 'Откроется по мере учёбы' : myAtts.length > 0 || isPassed ? 'Пройти ещё раз →' : 'Начать экзамен →'}
                     </button>
                   </article>
                 `;

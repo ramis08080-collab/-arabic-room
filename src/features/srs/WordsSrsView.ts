@@ -35,6 +35,7 @@ export interface WordsSrsViewOptions {
   studentId: string | null;
   profile: Profile | null;
   harakatMode: HarakatMode;
+  unlockedWordIds?: Set<number> | null;
   onRequireSignIn: () => void;
   onProfileUpdated: () => Promise<void> | void;
 }
@@ -50,11 +51,19 @@ export class WordsSrsView {
     container.innerHTML = `<div class="card"><p class="muted" style="margin:0">Загрузка словаря и системы повторения…</p></div>`;
 
     try {
-      let data = await fetchSrsDashboard(opts.studentId, opts.profile?.tz || 'Europe/Moscow');
+      let data = await fetchSrsDashboard(
+        opts.studentId,
+        opts.profile?.tz || 'Europe/Moscow',
+        opts.unlockedWordIds ?? null
+      );
 
       const reloadAndDraw = async (): Promise<void> => {
         await opts.onProfileUpdated();
-        data = await fetchSrsDashboard(opts.studentId, opts.profile?.tz || 'Europe/Moscow');
+        data = await fetchSrsDashboard(
+          opts.studentId,
+          opts.profile?.tz || 'Europe/Moscow',
+          opts.unlockedWordIds ?? null
+        );
         draw();
       };
 
@@ -85,7 +94,9 @@ export class WordsSrsView {
           <!-- Переключатель разделов Части 7 ТЗ: Личный словарь / Статистика и история -->
           <nav class="lesson-tabs" style="margin:22px 0 14px">
             <button type="button" class="ltab ${this.subTab === 'dictionary' ? 'active' : ''}" data-srs-sub="dictionary">
-              📖 Личный словарь (${data.words.length})
+              📖 Личный словарь (${data.words.length}${
+                data.totalProgramWords > data.words.length ? ` из ${data.totalProgramWords} открыто` : ''
+              })
             </button>
             <button type="button" class="ltab ${this.subTab === 'stats' ? 'active' : ''}" data-srs-sub="stats">
               📊 Статистика запоминания и история (${data.history.length})
@@ -253,11 +264,20 @@ export class WordsSrsView {
     }
 
     if (nNew === 0 && nRev === 0) {
+      const hasLockedFutureWords = data.totalProgramWords > data.words.length;
       return `
         <section class="card srs-norm-card">
           ${headerHtml}
-          <h3 style="margin:14px 0 4px">Все доступные слова программы освоены!</h3>
-          <p class="muted small" style="margin:0">Новых слов пока нет, и очередь повторений на сегодня чиста. Возвращайтесь завтра.</p>
+          <h3 style="margin:14px 0 4px">${
+            hasLockedFutureWords
+              ? 'Все слова открытых уроков уже взяты в изучение!'
+              : 'Все доступные слова программы освоены!'
+          }</h3>
+          <p class="muted small" style="margin:0">${
+            hasLockedFutureWords
+              ? 'Сдайте следующий урок в разделе «Обучение», чтобы открыть новую порцию слов, или возвращайтесь завтра на интервальное повторение.'
+              : 'Новых слов пока нет, и очередь повторений на сегодня чиста. Возвращайтесь завтра.'
+          }</p>
           ${statsInfoHtml}
         </section>
       `;

@@ -1,9 +1,10 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
 import { formatArabic, toArabicDigits } from '../../core/arabic';
+import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
-import { ICON_NAV_LIVE } from '../../ui/navIcons';
+import { ICON_CHECK_SM, ICON_LOCK, ICON_NAV_LIVE } from '../../ui/navIcons';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 
 const LAST_LESSON_STORAGE_KEY = 'ar_last_lesson_id';
@@ -31,6 +32,7 @@ export interface HomeViewOptions {
   userId: string | null;
   profile: Profile | null;
   overview: CurriculumOverview | null;
+  progression?: ProgressionState | null;
   flash: string | null;
   onOpenLesson: (lesson: Lesson) => void;
   onOpenModuleInStudy: (levelId: number, moduleId: number) => void;
@@ -38,6 +40,8 @@ export interface HomeViewOptions {
   onOpenDailyNorm: () => void;
   onOpenPlacement: () => void;
   onOpenExams: () => void;
+  onOpenExamId?: (examId: string) => void;
+  onPracticeChapterWords?: (chapterTitle: string, targetWordIds: number[], allChapterWordIds: number[]) => void;
   onOpenLive: () => void;
   onOpenTeacher?: () => void;
   onOpenAdmin?: () => void;
@@ -59,7 +63,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   for (const [lidStr, rec] of Object.entries(localProg)) {
     const lid = Number(lidStr);
     if (!activeLessonIds.has(lid)) continue;
-    if (rec.best_score >= 70) completedIds.add(lid);
+    if (rec.best_score >= LESSON_PASS_PCT) completedIds.add(lid);
     if (rec.golden) goldenIds.add(lid);
   }
 
@@ -84,7 +88,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
         completed_at: string | null;
       }>) {
         if (!activeLessonIds.has(row.lesson_id)) continue;
-        if (row.best_score >= 70 || row.completed_at) completedIds.add(row.lesson_id);
+        if (row.best_score >= LESSON_PASS_PCT || row.completed_at) completedIds.add(row.lesson_id);
         if (row.golden) goldenIds.add(row.lesson_id);
       }
 
@@ -100,10 +104,14 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
     }
   }
 
+  const prog = opts.progression ?? null;
+  const isLessonOpen = (lid: number): boolean => !prog || prog.unlockedLessonIds.has(lid);
+
   // Определяем текущий уровень ученика
   const profileLv = p?.current_level_id ? levels.find((lv) => lv.id === p.current_level_id) : undefined;
   const lastOpenedId = getLastOpenedLessonId();
-  const lastOpenedLesson = lastOpenedId ? lessons.find((l) => l.id === lastOpenedId) : undefined;
+  const lastOpenedLesson =
+    lastOpenedId && isLessonOpen(lastOpenedId) ? lessons.find((l) => l.id === lastOpenedId) : undefined;
   const lastOpenedLevel = (() => {
     if (!lastOpenedLesson) return undefined;
     const ch = chapters.find((c) => c.id === lastOpenedLesson.chapter_id);
@@ -111,9 +119,17 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
     return mod ? levels.find((lv) => lv.id === mod.level_id) : undefined;
   })();
 
-  const lv1 = levels.find((lv) => lv.number === 1 && modules.some((m) => m.level_id === lv.id));
+  const firstUnlockedLv = levels.find(
+    (lv) => modules.some((m) => m.level_id === lv.id) && (!prog || prog.unlockedLevelIds.has(lv.id))
+  );
   const firstActiveLv = levels.find((lv) => modules.some((m) => m.level_id === lv.id));
-  const currentLevel = profileLv ?? lastOpenedLevel ?? lv1 ?? firstActiveLv ?? levels[0] ?? null;
+  const currentLevel =
+    (profileLv && (!prog || prog.unlockedLevelIds.has(profileLv.id)) ? profileLv : undefined) ??
+    lastOpenedLevel ??
+    firstUnlockedLv ??
+    firstActiveLv ??
+    levels[0] ??
+    null;
 
   const curLevelModules = currentLevel ? modules.filter((m) => m.level_id === currentLevel.id) : [];
   const curLevelLessons = curLevelModules.flatMap((m) =>
@@ -124,44 +140,41 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   const curLevelTotal = Math.max(1, curLevelLessons.length);
   const curLevelPct = curLevelLessons.length > 0 ? Math.min(100, Math.round((curLevelDone / curLevelTotal) * 100)) : 0;
 
-  // Умное определение урока для кнопки «Продолжить обучение» (п. 6 ТЗ):
-  // 1) Последний открытый учеником урок, если он ещё не закрыт на золото (или если все уроки уже пройдены);
-  // 2) Иначе следующий непройденный урок после последнего пройденного в текущем уровне;
-  // 3) Иначе первый непройденный урок в доступной программе.
+  // Умное определение урока для кнопки «Продолжить обучение» строго среди ОТКРЫТЫХ уроков:
+  const unlockedLevelLessons = curLevelLessons.filter((l) => isLessonOpen(l.id));
+  const unlockedAllLessons = lessons.filter((l) => isLessonOpen(l.id));
+
   let continueLesson: Lesson | undefined;
   if (lastOpenedLesson && !completedIds.has(lastOpenedLesson.id)) {
     continueLesson = lastOpenedLesson;
   } else if (lastOpenedLesson && completedIds.has(lastOpenedLesson.id)) {
-    const idxInLevel = curLevelLessons.findIndex((l) => l.id === lastOpenedLesson.id);
+    const idxInLevel = unlockedLevelLessons.findIndex((l) => l.id === lastOpenedLesson.id);
     if (idxInLevel >= 0) {
       continueLesson =
-        curLevelLessons.slice(idxInLevel + 1).find((l) => !completedIds.has(l.id)) ||
-        curLevelLessons.find((l) => !completedIds.has(l.id));
+        unlockedLevelLessons.slice(idxInLevel + 1).find((l) => !completedIds.has(l.id)) ||
+        unlockedLevelLessons.find((l) => !completedIds.has(l.id));
     }
   }
   if (!continueLesson) {
-    // Находим урок сразу после последнего пройденного в текущем уровне
-    let lastCompletedIdx = -1;
-    curLevelLessons.forEach((l, idx) => {
-      if (completedIds.has(l.id)) lastCompletedIdx = idx;
-    });
-    if (lastCompletedIdx >= 0 && lastCompletedIdx + 1 < curLevelLessons.length) {
-      continueLesson = curLevelLessons[lastCompletedIdx + 1];
-    } else {
-      continueLesson =
-        curLevelLessons.find((l) => !completedIds.has(l.id)) ||
-        lessons.find((l) => !completedIds.has(l.id)) ||
-        lastOpenedLesson ||
-        curLevelLessons[0] ||
-        lessons[0];
-    }
+    continueLesson =
+      unlockedLevelLessons.find((l) => !completedIds.has(l.id)) ||
+      unlockedAllLessons.find((l) => !completedIds.has(l.id)) ||
+      lastOpenedLesson ||
+      unlockedLevelLessons[unlockedLevelLessons.length - 1] ||
+      unlockedAllLessons[0] ||
+      lessons[0];
   }
 
-  // Следующие 3 доступных урока для быстрого старта под модулями (п. 6 ТЗ)
+  // Следующие уроки под модулями: открытые непройденные + ближайший следующий урок со статусом замка
   const upcomingLessons = (() => {
     const pool = curLevelLessons.length > 0 ? curLevelLessons : lessons;
-    const unfinished = pool.filter((l) => !completedIds.has(l.id));
-    return (unfinished.length > 0 ? unfinished : pool).slice(0, 3);
+    const unfinishedOpen = pool.filter((l) => isLessonOpen(l.id) && !completedIds.has(l.id));
+    const nextLocked = pool.find((l) => !isLessonOpen(l.id));
+    const list = [...unfinishedOpen.slice(0, 3)];
+    if (nextLocked && list.length < 3) {
+      list.push(nextLocked);
+    }
+    return list.length > 0 ? list : unlockedLevelLessons.slice(0, 3);
   })();
 
   // Показываем кнопку «Определить уровень» только если уровень ещё не определён (п. 6 ТЗ)
@@ -184,12 +197,59 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
     else opts.onOpenStudyAll();
   };
 
+  // Проверяем, стоит ли ученик на рубеже текущей главы или модуля (Вариант 2)
+  const curLevelChapters = curLevelModules.flatMap((m) => chapters.filter((c) => c.module_id === m.id));
+  const frontierChapter = prog
+    ? curLevelChapters.find((c) => {
+        const cg = prog.chapters.get(c.id);
+        return Boolean(cg && cg.unlocked && !cg.completed);
+      })
+    : undefined;
+  const frontierChGate = frontierChapter ? prog?.chapters.get(frontierChapter.id) : undefined;
+
+  const frontierModule = prog
+    ? curLevelModules.find((m) => {
+        const mg = prog.modules.get(m.id);
+        return Boolean(mg && mg.unlocked && mg.chaptersOk && !mg.completed);
+      })
+    : undefined;
+  const frontierModGate = frontierModule ? prog?.modules.get(frontierModule.id) : undefined;
+
   if (showPlacementBtn && completedIds.size === 0) {
     recLabel = 'Старт обучения';
     recTitle = 'Определите свой точный уровень за 5 минут';
     recText = 'Вступительная диагностика проверит чтение и базовую грамматику, чтобы начать с подходящего уровня.';
     recCta = 'Пройти тест уровня →';
     recHandler = opts.onOpenPlacement;
+  } else if (frontierModGate?.moduleExamId && opts.onOpenExamId) {
+    recLabel = 'Рубеж модуля';
+    recTitle = frontierModGate.moduleExamTitle || 'Сдайте итоговый экзамен модуля';
+    recText = 'Все главы модуля пройдены! Сдайте итоговый экзамен модуля на 80%+, чтобы открыть следующий модуль.';
+    recCta = 'Сдать экзамен модуля →';
+    recHandler = () => opts.onOpenExamId?.(frontierModGate.moduleExamId!);
+  } else if (frontierChapter && frontierChGate && frontierChGate.lessonsOk && !frontierChGate.wordsOk) {
+    recLabel = 'Рубеж главы · Слова';
+    recTitle = `Закрепите 70% слов: ${frontierChapter.title}`;
+    recText = `Все уроки главы сданы! В Практике освоено ${frontierChGate.wordsPracticed} из ${frontierChGate.wordsTotal} слов (нужно минимум ${frontierChGate.wordsRequired}).`;
+    recCta = 'Закрепить слова главы →';
+    recHandler = () => {
+      if (opts.onPracticeChapterWords) {
+        const target =
+          frontierChGate.unpracticedWordIds.length > 0 ? frontierChGate.unpracticedWordIds : frontierChGate.wordIds;
+        opts.onPracticeChapterWords(frontierChapter.title, target, frontierChGate.wordIds);
+      } else {
+        opts.onOpenDailyNorm();
+      }
+    };
+  } else if (frontierChGate && frontierChGate.examReady && !frontierChGate.examPassed && frontierChGate.chapterExamId) {
+    recLabel = 'Рубеж главы · Экзамен';
+    recTitle = frontierChGate.chapterExamTitle || 'Сдайте экзамен главы';
+    recText = 'Уроки и 70% слов главы освоены! Сдайте экзамен главы на 80%+, чтобы открыть следующую главу.';
+    recCta = 'Сдать экзамен главы →';
+    recHandler = () => {
+      if (opts.onOpenExamId) opts.onOpenExamId(frontierChGate.chapterExamId!);
+      else opts.onOpenExams();
+    };
   } else if (opts.userId && !normDoneToday) {
     recLabel = 'Ежедневный ритм';
     recTitle = p?.daily_goal ? `Норма дня: ${p.daily_goal} новых слов и повторение` : 'Настройте ежедневную норму слов';
@@ -380,26 +440,44 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       <div class="modules-grid">
         ${curLevelModules
           .map((mod) => {
+            const modGate = prog?.modules.get(mod.id);
+            const modUnlocked = !modGate || modGate.unlocked;
             const modChaps = chapters.filter((c) => c.module_id === mod.id);
             const modLessons = modChaps.flatMap((ch) => lessons.filter((l) => l.chapter_id === ch.id));
             const doneCnt = modLessons.filter((l) => completedIds.has(l.id)).length;
             const pct = modLessons.length > 0 ? Math.round((doneCnt / modLessons.length) * 100) : 0;
             return `
-              <button type="button" class="card module-card" data-home-module="${mod.id}">
+              <button
+                type="button"
+                class="card module-card ${modUnlocked ? '' : 'is-locked'}"
+                data-home-module="${mod.id}"
+                ${modUnlocked ? '' : 'disabled'}
+              >
                 <div class="row" style="justify-content:space-between;width:100%">
                   <span class="badge">${modChaps.length} гл. · ${modLessons.length} ур.</span>
-                  <span class="badge ${doneCnt > 0 ? 'ok' : ''}">${pct}%</span>
+                  ${
+                    !modUnlocked
+                      ? `<span class="badge lock-badge">${ICON_LOCK} <span>По очереди</span></span>`
+                      : modGate?.completed
+                        ? `<span class="badge ok">${ICON_CHECK_SM} <span>Завершён</span></span>`
+                        : `<span class="badge ${doneCnt > 0 ? 'ok' : ''}">${pct}%</span>`
+                  }
                 </div>
                 <div class="module-card-title">${esc(mod.title)}</div>
                 ${mod.title_ar ? `<div class="ar module-card-ar">${esc(mod.title_ar)}</div>` : ''}
                 ${mod.description ? `<p class="small muted module-card-desc">${esc(mod.description)}</p>` : ''}
                 <div class="module-card-footer">
+                  ${
+                    !modUnlocked && modGate?.lockReason
+                      ? `<div class="gate-lock-note" style="margin:0 0 8px">${ICON_LOCK} <span>${esc(modGate.lockReason)}</span></div>`
+                      : ''
+                  }
                   <div class="mod-progress-track">
                     <div class="mod-progress-fill" style="width:${pct}%"></div>
                   </div>
                   <div class="row" style="justify-content:space-between;margin-top:8px">
                     <span class="small muted">Пройдено: <b>${doneCnt}</b> из ${modLessons.length}</span>
-                    <span class="module-card-cta">Открыть модуль →</span>
+                    <span class="module-card-cta">${modUnlocked ? 'Открыть модуль →' : 'Закрыт'}</span>
                   </div>
                 </div>
               </button>
@@ -424,6 +502,8 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       <div class="list-stack">
         ${upcomingLessons
           .map((les) => {
+            const lg = prog?.lessons.get(les.id);
+            const lesUnlocked = !lg || lg.unlocked;
             const typeText =
               les.lesson_type === 'alphabet'
                 ? 'Письменность'
@@ -431,17 +511,33 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
                   ? 'Текст для чтения'
                   : 'Диалог и практика';
             return `
-              <button type="button" class="lesson-row-btn" data-home-lesson="${les.id}">
+              <button
+                type="button"
+                class="lesson-row-btn ${lesUnlocked ? '' : 'is-locked'}"
+                data-home-lesson="${les.id}"
+                ${lesUnlocked ? '' : 'disabled'}
+              >
                 <div class="lesson-row-main">
                   <div class="row" style="gap:6px;margin-bottom:3px">
                     <span class="lesson-kind-pill">${typeText}</span>
                     <span class="small muted">~${les.estimated_min} мин</span>
-                    ${completedIds.has(les.id) ? `<span class="badge ok">Пройден</span>` : ''}
+                    ${
+                      completedIds.has(les.id)
+                        ? `<span class="badge ok">Пройден</span>`
+                        : !lesUnlocked
+                          ? `<span class="badge lock-badge">${ICON_LOCK} <span>Следующий по очереди</span></span>`
+                          : ''
+                    }
                   </div>
                   <div class="lesson-row-title">${esc(les.title)}</div>
                   ${les.title_ar ? `<div class="ar small muted lesson-row-ar">${esc(les.title_ar)}</div>` : ''}
+                  ${
+                    !lesUnlocked && lg?.lockReason
+                      ? `<div class="small muted" style="margin-top:3px">${esc(lg.lockReason)}</div>`
+                      : ''
+                  }
                 </div>
-                <span class="lesson-row-arrow" aria-hidden="true">→</span>
+                <span class="lesson-row-arrow" aria-hidden="true">${lesUnlocked ? '→' : ICON_LOCK}</span>
               </button>
             `;
           })
@@ -468,6 +564,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   slot.querySelectorAll<HTMLElement>('[data-home-module]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const modId = Number(btn.dataset.homeModule);
+      if (prog && prog.modules.get(modId)?.unlocked === false) return;
       if (currentLevel && modId) opts.onOpenModuleInStudy(currentLevel.id, modId);
     });
   });
@@ -475,6 +572,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   slot.querySelectorAll<HTMLElement>('[data-home-lesson]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = Number(btn.dataset.homeLesson);
+      if (prog && prog.lessons.get(id)?.unlocked === false) return;
       const found = lessons.find((l) => l.id === id);
       if (found) opts.onOpenLesson(found);
     });

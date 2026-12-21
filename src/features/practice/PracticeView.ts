@@ -19,6 +19,9 @@ export interface PracticeViewOptions {
   studentId: string | null;
   profile: Profile | null;
   harakatMode: HarakatMode;
+  unlockedWordIds?: Set<number> | null;
+  unlockedLessonsCount?: number;
+  totalLessonsCount?: number;
   wordsSrsView: WordsSrsView;
   onChangeSubTab: (sub: PracticeSubTab) => void;
   onStartSkill: (skill: SkillType) => void;
@@ -88,7 +91,16 @@ export function mountPracticeView(slot: HTMLElement, opts: PracticeViewOptions):
     <div class="section-page-head">
       <div>
         <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">Практика и повторение</h1>
-        <p class="small muted" style="margin:0">Ежедневная норма слов, интервальное повторение изученного и целевые тренировки по 5 навыкам.</p>
+        <p class="small muted" style="margin:0">
+          Ежедневная норма слов, интервальное повторение и тренировки 5 навыков строго по открытым вами урокам${
+            typeof opts.unlockedLessonsCount === 'number' &&
+            typeof opts.totalLessonsCount === 'number' &&
+            opts.totalLessonsCount > 0 &&
+            opts.unlockedLessonsCount < opts.totalLessonsCount
+              ? ` (сейчас открыто уроков: ${opts.unlockedLessonsCount} из ${opts.totalLessonsCount})`
+              : ''
+          }.
+        </p>
       </div>
     </div>
 
@@ -131,6 +143,7 @@ export function mountPracticeView(slot: HTMLElement, opts: PracticeViewOptions):
       studentId: opts.studentId,
       profile: opts.profile,
       harakatMode: opts.harakatMode,
+      unlockedWordIds: opts.unlockedWordIds ?? null,
       onRequireSignIn: opts.onRequireSignIn,
       onProfileUpdated: opts.onProfileUpdated
     });

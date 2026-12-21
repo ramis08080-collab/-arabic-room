@@ -1,6 +1,7 @@
 import { saveLessonCheckResult } from '../../core/api';
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
+import { LESSON_PASS_PCT } from '../../core/progression';
 import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
 import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
@@ -14,8 +15,10 @@ export interface LessonViewOptions {
   characters: Character[];
   studentId: string | null;
   initialHarakat: HarakatMode;
+  practicedWordIds?: Set<number>;
+  onPracticeLessonWords?: () => void;
   onBack: () => void;
-  onProgressUpdated: () => void;
+  onProgressUpdated: () => Promise<void> | void;
 }
 
 export class LessonView {
@@ -161,7 +164,7 @@ export class LessonView {
           this.renderDialogs(body, bundle, charMap);
         }
       } else if (this.tab === 'vocabulary') {
-        this.renderVocabulary(body, bundle, opts.studentId);
+        this.renderVocabulary(body, bundle, opts.studentId, opts);
       } else if (this.tab === 'grammar') {
         this.renderGrammar(body, bundle);
       } else if (this.tab === 'exercises') {
@@ -417,12 +420,32 @@ export class LessonView {
     drawLines();
   }
 
-  private renderVocabulary(body: HTMLElement, bundle: LessonBundle, studentId: string | null): void {
+  private renderVocabulary(
+    body: HTMLElement,
+    bundle: LessonBundle,
+    studentId: string | null,
+    opts?: LessonViewOptions
+  ): void {
     const roots = [...new Set(bundle.words.map((w) => w.root).filter((r): r is string => Boolean(r)))];
     const filtered = this.rootFilter ? bundle.words.filter((w) => w.root === this.rootFilter) : bundle.words;
     const favSet = getLocalFavorites();
+    const practicedSet = opts?.practicedWordIds ?? new Set<number>();
+    const practicedCount = bundle.words.filter((w) => practicedSet.has(w.id)).length;
 
     body.innerHTML = `
+      ${
+        bundle.words.length > 0 && opts?.onPracticeLessonWords
+          ? `
+        <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div>
+            <b>Закрепление слов урока в Практике</b>
+            <div class="small muted">Изучено в Практике: <b>${practicedCount}</b> из <b>${bundle.words.length}</b> (для перехода между главами нужно ≥ 70% слов главы)</div>
+          </div>
+          <button type="button" class="btn sm" id="lesson-practice-words">Тренировать слова урока →</button>
+        </div>
+      `
+          : ''
+      }
       ${
         roots.length
           ? `
@@ -453,6 +476,7 @@ export class LessonView {
               <div class="row" style="gap:6px">
                 ${w.part_of_speech ? `<span class="badge">${esc(posLabel(w.part_of_speech))}</span>` : ''}
                 ${w.gender ? `<span class="badge">${w.gender === 'm' ? 'м.р.' : 'ж.р.'}</span>` : ''}
+                ${practicedSet.has(w.id) ? `<span class="badge ok">✓ В практике</span>` : ''}
               </div>
               <div class="row" style="gap:6px">
                 <button
@@ -518,11 +542,15 @@ export class LessonView {
       </div>
     `;
 
+    body.querySelector('#lesson-practice-words')?.addEventListener('click', () => {
+      opts?.onPracticeLessonWords?.();
+    });
+
     body.querySelectorAll<HTMLElement>('[data-root]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const val = btn.dataset.root || '';
         this.rootFilter = val ? val : null;
-        this.renderVocabulary(body, bundle, studentId);
+        this.renderVocabulary(body, bundle, studentId, opts);
       });
     });
 
@@ -661,7 +689,7 @@ export class LessonView {
       <div class="card" style="margin-bottom:14px">
         <h3 style="margin:0 0 6px">⭐ Итоговая проверка урока без подсказок</h3>
         <p class="small muted" style="margin:0 0 12px">
-          Вопросы идут подряд без подсказок и без раскрытия ответов до завершения. Результат сохраняется, а в конце вы увидите полный разбор всех ошибок. При результате от <b>90%</b> урок получает золотой статус.
+          Вопросы идут подряд без подсказок и без раскрытия ответов до завершения. Для зачёта урока и открытия следующего урока наберите от <b>${LESSON_PASS_PCT}%</b> (от <b>90%</b> — золотой статус).
         </p>
         <button type="button" class="btn gold" id="start-final-check">Начать проверку (${checkPool.length} заданий)</button>
       </div>
@@ -682,7 +710,45 @@ export class LessonView {
             scorePct,
             mistakes.map((m) => ({ prompt: m.prompt, yours: m.yours, expected: m.expected }))
           );
-          opts.onProgressUpdated();
+          await opts.onProgressUpdated();
+
+          const passed = scorePct >= LESSON_PASS_PCT;
+          const gateBanner = document.createElement('div');
+          gateBanner.className = 'card';
+          gateBanner.style.marginBottom = '14px';
+          gateBanner.style.borderColor = passed ? 'var(--ok)' : 'var(--danger)';
+          gateBanner.innerHTML = `
+            <span class="badge ${passed ? 'ok' : 'danger-badge'}">
+              ${
+                passed
+                  ? `✓ Урок зачтён (${scorePct}%) · Следующий шаг открыт`
+                  : `Пока не зачтено (${scorePct}% из нужных ${LESSON_PASS_PCT}%)`
+              }
+            </span>
+            <p class="small muted" style="margin:8px 0 12px">
+              ${
+                passed
+                  ? 'Отличная работа! Теперь закрепите слова урока в Практике (для перехода между главами нужно ≥ 70% слов главы) или вернитесь к списку уроков модуля.'
+                  : `Изучите разбор ошибок ниже и пройдите проверку повторно на ${LESSON_PASS_PCT}%+, чтобы открыть следующий урок.`
+              }
+            </p>
+            <div class="row" style="gap:8px">
+              ${
+                opts.bundle.words.length > 0 && opts.onPracticeLessonWords
+                  ? `<button type="button" class="btn sm" id="final-practice-words">Закрепить слова урока →</button>`
+                  : ''
+              }
+              <button type="button" class="btn outline sm" id="final-back-module">← К урокам модуля</button>
+            </div>
+          `;
+          slot.prepend(gateBanner);
+          gateBanner.querySelector('#final-practice-words')?.addEventListener('click', () => {
+            opts.onPracticeLessonWords?.();
+          });
+          gateBanner.querySelector('#final-back-module')?.addEventListener('click', () => {
+            audioPlayer.stop();
+            opts.onBack();
+          });
         }
       });
     });
