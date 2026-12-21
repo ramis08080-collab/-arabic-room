@@ -136,17 +136,16 @@ export async function mountStudentHomeworkSection(
           </form>
         </section>
 
-        <!-- Сводка по домашним заданиям -->
+        ${
+          bundle.groups.length === 0 && bundle.assignments.length === 0
+            ? ''
+            : `<!-- Сводка по домашним заданиям -->
         <section class="card">
           <h3 style="margin:0 0 8px">📝 Мои домашние задания (${bundle.assignments.length})</h3>
           ${
             bundle.assignments.length === 0
               ? `<p class="small muted" style="margin:0">
-                   ${
-                     bundle.groups.length === 0
-                       ? 'После вступления в учебную группу здесь появятся интерактивные и письменные домашние задания от вашего преподавателя.'
-                       : 'Преподаватель пока не назначил новых домашних заданий вашей группе.'
-                   }
+                   Преподаватель пока не назначил новых домашних заданий вашей группе.
                  </p>`
               : `
                 <p class="small muted" style="margin:0">
@@ -154,7 +153,8 @@ export async function mountStudentHomeworkSection(
                 </p>
               `
           }
-        </section>
+        </section>`
+        }
       </div>
 
       ${

@@ -389,6 +389,7 @@ function render(): void {
   const lg = settingsManager.prefs.lang;
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
+  const hasGroupFeatures = isTeacherOrAdmin || p?.study_mode === 'group';
   const isAuthGate = !state.userId || state.passwordRecoveryMode;
   const isOnboardingGate = Boolean(
     !isAuthGate &&
@@ -411,7 +412,7 @@ function render(): void {
         </div>
 
         ${
-          hideAppChrome
+          hideAppChrome || !hasGroupFeatures
             ? ''
             : `<button
                  type="button"
@@ -431,7 +432,7 @@ function render(): void {
         }
 
         ${
-          state.userId && !hideAppChrome
+          state.userId && !hideAppChrome && hasGroupFeatures
             ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="Уведомления" aria-label="Уведомления">
                  ${ICON_BELL}
                  ${
@@ -730,6 +731,23 @@ function render(): void {
       }
     });
   } else if (state.tab === 'live') {
+    if (!hasGroupFeatures) {
+      slot.innerHTML = `
+        <section class="card" style="max-width:560px;margin:0 auto;text-align:center;padding:28px 22px">
+          <h2 style="margin:0 0 8px">Прямые эфиры с преподавателем</h2>
+          <p class="small muted" style="margin:0 0 18px">
+            Онлайн-эфиры доступны ученикам, которые занимаются в учебной группе с устазом. Если у вас появился код приглашения, введите его в разделе «Профиль».
+          </p>
+          <div class="row" style="justify-content:center;gap:10px">
+            <button type="button" class="btn" id="solo-live-goto-profile">Ввести код в Профиле</button>
+            <button type="button" class="btn outline" id="solo-live-goto-home">На главную</button>
+          </div>
+        </section>
+      `;
+      slot.querySelector('#solo-live-goto-profile')?.addEventListener('click', () => navigateToTab('profile'));
+      slot.querySelector('#solo-live-goto-home')?.addEventListener('click', () => navigateToTab('home'));
+      return;
+    }
     liveClassroomView.mount(slot, {
       userId: state.userId,
       profile: state.profile,

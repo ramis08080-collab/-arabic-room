@@ -214,9 +214,13 @@ export async function mountStudentCabinetDashboard(
           <button type="button" class="btn outline sm" id="prof-open-settings">
             ${ICON_GEAR} <span>Настройки профиля</span>
           </button>
-          <button type="button" class="btn outline sm" id="prof-open-live">
-            ${ICON_NAV_LIVE} <span>Эфир</span>
-          </button>
+          ${
+            p?.role === 'admin' || p?.role === 'teacher' || p?.study_mode === 'group'
+              ? `<button type="button" class="btn outline sm" id="prof-open-live">
+                   ${ICON_NAV_LIVE} <span>Эфир</span>
+                 </button>`
+              : ''
+          }
           <button type="button" class="btn outline sm" id="btn-signout">Выйти</button>
         </div>
       </div>
