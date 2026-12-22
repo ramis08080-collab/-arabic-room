@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "77392838982",
+    "project_id": "arabic-room",
+    "storage_bucket": "arabic-room.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:77392838982:android:6aadbb807649a8b2632547",
+        "android_client_info": {
+          "package_name": "ru.darulmaarif.arabicroom"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA16aRixNQqou3sLDSkPOSHtz_t8CWvogc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
