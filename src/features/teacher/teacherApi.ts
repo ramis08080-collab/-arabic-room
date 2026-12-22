@@ -323,7 +323,7 @@ export async function sendTeacherAnnouncement(params: {
             student_ids: studentIds,
             title: params.title,
             body: params.body,
-            data: { audience: params.audience }
+            data: { target: 'notifications', audience: params.audience }
           }
         });
       }

@@ -92,5 +92,36 @@ export async function sendLiveNotify(params: {
   });
   if (error) throw error;
   const arr = Array.isArray(data) ? (data as Array<{ count?: number }>) : [];
-  return arr.reduce((sum, item) => sum + Number(item.count ?? 0), 0);
+  const totalNotified = arr.reduce((sum, item) => sum + Number(item.count ?? 0), 0);
+
+  // Параллельно отправляем нативный Push с переходом прямо в Видеокласс (target: 'live')
+  void (async () => {
+    try {
+      const aud = await fetchLiveAudience();
+      const collect = (sec: LiveSectionAudience): string[] =>
+        sec.students.filter((s) => sec.mode === 'all' || s.on).map((s) => s.id);
+      const ids = new Set<string>();
+      if (params.section === 'male' || params.section === null) {
+        collect(aud.male).forEach((id) => ids.add(id));
+      }
+      if (params.section === 'female' || params.section === null) {
+        collect(aud.female).forEach((id) => ids.add(id));
+      }
+      const studentIds = [...ids];
+      if (studentIds.length > 0) {
+        await sb.functions.invoke('send-push', {
+          body: {
+            student_ids: studentIds,
+            title: params.title,
+            body: params.body,
+            data: { target: 'live' }
+          }
+        });
+      }
+    } catch {
+      // не блокируем уведомления
+    }
+  })();
+
+  return totalNotified;
 }

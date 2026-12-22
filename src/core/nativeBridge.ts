@@ -54,17 +54,41 @@ export async function startOAuthSignIn(provider: 'google' | 'apple'): Promise<{ 
   return { error: null };
 }
 
+export interface PushTapPayload {
+  target?: 'live' | 'exams' | 'homework' | 'study' | 'practice' | 'profile' | 'notifications';
+  lessonId?: number;
+  examId?: string;
+}
+
 /**
- * Инициализация нативного статус-бара и перехватчика Deep Link (OAuth callback + ?invite=).
+ * Инициализация нативного статус-бара, перехватчика Deep Link (OAuth + ?invite=)
+ * и перехода по нажатию на Push-уведомление с заблокированного экрана.
  */
 export function initNativeBridge(opts: {
   onOAuthCompleted: () => void;
   onInviteCodeReceived?: (code: string) => void;
+  onPushTapped?: (payload: PushTapPayload) => void;
 }): void {
   if (!isNativeApp() || deepLinkInitialized) return;
   deepLinkInitialized = true;
 
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+
+  PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+    const raw = (action?.notification?.data ?? {}) as Record<string, unknown>;
+    const rawTarget = typeof raw.target === 'string' ? raw.target.trim().toLowerCase() : '';
+    const allowedTargets = new Set(['live', 'exams', 'homework', 'study', 'practice', 'profile', 'notifications']);
+    const target = allowedTargets.has(rawTarget)
+      ? (rawTarget as PushTapPayload['target'])
+      : 'notifications';
+    const lessonIdNum = Number(raw.lesson_id ?? raw.lessonId ?? 0);
+    const examIdStr = typeof raw.exam_id === 'string' ? raw.exam_id : typeof raw.examId === 'string' ? raw.examId : '';
+    opts.onPushTapped?.({
+      target,
+      lessonId: Number.isFinite(lessonIdNum) && lessonIdNum > 0 ? lessonIdNum : undefined,
+      examId: examIdStr || undefined
+    });
+  }).catch(() => {});
 
   App.addListener('appUrlOpen', async ({ url }) => {
     if (!url) return;

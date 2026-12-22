@@ -7,7 +7,13 @@ import {
 } from './core/api';
 import { audioPlayer } from './core/audio';
 import { APP_LANGUAGES, type AppLang, uiText } from './core/i18n';
-import { getNativePlatform, initNativeBridge, registerNativePush, startOAuthSignIn } from './core/nativeBridge';
+import {
+  getNativePlatform,
+  initNativeBridge,
+  registerNativePush,
+  startOAuthSignIn,
+  type PushTapPayload
+} from './core/nativeBridge';
 import {
   fetchProgressionState,
   launchTargetedWordsWorkout,
@@ -243,6 +249,61 @@ function clearPendingInviteCode(): void {
 }
 
 let activeBootstrapSeq = 0;
+let pendingPushPayload: PushTapPayload | null = null;
+
+function handlePushNavigation(payload: PushTapPayload): void {
+  if (!state.userId || !state.overview) {
+    pendingPushPayload = payload;
+    return;
+  }
+  pendingPushPayload = null;
+  if (payload.lessonId) {
+    const found = state.overview.lessons.find((l) => l.id === payload.lessonId);
+    if (found) {
+      void openLesson(found, 'study');
+    } else {
+      navigateToTab('study');
+    }
+    return;
+  }
+  if (payload.examId) {
+    state.focusExamId = payload.examId;
+    navigateToTab('exams');
+    return;
+  }
+  switch (payload.target) {
+    case 'live':
+      navigateToTab('live');
+      return;
+    case 'exams':
+      navigateToTab('exams');
+      return;
+    case 'study':
+      navigateToTab('study');
+      return;
+    case 'practice':
+      navigateToTab('practice');
+      return;
+    case 'homework':
+    case 'profile':
+      navigateToTab('profile');
+      return;
+    case 'notifications':
+    default:
+      if (state.userId) {
+        openNotificationsModal({
+          studentId: state.userId,
+          onUnreadChanged: (count) => {
+            state.unreadNotifications = count;
+            render();
+          },
+          onOpenHomework: () => navigateToTab('profile'),
+          onOpenLive: () => navigateToTab('live')
+        });
+      }
+      return;
+  }
+}
 
 async function bootstrap(): Promise<void> {
   const mySeq = ++activeBootstrapSeq;
@@ -258,6 +319,9 @@ async function bootstrap(): Promise<void> {
         // ignore
       }
       void bootstrap();
+    },
+    onPushTapped: (payload) => {
+      handlePushNavigation(payload);
     }
   });
   settingsManager.init();
@@ -337,6 +401,11 @@ async function bootstrap(): Promise<void> {
     if (mySeq === activeBootstrapSeq) {
       state.loading = false;
       render();
+      if (pendingPushPayload && state.userId && state.overview) {
+        const queued = pendingPushPayload;
+        pendingPushPayload = null;
+        handlePushNavigation(queued);
+      }
     }
   }
 }
