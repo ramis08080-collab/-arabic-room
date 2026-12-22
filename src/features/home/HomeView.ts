@@ -5,7 +5,7 @@ import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
-import { ICON_CHECK_SM, ICON_LOCK, ICON_NAV_LIVE } from '../../ui/navIcons';
+import { ICON_CHECK_SM, ICON_LOCK } from '../../ui/navIcons';
 import { settingsManager } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 
@@ -388,20 +388,6 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
             .join('')}
         </div>
       </article>
-
-      ${
-        isTeacherOrAdmin || p?.study_mode === 'group'
-          ? `
-      <article class="card home-widget-card">
-        <div class="row" style="justify-content:space-between">
-          <span class="badge">${ICON_NAV_LIVE} <span>${esc(t('home_live_badge'))}</span></span>
-        </div>
-        <h3 style="margin:10px 0 4px">${esc(t('home_live_title'))}</h3>
-        <button type="button" class="btn outline sm" id="widget-open-live" style="margin-top:10px">${esc(t('home_live_btn'))}</button>
-      </article>
-      `
-          : ''
-      }
     </div>
 
     ${
@@ -559,7 +545,6 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   slot.querySelector('#home-btn-placement')?.addEventListener('click', opts.onOpenPlacement);
   slot.querySelector('#widget-open-norm')?.addEventListener('click', opts.onOpenDailyNorm);
   slot.querySelector('#widget-rec-action')?.addEventListener('click', recHandler);
-  slot.querySelector('#widget-open-live')?.addEventListener('click', opts.onOpenLive);
   slot.querySelector('#home-all-levels')?.addEventListener('click', opts.onOpenStudyAll);
   slot.querySelector('#home-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
   slot.querySelector('#home-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
