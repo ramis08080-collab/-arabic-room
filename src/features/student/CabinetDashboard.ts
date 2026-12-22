@@ -4,7 +4,7 @@ import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
-import { ICON_NAV_ADMIN, ICON_NAV_LIVE, ICON_NAV_TEACHER } from '../../ui/navIcons';
+import { ICON_NAV_ADMIN, ICON_NAV_TEACHER } from '../../ui/navIcons';
 import { ICON_GEAR, settingsManager } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 import { mountStudentHomeworkSection } from './StudentHomeworkSection';
@@ -205,13 +205,6 @@ export async function mountStudentCabinetDashboard(
           <button type="button" class="btn outline sm" id="prof-open-settings">
             ${ICON_GEAR} <span>${esc(t('prof_btn_settings'))}</span>
           </button>
-          ${
-            p?.role === 'admin' || p?.role === 'teacher' || p?.study_mode === 'group'
-              ? `<button type="button" class="btn outline sm" id="prof-open-live">
-                   ${ICON_NAV_LIVE} <span>${esc(t('nav_live_student'))}</span>
-                 </button>`
-              : ''
-          }
           <button type="button" class="btn outline sm" id="btn-signout">${esc(t('prof_sign_out'))}</button>
         </div>
       </div>
@@ -374,7 +367,6 @@ export async function mountStudentCabinetDashboard(
   slot.querySelector('#btn-signout')?.addEventListener('click', opts.onSignOut);
   slot.querySelector('#prof-open-settings')?.addEventListener('click', opts.onOpenSettings);
   slot.querySelector('#cab-open-settings-card')?.addEventListener('click', opts.onOpenSettings);
-  slot.querySelector('#prof-open-live')?.addEventListener('click', opts.onOpenLive);
   slot.querySelector('#prof-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
   slot.querySelector('#prof-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
   slot.querySelector('#cab-open-placement')?.addEventListener('click', () => opts.onOpenTab('exams'));
