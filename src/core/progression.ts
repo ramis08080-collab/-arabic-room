@@ -582,7 +582,9 @@ export async function fetchProgressionState(
       if (!lg.unlocked || !lg.modulesOk) {
         return {
           unlocked: false,
-          reason: `Завершите все модули уровня (${lg.modulesCompleted}/${lg.modulesTotal}).`
+          reason: t('gate_complete_mods')
+            .replace('{done}', String(lg.modulesCompleted))
+            .replace('{tot}', String(lg.modulesTotal))
         };
       }
       return { unlocked: true, reason: null };

@@ -65,16 +65,16 @@ export class ExamsView {
       const startExamSession = async (exam: ExamRow): Promise<void> => {
         const gate = opts.progression?.isExamUnlocked(exam) ?? { unlocked: true, reason: null };
         if (!gate.unlocked) {
-          this.flash = gate.reason || 'Этот экзамен откроется после прохождения предыдущих этапов.';
+          this.flash = gate.reason || t('ex_card_locked_btn');
           drawHub();
           return;
         }
         opts.onClearFocusExam?.();
-        container.innerHTML = `<div class="card"><p class="muted" style="margin:0">Подготовка экзаменационного билета…</p></div>`;
+        container.innerHTML = `<div class="card"><p class="muted" style="margin:0">${esc(t('ex_preparing'))}</p></div>`;
         try {
           const qs = await fetchExamQuestions(exam.id);
           if (!qs.length) {
-            this.flash = 'В этом экзамене пока нет опубликованных вопросов.';
+            this.flash = t('ex_no_questions');
             drawHub();
             return;
           }
@@ -83,7 +83,7 @@ export class ExamsView {
           this.remainingSec = exam.time_limit_min * 60;
           drawActiveExam();
         } catch (err) {
-          this.flash = `Не удалось запустить экзамен: ${(err as Error).message}`;
+          this.flash = `${t('ex_start_err')}: ${(err as Error).message}`;
           drawHub();
         }
       };
@@ -121,7 +121,7 @@ export class ExamsView {
           <section class="card" style="margin-bottom:16px">
             <h2 style="margin:0 0 4px">${esc(displayExamTitle)}</h2>
             <p class="small muted" style="margin:0">
-              Во время экзамена подсказки и правильные ответы скрыты. Полный результат и подробный разбор ошибок откроются сразу после ответа на все вопросы (${this.activeQuestions.length}).
+              ${esc(t('ex_active_hint').replace('{n}', String(this.activeQuestions.length)))}
             </p>
           </section>
 
@@ -175,9 +175,9 @@ export class ExamsView {
             diagCard.style.marginBottom = '16px';
             diagCard.style.borderColor = 'var(--brand)';
             diagCard.innerHTML = `
-              <span class="badge ok">🎯 Результат вступительной диагностики</span>
+              <span class="badge ok">${esc(t('ex_diag_result'))}</span>
               <h2 style="margin:8px 0 6px">
-                Рекомендуемый старт: ${esc(recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`)}
+                ${esc(t('ex_diag_rec_start'))}: ${esc(recLv ? recLv.title : `L${diag.recommendedLevelNumber}`)}
               </h2>
               <p class="muted" style="margin:0 0 14px">${esc(diag.summaryText)}</p>
 
@@ -189,7 +189,7 @@ export class ExamsView {
                       <div>
                         <div class="row" style="justify-content:space-between;font-size:14px">
                           <span>${esc(ts.label)}</span>
-                          <b>${ts.correct} из ${ts.total} (${p}%)</b>
+                          <b>${ts.correct} ${esc(t('ex_diag_of'))} ${ts.total} (${p}%)</b>
                         </div>
                         <div class="progress-track"><i style="width:${p}%"></i></div>
                       </div>
@@ -202,16 +202,16 @@ export class ExamsView {
                 ${
                   opts.studentId
                     ? `<button type="button" class="btn gold" id="exam-apply-level">
-                         ✓ Установить «${esc(recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`)}» как мой текущий уровень
+                         ${esc(t('ex_diag_apply').replace('{lv}', recLv ? recLv.title : `L${diag.recommendedLevelNumber}`))}
                        </button>`
                     : `<button type="button" class="btn gold" id="exam-guest-apply-level">
-                         ✓ Применить «${esc(recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`)}» сейчас
+                         ${esc(t('ex_diag_guest_apply').replace('{lv}', recLv ? recLv.title : `L${diag.recommendedLevelNumber}`))}
                        </button>
                        <button type="button" class="btn outline" id="exam-signin-apply">
-                         Войти и сохранить в аккаунт
+                         ${esc(t('ex_diag_signin'))}
                        </button>`
                 }
-                <button type="button" class="btn outline" id="exam-back-hub">К списку экзаменов</button>
+                <button type="button" class="btn outline" id="exam-back-hub">${esc(t('ex_back_hub'))}</button>
               </div>
             `;
             resultSlot.prepend(diagCard);
@@ -220,8 +220,8 @@ export class ExamsView {
               recordLocalPlacementLevelNumber(diag.recommendedLevelNumber);
               await applyRecommendedLevel(diag.recommendedLevelNumber);
               this.activeExam = null;
-              this.flash = `✓ Ваш текущий уровень обучения установлен: ${
-                recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`
+              this.flash = `${t('ex_diag_applied')}: ${
+                recLv ? recLv.title : `L${diag.recommendedLevelNumber}`
               }!`;
               await reloadAll();
             });
@@ -229,8 +229,8 @@ export class ExamsView {
             diagCard.querySelector('#exam-guest-apply-level')?.addEventListener('click', async () => {
               recordLocalPlacementLevelNumber(diag.recommendedLevelNumber);
               this.activeExam = null;
-              this.flash = `✓ На этом устройстве применён уровень: ${
-                recLv ? recLv.title : `Уровень ${diag.recommendedLevelNumber}`
+              this.flash = `${t('ex_diag_guest_applied')}: ${
+                recLv ? recLv.title : `L${diag.recommendedLevelNumber}`
               }!`;
               await reloadAll();
             });
@@ -276,18 +276,14 @@ export class ExamsView {
           banner.innerHTML = `
             <div class="row" style="justify-content:space-between">
               <span class="badge ${passed ? 'ok' : 'danger-badge'}">
-                ${passed ? `✓ Экзамен успешно сдан! (порог ${exam.pass_pct}%)` : `✕ Экзамен пока не сдан (нужно от ${exam.pass_pct}%)`}
+                ${esc((passed ? t('ex_passed_banner') : t('ex_failed_banner')).replace('{pct}', String(exam.pass_pct)))}
               </span>
-              ${savedRow ? `<span class="small muted">Попытка № ${savedRow.attempt_no} сохранена</span>` : ''}
+              ${savedRow ? `<span class="small muted">${esc(t('ex_attempt_saved').replace('{n}', String(savedRow.attempt_no)))}</span>` : ''}
             </div>
             <p class="small muted" style="margin:8px 0 12px">
-              ${
-                passed
-                  ? 'Поздравляем! При первой успешной сдаче экзамена начисляется +40 очков опыта.'
-                  : 'Изучите разбор ошибок ниже, повторите материал урока и попробуйте пересдать экзамен.'
-              }
+              ${esc(passed ? t('ex_passed_desc') : t('ex_failed_desc'))}
             </p>
-            <button type="button" class="btn outline sm" id="exam-return-list">← Вернуться к экзаменам</button>
+            <button type="button" class="btn outline sm" id="exam-return-list">${esc(t('ex_return_list'))}</button>
           `;
           resultSlot.prepend(banner);
           banner.querySelector('#exam-return-list')?.addEventListener('click', () => {
@@ -361,11 +357,11 @@ export class ExamsView {
               ? `
             <div class="card" style="margin-bottom:16px;border-color:var(--gold);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
               <div>
-                <span class="badge ok">Рубежный контроль готов к сдаче</span>
+                <span class="badge ok">${esc(t('ex_ready_badge'))}</span>
                 <h3 style="margin:6px 0 2px">${esc(focusedExam.title)}</h3>
-                <div class="small muted">Лимит ${focusedExam.time_limit_min} мин. · Проходной балл ${focusedExam.pass_pct}% — после сдачи откроется следующий этап программы.</div>
+                <div class="small muted">${esc(t('ex_ready_desc').replace('{min}', String(focusedExam.time_limit_min)).replace('{pct}', String(focusedExam.pass_pct)))}</div>
               </div>
-              <button type="button" class="btn gold sm" data-start-exam="${esc(focusedExam.id)}">Начать экзамен сейчас →</button>
+              <button type="button" class="btn gold sm" data-start-exam="${esc(focusedExam.id)}">${esc(t('ex_start_now'))}</button>
             </div>
           `
               : ''
@@ -576,16 +572,16 @@ export class ExamsView {
                           : '—';
                         return `
                           <tr>
-                            <td><b>${esc(exObj?.title || 'Экзамен')}</b></td>
+                            <td><b>${esc(exObj?.title || t('ex_default_name'))}</b></td>
                             <td>#${att.attempt_no}</td>
                             <td><b>${att.score_pct ?? 0}%</b></td>
                             <td>
                               ${
                                 exObj?.scope === 'placement'
-                                  ? `<span class="badge ok">Рекомендован: ${esc(recLvObj?.code || `L${minLvNum}`)}</span>`
+                                  ? `<span class="badge ok">${esc(t('ex_rec_badge'))}: ${esc(recLvObj?.code || `L${minLvNum}`)}</span>`
                                   : att.passed
-                                  ? `<span class="badge ok">✓ Сдан</span>`
-                                  : `<span class="badge danger-badge">Не сдан</span>`
+                                  ? `<span class="badge ok">${esc(t('ex_status_passed'))}</span>`
+                                  : `<span class="badge danger-badge">${esc(t('ex_status_failed'))}</span>`
                               }
                             </td>
                             <td class="small muted">${esc(dt)}</td>
@@ -653,7 +649,7 @@ export class ExamsView {
       void sb;
       drawHub();
     } catch (err) {
-      container.innerHTML = `<div class="card"><p style="color:var(--danger)">Ошибка загрузки экзаменов: ${esc(
+      container.innerHTML = `<div class="card"><p style="color:var(--danger)">${esc(t('ex_load_err'))}: ${esc(
         (err as Error).message
       )}</p></div>`;
     }
