@@ -310,6 +310,7 @@ async function bootstrap(): Promise<void> {
   capturePendingInviteFromUrl();
   initNativeBridge({
     onOAuthCompleted: () => {
+      state.flash = null;
       void bootstrap();
     },
     onInviteCodeReceived: (code) => {
@@ -333,6 +334,9 @@ async function bootstrap(): Promise<void> {
     const user = sessionData.session?.user ?? null;
     state.userId = user?.id ?? null;
     state.userEmail = user?.email ?? null;
+    if (user && state.flash === uiText(settingsManager.prefs.lang, 'auth_signed_out')) {
+      state.flash = null;
+    }
 
     if (!user) {
       state.profile = null;
@@ -1408,6 +1412,7 @@ sb.auth.onAuthStateChange((event, session) => {
     return;
   }
   if (event === 'SIGNED_IN' && session?.user) {
+    state.flash = null;
     if (window.location.search.includes('code=')) {
       history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
     }
