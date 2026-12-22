@@ -1,6 +1,8 @@
 import { formatArabic, normalizeArabicForCheck } from '../core/arabic';
 import { audioPlayer } from '../core/audio';
+import { uiText } from '../core/i18n';
 import type { Exercise, HarakatMode } from '../domain/types';
+import { settingsManager } from '../features/settings/SettingsManager';
 import { esc, ICON_VOLUME } from '../ui/helpers';
 
 export interface MistakeRecord {
@@ -114,7 +116,7 @@ export class ExerciseRunner {
         <div class="card ex-card">
           <div class="ex-header">
             <span class="badge">${isFinal ? '⭐ Проверка без подсказок' : esc(TYPE_LABELS[ex.type] || ex.type)}</span>
-            <span class="small muted" style="font-weight:700">${this.index + 1} из ${list.length}</span>
+            <span class="small muted" style="font-weight:700">${this.index + 1} / ${list.length}</span>
           </div>
           <div class="progress-track" style="margin:10px 0 18px"><i style="width:${pct}%"></i></div>
 
@@ -175,13 +177,14 @@ export class ExerciseRunner {
   }
 
   private renderPromptStimulus(ex: Exercise, opts: RunnerOptions): string {
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     const p = ex.payload;
     if (ex.type === 'listen_pick' || ex.type === 'dictation') {
       const tts = String(p.tts_text || ex.prompt_ar || '');
       return `
         <div class="listen-box">
           <button type="button" class="btn gold" data-play-stimulus="${esc(tts)}">
-            ${ICON_VOLUME} <span>Прослушать запись</span>
+            ${ICON_VOLUME} <span>${esc(t('ex_play_audio'))}</span>
           </button>
         </div>
       `;
@@ -192,10 +195,10 @@ export class ExerciseRunner {
       return `
         <div class="reading-passage">
           <div class="row" style="justify-content:space-between;margin-bottom:6px">
-            <span class="small muted" style="font-weight:700">Текст для чтения</span>
+            <span class="small muted" style="font-weight:700">${esc(t('ex_reading_text'))}</span>
             ${
               ex.audio_url
-                ? `<button type="button" class="btn outline sm" data-play-stimulus="${esc(ex.prompt_ar)}">${ICON_VOLUME} <span>Прослушать текст</span></button>`
+                ? `<button type="button" class="btn outline sm" data-play-stimulus="${esc(ex.prompt_ar)}">${ICON_VOLUME} <span>${esc(t('ex_play_text'))}</span></button>`
                 : ''
             }
           </div>
@@ -266,7 +269,7 @@ export class ExerciseRunner {
                       )}</button>`
                   )
                   .join('')
-              : `<span class="small muted" dir="ltr">Нажимайте на слова ниже в правильном порядке…</span>`
+              : `<span class="small muted" dir="ltr">${esc(uiText(settingsManager.prefs.lang, 'ex_tap_order'))}</span>`
           }
         </div>
         <div class="tiles-pool ar" dir="rtl">
@@ -373,7 +376,7 @@ export class ExerciseRunner {
           }
 
           <details id="ar-kbd-details" style="margin-top:10px" ${this.keyboardOpen ? 'open' : ''}>
-            <summary class="small muted" style="cursor:pointer;user-select:none">Экранная арабская клавиатура</summary>
+            <summary class="small muted" style="cursor:pointer;user-select:none">${esc(uiText(settingsManager.prefs.lang, 'ex_kbd'))}</summary>
             <div class="ar-kbd" dir="rtl">
               ${ARABIC_KEYS.map(
                 (k) => `<button type="button" class="kbd-key ar" data-kbd="${k}" ${locked ? 'disabled' : ''}>${k}</button>`
@@ -382,9 +385,9 @@ export class ExerciseRunner {
                 (hk) =>
                   `<button type="button" class="kbd-key ar" title="${esc(hk.title)}" data-kbd="${hk.char}" ${locked ? 'disabled' : ''}>${hk.label}</button>`
               ).join('')}
-              <button type="button" class="kbd-key" data-kbd=" " ${locked ? 'disabled' : ''}>Пробел</button>
-              <button type="button" class="kbd-key" title="Удалить символ" data-kbd="BACK" ${locked ? 'disabled' : ''}>⌫</button>
-              <button type="button" class="kbd-key" title="Очистить поле" data-kbd="CLEAR" ${locked ? 'disabled' : ''}>Очистить</button>
+              <button type="button" class="kbd-key" data-kbd=" " ${locked ? 'disabled' : ''}>${esc(uiText(settingsManager.prefs.lang, 'ex_space'))}</button>
+              <button type="button" class="kbd-key" data-kbd="BACK" ${locked ? 'disabled' : ''}>⌫</button>
+              <button type="button" class="kbd-key" data-kbd="CLEAR" ${locked ? 'disabled' : ''}>${esc(uiText(settingsManager.prefs.lang, 'ex_clear'))}</button>
             </div>
           </details>
         </div>
@@ -413,13 +416,14 @@ export class ExerciseRunner {
   }
 
   private renderFeedbackAndActions(ex: Exercise, opts: RunnerOptions, total: number): string {
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     const canCheck = this.canSubmitCurrent(ex);
 
     if (this.answered === null) {
       return `
         <div class="ex-footer">
           <button type="button" class="btn" id="ex-submit" style="width:100%" ${canCheck ? '' : 'disabled'}>
-            ${opts.finalCheckMode ? 'Принять ответ' : 'Проверить'}
+            ${esc(opts.finalCheckMode ? t('ex_accept') : t('ex_check'))}
           </button>
         </div>
       `;
@@ -430,7 +434,7 @@ export class ExerciseRunner {
       return `
         <div class="ex-footer">
           <button type="button" class="btn" id="ex-next" style="width:100%">
-            ${this.index + 1 < total ? 'Следующий вопрос →' : 'Завершить проверку'}
+            ${esc(this.index + 1 < total ? t('ex_next_q') : t('ex_finish'))}
           </button>
         </div>
       `;
@@ -438,10 +442,10 @@ export class ExerciseRunner {
 
     return `
       <div class="feedback-box ${this.answered ? 'ok' : 'bad'}">
-        <b>${this.answered ? '✓ Верно!' : '✕ Обратите внимание:'}</b>
+        <b>${esc(this.answered ? t('ex_ok') : t('ex_wrong'))}</b>
         ${
           !this.answered && this.lastExpected
-            ? `<div style="margin-top:4px">Правильный ответ: <b class="${hasArabic(this.lastExpected) ? 'ar' : ''}">${esc(
+            ? `<div style="margin-top:4px">${esc(t('ex_right_answer'))}: <b class="${hasArabic(this.lastExpected) ? 'ar' : ''}">${esc(
                 this.lastExpected
               )}</b></div>`
             : ''

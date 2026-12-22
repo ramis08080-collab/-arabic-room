@@ -571,6 +571,7 @@ export class WordsSrsView {
       learnedCount: number;
     }
   ): string {
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     const total = Math.max(1, data.words.length);
     const unseenCount = Math.max(0, data.words.length - counts.learningCount - counts.learnedCount);
     const histOk = data.history.filter((h) => h.is_correct).length;
@@ -580,42 +581,48 @@ export class WordsSrsView {
     return `
       <div class="grid" style="margin-top:0;margin-bottom:16px">
         <div class="card">
-          <div class="small muted">Твёрдо выучено</div>
+          <div class="small muted">${esc(t('stat_mastered'))}</div>
           <div style="font-size:30px;font-weight:800;color:var(--ok)">${counts.learnedCount}</div>
-          <div class="small muted">из ${data.words.length} доступных слов</div>
+          <div class="small muted">${esc(t('stat_of_avail').replace('{n}', String(data.words.length)))}</div>
         </div>
         <div class="card">
-          <div class="small muted">На интервальном закреплении</div>
+          <div class="small muted">${esc(t('stat_interval'))}</div>
           <div style="font-size:30px;font-weight:800">${counts.learningCount}</div>
-          <div class="small muted">Сложных слов: <b>${counts.difficultCount}</b> · Избранных: <b>${counts.favCount}</b></div>
+          <div class="small muted">${esc(
+            t('stat_hard_fav').replace('{h}', String(counts.difficultCount)).replace('{f}', String(counts.favCount))
+          )}</div>
         </div>
         <div class="card">
-          <div class="small muted">Точность последних ответов</div>
+          <div class="small muted">${esc(t('stat_accuracy'))}</div>
           <div style="font-size:30px;font-weight:800;color:var(--brand)">${histAcc}%</div>
-          <div class="small muted">Серия дней: <b>${opts.profile?.streak ?? 0}</b> · Очки: <b>${opts.profile?.xp ?? 0}</b></div>
+          <div class="small muted">${esc(
+            t('stat_streak_xp')
+              .replace('{s}', String(opts.profile?.streak ?? 0))
+              .replace('{x}', String(opts.profile?.xp ?? 0))
+          )}</div>
         </div>
       </div>
 
       <section class="card" style="margin-bottom:16px">
-        <h3 style="margin:0 0 10px">Распределение словарного запаса по памяти</h3>
+        <h3 style="margin:0 0 10px">${esc(t('stat_memory_dist'))}</h3>
         <div class="list-stack" style="gap:10px">
           <div>
             <div class="row" style="justify-content:space-between;font-size:14px">
-              <span>✓ Выучено и закреплено (интервал 7–180 дней)</span>
+              <span>${esc(t('stat_mem_long'))}</span>
               <b>${counts.learnedCount}</b>
             </div>
             <div class="progress-track"><i style="width:${Math.round((counts.learnedCount / total) * 100)}%;background:var(--ok)"></i></div>
           </div>
           <div>
             <div class="row" style="justify-content:space-between;font-size:14px">
-              <span>🌱 Первичное закрепление (интервал 1–6 дней)</span>
+              <span>${esc(t('stat_mem_short'))}</span>
               <b>${counts.learningCount}</b>
             </div>
             <div class="progress-track"><i style="width:${Math.round((counts.learningCount / total) * 100)}%;background:var(--gold)"></i></div>
           </div>
           <div>
             <div class="row" style="justify-content:space-between;font-size:14px">
-              <span>📖 Новые слова в очереди программы</span>
+              <span>${esc(t('stat_mem_new'))}</span>
               <b>${unseenCount}</b>
             </div>
             <div class="progress-track"><i style="width:${Math.round((unseenCount / total) * 100)}%"></i></div>
@@ -624,20 +631,20 @@ export class WordsSrsView {
       </section>
 
       <section class="card">
-        <h3 style="margin:0 0 10px">История повторений (${data.history.length})</h3>
+        <h3 style="margin:0 0 10px">${esc(t('stat_history_title'))} (${data.history.length})</h3>
         ${
           data.history.length === 0
-            ? `<p class="small muted" style="margin:0">История появится сразу после выполнения первой Ежедневной нормы или Тренировки дня.</p>`
+            ? `<p class="small muted" style="margin:0">${esc(t('stat_history_empty'))}</p>`
             : `
           <div class="table-wrap">
             <table class="gram-table">
               <thead>
                 <tr>
-                  <th>Слово</th>
-                  <th>Перевод</th>
-                  <th>Результат</th>
-                  <th>Этап памяти</th>
-                  <th>Дата и время</th>
+                  <th>${esc(t('stat_col_word'))}</th>
+                  <th>${esc(t('stat_col_tr'))}</th>
+                  <th>${esc(t('stat_col_res'))}</th>
+                  <th>${esc(t('stat_col_stage'))}</th>
+                  <th>${esc(t('stat_col_date'))}</th>
                 </tr>
               </thead>
               <tbody>
@@ -646,7 +653,7 @@ export class WordsSrsView {
                     const w = h.word_id ? wordsMap.get(h.word_id) : undefined;
                     const dt = new Date(h.reviewed_at).toLocaleString('ru-RU', {
                       day: '2-digit',
-                      month: 'short',
+                      month: '2-digit',
                       hour: '2-digit',
                       minute: '2-digit'
                     });
@@ -658,10 +665,10 @@ export class WordsSrsView {
                         <td>${esc(w?.ru || '—')}</td>
                         <td>${
                           h.is_correct
-                            ? `<span class="badge ok">✓ Верно${
-                                h.rating === 3 ? ' · Легко' : h.rating === 1 ? ' · Трудно' : ''
+                            ? `<span class="badge ok">${esc(t('stat_res_ok'))}${
+                                h.rating === 3 ? ` · ${esc(t('quiz_rate_easy'))}` : h.rating === 1 ? ` · ${esc(t('quiz_rate_hard'))}` : ''
                               }</span>`
-                            : `<span class="badge danger-badge">✕ Ошибка</span>`
+                            : `<span class="badge danger-badge">${esc(t('stat_res_err'))}</span>`
                         }</td>
                         <td class="small muted">${h.stage_before ?? 0} → <b>${h.stage_after ?? 0}</b></td>
                         <td class="small muted">${esc(dt)}</td>
