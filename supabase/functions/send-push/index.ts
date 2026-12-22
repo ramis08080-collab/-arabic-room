@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
 
     const { data: tokens, error: tokErr } = await admin
       .from("device_tokens")
-      .select("id, token, platform")
+      .select("token, platform")
       .in("user_id", studentIds);
 
     if (tokErr) return json({ error: tokErr.message }, 500);
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
 
     let sent = 0;
-    const staleIds: number[] = [];
+    const staleTokens: string[] = [];
     const errors: string[] = [];
 
     for (const row of tokens) {
@@ -150,18 +150,18 @@ Deno.serve(async (req) => {
       } else {
         const errTxt = await resp.text();
         if (resp.status === 404 || errTxt.includes("UNREGISTERED")) {
-          staleIds.push(row.id);
+          staleTokens.push(row.token);
         } else {
           errors.push(`${row.platform}: HTTP ${resp.status} ${errTxt.slice(0, 100)}`);
         }
       }
     }
 
-    if (staleIds.length > 0) {
-      await admin.from("device_tokens").delete().in("id", staleIds);
+    if (staleTokens.length > 0) {
+      await admin.from("device_tokens").delete().in("token", staleTokens);
     }
 
-    return json({ sent, devices: tokens.length, cleaned_stale: staleIds.length, errors });
+    return json({ sent, devices: tokens.length, cleaned_stale: staleTokens.length, errors });
   } catch (e: any) {
     return json({ error: String(e?.message ?? e) }, 500);
   }

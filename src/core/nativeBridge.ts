@@ -107,41 +107,86 @@ export function initNativeBridge(opts: {
   }).catch(() => {});
 }
 
+let pushListenersAttached = false;
+let activePushUserId: string | null = null;
+let lastSavedPushToken: string | null = null;
+
+async function ensurePushListeners(): Promise<void> {
+  if (pushListenersAttached || !isNativeApp()) return;
+  pushListenersAttached = true;
+
+  await PushNotifications.addListener('registration', async (token) => {
+    const platform = getNativePlatform();
+    if (platform === 'web' || !token?.value || !activePushUserId) return;
+    lastSavedPushToken = token.value;
+    const { error } = await sb.from('device_tokens').upsert(
+      {
+        user_id: activePushUserId,
+        platform,
+        token: token.value,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'token' }
+    );
+    if (error) {
+      console.warn('device_tokens upsert error:', error.message);
+    }
+  });
+
+  await PushNotifications.addListener('registrationError', (err) => {
+    console.warn('Push registration skipped/error:', err);
+  });
+}
+
+export async function getNativePushPermission(): Promise<'granted' | 'denied' | 'prompt'> {
+  if (!isNativeApp()) return 'denied';
+  try {
+    const perm = await PushNotifications.checkPermissions();
+    if (perm.receive === 'granted') return 'granted';
+    if (perm.receive === 'denied') return 'denied';
+    return 'prompt';
+  } catch {
+    return 'denied';
+  }
+}
+
 /**
- * Регистрация нативных Push-уведомлений (APNs на iOS / FCM на Android)
+ * Регистрация нативных Push-уведомлений (APNs/FCM на iOS и Android)
  * и сохранение токена устройства в таблицу public.device_tokens.
  */
-export async function registerNativePush(userId: string): Promise<void> {
-  if (!isNativeApp() || !userId || pushRegisteredForUser === userId) return;
+export async function registerNativePush(userId: string, force = false): Promise<'granted' | 'denied' | 'prompt'> {
+  if (!isNativeApp() || !userId) return 'denied';
+  activePushUserId = userId;
+  if (!force && pushRegisteredForUser === userId) {
+    return getNativePushPermission();
+  }
   pushRegisteredForUser = userId;
 
   try {
     let perm = await PushNotifications.checkPermissions();
-    if (perm.receive === 'prompt') {
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
       perm = await PushNotifications.requestPermissions();
     }
-    if (perm.receive !== 'granted') return;
+    if (perm.receive !== 'granted') {
+      return perm.receive === 'denied' ? 'denied' : 'prompt';
+    }
 
-    await PushNotifications.addListener('registration', async (token) => {
-      const platform = getNativePlatform();
-      if (platform === 'web' || !token?.value) return;
-      await sb.from('device_tokens').upsert(
-        {
-          user_id: userId,
-          platform,
-          token: token.value,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'user_id,token' }
-      );
-    });
-
-    await PushNotifications.addListener('registrationError', (err) => {
-      console.warn('Push registration skipped/error:', err);
-    });
-
+    await ensurePushListeners();
     await PushNotifications.register();
+    return 'granted';
   } catch (e) {
     console.warn('PushNotifications init skipped:', e);
+    return 'denied';
+  }
+}
+
+export async function unregisterNativePush(userId: string): Promise<void> {
+  if (!isNativeApp() || !userId) return;
+  try {
+    if (lastSavedPushToken) {
+      await sb.from('device_tokens').delete().eq('user_id', userId).eq('token', lastSavedPushToken);
+    }
+  } catch {
+    // ignore
   }
 }

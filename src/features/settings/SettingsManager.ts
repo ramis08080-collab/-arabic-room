@@ -1,4 +1,10 @@
 import { APP_LANGUAGES, type AppLang, uiText } from '../../core/i18n';
+import {
+  getNativePushPermission,
+  isNativeApp,
+  registerNativePush,
+  unregisterNativePush
+} from '../../core/nativeBridge';
 import { sb } from '../../core/supabase';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
@@ -220,9 +226,15 @@ class SettingsManager {
 
     let nameValue = opts.profile?.full_name || '';
     let statusFlash = '';
+    let nativePushPerm: 'granted' | 'denied' | 'prompt' = 'prompt';
 
     const getNotificationStatusText = (): string => {
       const lg = this.prefs.lang;
+      if (isNativeApp()) {
+        if (nativePushPerm === 'denied') return uiText(lg, 'set_notif_status_denied');
+        if (nativePushPerm === 'granted' && this.prefs.notificationsOn) return uiText(lg, 'set_notif_status_on');
+        return uiText(lg, 'set_notif_status_off');
+      }
       if (!('Notification' in window)) {
         return uiText(lg, 'set_notif_status_unsup');
       }
@@ -238,8 +250,9 @@ class SettingsManager {
     const draw = (): void => {
       const lg = this.prefs.lang;
       const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
-      const notifActive =
-        'Notification' in window && Notification.permission === 'granted' && this.prefs.notificationsOn;
+      const notifActive = isNativeApp()
+        ? nativePushPerm === 'granted' && this.prefs.notificationsOn
+        : 'Notification' in window && Notification.permission === 'granted' && this.prefs.notificationsOn;
 
       const colorLabel = (id: ThemeColor): string =>
         id === 'indigo'
@@ -494,15 +507,41 @@ class SettingsManager {
       });
 
       backdrop.querySelector('#settings-toggle-notif')?.addEventListener('click', async () => {
+        if (isNativeApp()) {
+          if (this.prefs.notificationsOn && nativePushPerm === 'granted') {
+            this.prefs.notificationsOn = false;
+            this.saveLocal();
+            if (opts.userId) await unregisterNativePush(opts.userId);
+            statusFlash = uiText(this.prefs.lang, 'set_notif_status_off');
+            draw();
+            return;
+          }
+          if (!opts.userId) {
+            draw();
+            return;
+          }
+          nativePushPerm = await registerNativePush(opts.userId, true);
+          if (nativePushPerm === 'granted') {
+            this.prefs.notificationsOn = true;
+            this.saveLocal();
+            statusFlash = `✓ ${uiText(this.prefs.lang, 'set_notif_status_on')}`;
+          } else {
+            this.prefs.notificationsOn = false;
+            this.saveLocal();
+            statusFlash = uiText(this.prefs.lang, 'set_notif_status_denied');
+          }
+          draw();
+          return;
+        }
         if (!('Notification' in window)) {
-          statusFlash = 'Уведомления не поддерживаются вашим браузером.';
+          statusFlash = uiText(this.prefs.lang, 'set_notif_status_unsup');
           draw();
           return;
         }
         if (this.prefs.notificationsOn && Notification.permission === 'granted') {
           this.prefs.notificationsOn = false;
           this.saveLocal();
-          statusFlash = 'Уведомления на этом устройстве отключены.';
+          statusFlash = uiText(this.prefs.lang, 'set_notif_status_off');
           draw();
           return;
         }
@@ -510,11 +549,11 @@ class SettingsManager {
         if (perm === 'granted') {
           this.prefs.notificationsOn = true;
           this.saveLocal();
-          statusFlash = '✓ Уведомления включены на этом устройстве!';
+          statusFlash = `✓ ${uiText(this.prefs.lang, 'set_notif_status_on')}`;
         } else {
           this.prefs.notificationsOn = false;
           this.saveLocal();
-          statusFlash = 'Разрешите уведомления для сайта в настройках браузера.';
+          statusFlash = uiText(this.prefs.lang, 'set_notif_status_denied');
         }
         draw();
       });
@@ -555,6 +594,16 @@ class SettingsManager {
 
     document.body.appendChild(backdrop);
     draw();
+    if (isNativeApp()) {
+      void getNativePushPermission().then((perm) => {
+        nativePushPerm = perm;
+        if (perm === 'granted') {
+          this.prefs.notificationsOn = true;
+          this.saveLocal();
+        }
+        draw();
+      });
+    }
   }
 
   closeModal(): void {
