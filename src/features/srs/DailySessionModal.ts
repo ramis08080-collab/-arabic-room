@@ -1,18 +1,18 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
+import { uiText } from '../../core/i18n';
 import { recordLocalPracticedWords } from '../../core/progression';
 import type { HarakatMode, Word } from '../../domain/types';
 import { esc, ICON_VOLUME } from '../../ui/helpers';
 import { WavRecorder, type RecordedClip } from '../admin/WavRecorder';
+import { settingsManager } from '../settings/SettingsManager';
 import {
   getDailyStepsList,
-  pluralRu,
   rpcCompleteDay,
   rpcCompleteTraining,
   rpcDayStep,
   rpcMarkWordKnown,
   rpcRecordWords,
-  STEP_LABELS,
   type DailyLogRow,
   type DailyStepKey
 } from './srsApi';
@@ -142,6 +142,15 @@ export class DailySessionModal {
       `;
     };
 
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
+    const stepLabel = (k: DailyStepKey): string => {
+      if (k === 'intro') return t('srs_step_intro');
+      if (k === 'speak') return t('srs_step_speak');
+      if (k === 'practice') return t('srs_step_practice');
+      if (k === 'review') return t('srs_step_review');
+      return t('srs_step_final');
+    };
+
     const runCardsStep = (kind: 'intro' | 'speak', stepIdx: number, stepTotal: number): void => {
       let idx = 0;
       const drawCard = (): void => {
@@ -155,9 +164,9 @@ export class DailySessionModal {
 
         backdrop.innerHTML = `
           <div class="card srs-modal">
-            ${renderTop(stepIdx, stepTotal, STEP_LABELS[kind])}
+            ${renderTop(stepIdx, stepTotal, stepLabel(kind))}
             <div class="small muted" style="text-align:center;font-weight:700;margin-top:8px">
-              ${kind === 'intro' ? 'Новое слово' : 'Произношение: слово'} ${idx + 1} из ${newWords.length}
+              ${esc(kind === 'intro' ? t('quiz_new_word') : t('quiz_pron_word'))} ${idx + 1} / ${newWords.length}
             </div>
 
             <div class="ar srs-big-word">${esc(formatArabic(w.ar_vocalized, opts.harakatMode))}</div>
@@ -165,16 +174,16 @@ export class DailySessionModal {
             <div class="srs-word-ru">${esc(w.ru)}</div>
 
             <div style="text-align:center;margin:14px 0">
-              <button type="button" class="srs-play-circle" id="srs-say-word" aria-label="Прослушать">
+              <button type="button" class="srs-play-circle" id="srs-say-word" aria-label="${esc(t('les_listen'))}">
                 ${ICON_VOLUME}
               </button>
             </div>
 
             <div class="row" style="justify-content:center;gap:14px;margin-bottom:12px">
-              ${w.root ? `<span class="small muted">Корень: <b class="ar" style="font-size:18px">${esc(w.root)}</b></span>` : ''}
+              ${w.root ? `<span class="small muted">${esc(t('srs_root'))}: <b class="ar" style="font-size:18px">${esc(w.root)}</b></span>` : ''}
               ${
                 w.plural_ar
-                  ? `<span class="small muted">Мн. ч.: <b class="ar" style="font-size:18px">${esc(
+                  ? `<span class="small muted">${esc(t('srs_plural'))}: <b class="ar" style="font-size:18px">${esc(
                       formatArabic(w.plural_ar, opts.harakatMode)
                     )}</b></span>`
                   : ''
@@ -186,9 +195,9 @@ export class DailySessionModal {
                 ? `
               <div class="speak-box" style="margin-bottom:14px">
                 <p class="small muted" style="margin:0 0 10px">
-                  Послушайте образец и повторите вслух 2 раза. Запишите свой голос для самопроверки — запись остаётся только на вашем устройстве.
+                  ${esc(t('quiz_speak_hint'))}
                 </p>
-                <button type="button" class="btn outline sm" id="srs-rec-btn">🎙 Записать себя</button>
+                <button type="button" class="btn outline sm" id="srs-rec-btn">${esc(t('quiz_rec_self'))}</button>
                 <div id="srs-rec-slot" style="margin-top:10px"></div>
               </div>
             `
@@ -197,20 +206,18 @@ export class DailySessionModal {
 
             <div class="list-stack" style="margin-top:14px">
               <button type="button" class="btn" id="srs-card-next" style="width:100%">
-                ${
+                ${esc(
                   idx + 1 < newWords.length
-                    ? kind === 'intro'
-                      ? 'Дальше →'
-                      : 'Получилось, дальше →'
+                    ? t('quiz_next')
                     : kind === 'intro'
-                    ? 'К произношению →'
-                    : 'К практике →'
-                }
+                      ? t('quiz_to_speak')
+                      : t('quiz_to_practice')
+                )}
               </button>
               ${
                 kind === 'intro' && !opts.extraMode && newWords.length > 1
                   ? `<button type="button" class="btn outline sm" id="srs-mark-known" style="width:100%">
-                       Уже знаю это слово (не повторять)
+                       ${esc(t('quiz_know_already'))}
                      </button>`
                   : ''
               }
@@ -290,7 +297,7 @@ export class DailySessionModal {
           renderTop(
             stepIdx,
             stepTotal,
-            `${STEP_LABELS[stepKey]} (${qAt + 1}/${questions.length})`
+            `${stepLabel(stepKey)} (${qAt + 1}/${questions.length})`
           ),
         askSelfRating,
         onCancel: () => {
@@ -298,7 +305,7 @@ export class DailySessionModal {
           opts.onFinished();
         },
         onComplete: async (resultsMap, ratingsMap) => {
-          backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">Сохраняем результаты…</p></div>`;
+          backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">${esc(t('quiz_saving'))}</p></div>`;
           const total = resultsMap.size;
           const okCount = [...resultsMap.values()].filter(Boolean).length;
 
@@ -339,22 +346,22 @@ export class DailySessionModal {
         <div class="card srs-modal" style="text-align:center">
           <div class="srs-done-check">✓</div>
           <h2 style="margin:8px 0 6px">
-            ${opts.extraMode ? 'Дополнительные слова выучены!' : 'Сегодняшняя норма выполнена!'}
+            ${esc(opts.extraMode ? t('quiz_extra_done_title') : t('quiz_norm_done_title'))}
           </h2>
           <p class="muted" style="margin:0">
             ${
               opts.extraMode
-                ? `Новых слов: ${learnedToday.length}`
-                : `Новых слов: ${learnedToday.length} · повторено: ${curLog.review_ids.length}${
-                    curLog.accuracy != null ? ` · точность ${curLog.accuracy}%` : ''
+                ? `${learnedToday.length}`
+                : `${learnedToday.length} / ${curLog.review_ids.length}${
+                    curLog.accuracy != null ? ` · ${curLog.accuracy}%` : ''
                   }`
             }
           </p>
           ${
             !opts.extraMode
               ? `<div class="row" style="justify-content:center;margin-top:12px">
-                   <span class="badge ok">🔥 ${streakNow} ${pluralRu(streakNow, ['день', 'дня', 'дней'])} подряд</span>
-                   <span class="badge ok">+50 очков</span>
+                   <span class="badge ok">🔥 ${streakNow} ${esc(t('home_unit_days'))}</span>
+                   <span class="badge ok">+50 XP</span>
                  </div>`
               : ''
           }
@@ -362,7 +369,7 @@ export class DailySessionModal {
           ${
             learnedToday.length
               ? `
-            <h3 style="text-align:left;margin:20px 0 8px">Слова сессии</h3>
+            <h3 style="text-align:left;margin:20px 0 8px">${esc(t('quiz_session_words'))}</h3>
             <div class="list-stack" style="text-align:left">
               ${learnedToday
                 .map(
@@ -387,10 +394,10 @@ export class DailySessionModal {
           <div class="list-stack" style="margin-top:18px">
             ${
               opts.onStartExtra
-                ? `<button type="button" class="btn outline" id="srs-done-extra" style="width:100%">Ещё 3 слова</button>`
+                ? `<button type="button" class="btn outline" id="srs-done-extra" style="width:100%">${esc(t('srs_extra_3'))}</button>`
                 : ''
             }
-            <button type="button" class="btn gold" id="srs-done-close" style="width:100%">Готово</button>
+            <button type="button" class="btn gold" id="srs-done-close" style="width:100%">${esc(t('set_done'))}</button>
           </div>
         </div>
       `;
@@ -462,8 +469,9 @@ export class DailySessionModal {
           .map(([id]) => id);
         recordLocalPracticedWords(practicedNow.length > 0 ? practicedNow : [...resultsMap.keys()]);
 
+        const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
         if (opts.studentSignedIn) {
-          backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">Сохраняем прогресс…</p></div>`;
+          backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">${esc(t('quiz_saving'))}</p></div>`;
           const items = [...resultsMap.entries()].map(([id, isOk]) => ({
             id,
             ok: isOk,
@@ -478,14 +486,14 @@ export class DailySessionModal {
         backdrop.innerHTML = `
           <div class="card srs-modal" style="text-align:center">
             <div class="srs-done-check">✓</div>
-            <h2 style="margin:8px 0 6px">${esc(opts.title)} завершена!</h2>
-            <p class="muted" style="margin:0">Верно: <b>${ok}</b> из <b>${n}</b> · точность <b>${acc}%</b></p>
+            <h2 style="margin:8px 0 6px">${esc(opts.title)} — ${esc(t('quiz_done'))}</h2>
+            <p class="muted" style="margin:0">${esc(t('quiz_correct_of'))}: <b>${ok}</b> / <b>${n}</b> · ${esc(t('quiz_accuracy'))} <b>${acc}%</b></p>
             ${
               opts.isOfficialDailyTraining && opts.studentSignedIn && !opts.alreadyRewardedToday
-                ? `<div style="margin-top:12px"><span class="badge ok">+10 очков опыта</span></div>`
+                ? `<div style="margin-top:12px"><span class="badge ok">+10 XP</span></div>`
                 : ''
             }
-            <button type="button" class="btn gold" id="srs-workout-close" style="width:100%;margin-top:18px">Готово</button>
+            <button type="button" class="btn gold" id="srs-workout-close" style="width:100%;margin-top:18px">${esc(t('set_done'))}</button>
           </div>
         `;
 
@@ -517,6 +525,7 @@ export class DailySessionModal {
         return;
       }
 
+      const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
       const q = cfg.questions[at];
       const answered = pickedIdx !== null;
       const isOk = answered && pickedIdx === q.correctIdx;
@@ -526,13 +535,13 @@ export class DailySessionModal {
           ${cfg.headerHtml(at)}
 
           <div class="small muted" style="text-align:center;font-weight:700;margin:10px 0 6px">
-            ${
+            ${esc(
               q.kind === 'listen'
-                ? 'Прослушайте слово и выберите перевод'
+                ? t('quiz_listen_pick')
                 : q.kind === 'ar2ru'
-                ? 'Выберите верный перевод слова'
-                : 'Как сказать по-арабски?'
-            }
+                  ? t('quiz_pick_tr')
+                  : t('quiz_how_ar')
+            )}
           </div>
 
           ${
@@ -543,7 +552,7 @@ export class DailySessionModal {
               : q.kind === 'ar2ru'
               ? `<div class="ar srs-big-word">${esc(formatArabic(q.word.ar_vocalized, cfg.harakatMode))}</div>
                  <div style="text-align:center;margin-bottom:14px">
-                   <button type="button" class="btn outline sm" id="srs-q-say">${ICON_VOLUME} Слушать</button>
+                   <button type="button" class="btn outline sm" id="srs-q-say">${ICON_VOLUME} ${esc(t('les_listen'))}</button>
                  </div>`
               : `<div class="srs-word-ru" style="margin:12px 0 18px;font-size:24px">${esc(q.word.ru)}</div>`
           }
@@ -576,18 +585,18 @@ export class DailySessionModal {
                 ? `
                 <div style="margin-top:16px;text-align:center">
                   <p class="small muted" style="margin:0 0 8px">
-                    Насколько легко вспомнили слово? От этого зависит интервал следующего повторения:
+                    ${esc(t('quiz_rate_prompt'))}
                   </p>
                   <div class="srs-rate-row">
-                    <button type="button" class="btn outline sm" data-srs-rate="1">Трудно</button>
-                    <button type="button" class="btn sm" data-srs-rate="2">Нормально</button>
-                    <button type="button" class="btn gold sm" data-srs-rate="3">Легко</button>
+                    <button type="button" class="btn outline sm" data-srs-rate="1">${esc(t('quiz_rate_hard'))}</button>
+                    <button type="button" class="btn sm" data-srs-rate="2">${esc(t('quiz_rate_ok'))}</button>
+                    <button type="button" class="btn gold sm" data-srs-rate="3">${esc(t('quiz_rate_easy'))}</button>
                   </div>
                 </div>
               `
                 : `
                 <div class="ex-footer">
-                  <button type="button" class="btn" id="srs-q-next" style="width:100%">Дальше →</button>
+                  <button type="button" class="btn" id="srs-q-next" style="width:100%">${esc(t('quiz_next'))}</button>
                 </div>
               `
               : ''

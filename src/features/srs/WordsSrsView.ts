@@ -799,7 +799,7 @@ export class WordsSrsView {
       const tw = pickTrainingOfDayWords(data);
       if (!tw.length) return;
       dailySessionModal.openWorkout({
-        title: 'Тренировка дня',
+        title: uiText(settingsManager.prefs.lang, 'srs_train_badge'),
         targetWords: tw,
         allWords: data.words,
         harakatMode: opts.harakatMode,
