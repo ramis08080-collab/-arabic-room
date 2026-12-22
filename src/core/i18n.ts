@@ -501,7 +501,22 @@ export type UiKey =
   | 'prof_staff_badge'
   | 'prof_staff_title_admin'
   | 'prof_staff_desc_admin'
-  | 'prof_staff_desc_teacher';
+  | 'prof_staff_desc_teacher'
+  | 'alpha_empty'
+  | 'alpha_form_isolated'
+  | 'alpha_form_initial'
+  | 'alpha_form_medial'
+  | 'alpha_form_final'
+  | 'alpha_connects_both'
+  | 'alpha_no_connect_left'
+  | 'alpha_sound_prefix'
+  | 'alpha_positions_title'
+  | 'alpha_syllables_title'
+  | 'alpha_tracing_title'
+  | 'alpha_tracing_hint'
+  | 'alpha_clear_sheet'
+  | 'alpha_rtl_arrow'
+  | 'alpha_harakat_title';
 
 const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
   ru: {
@@ -987,7 +1002,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_staff_badge: 'Управление и преподавание',
     prof_staff_title_admin: 'Панель администратора и преподавателя',
     prof_staff_desc_admin: 'Управление курсами, уроками, исламскими источниками, переводами, Аудиостудией, учениками и эфирами.',
-    prof_staff_desc_teacher: 'Управление учебными группами, проверка домашних заданий, назначение экзаменов и проведение эфиров.'
+    prof_staff_desc_teacher: 'Управление учебными группами, проверка домашних заданий, назначение экзаменов и проведение эфиров.',
+    alpha_empty: 'Материалы алфавита ещё не добавлены.',
+    alpha_form_isolated: 'Отдельно',
+    alpha_form_initial: 'В начале',
+    alpha_form_medial: 'В середине',
+    alpha_form_final: 'В конце',
+    alpha_connects_both: '✓ Соединяется с обеих сторон',
+    alpha_no_connect_left: '⊘ Не соединяется слева',
+    alpha_sound_prefix: 'Звучание',
+    alpha_positions_title: '4 позиции в слове (нажмите для прописи):',
+    alpha_syllables_title: 'Чтение слогов с краткими гласными (нажмите, чтобы услышать):',
+    alpha_tracing_title: '✍️ Интерактивная пропись (пишем справа налево ←)',
+    alpha_tracing_hint: 'Обведите форму «{g}» пальцем, стилусом или мышью по контуру на строке.',
+    alpha_clear_sheet: 'Очистить лист',
+    alpha_rtl_arrow: '← направление письма справа налево',
+    alpha_harakat_title: 'Три краткие гласные (харакаты)'
   },
   uz: {
     nav_home: 'Asosiy',
@@ -1472,7 +1502,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_staff_badge: 'Boshqaruv va oʻqitish',
     prof_staff_title_admin: 'Administrator va ustoz paneli',
     prof_staff_desc_admin: 'Kurslar, darslar, islomiy manbalar, tarjimalar, Audiostudiya, oʻquvchilar va efirlarni boshqarish.',
-    prof_staff_desc_teacher: 'Oʻquv guruhlarini boshqarish, uy vazifalarini tekshirish, imtihonlar tayinlash va efirlar oʻtkazish.'
+    prof_staff_desc_teacher: 'Oʻquv guruhlarini boshqarish, uy vazifalarini tekshirish, imtihonlar tayinlash va efirlar oʻtkazish.',
+    alpha_empty: 'Alifbo materiallari hali qoʻshilmagan.',
+    alpha_form_isolated: 'Alohida',
+    alpha_form_initial: 'Boshida',
+    alpha_form_medial: 'Oʻrtasida',
+    alpha_form_final: 'Oxirida',
+    alpha_connects_both: '✓ Har ikki tomondan ulanadi',
+    alpha_no_connect_left: '⊘ Chap tomondan ulanmaydi',
+    alpha_sound_prefix: 'Talaffuzi',
+    alpha_positions_title: 'Soʻzdagi 4 koʻrinishi (yozish uchun bosing):',
+    alpha_syllables_title: 'Qisqa unlilar bilan boʻgʻinlarni oʻqish (eshitish uchun bosing):',
+    alpha_tracing_title: '✍️ Interaktiv husnixat (oʻngdan chapga yozamiz ←)',
+    alpha_tracing_hint: '«{g}» shaklini barmoq, stilus yoki sichqoncha bilan chiziq boʻylab chizing.',
+    alpha_clear_sheet: 'Varoqni tozalash',
+    alpha_rtl_arrow: '← yozish yoʻnalishi oʻngdan chapga',
+    alpha_harakat_title: 'Uch qisqa unli (harakatlar)'
   },
   'uz-Cyrl': {
     nav_home: 'Асосий',
@@ -1957,7 +2002,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_staff_badge: 'Бошқарув ва ўқитиш',
     prof_staff_title_admin: 'Администратор ва устоз панели',
     prof_staff_desc_admin: 'Курслар, дарслар, исломий манбалар, таржималар, Аудиостудия, ўқувчилар ва эфирларни бошқариш.',
-    prof_staff_desc_teacher: 'Ўқув гуруҳларини бошқариш, уй вазифаларини текшириш, имтиҳонлар тайинлаш ва эфирлар ўтказиш.'
+    prof_staff_desc_teacher: 'Ўқув гуруҳларини бошқариш, уй вазифаларини текшириш, имтиҳонлар тайинлаш ва эфирлар ўтказиш.',
+    alpha_empty: 'Алифбо материаллари ҳали қўшилмаган.',
+    alpha_form_isolated: 'Алоҳида',
+    alpha_form_initial: 'Бошида',
+    alpha_form_medial: 'Ўртасида',
+    alpha_form_final: 'Охирида',
+    alpha_connects_both: '✓ Ҳар икки томондан уланади',
+    alpha_no_connect_left: '⊘ Чап томондан уланмайди',
+    alpha_sound_prefix: 'Талаффузи',
+    alpha_positions_title: 'Сўздаги 4 кўриниши (ёзиш учун босинг):',
+    alpha_syllables_title: 'Қисқа унлилар билан бўғинларни ўқиш (эшитиш учун босинг):',
+    alpha_tracing_title: '✍️ Интерактив ҳуснихат (ўнгдан чапга ёзамиз ←)',
+    alpha_tracing_hint: '«{g}» шаклини бармоқ, стилус ёки сичқонча билан чизиқ бўйлаб чизинг.',
+    alpha_clear_sheet: 'Вароқни тозалаш',
+    alpha_rtl_arrow: '← ёзиш йўналиши ўнгдан чапга',
+    alpha_harakat_title: 'Уч қисқа унли (ҳаракатлар)'
   },
   tt: {
     nav_home: 'Баш бит',
@@ -2442,7 +2502,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_staff_badge: 'Идарә итү һәм укыту',
     prof_staff_title_admin: 'Администратор һәм укытучы панеле',
     prof_staff_desc_admin: 'Курслар, дәресләр, ислам чыганаклары, тәрҗемәләр, Аудиостудия, укучылар һәм эфирлар белән идарә итү.',
-    prof_staff_desc_teacher: 'Уку төркемнәре белән идарә итү, өй эшләрен тикшерү, имтиханнар билгеләү һәм эфирлар үткәрү.'
+    prof_staff_desc_teacher: 'Уку төркемнәре белән идарә итү, өй эшләрен тикшерү, имтиханнар билгеләү һәм эфирлар үткәрү.',
+    alpha_empty: 'Әлифба материаллары әле өстәлмәгән.',
+    alpha_form_isolated: 'Аерым',
+    alpha_form_initial: 'Башта',
+    alpha_form_medial: 'Уртада',
+    alpha_form_final: 'Ахырда',
+    alpha_connects_both: '✓ Ике яктан да тоташа',
+    alpha_no_connect_left: '⊘ Сул яктан тоташмый',
+    alpha_sound_prefix: 'Яңгырашы',
+    alpha_positions_title: 'Сүздәге 4 рәвеше (язу өчен басыгыз):',
+    alpha_syllables_title: 'Кыска сузыклар белән иҗекләрне уку (ишетү өчен басыгыз):',
+    alpha_tracing_title: '✍️ Интерактив язу (уңнан сулга язабыз ←)',
+    alpha_tracing_hint: '«{g}» рәвешен бармак, стилус яки тычкан белән юл буйлап йөртеп языгыз.',
+    alpha_clear_sheet: 'Битне чистарту',
+    alpha_rtl_arrow: '← язу юнәлеше уңнан сулга',
+    alpha_harakat_title: 'Өч кыска сузык (хәрәкәләр)'
   },
   tg: {
     nav_home: 'Асосӣ',
@@ -2927,7 +3002,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_staff_badge: 'Идоракунӣ ва таълим',
     prof_staff_title_admin: 'Панели мудир ва омӯзгор',
     prof_staff_desc_admin: 'Идораи курсҳо, дарсҳо, сарчашмаҳои исломӣ, тарҷумаҳо, Аудиостудия, шогирдон ва эфирҳо.',
-    prof_staff_desc_teacher: 'Идораи гурӯҳҳои таълимӣ, санҷиши вазифаҳои хонагӣ, таъини имтиҳонҳо ва баргузории эфирҳо.'
+    prof_staff_desc_teacher: 'Идораи гурӯҳҳои таълимӣ, санҷиши вазифаҳои хонагӣ, таъини имтиҳонҳо ва баргузории эфирҳо.',
+    alpha_empty: 'Маводи алифбо ҳанӯз илова нашудааст.',
+    alpha_form_isolated: 'Алоҳида',
+    alpha_form_initial: 'Дар аввал',
+    alpha_form_medial: 'Дар миёна',
+    alpha_form_final: 'Дар охир',
+    alpha_connects_both: '✓ Аз ҳар ду тараф пайваст мешавад',
+    alpha_no_connect_left: '⊘ Аз тарафи чап пайваст намешавад',
+    alpha_sound_prefix: 'Талаффуз',
+    alpha_positions_title: '4 шакли ҳарф дар калима (барои машқи хат пахш кунед):',
+    alpha_syllables_title: 'Хондани ҳиҷоҳо бо садонокҳои кӯтоҳ (барои шунидан пахш кунед):',
+    alpha_tracing_title: '✍️ Машқи хатти интерактивӣ (аз рост ба чап менависем ←)',
+    alpha_tracing_hint: 'Шакли «{g}»-ро бо ангушт, қалам ё муш дар болои хат кашед.',
+    alpha_clear_sheet: 'Тоза кардани саҳифа',
+    alpha_rtl_arrow: '← самти навиштан аз рост ба чап',
+    alpha_harakat_title: 'Се садоноки кӯтоҳ (ҳаракатҳо)'
   }
 };
 

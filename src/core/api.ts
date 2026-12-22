@@ -245,10 +245,57 @@ export async function fetchLessonBundle(
 
     if (trRows?.length) {
       const tr = buildTrLookup(trRows as TranslationOverlayRow[]);
-      sections = sections.map((s) => ({
-        ...s,
-        title: tr('section', s.id, 'title') ?? tr('section', s.id, 'text') ?? s.title
-      }));
+      sections = sections.map((s) => {
+        let nextConfig = s.config;
+        const cfgStr = tr('section', s.id, 'config_json');
+        if (cfgStr && s.config && typeof s.config === 'object') {
+          try {
+            const parsed = JSON.parse(cfgStr) as Record<string, unknown>;
+            const orig = s.config as Record<string, unknown>;
+            const origLetters = Array.isArray(orig.letters) ? (orig.letters as Record<string, unknown>[]) : null;
+            const trLetters = Array.isArray(parsed.letters) ? (parsed.letters as Record<string, unknown>[]) : null;
+            const origHarakat = Array.isArray(orig.harakat) ? (orig.harakat as Record<string, unknown>[]) : null;
+            const trHarakat = Array.isArray(parsed.harakat) ? (parsed.harakat as Record<string, unknown>[]) : null;
+            nextConfig = {
+              ...orig,
+              ...(origLetters && trLetters
+                ? {
+                    letters: origLetters.map((lt, idx) => ({
+                      ...lt,
+                      ...(trLetters[idx]
+                        ? {
+                            name_ru: trLetters[idx].name_ru ?? lt.name_ru,
+                            sound: trLetters[idx].sound ?? lt.sound,
+                            tip: trLetters[idx].tip ?? lt.tip
+                          }
+                        : {})
+                    }))
+                  }
+                : {}),
+              ...(origHarakat && trHarakat
+                ? {
+                    harakat: origHarakat.map((h, idx) => ({
+                      ...h,
+                      ...(trHarakat[idx]
+                        ? {
+                            name: trHarakat[idx].name ?? h.name,
+                            desc: trHarakat[idx].desc ?? h.desc
+                          }
+                        : {})
+                    }))
+                  }
+                : {})
+            };
+          } catch {
+            // keep original config
+          }
+        }
+        return {
+          ...s,
+          title: tr('section', s.id, 'title') ?? tr('section', s.id, 'text') ?? s.title,
+          config: nextConfig
+        };
+      });
       lines = lines.map((dl) => ({
         ...dl,
         ru: tr('dialog_line', dl.id, 'text') ?? tr('dialog_line', dl.id, 'ru') ?? dl.ru

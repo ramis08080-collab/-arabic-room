@@ -1,5 +1,14 @@
 import { audioPlayer } from '../../core/audio';
+import { uiText, type UiKey } from '../../core/i18n';
 import { esc, ICON_VOLUME } from '../../ui/helpers';
+
+function t(key: UiKey, vars?: Record<string, string>): string {
+  let s = uiText(document.documentElement.lang, key);
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+  }
+  return s;
+}
 
 export interface LetterItem {
   char: string;
@@ -39,17 +48,17 @@ export class AlphabetTrainer {
     const harakat = config.harakat ?? [];
     const audioMap = config.audio_map ?? {};
     if (!letters.length) {
-      container.innerHTML = `<p class="muted">Материалы алфавита ещё не добавлены.</p>`;
+      container.innerHTML = `<p class="muted">${esc(t('alpha_empty'))}</p>`;
       return;
     }
 
     const draw = (): void => {
       const cur = letters[this.selectedIndex] || letters[0];
       const formLabels: Array<['isolated' | 'initial' | 'medial' | 'final', string]> = [
-        ['isolated', 'Отдельно'],
-        ['initial', 'В начале'],
-        ['medial', 'В середине'],
-        ['final', 'В конце']
+        ['isolated', t('alpha_form_isolated')],
+        ['initial', t('alpha_form_initial')],
+        ['medial', t('alpha_form_medial')],
+        ['final', t('alpha_form_final')]
       ];
       const activeGlyph = cur.forms[this.selectedForm];
 
@@ -78,27 +87,27 @@ export class AlphabetTrainer {
             <div class="alpha-details">
               <div class="row">
                 <span class="badge ${cur.connects_left ? 'ok' : 'warn'}">
-                  ${cur.connects_left ? '✓ Соединяется с обеих сторон' : '⊘ Не соединяется слева'}
+                  ${esc(cur.connects_left ? t('alpha_connects_both') : t('alpha_no_connect_left'))}
                 </span>
               </div>
-              <h3 style="margin:10px 0 4px">Звучание: ${esc(cur.sound)}</h3>
+              <h3 style="margin:10px 0 4px">${esc(t('alpha_sound_prefix'))}: ${esc(cur.sound)}</h3>
               <p class="muted small" style="margin:0 0 14px">${esc(cur.tip)}</p>
 
-              <div class="small muted" style="font-weight:700;margin-bottom:6px">4 позиции в слове (нажмите для прописи):</div>
+              <div class="small muted" style="font-weight:700;margin-bottom:6px">${esc(t('alpha_positions_title'))}</div>
               <div class="forms-grid">
                 ${formLabels
                   .map(
                     ([fk, label]) => `
                   <button type="button" class="form-box ${this.selectedForm === fk ? 'active' : ''}" data-form-key="${fk}">
                     <span class="ar form-glyph">${esc(cur.forms[fk])}</span>
-                    <span class="small muted">${label}</span>
+                    <span class="small muted">${esc(label)}</span>
                   </button>
                 `
                   )
                   .join('')}
               </div>
 
-              <div class="small muted" style="font-weight:700;margin:14px 0 6px">Чтение слогов с краткими гласными (нажмите, чтобы услышать):</div>
+              <div class="small muted" style="font-weight:700;margin:14px 0 6px">${esc(t('alpha_syllables_title'))}</div>
               <div class="row">
                 ${cur.syllables
                   .map(
@@ -117,11 +126,11 @@ export class AlphabetTrainer {
         <div class="card" style="margin-top:14px">
           <div class="row" style="justify-content:space-between;margin-bottom:10px">
             <div>
-              <h3 style="margin:0">✍️ Интерактивная пропись (пишем справа налево ←)</h3>
-              <p class="small muted" style="margin:2px 0 0">Обведите форму «${esc(activeGlyph)}» пальцем, стилусом или мышью по контуру на строке.</p>
+              <h3 style="margin:0">${esc(t('alpha_tracing_title'))}</h3>
+              <p class="small muted" style="margin:2px 0 0">${esc(t('alpha_tracing_hint', { g: activeGlyph }))}</p>
             </div>
             <div class="row">
-              <button type="button" class="btn outline sm" id="canvas-clear">Очистить лист</button>
+              <button type="button" class="btn outline sm" id="canvas-clear">${esc(t('alpha_clear_sheet'))}</button>
             </div>
           </div>
           <div class="canvas-wrap">
@@ -132,7 +141,7 @@ export class AlphabetTrainer {
         ${
           harakat.length
             ? `
-          <h3 style="margin:22px 0 10px">Три краткие гласные (харакаты)</h3>
+          <h3 style="margin:22px 0 10px">${esc(t('alpha_harakat_title'))}</h3>
           <div class="grid" style="margin-top:0">
             ${harakat
               .map(
@@ -212,7 +221,7 @@ export class AlphabetTrainer {
     ctx.fillStyle = 'rgba(15, 110, 86, 0.55)';
     ctx.font = '600 13px Manrope, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('← направление письма справа налево', w - 36, 26);
+    ctx.fillText(t('alpha_rtl_arrow'), w - 36, 26);
 
     // Полупрозрачный каллиграфический трафарет буквы
     ctx.fillStyle = 'rgba(15, 110, 86, 0.16)';
