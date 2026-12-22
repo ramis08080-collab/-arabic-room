@@ -747,43 +747,41 @@ export class ExerciseRunner {
       opts.onComplete(scorePct, this.mistakes);
     }
 
+    const lg = settingsManager.prefs.lang;
+    const tr = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
     container.innerHTML = `
       <div class="card" style="text-align:center;padding:28px 20px">
         <span class="badge ${isGolden ? 'ok' : 'warn'}">
-          ${
+          ${esc(
             opts.finalCheckMode
               ? isGolden
-                ? '⭐ Золотой результат урока!'
-                : 'Проверка завершена'
-              : 'Практика завершена'
-          }
+                ? tr('ex_golden_badge')
+                : tr('ex_check_done_badge')
+              : tr('ex_practice_done_badge')
+          )}
         </span>
         <div style="font-size:48px;font-weight:800;color:var(--brand);margin:8px 0">${scorePct}%</div>
         <p class="muted" style="margin:0 0 16px">
-          Правильных ответов: <b>${this.correctCount}</b> из <b>${total}</b>.
-          ${
-            opts.finalCheckMode && !isGolden
-              ? 'Наберите 90% и выше без подсказок, чтобы закрыть урок на золото.'
-              : ''
-          }
+          ${esc(tr('ex_correct_of').replace('{ok}', String(this.correctCount)).replace('{tot}', String(total)))}
+          ${opts.finalCheckMode && !isGolden ? ` ${esc(tr('ex_golden_hint'))}` : ''}
         </p>
         <div class="row" style="justify-content:center">
-          <button type="button" class="btn" id="ex-restart">Пройти ещё раз</button>
+          <button type="button" class="btn" id="ex-restart">${esc(tr('srs_train_again'))}</button>
         </div>
       </div>
 
       ${
         this.mistakes.length
           ? `
-        <h3 style="margin:22px 0 10px">Разбор допущенных ошибок (${this.mistakes.length})</h3>
+        <h3 style="margin:22px 0 10px">${esc(tr('ex_mistakes_title').replace('{n}', String(this.mistakes.length)))}</h3>
         <div class="list-stack">
           ${this.mistakes
             .map(
               (m) => `
             <div class="card">
               <div style="font-weight:700;margin-bottom:6px">${esc(m.prompt)}</div>
-              <div class="small muted">Ваш ответ: <span style="color:var(--danger)">${esc(m.yours)}</span></div>
-              <div class="small">Правильно: <b class="${hasArabic(m.expected) ? 'ar' : ''}">${esc(m.expected)}</b></div>
+              <div class="small muted">${esc(tr('ex_your_answer'))}: <span style="color:var(--danger)">${esc(m.yours)}</span></div>
+              <div class="small">${esc(tr('ex_correct_answer'))}: <b class="${hasArabic(m.expected) ? 'ar' : ''}">${esc(m.expected)}</b></div>
               ${m.explanation ? `<div class="small muted" style="margin-top:6px">${esc(m.explanation)}</div>` : ''}
             </div>
           `

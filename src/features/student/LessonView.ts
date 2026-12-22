@@ -189,14 +189,21 @@ export class LessonView {
     return sources
       .map((src) => {
         let citation = src.title;
+        const lg = settingsManager.prefs.lang;
         if (src.source_type === 'quran' && src.surah_name_ru && src.ayah_from) {
           const ayahRange =
             src.ayah_to && src.ayah_to !== src.ayah_from ? `${src.ayah_from}–${src.ayah_to}` : `${src.ayah_from}`;
-          citation = `Священный Коран · Сура ${src.surah_number} «${src.surah_name_ru}», аят ${ayahRange}`;
+          citation = uiText(lg, 'les_quran_cite')
+            .replace('{num}', String(src.surah_number ?? ''))
+            .replace('{name}', src.surah_name_ru)
+            .replace('{ayah}', ayahRange);
         } else if (src.source_type === 'hadith' && src.collection_name) {
-          citation = `Хадис · ${src.collection_name}${src.hadith_number ? `, № ${src.hadith_number}` : ''} (${
-            src.authenticity_grade === 'sahih' ? 'достоверный — сахих' : src.authenticity_grade || ''
-          })`;
+          const grade =
+            src.authenticity_grade === 'sahih' ? uiText(lg, 'les_hadith_sahih') : src.authenticity_grade || '';
+          citation = uiText(lg, 'les_hadith_cite')
+            .replace('{col}', src.collection_name)
+            .replace('{num}', src.hadith_number ? `, № ${src.hadith_number}` : '')
+            .replace('{grade}', grade);
         }
 
         return `
@@ -478,7 +485,7 @@ export class LessonView {
             <div class="row" style="justify-content:space-between">
               <div class="row" style="gap:6px">
                 ${w.part_of_speech ? `<span class="badge">${esc(posLabel(w.part_of_speech))}</span>` : ''}
-                ${w.gender ? `<span class="badge">${w.gender === 'm' ? 'м.р.' : 'ж.р.'}</span>` : ''}
+                ${w.gender ? `<span class="badge">${esc(uiText(settingsManager.prefs.lang, w.gender === 'm' ? 'les_gender_m' : 'les_gender_f'))}</span>` : ''}
                 ${practicedSet.has(w.id) ? `<span class="badge ok">${esc(t('les_in_practice'))}</span>` : ''}
               </div>
               <div class="row" style="gap:6px">
@@ -515,7 +522,7 @@ export class LessonView {
               }
             </div>
 
-            ${w.grammar_notes ? `<p class="small muted" style="margin:8px 0 0">${esc(w.grammar_notes)}</p>` : ''}
+            ${w.grammar_notes ? `<p class="small muted" style="margin:8px 0 0" dir="ltr">${this.renderMixedArabic(w.grammar_notes)}</p>` : ''}
 
             ${
               w.examples.length
@@ -613,11 +620,17 @@ export class LessonView {
                   .map(
                     (row) =>
                       `<tr>${row
-                        .map((cell) =>
-                          /[\u0600-\u06FF]/.test(cell)
-                            ? `<td class="ar" style="font-size:20px">${esc(formatArabic(cell, this.harakat))}</td>`
-                            : `<td>${esc(cell)}</td>`
-                        )
+                        .map((cell) => {
+                          const hasAr = /[\u0600-\u06FF]/.test(cell);
+                          const hasLtr = /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(cell);
+                          if (hasAr && !hasLtr) {
+                            return `<td class="ar" dir="rtl" style="font-size:20px">${esc(formatArabic(cell, this.harakat))}</td>`;
+                          }
+                          if (hasAr) {
+                            return `<td dir="ltr">${this.renderMixedArabic(cell)}</td>`;
+                          }
+                          return `<td>${esc(cell)}</td>`;
+                        })
                         .join('')}</tr>`
                   )
                   .join('')}
@@ -638,11 +651,11 @@ export class LessonView {
                 (cmp) => `
               <div class="compare-box">
                 <div class="compare-pair">
-                  <div class="ar" style="font-size:20px">${esc(cmp.left)}</div>
+                  ${this.renderCompareSide(cmp.left)}
                   <div style="font-weight:800;color:var(--brand)">↔</div>
-                  <div class="ar" style="font-size:20px">${esc(cmp.right)}</div>
+                  ${this.renderCompareSide(cmp.right)}
                 </div>
-                <div class="small muted" style="margin-top:6px">${esc(cmp.note)}</div>
+                <div class="small muted" style="margin-top:6px" dir="ltr">${this.renderMixedArabic(cmp.note)}</div>
               </div>
             `
               )
@@ -717,32 +730,34 @@ export class LessonView {
           await opts.onProgressUpdated();
 
           const passed = scorePct >= LESSON_PASS_PCT;
+          const lg = settingsManager.prefs.lang;
           const gateBanner = document.createElement('div');
           gateBanner.className = 'card';
           gateBanner.style.marginBottom = '14px';
           gateBanner.style.borderColor = passed ? 'var(--ok)' : 'var(--danger)';
           gateBanner.innerHTML = `
             <span class="badge ${passed ? 'ok' : 'danger-badge'}">
-              ${
-                passed
-                  ? `✓ Урок зачтён (${scorePct}%) · Следующий шаг открыт`
-                  : `Пока не зачтено (${scorePct}% из нужных ${LESSON_PASS_PCT}%)`
-              }
+              ${esc(
+                (passed ? uiText(lg, 'les_passed_badge') : uiText(lg, 'les_failed_badge'))
+                  .replace('{pct}', String(scorePct))
+                  .replace('{need}', String(LESSON_PASS_PCT))
+              )}
             </span>
             <p class="small muted" style="margin:8px 0 12px">
-              ${
-                passed
-                  ? 'Отличная работа! Теперь закрепите слова урока в Практике (для перехода между главами нужно ≥ 70% слов главы) или вернитесь к списку уроков модуля.'
-                  : `Изучите разбор ошибок ниже и пройдите проверку повторно на ${LESSON_PASS_PCT}%+, чтобы открыть следующий урок.`
-              }
+              ${esc(
+                (passed ? uiText(lg, 'les_passed_desc') : uiText(lg, 'les_failed_desc')).replace(
+                  '{need}',
+                  String(LESSON_PASS_PCT)
+                )
+              )}
             </p>
             <div class="row" style="gap:8px">
               ${
                 opts.bundle.words.length > 0 && opts.onPracticeLessonWords
-                  ? `<button type="button" class="btn sm" id="final-practice-words">Закрепить слова урока →</button>`
+                  ? `<button type="button" class="btn sm" id="final-practice-words">${esc(uiText(lg, 'les_practice_words_btn'))}</button>`
                   : ''
               }
-              <button type="button" class="btn outline sm" id="final-back-module">← К урокам модуля</button>
+              <button type="button" class="btn outline sm" id="final-back-module">${esc(uiText(lg, 'les_back_module_btn'))}</button>
             </div>
           `;
           slot.prepend(gateBanner);
@@ -756,5 +771,31 @@ export class LessonView {
         }
       });
     });
+  }
+
+  private renderMixedArabic(text: string): string {
+    const arRun = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u0640]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+    let out = '';
+    let last = 0;
+    for (const m of text.matchAll(arRun)) {
+      const idx = m.index ?? 0;
+      if (idx > last) out += esc(text.slice(last, idx));
+      out += `<span class="ar-inline" dir="rtl">${esc(formatArabic(m[0], this.harakat))}</span>`;
+      last = idx + m[0].length;
+    }
+    if (last < text.length) out += esc(text.slice(last));
+    return out;
+  }
+
+  private renderCompareSide(text: string): string {
+    const hasAr = /[\u0600-\u06FF]/.test(text);
+    const hasLtr = /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(text);
+    if (hasAr && !hasLtr) {
+      return `<div class="ar" dir="rtl" style="font-size:20px">${esc(formatArabic(text, this.harakat))}</div>`;
+    }
+    if (hasAr) {
+      return `<div dir="ltr" style="font-size:15px;line-height:1.5">${this.renderMixedArabic(text)}</div>`;
+    }
+    return `<div style="font-size:15px">${esc(text)}</div>`;
   }
 }

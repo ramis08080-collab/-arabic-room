@@ -396,14 +396,12 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       <section class="card home-staff-bar">
         <div class="row" style="justify-content:space-between;width:100%">
           <div>
-            <b>Рабочие инструменты ${isAdmin ? 'администратора и преподавателя' : 'преподавателя'}</b>
-            <div class="small muted">Быстрый доступ к управлению группами, проверке заданий${
-              isAdmin ? ', редактору курсов и Аудиостудии' : ''
-            }.</div>
+            <b>${esc(isAdmin ? t('home_staff_admin') : t('home_staff_teacher'))}</b>
+            <div class="small muted">${esc(isAdmin ? t('home_staff_desc_admin') : t('home_staff_desc_teacher'))}</div>
           </div>
           <div class="row" style="gap:8px">
-            <button type="button" class="btn outline sm" id="home-open-teacher">Кабинет преподавателя</button>
-            ${isAdmin ? `<button type="button" class="btn sm" id="home-open-admin">Администрирование</button>` : ''}
+            <button type="button" class="btn outline sm" id="home-open-teacher">${esc(t('home_btn_teacher'))}</button>
+            ${isAdmin ? `<button type="button" class="btn sm" id="home-open-admin">${esc(t('home_btn_admin'))}</button>` : ''}
           </div>
         </div>
       </section>

@@ -262,11 +262,24 @@ export async function fetchLessonBundle(
           ru: tr('word_example', ex.id, 'text') ?? tr('word_example', ex.id, 'ru') ?? ex.ru
         }))
       }));
-      grammar = grammar.map((gb) => ({
-        ...gb,
-        title: tr('grammar_block', gb.id, 'title') ?? gb.title,
-        explanation_md: tr('grammar_block', gb.id, 'text') ?? tr('grammar_block', gb.id, 'explanation_md') ?? gb.explanation_md
-      }));
+      grammar = grammar.map((gb) => {
+        const parseJson = <T>(raw: string | null, fallback: T): T => {
+          if (!raw) return fallback;
+          try {
+            return JSON.parse(raw) as T;
+          } catch {
+            return fallback;
+          }
+        };
+        return {
+          ...gb,
+          title: tr('grammar_block', gb.id, 'title') ?? gb.title,
+          explanation_md: tr('grammar_block', gb.id, 'text') ?? tr('grammar_block', gb.id, 'explanation_md') ?? gb.explanation_md,
+          tables_json: parseJson(tr('grammar_block', gb.id, 'tables_json'), gb.tables_json),
+          comparisons_json: parseJson(tr('grammar_block', gb.id, 'comparisons_json'), gb.comparisons_json),
+          examples_json: parseJson(tr('grammar_block', gb.id, 'examples_json'), gb.examples_json)
+        };
+      });
       exercises = exercises.map((ex) => ({
         ...ex,
         prompt_ru: tr('exercise', ex.id, 'prompt_ru') ?? tr('exercise', ex.id, 'text') ?? ex.prompt_ru,
@@ -276,7 +289,10 @@ export async function fetchLessonBundle(
       sources = sources.map((src) => ({
         ...src,
         title: tr('islamic_source', src.id, 'title') ?? src.title,
-        ru_translation: tr('islamic_source', src.id, 'text') ?? tr('islamic_source', src.id, 'ru_translation') ?? src.ru_translation
+        ru_translation: tr('islamic_source', src.id, 'text') ?? tr('islamic_source', src.id, 'ru_translation') ?? src.ru_translation,
+        surah_name_ru: tr('islamic_source', src.id, 'surah_name_ru') ?? src.surah_name_ru,
+        collection_name: tr('islamic_source', src.id, 'collection_name') ?? src.collection_name,
+        bibliography_ref: tr('islamic_source', src.id, 'bibliography_ref') ?? src.bibliography_ref
       }));
     }
   }
