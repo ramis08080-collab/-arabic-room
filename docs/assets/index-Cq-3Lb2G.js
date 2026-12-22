@@ -1,0 +1,3902 @@
+(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))a(r);new MutationObserver(r=>{for(const i of r)if(i.type==="childList")for(const n of i.addedNodes)n.tagName==="LINK"&&n.rel==="modulepreload"&&a(n)}).observe(document,{childList:!0,subtree:!0});function t(r){const i={};return r.integrity&&(i.integrity=r.integrity),r.referrerPolicy&&(i.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?i.credentials="include":r.crossOrigin==="anonymous"?i.credentials="omit":i.credentials="same-origin",i}function a(r){if(r.ep)return;r.ep=!0;const i=t(r);fetch(r.href,i)}})();const gn=Symbol.for("@supabase/supabase-js.traceContextExtractor");function _n(){return globalThis[gn]}function As(s,e){var t={};for(var a in s)Object.prototype.hasOwnProperty.call(s,a)&&e.indexOf(a)<0&&(t[a]=s[a]);if(s!=null&&typeof Object.getOwnPropertySymbols=="function")for(var r=0,a=Object.getOwnPropertySymbols(s);r<a.length;r++)e.indexOf(a[r])<0&&Object.prototype.propertyIsEnumerable.call(s,a[r])&&(t[a[r]]=s[a[r]]);return t}function vn(s,e,t,a){function r(i){return i instanceof t?i:new t(function(n){n(i)})}return new(t||(t=Promise))(function(i,n){function o(d){try{c(a.next(d))}catch(u){n(u)}}function l(d){try{c(a.throw(d))}catch(u){n(u)}}function c(d){d.done?i(d.value):r(d.value).then(o,l)}c((a=a.apply(s,e||[])).next())})}const bn=s=>s?(...e)=>s(...e):(...e)=>fetch(...e);class ba extends Error{constructor(e,t="FunctionsError",a){super(e),this.name=t,this.context=a}toJSON(){return{name:this.name,message:this.message,context:this.context}}}class yn extends ba{constructor(e){super("Failed to send a request to the Edge Function","FunctionsFetchError",e)}}class Da extends ba{constructor(e){super("Relay Error invoking the Edge Function","FunctionsRelayError",e)}}class Ba extends ba{constructor(e){super("Edge Function returned a non-2xx status code","FunctionsHttpError",e)}}var ta;(function(s){s.Any="any",s.ApNortheast1="ap-northeast-1",s.ApNortheast2="ap-northeast-2",s.ApSouth1="ap-south-1",s.ApSoutheast1="ap-southeast-1",s.ApSoutheast2="ap-southeast-2",s.CaCentral1="ca-central-1",s.EuCentral1="eu-central-1",s.EuWest1="eu-west-1",s.EuWest2="eu-west-2",s.EuWest3="eu-west-3",s.SaEast1="sa-east-1",s.UsEast1="us-east-1",s.UsWest1="us-west-1",s.UsWest2="us-west-2"})(ta||(ta={}));class wn{constructor(e,{headers:t={},customFetch:a,region:r=ta.Any}={}){this.url=e,this.headers=t,this.region=r,this.fetch=bn(a)}setAuth(e){this.headers.Authorization=`Bearer ${e}`}invoke(e){return vn(this,arguments,void 0,function*(t,a={}){var r,i;let n,o,l;try{const{headers:c,method:d,body:u,signal:m,timeout:p}=a;let f={},{region:g}=a;g||(g=this.region);const b=new URL(`${this.url}/${t}`);g&&g!=="any"&&(f["x-region"]=g,b.searchParams.set("forceFunctionRegion",g));let v;const y=!!c&&Object.keys(c).some(A=>A.toLowerCase()==="content-type");u&&!y?typeof Blob<"u"&&u instanceof Blob||u instanceof ArrayBuffer?(f["Content-Type"]=u.type||"application/octet-stream",v=u):typeof u=="string"?(f["Content-Type"]="text/plain",v=u):typeof FormData<"u"&&u instanceof FormData?v=u:(f["Content-Type"]="application/json",v=JSON.stringify(u)):u&&typeof u!="string"&&!(typeof Blob<"u"&&u instanceof Blob)&&!(u instanceof ArrayBuffer)&&!(typeof FormData<"u"&&u instanceof FormData)?v=JSON.stringify(u):v=u;let k=m;p&&(o=new AbortController,n=setTimeout(()=>o.abort(),p),m?(k=o.signal,l=()=>o.abort(),m.addEventListener("abort",l)):k=o.signal);const $=yield this.fetch(b.toString(),{method:d||"POST",headers:Object.assign(Object.assign(Object.assign({},f),this.headers),c),body:v,signal:k}).catch(A=>{throw new yn(A)}),x=$.headers.get("x-relay-error");if(x&&x==="true")throw new Da($);if(!$.ok)throw new Ba($);let E=((r=$.headers.get("Content-Type"))!==null&&r!==void 0?r:"text/plain").split(";")[0].trim().toLowerCase(),S;return E==="application/json"?S=yield $.json():E==="application/octet-stream"||E==="application/pdf"?S=yield $.blob():E==="text/event-stream"?S=$:E==="multipart/form-data"?S=yield $.formData():S=yield $.text(),{data:S,error:null,response:$}}catch(c){return{data:null,error:c,response:c instanceof Ba||c instanceof Da?c.context:void 0}}finally{n&&clearTimeout(n),l&&((i=a.signal)===null||i===void 0||i.removeEventListener("abort",l))}})}}var bt=class extends Error{constructor(s){super(s.message),this.name="PostgrestError",this.details=s.details,this.hint=s.hint,this.code=s.code}toJSON(){return{name:this.name,message:this.message,details:this.details,hint:this.hint,code:this.code}}};const mi=3,za=s=>Math.min(1e3*2**s,3e4),kn=[520,503],fi=["GET","HEAD","OPTIONS"];function zt(s){"@babel/helpers - typeof";return zt=typeof Symbol=="function"&&typeof Symbol.iterator=="symbol"?function(e){return typeof e}:function(e){return e&&typeof Symbol=="function"&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},zt(s)}function $n(s,e){if(zt(s)!="object"||!s)return s;var t=s[Symbol.toPrimitive];if(t!==void 0){var a=t.call(s,e);if(zt(a)!="object")return a;throw new TypeError("@@toPrimitive must return a primitive value.")}return(e==="string"?String:Number)(s)}function xn(s){var e=$n(s,"string");return zt(e)=="symbol"?e:e+""}function Sn(s,e,t){return(e=xn(e))in s?Object.defineProperty(s,e,{value:t,enumerable:!0,configurable:!0,writable:!0}):s[e]=t,s}function Fa(s,e){var t=Object.keys(s);if(Object.getOwnPropertySymbols){var a=Object.getOwnPropertySymbols(s);e&&(a=a.filter(function(r){return Object.getOwnPropertyDescriptor(s,r).enumerable})),t.push.apply(t,a)}return t}function Qe(s){for(var e=1;e<arguments.length;e++){var t=arguments[e]!=null?arguments[e]:{};e%2?Fa(Object(t),!0).forEach(function(a){Sn(s,a,t[a])}):Object.getOwnPropertyDescriptors?Object.defineProperties(s,Object.getOwnPropertyDescriptors(t)):Fa(Object(t)).forEach(function(a){Object.defineProperty(s,a,Object.getOwnPropertyDescriptor(t,a))})}return s}function Ha(s,e){return new Promise(t=>{if(e?.aborted){t();return}const a=setTimeout(()=>{e?.removeEventListener("abort",r),t()},s);function r(){clearTimeout(a),t()}e?.addEventListener("abort",r)})}function En(s,e,t,a){return!(!a||t>=mi||!fi.includes(s)||!kn.includes(e))}async function gi(s,e,t,a){let r=0;for(;;){const l=Qe({},t.headers);r>0&&(l["X-Retry-Count"]=String(r));let c;try{c=await s(e,{method:t.method,headers:l,body:t.body,signal:t.signal})}catch(d){var i;if(d?.name==="AbortError"||d?.code==="ABORT_ERR"||d?.name==="TimeoutError"&&(!((i=t.signal)===null||i===void 0)&&i.aborted)||!fi.includes(t.method))throw d;if(a&&r<mi){const u=za(r);r++,await Ha(u,t.signal);continue}throw d}if(En(t.method,c.status,r,a)){var n,o;const d=(n=(o=c.headers)===null||o===void 0?void 0:o.get("Retry-After"))!==null&&n!==void 0?n:null,u=d!==null?Math.max(0,parseInt(d,10)||0)*1e3:za(r);await c.text(),r++,await Ha(u,t.signal);continue}return c}}var Tn=class{constructor(s){var e,t,a,r,i;this.shouldThrowOnError=!1,this.retryEnabled=!0,this.method=s.method,this.url=s.url,this.headers=new Headers(s.headers),this.schema=s.schema,this.body=s.body,this.shouldThrowOnError=(e=s.shouldThrowOnError)!==null&&e!==void 0?e:!1,this.signal=s.signal,this.isMaybeSingle=(t=s.isMaybeSingle)!==null&&t!==void 0?t:!1,this.shouldStripNulls=(a=s.shouldStripNulls)!==null&&a!==void 0?a:!1,this.urlLengthLimit=(r=s.urlLengthLimit)!==null&&r!==void 0?r:8e3,this.retryEnabled=(i=s.retry)!==null&&i!==void 0?i:!0,s.fetch?this.fetch=s.fetch:this.fetch=fetch}throwOnError(){return this.shouldThrowOnError=!0,this}stripNulls(){if(this.headers.get("Accept")==="text/csv")throw new Error("stripNulls() cannot be used with csv()");return this.shouldStripNulls=!0,this}setHeader(s,e){return this.headers=new Headers(this.headers),this.headers.set(s,e),this}retry(s){return this.retryEnabled=s,this}then(s,e){var t=this;if(this.schema===void 0||(["GET","HEAD"].includes(this.method)?this.headers.set("Accept-Profile",this.schema):this.headers.set("Content-Profile",this.schema)),this.method!=="GET"&&this.method!=="HEAD"&&this.headers.set("Content-Type","application/json"),this.shouldStripNulls){const n=this.headers.get("Accept");n==="application/vnd.pgrst.object+json"?this.headers.set("Accept","application/vnd.pgrst.object+json;nulls=stripped"):(!n||n==="application/json")&&this.headers.set("Accept","application/vnd.pgrst.array+json;nulls=stripped")}const a=this.fetch;let i=(async()=>{const n={};t.headers.forEach((l,c)=>{n[c]=l});const o=await gi(a,t.url.toString(),{method:t.method,headers:n,body:JSON.stringify(t.body,(l,c)=>typeof c=="bigint"?c.toString():c),signal:t.signal},t.retryEnabled);return await t.processResponse(o)})();return this.shouldThrowOnError||(i=i.catch(n=>{var o;let l="",c="",d="";const u=n?.cause;if(u){var m,p,f,g;const y=(m=u?.message)!==null&&m!==void 0?m:"",k=(p=u?.code)!==null&&p!==void 0?p:"";l=`${(f=n?.name)!==null&&f!==void 0?f:"FetchError"}: ${n?.message}`,l+=`
+
+Caused by: ${(g=u?.name)!==null&&g!==void 0?g:"Error"}: ${y}`,k&&(l+=` (${k})`),u?.stack&&(l+=`
+${u.stack}`)}else{var b;l=(b=n?.stack)!==null&&b!==void 0?b:""}const v=this.url.toString().length;return n?.name==="AbortError"||n?.code==="ABORT_ERR"?(d="",c="Request was aborted (timeout or manual cancellation)",v>this.urlLengthLimit&&(c+=`. Note: Your request URL is ${v} characters, which may exceed server limits. If selecting many fields, consider using views. If filtering with large arrays (e.g., .in('id', [many IDs])), consider using an RPC function to pass values server-side.`)):(u?.name==="HeadersOverflowError"||u?.code==="UND_ERR_HEADERS_OVERFLOW")&&(d="",c="HTTP headers exceeded server limits (typically 16KB)",v>this.urlLengthLimit&&(c+=`. Your request URL is ${v} characters. If selecting many fields, consider using views. If filtering with large arrays (e.g., .in('id', [200+ IDs])), consider using an RPC function instead.`)),{success:!1,error:{message:`${(o=n?.name)!==null&&o!==void 0?o:"FetchError"}: ${n?.message}`,details:l,hint:c,code:d},data:null,count:null,status:0,statusText:""}})),i.then(s,e)}async processResponse(s){var e=this;let t=null,a=null,r=null,i=s.status,n=s.statusText;if(s.ok){var o,l;if(e.method!=="HEAD"){var c;const p=await s.text();if(p!=="")if(e.headers.get("Accept")==="text/csv")a=p;else if(e.headers.get("Accept")&&(!((c=e.headers.get("Accept"))===null||c===void 0)&&c.includes("application/vnd.pgrst.plan+text")))a=p;else try{a=JSON.parse(p)}catch{if(t={message:p},a=null,e.shouldThrowOnError)throw new bt({message:p,details:"",hint:"",code:""})}}const u=(o=e.headers.get("Prefer"))===null||o===void 0?void 0:o.match(/count=(exact|planned|estimated)/),m=(l=s.headers.get("content-range"))===null||l===void 0?void 0:l.split("/");if(u&&m&&m.length>1&&(r=parseInt(m[1])),e.isMaybeSingle&&Array.isArray(a))if(a.length>1){if(t={code:"PGRST116",details:`Results contain ${a.length} rows, application/vnd.pgrst.object+json requires 1 row`,hint:null,message:"JSON object requested, multiple (or no) rows returned"},a=null,r=null,i=406,n="Not Acceptable",e.shouldThrowOnError){var d;throw new bt(Qe(Qe({},t),{},{hint:(d=t.hint)!==null&&d!==void 0?d:""}))}}else a.length===1?a=a[0]:a=null}else{const u=await s.text();try{t=JSON.parse(u),Array.isArray(t)&&s.status===404&&(a=[],t=null,i=200,n="OK")}catch{s.status===404&&u===""?(i=204,n="No Content"):t={message:u}}if(t&&e.shouldThrowOnError)throw new bt(t)}return{success:t===null,error:t,data:a,count:r,status:i,statusText:n}}returns(){return this}overrideTypes(){return this}},An=class extends Tn{throwOnError(){return super.throwOnError()}select(s){let e=!1;const t=(s??"*").split("").map(a=>/\s/.test(a)&&!e?"":(a==='"'&&(e=!e),a)).join("");return this.url.searchParams.set("select",t),this.headers.append("Prefer","return=representation"),this}order(s,{ascending:e=!0,nullsFirst:t,foreignTable:a,referencedTable:r=a}={}){const i=r?`${r}.order`:"order",n=this.url.searchParams.get(i);return this.url.searchParams.set(i,`${n?`${n},`:""}${s}.${e?"asc":"desc"}${t===void 0?"":t?".nullsfirst":".nullslast"}`),this}limit(s,{foreignTable:e,referencedTable:t=e}={}){const a=typeof t>"u"?"limit":`${t}.limit`;return this.url.searchParams.set(a,`${s}`),this}range(s,e,{foreignTable:t,referencedTable:a=t}={}){const r=typeof a>"u"?"offset":`${a}.offset`,i=typeof a>"u"?"limit":`${a}.limit`;return this.url.searchParams.set(r,`${s}`),this.url.searchParams.set(i,`${e-s+1}`),this}abortSignal(s){return this.signal=s,this}single(){return this.headers.set("Accept","application/vnd.pgrst.object+json"),this}maybeSingle(){return this.isMaybeSingle=!0,this}csv(){return this.headers.set("Accept","text/csv"),this}geojson(){return this.headers.set("Accept","application/geo+json"),this}explain({analyze:s=!1,verbose:e=!1,settings:t=!1,buffers:a=!1,wal:r=!1,format:i="text"}={}){var n;const o=[s?"analyze":null,e?"verbose":null,t?"settings":null,a?"buffers":null,r?"wal":null].filter(Boolean).join("|"),l=(n=this.headers.get("Accept"))!==null&&n!==void 0?n:"application/json";return this.headers.set("Accept",`application/vnd.pgrst.plan+${i}; for="${l}"; options=${o};`),i==="json"?this:this}rollback(){return this.headers.append("Prefer","tx=rollback"),this}returns(){return this}maxAffected(s){return this.headers.append("Prefer","handling=strict"),this.headers.append("Prefer",`max-affected=${s}`),this}};const Wa=new RegExp("[,()]");var mt=class extends An{throwOnError(){return super.throwOnError()}eq(s,e){return this.url.searchParams.append(s,`eq.${e}`),this}neq(s,e){return this.url.searchParams.append(s,`neq.${e}`),this}gt(s,e){return this.url.searchParams.append(s,`gt.${e}`),this}gte(s,e){return this.url.searchParams.append(s,`gte.${e}`),this}lt(s,e){return this.url.searchParams.append(s,`lt.${e}`),this}lte(s,e){return this.url.searchParams.append(s,`lte.${e}`),this}like(s,e){return this.url.searchParams.append(s,`like.${e}`),this}likeAllOf(s,e){return this.url.searchParams.append(s,`like(all).{${e.join(",")}}`),this}likeAnyOf(s,e){return this.url.searchParams.append(s,`like(any).{${e.join(",")}}`),this}ilike(s,e){return this.url.searchParams.append(s,`ilike.${e}`),this}ilikeAllOf(s,e){return this.url.searchParams.append(s,`ilike(all).{${e.join(",")}}`),this}ilikeAnyOf(s,e){return this.url.searchParams.append(s,`ilike(any).{${e.join(",")}}`),this}regexMatch(s,e){return this.url.searchParams.append(s,`match.${e}`),this}regexIMatch(s,e){return this.url.searchParams.append(s,`imatch.${e}`),this}is(s,e){return this.url.searchParams.append(s,`is.${e}`),this}isDistinct(s,e){return this.url.searchParams.append(s,`isdistinct.${e}`),this}in(s,e){const t=Array.from(new Set(e)).map(a=>typeof a=="string"&&Wa.test(a)?`"${a}"`:`${a}`).join(",");return this.url.searchParams.append(s,`in.(${t})`),this}notIn(s,e){const t=Array.from(new Set(e)).map(a=>typeof a=="string"&&Wa.test(a)?`"${a}"`:`${a}`).join(",");return this.url.searchParams.append(s,`not.in.(${t})`),this}contains(s,e){return typeof e=="string"?this.url.searchParams.append(s,`cs.${e}`):Array.isArray(e)?this.url.searchParams.append(s,`cs.{${e.join(",")}}`):this.url.searchParams.append(s,`cs.${JSON.stringify(e)}`),this}containedBy(s,e){return typeof e=="string"?this.url.searchParams.append(s,`cd.${e}`):Array.isArray(e)?this.url.searchParams.append(s,`cd.{${e.join(",")}}`):this.url.searchParams.append(s,`cd.${JSON.stringify(e)}`),this}rangeGt(s,e){return this.url.searchParams.append(s,`sr.${e}`),this}rangeGte(s,e){return this.url.searchParams.append(s,`nxl.${e}`),this}rangeLt(s,e){return this.url.searchParams.append(s,`sl.${e}`),this}rangeLte(s,e){return this.url.searchParams.append(s,`nxr.${e}`),this}rangeAdjacent(s,e){return this.url.searchParams.append(s,`adj.${e}`),this}overlaps(s,e){return typeof e=="string"?this.url.searchParams.append(s,`ov.${e}`):this.url.searchParams.append(s,`ov.{${e.join(",")}}`),this}textSearch(s,e,{config:t,type:a}={}){let r="";a==="plain"?r="pl":a==="phrase"?r="ph":a==="websearch"&&(r="w");const i=t===void 0?"":`(${t})`;return this.url.searchParams.append(s,`${r}fts${i}.${e}`),this}match(s){return Object.entries(s).filter(([e,t])=>t!==void 0).forEach(([e,t])=>{this.url.searchParams.append(e,`eq.${t}`)}),this}not(s,e,t){return this.url.searchParams.append(s,`not.${e}.${t}`),this}or(s,{foreignTable:e,referencedTable:t=e}={}){const a=t?`${t}.or`:"or";return this.url.searchParams.append(a,`(${s})`),this}filter(s,e,t){return this.url.searchParams.append(s,`${e}.${t}`),this}},Ln=class{constructor(s,{headers:e={},schema:t,fetch:a,urlLengthLimit:r=8e3,retry:i}){this.url=s,this.headers=new Headers(e),this.schema=t,this.fetch=a,this.urlLengthLimit=r,this.retry=i}cloneRequestState(){return{url:new URL(this.url.toString()),headers:new Headers(this.headers)}}select(s,e){const{head:t=!1,count:a}=e??{},r=t?"HEAD":"GET";let i=!1;const n=(s??"*").split("").map(c=>/\s/.test(c)&&!i?"":(c==='"'&&(i=!i),c)).join(""),{url:o,headers:l}=this.cloneRequestState();return o.searchParams.set("select",n),a&&l.append("Prefer",`count=${a}`),new mt({method:r,url:o,headers:l,schema:this.schema,fetch:this.fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}insert(s,{count:e,defaultToNull:t=!0}={}){var a;const r="POST",{url:i,headers:n}=this.cloneRequestState();if(e&&n.append("Prefer",`count=${e}`),t||n.append("Prefer","missing=default"),Array.isArray(s)){const o=s.reduce((l,c)=>l.concat(Object.keys(c)),[]);if(o.length>0){const l=[...new Set(o)].map(c=>`"${c}"`);i.searchParams.set("columns",l.join(","))}}return new mt({method:r,url:i,headers:n,schema:this.schema,body:s,fetch:(a=this.fetch)!==null&&a!==void 0?a:fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}upsert(s,{onConflict:e,ignoreDuplicates:t=!1,count:a,defaultToNull:r=!0}={}){var i;const n="POST",{url:o,headers:l}=this.cloneRequestState();if(l.append("Prefer",`resolution=${t?"ignore":"merge"}-duplicates`),e!==void 0&&o.searchParams.set("on_conflict",e),a&&l.append("Prefer",`count=${a}`),r||l.append("Prefer","missing=default"),Array.isArray(s)){const c=s.reduce((d,u)=>d.concat(Object.keys(u)),[]);if(c.length>0){const d=[...new Set(c)].map(u=>`"${u}"`);o.searchParams.set("columns",d.join(","))}}return new mt({method:n,url:o,headers:l,schema:this.schema,body:s,fetch:(i=this.fetch)!==null&&i!==void 0?i:fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}update(s,{count:e}={}){var t;const a="PATCH",{url:r,headers:i}=this.cloneRequestState();return e&&i.append("Prefer",`count=${e}`),new mt({method:a,url:r,headers:i,schema:this.schema,body:s,fetch:(t=this.fetch)!==null&&t!==void 0?t:fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}delete({count:s}={}){var e;const t="DELETE",{url:a,headers:r}=this.cloneRequestState();return s&&r.append("Prefer",`count=${s}`),new mt({method:t,url:a,headers:r,schema:this.schema,fetch:(e=this.fetch)!==null&&e!==void 0?e:fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}};function Rn(s,e){try{const n=JSON.parse(s);if(n&&typeof n=="object"&&!Array.isArray(n)){var t,a,r,i;return new bt({message:String((t=n.message)!==null&&t!==void 0?t:s),details:(a=n.details)!==null&&a!==void 0?a:"",hint:(r=n.hint)!==null&&r!==void 0?r:"",code:(i=n.code)!==null&&i!==void 0?i:""})}}catch{}return new bt({message:s||e,details:"",hint:"",code:""})}function Ka(s,e,t){var a;const r=s;return{success:!1,error:new bt({message:`${(a=r?.name)!==null&&a!==void 0?a:"FetchError"}: ${r?.message}`,details:"",hint:"",code:""}),data:null,count:null,status:e,statusText:t}}function In(s,e){return e===void 0||e<=0?s:(t,a)=>{const r=new AbortController,i=setTimeout(()=>r.abort(),e),n=a?.signal;if(n){if(n.aborted)return clearTimeout(i),s(t,a);const o=()=>{clearTimeout(i),r.abort()};return n.addEventListener("abort",o,{once:!0}),s(t,Qe(Qe({},a),{},{signal:r.signal})).finally(()=>{clearTimeout(i),n.removeEventListener("abort",o)})}return s(t,Qe(Qe({},a),{},{signal:r.signal})).finally(()=>clearTimeout(i))}}var On=class _i{constructor(e,{headers:t={},schema:a,fetch:r,timeout:i,urlLengthLimit:n=8e3,retry:o,wrapFetch:l}={}){this.url=e,this.headers=new Headers(t),this.schemaName=a,this.urlLengthLimit=n,this.timeout=i,this.wrapFetch=l,this.baseFetch=r??globalThis.fetch,this.fetch=this.baseFetch?this.decorateFetch(this.baseFetch):void 0,this.retry=o}decorateFetch(e){return In(this.wrapFetch?this.wrapFetch(e):e,this.timeout)}from(e,t){var a,r;if(!e||typeof e!="string"||e.trim()==="")throw new Error("Invalid relation name: relation must be a non-empty string.");return new Ln(new URL(`${this.url}/${e}`),{headers:new Headers(this.headers),schema:this.schemaName,fetch:t?.fetch?this.decorateFetch(t.fetch):this.fetch,urlLengthLimit:(a=t?.urlLengthLimit)!==null&&a!==void 0?a:this.urlLengthLimit,retry:(r=t?.retry)!==null&&r!==void 0?r:this.retry})}schema(e){return new _i(this.url,{headers:this.headers,schema:e,fetch:this.baseFetch,timeout:this.timeout,wrapFetch:this.wrapFetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}async getOpenApiSpec(){var e=this,t;const a=new Headers(e.headers);a.set("Accept","application/openapi+json"),e.schemaName&&a.set("Accept-Profile",e.schemaName);const r={};a.forEach((c,d)=>{r[d]=c});const i=(t=e.fetch)!==null&&t!==void 0?t:globalThis.fetch;let n;try{var o;n=await gi(i,`${e.url}/`,{method:"GET",headers:r},(o=e.retry)!==null&&o!==void 0?o:!0)}catch(c){return Ka(c,0,"")}let l;try{l=await n.text()}catch(c){return Ka(c,n.status,n.statusText)}if(n.ok)try{return{success:!0,error:null,data:JSON.parse(l),count:null,status:n.status,statusText:n.statusText}}catch{}return{success:!1,error:Rn(l,n.statusText),data:null,count:null,status:n.status,statusText:n.statusText}}rpc(e,t={},{head:a=!1,get:r=!1,count:i}={}){var n;let o;const l=new URL(`${this.url}/rpc/${e}`);let c;const d=p=>p!==null&&typeof p=="object"&&(!Array.isArray(p)||p.some(d)),u=a&&Object.values(t).some(d);u?(o="POST",c=t):a||r?(o=a?"HEAD":"GET",Object.entries(t).filter(([p,f])=>f!==void 0).map(([p,f])=>[p,Array.isArray(f)?`{${f.join(",")}}`:`${f}`]).forEach(([p,f])=>{l.searchParams.append(p,f)})):(o="POST",c=t);const m=new Headers(this.headers);return u?m.set("Prefer",i?`count=${i},return=minimal`:"return=minimal"):i&&m.set("Prefer",`count=${i}`),new mt({method:o,url:l,headers:m,schema:this.schemaName,body:c,fetch:(n=this.fetch)!==null&&n!==void 0?n:fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}};class Cn{constructor(){}static detectEnvironment(){var e;if(typeof WebSocket<"u")return{type:"native",wsConstructor:WebSocket};const t=globalThis;if(typeof globalThis<"u"&&typeof t.WebSocket<"u")return{type:"native",wsConstructor:t.WebSocket};const a=typeof global<"u"?global:void 0;if(a&&typeof a.WebSocket<"u")return{type:"native",wsConstructor:a.WebSocket};if(typeof globalThis<"u"&&typeof t.WebSocketPair<"u"&&typeof globalThis.WebSocket>"u")return{type:"cloudflare",error:"Cloudflare Workers detected. WebSocket clients are not supported in Cloudflare Workers.",workaround:"Use Cloudflare Workers WebSocket API for server-side WebSocket handling, or deploy to a different runtime."};if(typeof globalThis<"u"&&t.EdgeRuntime||typeof navigator<"u"&&(!((e=navigator.userAgent)===null||e===void 0)&&e.includes("Vercel-Edge")))return{type:"unsupported",error:"Edge runtime detected (Vercel Edge/Netlify Edge). WebSockets are not supported in edge functions.",workaround:"Use serverless functions or a different deployment target for WebSocket functionality."};const r=globalThis.process;if(r){const i=r.versions;if(i&&i.node)return{type:"unsupported",error:"Node.js detected but native WebSocket not found.",workaround:"Ensure you are running Node.js 22+ or provide a WebSocket implementation via the transport option."}}return{type:"unsupported",error:"Unknown JavaScript runtime without WebSocket support.",workaround:"Ensure you're running in a supported environment (browser, Node.js, Deno) or provide a custom WebSocket implementation."}}static getWebSocketConstructor(){const e=this.detectEnvironment();if(e.wsConstructor)return e.wsConstructor;let t=e.error||"WebSocket not supported in this environment.";throw e.workaround&&(t+=`
+
+Suggested solution: ${e.workaround}`),new Error(t)}static isWebSocketSupported(){try{return this.detectEnvironment().type==="native"}catch{return!1}}}const Pn="2.120.0",jn=`realtime-js/${Pn}`,vi="1.0.0",bi="2.0.0",qn=bi,Nn=1e4,Mn=15e3,Un=1e4,Dn=100,Me={closed:"closed",errored:"errored",joined:"joined",joining:"joining",leaving:"leaving"},yi={close:"phx_close",error:"phx_error",join:"phx_join",leave:"phx_leave",access_token:"access_token"},sa={connecting:"connecting",closing:"closing",closed:"closed"};class Ft{constructor(e){this.HEADER_LENGTH=1,this.USER_BROADCAST_PUSH_META_LENGTH=6,this.KINDS={userBroadcastPush:3,userBroadcast:4},this.BINARY_ENCODING=0,this.JSON_ENCODING=1,this.BROADCAST_EVENT="broadcast",this.allowedMetadataKeys=Ft.DEFAULT_METADATA_KEYS,this.allowedMetadataKeys=e??Ft.DEFAULT_METADATA_KEYS}encode(e,t){if(e.event===this.BROADCAST_EVENT&&!(e.payload instanceof ArrayBuffer)&&typeof e.payload.event=="string")return t(this._binaryEncodeUserBroadcastPush(e));let a=[e.join_ref,e.ref,e.topic,e.event,e.payload];return t(JSON.stringify(a))}_binaryEncodeUserBroadcastPush(e){var t;return this._isArrayBuffer((t=e.payload)===null||t===void 0?void 0:t.payload)?this._encodeBinaryUserBroadcastPush(e):this._encodeJsonUserBroadcastPush(e)}_encodeBinaryUserBroadcastPush(e){var t,a;const r=(a=(t=e.payload)===null||t===void 0?void 0:t.payload)!==null&&a!==void 0?a:new ArrayBuffer(0);return this._encodeUserBroadcastPush(e,this.BINARY_ENCODING,r)}_encodeJsonUserBroadcastPush(e){var t,a;const r=(a=(t=e.payload)===null||t===void 0?void 0:t.payload)!==null&&a!==void 0?a:{},n=new TextEncoder().encode(JSON.stringify(r)).buffer;return this._encodeUserBroadcastPush(e,this.JSON_ENCODING,n)}_encodeUserBroadcastPush(e,t,a){var r,i;const n=new TextEncoder,o=n.encode(e.topic),l=n.encode((r=e.ref)!==null&&r!==void 0?r:""),c=n.encode((i=e.join_ref)!==null&&i!==void 0?i:""),d=n.encode(e.payload.event),u=this.allowedMetadataKeys?this._pick(e.payload,this.allowedMetadataKeys):{},m=n.encode(Object.keys(u).length===0?"":JSON.stringify(u));if(c.length>255)throw new Error(`joinRef length ${c.length} exceeds maximum of 255`);if(l.length>255)throw new Error(`ref length ${l.length} exceeds maximum of 255`);if(o.length>255)throw new Error(`topic length ${o.length} exceeds maximum of 255`);if(d.length>255)throw new Error(`userEvent length ${d.length} exceeds maximum of 255`);if(m.length>255)throw new Error(`metadata length ${m.length} exceeds maximum of 255`);const p=this.USER_BROADCAST_PUSH_META_LENGTH+c.length+l.length+o.length+d.length+m.length,f=new ArrayBuffer(this.HEADER_LENGTH+p),g=new DataView(f),b=new Uint8Array(f);let v=0;g.setUint8(v++,this.KINDS.userBroadcastPush),g.setUint8(v++,c.length),g.setUint8(v++,l.length),g.setUint8(v++,o.length),g.setUint8(v++,d.length),g.setUint8(v++,m.length),g.setUint8(v++,t),b.set(c,v),v+=c.length,b.set(l,v),v+=l.length,b.set(o,v),v+=o.length,b.set(d,v),v+=d.length,b.set(m,v),v+=m.length;var y=new Uint8Array(f.byteLength+a.byteLength);return y.set(new Uint8Array(f),0),y.set(new Uint8Array(a),f.byteLength),y.buffer}decode(e,t){if(this._isArrayBuffer(e)){let a=this._binaryDecode(e);return t(a)}if(typeof e=="string"){const a=JSON.parse(e),[r,i,n,o,l]=a;return t({join_ref:r,ref:i,topic:n,event:o,payload:l})}return t({})}_binaryDecode(e){const t=new DataView(e),a=t.getUint8(0),r=new TextDecoder;switch(a){case this.KINDS.userBroadcast:return this._decodeUserBroadcast(e,t,r)}}_decodeUserBroadcast(e,t,a){const r=t.getUint8(1),i=t.getUint8(2),n=t.getUint8(3),o=t.getUint8(4);let l=this.HEADER_LENGTH+4;const c=a.decode(e.slice(l,l+r));l=l+r;const d=a.decode(e.slice(l,l+i));l=l+i;const u=a.decode(e.slice(l,l+n));l=l+n;const m=e.slice(l,e.byteLength),p=o===this.JSON_ENCODING?JSON.parse(a.decode(m)):m,f={type:this.BROADCAST_EVENT,event:d,payload:p};return n>0&&(f.meta=JSON.parse(u)),{join_ref:null,ref:null,topic:c,event:this.BROADCAST_EVENT,payload:f}}_isArrayBuffer(e){var t;return e instanceof ArrayBuffer||((t=e?.constructor)===null||t===void 0?void 0:t.name)==="ArrayBuffer"}_pick(e,t){return!e||typeof e!="object"?{}:Object.fromEntries(Object.entries(e).filter(([a])=>t.includes(a)))}}Ft.DEFAULT_METADATA_KEYS=["persist"];var Q;(function(s){s.abstime="abstime",s.bool="bool",s.date="date",s.daterange="daterange",s.float4="float4",s.float8="float8",s.int2="int2",s.int4="int4",s.int4range="int4range",s.int8="int8",s.int8range="int8range",s.json="json",s.jsonb="jsonb",s.money="money",s.numeric="numeric",s.oid="oid",s.reltime="reltime",s.text="text",s.time="time",s.timestamp="timestamp",s.timestamptz="timestamptz",s.timetz="timetz",s.tsrange="tsrange",s.tstzrange="tstzrange"})(Q||(Q={}));const Va=(s,e,t={})=>{var a;const r=(a=t.skipTypes)!==null&&a!==void 0?a:[];return e?Object.keys(e).reduce((i,n)=>(i[n]=Bn(n,s,e,r),i),{}):{}},Bn=(s,e,t,a)=>{const r=e.find(o=>o.name===s),i=r?.type,n=t[s];return i&&!a.includes(i)?wi(i,n):aa(n)},wi=(s,e)=>{if(s.charAt(0)==="_"){const t=s.slice(1,s.length);return Wn(e,t)}switch(s){case Q.bool:return zn(e);case Q.float4:case Q.float8:case Q.int2:case Q.int4:case Q.int8:case Q.numeric:case Q.oid:return Fn(e);case Q.json:case Q.jsonb:return Hn(e);case Q.timestamp:return Kn(e);case Q.abstime:case Q.date:case Q.daterange:case Q.int4range:case Q.int8range:case Q.money:case Q.reltime:case Q.text:case Q.time:case Q.timestamptz:case Q.timetz:case Q.tsrange:case Q.tstzrange:return aa(e);default:return aa(e)}},aa=s=>s,zn=s=>{switch(s){case"t":return!0;case"f":return!1;default:return s}},Fn=s=>{if(typeof s=="string"){const e=parseFloat(s);if(!Number.isNaN(e))return e}return s},Hn=s=>{if(typeof s=="string")try{return JSON.parse(s)}catch{return s}return s},Wn=(s,e)=>{if(typeof s!="string")return s;const t=s.length-1,a=s[t];if(s[0]==="{"&&a==="}"){let i;const n=s.slice(1,t);try{i=JSON.parse("["+n+"]")}catch{i=n?n.split(","):[]}return i.map(o=>wi(e,o))}return s},Kn=s=>typeof s=="string"?s.replace(" ","T"):s,ki=s=>{const e=new URL(s);return e.protocol=e.protocol.replace(/^ws/i,"http"),e.pathname=e.pathname.replace(/\/+$/,"").replace(/\/socket\/websocket$/i,"").replace(/\/socket$/i,"").replace(/\/websocket$/i,""),e.pathname===""||e.pathname==="/"?e.pathname="/api/broadcast":e.pathname=e.pathname+"/api/broadcast",e.href};var yt=s=>typeof s=="function"?s:function(){return s},Vn=typeof self<"u"?self:null,ft=typeof window<"u"?window:null,Le=Vn||ft||globalThis,Gn="2.0.0",Jn=1e4,Yn=1e3,Qn=100,Re={connecting:0,open:1,closing:2,closed:3},me={closed:"closed",errored:"errored",joined:"joined",joining:"joining",leaving:"leaving"},Ce={close:"phx_close",error:"phx_error",join:"phx_join",reply:"phx_reply",leave:"phx_leave"},ra={longpoll:"longpoll",websocket:"websocket"},Xn={complete:4},ia="base64url.bearer.phx.",ts=class{constructor(s,e,t,a){this.channel=s,this.event=e,this.payload=t||function(){return{}},this.receivedResp=null,this.timeout=a,this.timeoutTimer=null,this.recHooks=[],this.sent=!1,this.ref=void 0}resend(s){this.timeout=s,this.reset(),this.send()}send(){this.hasReceived("timeout")||(this.startTimeout(),this.sent=!0,this.channel.socket.push({topic:this.channel.topic,event:this.event,payload:this.payload(),ref:this.ref,join_ref:this.channel.joinRef()}))}receive(s,e){return this.hasReceived(s)&&e(this.receivedResp.response),this.recHooks.push({status:s,callback:e}),this}reset(){this.cancelRefEvent(),this.ref=null,this.refEvent=null,this.receivedResp=null,this.sent=!1}destroy(){this.cancelRefEvent(),this.cancelTimeout()}matchReceive({status:s,response:e,_ref:t}){this.recHooks.filter(a=>a.status===s).forEach(a=>a.callback(e))}cancelRefEvent(){this.refEvent&&this.channel.off(this.refEvent)}cancelTimeout(){clearTimeout(this.timeoutTimer),this.timeoutTimer=null}startTimeout(){this.timeoutTimer&&this.cancelTimeout(),this.ref=this.channel.socket.makeRef(),this.refEvent=this.channel.replyEventName(this.ref),this.channel.on(this.refEvent,s=>{this.cancelRefEvent(),this.cancelTimeout(),this.receivedResp=s,this.matchReceive(s)}),this.timeoutTimer=setTimeout(()=>{this.trigger("timeout",{})},this.timeout)}hasReceived(s){return this.receivedResp&&this.receivedResp.status===s}trigger(s,e){this.channel.trigger(this.refEvent,{status:s,response:e})}},$i=class{constructor(s,e){this.callback=s,this.timerCalc=e,this.timer=void 0,this.tries=0}reset(){this.tries=0,clearTimeout(this.timer)}scheduleTimeout(){clearTimeout(this.timer),this.timer=setTimeout(()=>{this.tries=this.tries+1,this.callback()},this.timerCalc(this.tries+1))}},Zn=class{constructor(s,e,t){this.state=me.closed,this.topic=s,this.params=yt(e||{}),this.socket=t,this.bindings=[],this.bindingRef=0,this.timeout=this.socket.timeout,this.joinedOnce=!1,this.joinPush=new ts(this,Ce.join,this.params,this.timeout),this.pushBuffer=[],this.stateChangeRefs=[],this.rejoinTimer=new $i(()=>{this.socket.isConnected()&&this.rejoin()},this.socket.rejoinAfterMs),this.stateChangeRefs.push(this.socket.onError(()=>this.rejoinTimer.reset())),this.stateChangeRefs.push(this.socket.onOpen(()=>{this.rejoinTimer.reset(),this.isErrored()&&this.rejoin()})),this.joinPush.receive("ok",()=>{this.state=me.joined,this.rejoinTimer.reset(),this.pushBuffer.forEach(a=>a.send()),this.pushBuffer=[]}),this.joinPush.receive("error",a=>{this.state=me.errored,this.socket.hasLogger()&&this.socket.log("channel",`error ${this.topic}`,a),this.socket.isConnected()&&this.rejoinTimer.scheduleTimeout()}),this.onClose(()=>{this.rejoinTimer.reset(),this.socket.hasLogger()&&this.socket.log("channel",`close ${this.topic}`),this.state=me.closed,this.socket.remove(this)}),this.onError(a=>{this.socket.hasLogger()&&this.socket.log("channel",`error ${this.topic}`,a),this.isJoining()&&this.joinPush.reset(),this.state=me.errored,this.socket.isConnected()&&this.rejoinTimer.scheduleTimeout()}),this.joinPush.receive("timeout",()=>{this.socket.hasLogger()&&this.socket.log("channel",`timeout ${this.topic}`,this.joinPush.timeout),new ts(this,Ce.leave,yt({}),this.timeout).send(),this.state=me.errored,this.joinPush.reset(),this.socket.isConnected()&&this.rejoinTimer.scheduleTimeout()}),this.on(Ce.reply,(a,r)=>{this.trigger(this.replyEventName(r),a)})}join(s=this.timeout){if(this.joinedOnce)throw new Error("tried to join multiple times. 'join' can only be called a single time per channel instance");return this.timeout=s,this.joinedOnce=!0,this.rejoin(),this.joinPush}teardown(){this.pushBuffer.forEach(s=>s.destroy()),this.pushBuffer=[],this.rejoinTimer.reset(),this.joinPush.destroy(),this.state=me.closed,this.bindings=[]}onClose(s){this.on(Ce.close,s)}onError(s){return this.on(Ce.error,e=>s(e))}on(s,e){let t=this.bindingRef++;return this.bindings.push({event:s,ref:t,callback:e}),t}off(s,e){this.bindings=this.bindings.filter(t=>!(t.event===s&&(typeof e>"u"||e===t.ref)))}canPush(){return this.socket.isConnected()&&this.isJoined()}push(s,e,t=this.timeout){if(e=e||{},!this.joinedOnce)throw new Error(`tried to push '${s}' to '${this.topic}' before joining. Use channel.join() before pushing events`);let a=new ts(this,s,function(){return e},t);return this.canPush()?a.send():(a.startTimeout(),this.pushBuffer.push(a)),a}leave(s=this.timeout){this.rejoinTimer.reset(),this.joinPush.cancelTimeout(),this.state=me.leaving;let e=()=>{this.socket.hasLogger()&&this.socket.log("channel",`leave ${this.topic}`),this.trigger(Ce.close,"leave")},t=new ts(this,Ce.leave,yt({}),s);return t.receive("ok",()=>e()).receive("timeout",()=>e()),t.send(),this.canPush()||t.trigger("ok",{}),t}onMessage(s,e,t){return e}filterBindings(s,e,t){return!0}isMember(s,e,t,a){return this.topic!==s?!1:a&&a!==this.joinRef()?(this.socket.hasLogger()&&this.socket.log("channel","dropping outdated message",{topic:s,event:e,payload:t,joinRef:a}),!1):!0}joinRef(){return this.joinPush.ref}rejoin(s=this.timeout){this.isLeaving()||(this.socket.leaveOpenTopic(this.topic),this.state=me.joining,this.joinPush.resend(s))}trigger(s,e,t,a){let r=this.onMessage(s,e,t,a);if(e&&!r)throw new Error("channel onMessage callbacks must return the payload, modified or unmodified");let i=this.bindings.filter(n=>n.event===s&&this.filterBindings(n,e,t));for(let n=0;n<i.length;n++)i[n].callback(r,t,a||this.joinRef())}replyEventName(s){return`chan_reply_${s}`}isClosed(){return this.state===me.closed}isErrored(){return this.state===me.errored}isJoined(){return this.state===me.joined}isJoining(){return this.state===me.joining}isLeaving(){return this.state===me.leaving}},gs=class{static request(s,e,t,a,r,i,n){if(Le.XDomainRequest){let o=new Le.XDomainRequest;return this.xdomainRequest(o,s,e,a,r,i,n)}else if(Le.XMLHttpRequest){let o=new Le.XMLHttpRequest;return this.xhrRequest(o,s,e,t,a,r,i,n)}else{if(Le.fetch&&Le.AbortController)return this.fetchRequest(s,e,t,a,r,i,n);throw new Error("No suitable XMLHttpRequest implementation found")}}static fetchRequest(s,e,t,a,r,i,n){let o={method:s,headers:t,body:a},l=null;return r&&(l=new AbortController,setTimeout(()=>l.abort(),r),o.signal=l.signal),Le.fetch(e,o).then(c=>c.text()).then(c=>this.parseJSON(c)).then(c=>n&&n(c)).catch(c=>{c.name==="AbortError"&&i?i():n&&n(null)}),l}static xdomainRequest(s,e,t,a,r,i,n){return s.timeout=r,s.open(e,t),s.onload=()=>{let o=this.parseJSON(s.responseText);n&&n(o)},i&&(s.ontimeout=i),s.onprogress=()=>{},s.send(a),s}static xhrRequest(s,e,t,a,r,i,n,o){s.open(e,t,!0),s.timeout=i;for(let[l,c]of Object.entries(a))s.setRequestHeader(l,c);return s.onerror=()=>o&&o(null),s.onreadystatechange=()=>{if(s.readyState===Xn.complete&&o){let l=this.parseJSON(s.responseText);o(l)}},n&&(s.ontimeout=n),s.send(r),s}static parseJSON(s){if(!s||s==="")return null;try{return JSON.parse(s)}catch{return console&&console.log("failed to parse JSON response",s),null}}static serialize(s,e){let t=[];for(var a in s){if(!Object.prototype.hasOwnProperty.call(s,a))continue;let r=e?`${e}[${a}]`:a,i=s[a];typeof i=="object"?t.push(this.serialize(i,r)):t.push(encodeURIComponent(r)+"="+encodeURIComponent(i))}return t.join("&")}static appendParams(s,e){if(Object.keys(e).length===0)return s;let t=s.match(/\?/)?"&":"?";return`${s}${t}${this.serialize(e)}`}},eo=s=>{let e="",t=new Uint8Array(s),a=t.byteLength;for(let r=0;r<a;r++)e+=String.fromCharCode(t[r]);return btoa(e)},lt=class{constructor(s,e){e&&e.length===2&&e[1].startsWith(ia)&&(this.authToken=atob(e[1].slice(ia.length))),this.endPoint=null,this.token=null,this.skipHeartbeat=!0,this.reqs=new Set,this.awaitingBatchAck=!1,this.currentBatch=null,this.currentBatchTimer=null,this.batchBuffer=[],this.onopen=function(){},this.onerror=function(){},this.onmessage=function(){},this.onclose=function(){},this.pollEndpoint=this.normalizeEndpoint(s),this.readyState=Re.connecting,setTimeout(()=>this.poll(),0)}normalizeEndpoint(s){return s.replace("ws://","http://").replace("wss://","https://").replace(new RegExp("(.*)/"+ra.websocket),"$1/"+ra.longpoll)}endpointURL(){return gs.appendParams(this.pollEndpoint,{token:this.token})}closeAndRetry(s,e,t){this.close(s,e,t),this.readyState=Re.connecting}ontimeout(){this.onerror("timeout"),this.closeAndRetry(1005,"timeout",!1)}isActive(){return this.readyState===Re.open||this.readyState===Re.connecting}poll(){const s={Accept:"application/json"};this.authToken&&(s["X-Phoenix-AuthToken"]=this.authToken),this.ajax("GET",s,null,()=>this.ontimeout(),e=>{if(e){var{status:t,token:a,messages:r}=e;if(t===410&&this.token!==null){this.onerror(410),this.closeAndRetry(3410,"session_gone",!1);return}this.token=a}else t=0;switch(t){case 200:r.forEach(i=>{setTimeout(()=>this.onmessage({data:i}),0)}),this.poll();break;case 204:this.poll();break;case 410:this.readyState=Re.open,this.onopen({}),this.poll();break;case 403:this.onerror(403),this.close(1008,"forbidden",!1);break;case 0:case 500:this.onerror(500),this.closeAndRetry(1011,"internal server error",500);break;default:throw new Error(`unhandled poll status ${t}`)}})}send(s){typeof s!="string"&&(s=eo(s)),this.currentBatch?this.currentBatch.push(s):this.awaitingBatchAck?this.batchBuffer.push(s):(this.currentBatch=[s],this.currentBatchTimer=setTimeout(()=>{this.batchSend(this.currentBatch),this.currentBatch=null},0))}batchSend(s,e=0){this.awaitingBatchAck=!0;const t=e+Qn,a=s.slice(e,t);this.ajax("POST",{"Content-Type":"application/x-ndjson"},a.join(`
+`),()=>this.onerror("timeout"),r=>{!r||r.status!==200?(this.awaitingBatchAck=!1,this.onerror(r&&r.status),this.closeAndRetry(1011,"internal server error",!1)):t<s.length?this.batchSend(s,t):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(s,e,t){for(let r of this.reqs)r.abort();this.readyState=Re.closed;let a=Object.assign({code:1e3,reason:void 0,wasClean:!0},{code:s,reason:e,wasClean:t});this.batchBuffer=[],clearTimeout(this.currentBatchTimer),this.currentBatchTimer=null,typeof CloseEvent<"u"?this.onclose(new CloseEvent("close",a)):this.onclose(a)}ajax(s,e,t,a,r){let i,n=()=>{this.reqs.delete(i),a()};i=gs.request(s,this.endpointURL(),e,t,this.timeout,n,o=>{this.reqs.delete(i),this.isActive()&&r(o)}),this.reqs.add(i)}},to=class jt{constructor(e,t={}){let a=t.events||{state:"presence_state",diff:"presence_diff"};this.state=Object.create(null),this.pendingDiffs=[],this.channel=e,this.joinRef=null,this.caller={onJoin:function(){},onLeave:function(){},onSync:function(){}},this.channel.on(a.state,r=>{let{onJoin:i,onLeave:n,onSync:o}=this.caller;this.joinRef=this.channel.joinRef(),this.state=jt.syncState(this.state,r,i,n),this.pendingDiffs.forEach(l=>{this.state=jt.syncDiff(this.state,l,i,n)}),this.pendingDiffs=[],o()}),this.channel.on(a.diff,r=>{let{onJoin:i,onLeave:n,onSync:o}=this.caller;this.inPendingSyncState()?this.pendingDiffs.push(r):(this.state=jt.syncDiff(this.state,r,i,n),o())})}onJoin(e){this.caller.onJoin=e}onLeave(e){this.caller.onLeave=e}onSync(e){this.caller.onSync=e}list(e){return jt.list(this.state,e)}inPendingSyncState(){return!this.joinRef||this.joinRef!==this.channel.joinRef()}static syncState(e,t,a,r){let i=this.toNullProtoObj(this.clone(e));t=this.toNullProtoObj(t);let n=Object.create(null),o=Object.create(null);return this.map(i,(l,c)=>{t[l]||(o[l]=c)}),this.map(t,(l,c)=>{let d=i[l];if(d){let u=c.metas.map(g=>g.phx_ref),m=d.metas.map(g=>g.phx_ref),p=c.metas.filter(g=>m.indexOf(g.phx_ref)<0),f=d.metas.filter(g=>u.indexOf(g.phx_ref)<0);p.length>0&&(n[l]=c,n[l].metas=p),f.length>0&&(o[l]=this.clone(d),o[l].metas=f)}else n[l]=c}),this.syncDiff(i,{joins:n,leaves:o},a,r)}static syncDiff(e,t,a,r){e=this.toNullProtoObj(e);let{joins:i,leaves:n}=this.clone(t);return a||(a=function(){}),r||(r=function(){}),this.map(i,(o,l)=>{let c=e[o];if(e[o]=this.clone(l),c){let d=e[o].metas.map(m=>m.phx_ref),u=c.metas.filter(m=>d.indexOf(m.phx_ref)<0);e[o].metas.unshift(...u)}a(o,c,l)}),this.map(n,(o,l)=>{let c=e[o];if(!c)return;let d=l.metas.map(u=>u.phx_ref);c.metas=c.metas.filter(u=>d.indexOf(u.phx_ref)<0),r(o,c,l),c.metas.length===0&&delete e[o]}),e}static list(e,t){return t||(t=function(a,r){return r}),this.map(e,(a,r)=>t(a,r))}static map(e,t){return Object.getOwnPropertyNames(e).map(a=>t(a,e[a]))}static toNullProtoObj(e){if(Object.getPrototypeOf(e)===null)return e;let t=Object.create(null);return Object.getOwnPropertyNames(e).forEach(a=>{t[a]=e[a]}),t}static clone(e){return JSON.parse(JSON.stringify(e))}},ss={HEADER_LENGTH:1,META_LENGTH:4,KINDS:{push:0,reply:1,broadcast:2},encode(s,e){if(s.payload.constructor===ArrayBuffer)return e(this.binaryEncode(s));{let t=[s.join_ref,s.ref,s.topic,s.event,s.payload];return e(JSON.stringify(t))}},decode(s,e){if(s.constructor===ArrayBuffer)return e(this.binaryDecode(s));{let[t,a,r,i,n]=JSON.parse(s);return e({join_ref:t,ref:a,topic:r,event:i,payload:n})}},binaryEncode(s){let{join_ref:e,ref:t,event:a,topic:r,payload:i}=s,n=new TextEncoder,o=n.encode(e),l=n.encode(t),c=n.encode(r),d=n.encode(a);this.assertFieldSize(o.byteLength,"join_ref"),this.assertFieldSize(l.byteLength,"ref"),this.assertFieldSize(c.byteLength,"topic"),this.assertFieldSize(d.byteLength,"event");let u=this.META_LENGTH+o.byteLength+l.byteLength+c.byteLength+d.byteLength,m=new ArrayBuffer(this.HEADER_LENGTH+u),p=new Uint8Array(m),f=new DataView(m),g=0;f.setUint8(g++,this.KINDS.push),f.setUint8(g++,o.byteLength),f.setUint8(g++,l.byteLength),f.setUint8(g++,c.byteLength),f.setUint8(g++,d.byteLength),p.set(o,g),g+=o.byteLength,p.set(l,g),g+=l.byteLength,p.set(c,g),g+=c.byteLength,p.set(d,g),g+=d.byteLength;var b=new Uint8Array(m.byteLength+i.byteLength);return b.set(p,0),b.set(new Uint8Array(i),m.byteLength),b.buffer},assertFieldSize(s,e){if(s>255)throw new Error(`unable to convert ${e} to binary: must be less than or equal to 255 bytes, but is ${s} bytes`)},binaryDecode(s){let e=new DataView(s),t=e.getUint8(0),a=new TextDecoder;switch(t){case this.KINDS.push:return this.decodePush(s,e,a);case this.KINDS.reply:return this.decodeReply(s,e,a);case this.KINDS.broadcast:return this.decodeBroadcast(s,e,a)}},decodePush(s,e,t){let a=e.getUint8(1),r=e.getUint8(2),i=e.getUint8(3),n=this.HEADER_LENGTH+this.META_LENGTH-1,o=t.decode(s.slice(n,n+a));n=n+a;let l=t.decode(s.slice(n,n+r));n=n+r;let c=t.decode(s.slice(n,n+i));n=n+i;let d=s.slice(n,s.byteLength);return{join_ref:o,ref:null,topic:l,event:c,payload:d}},decodeReply(s,e,t){let a=e.getUint8(1),r=e.getUint8(2),i=e.getUint8(3),n=e.getUint8(4),o=this.HEADER_LENGTH+this.META_LENGTH,l=t.decode(s.slice(o,o+a));o=o+a;let c=t.decode(s.slice(o,o+r));o=o+r;let d=t.decode(s.slice(o,o+i));o=o+i;let u=t.decode(s.slice(o,o+n));o=o+n;let m=s.slice(o,s.byteLength),p={status:u,response:m};return{join_ref:l,ref:c,topic:d,event:Ce.reply,payload:p}},decodeBroadcast(s,e,t){let a=e.getUint8(1),r=e.getUint8(2),i=this.HEADER_LENGTH+2,n=t.decode(s.slice(i,i+a));i=i+a;let o=t.decode(s.slice(i,i+r));i=i+r;let l=s.slice(i,s.byteLength);return{join_ref:null,ref:null,topic:n,event:o,payload:l}}},so=class{constructor(s,e={}){this.stateChangeCallbacks={open:[],close:[],error:[],message:[]},this.channels=[],this.sendBuffer=[],this.ref=0,this.fallbackRef=null,this.timeout=e.timeout||Jn,this.transport=e.transport||Le.WebSocket||lt,this.conn=void 0,this.primaryPassedHealthCheck=!1,this.longPollFallbackMs=e.longPollFallbackMs,this.fallbackTimer=null;let t=null;try{t=Le&&Le.sessionStorage}catch{}this.sessionStore=e.sessionStorage||t,this.establishedConnections=0,this.defaultEncoder=ss.encode.bind(ss),this.defaultDecoder=ss.decode.bind(ss),this.closeWasClean=!0,this.disconnecting=!1,this.binaryType=e.binaryType||"arraybuffer",this.connectClock=1,this.pageHidden=!1,this.encode=void 0,this.decode=void 0,this.transport!==lt?(this.encode=e.encode||this.defaultEncoder,this.decode=e.decode||this.defaultDecoder):(this.encode=this.defaultEncoder,this.decode=this.defaultDecoder);let a=null;ft&&ft.addEventListener&&(ft.addEventListener("pagehide",r=>{this.conn&&(this.disconnect(),a=this.connectClock)}),ft.addEventListener("pageshow",r=>{a===this.connectClock&&(a=null,this.connect())}),ft.addEventListener("visibilitychange",()=>{document.visibilityState==="hidden"?this.pageHidden=!0:(this.pageHidden=!1,!this.isConnected()&&!this.closeWasClean&&this.teardown(()=>this.connect()))})),this.heartbeatIntervalMs=e.heartbeatIntervalMs||3e4,this.autoSendHeartbeat=e.autoSendHeartbeat??!0,this.heartbeatCallback=e.heartbeatCallback??(()=>{}),this.rejoinAfterMs=r=>e.rejoinAfterMs?e.rejoinAfterMs(r):[1e3,2e3,5e3][r-1]||1e4,this.reconnectAfterMs=r=>e.reconnectAfterMs?e.reconnectAfterMs(r):[10,50,100,150,200,250,500,1e3,2e3][r-1]||5e3,this.logger=e.logger||null,!this.logger&&e.debug&&(this.logger=(r,i,n)=>{console.log(`${r}: ${i}`,n)}),this.longpollerTimeout=e.longpollerTimeout||2e4,this.params=yt(e.params||{}),this.endPoint=`${s}/${ra.websocket}`,this.vsn=e.vsn||Gn,this.heartbeatTimeoutTimer=null,this.heartbeatTimer=null,this.heartbeatSentAt=null,this.pendingHeartbeatRef=null,this.reconnectTimer=new $i(()=>{if(this.pageHidden){this.log("Not reconnecting as page is hidden!"),this.teardown();return}this.teardown(async()=>{e.beforeReconnect&&await e.beforeReconnect(),this.connect()})},this.reconnectAfterMs),this.authToken=e.authToken&&yt(e.authToken)}getLongPollTransport(){return lt}replaceTransport(s){this.connectClock++,this.closeWasClean=!0,clearTimeout(this.fallbackTimer),this.reconnectTimer.reset(),this.conn&&(this.conn.close(),this.conn=null),this.transport=s}protocol(){return location.protocol.match(/^https/)?"wss":"ws"}endPointURL(){let s=gs.appendParams(gs.appendParams(this.endPoint,this.params()),{vsn:this.vsn});return s.charAt(0)!=="/"?s:s.charAt(1)==="/"?`${this.protocol()}:${s}`:`${this.protocol()}://${location.host}${s}`}disconnect(s,e,t){this.connectClock++,this.disconnecting=!0,this.closeWasClean=!0,clearTimeout(this.fallbackTimer),this.reconnectTimer.reset(),this.teardown(()=>{this.disconnecting=!1,s&&s()},e,t)}connect(s){s&&(console&&console.log("passing params to connect is deprecated. Instead pass :params to the Socket constructor"),this.params=yt(s)),!(this.conn&&!this.disconnecting)&&(this.longPollFallbackMs&&this.transport!==lt?this.connectWithFallback(lt,this.longPollFallbackMs):this.transportConnect())}log(s,e,t){this.logger&&this.logger(s,e,t)}hasLogger(){return this.logger!==null}onOpen(s){let e=this.makeRef();return this.stateChangeCallbacks.open.push([e,s]),e}onClose(s){let e=this.makeRef();return this.stateChangeCallbacks.close.push([e,s]),e}onError(s){let e=this.makeRef();return this.stateChangeCallbacks.error.push([e,s]),e}onMessage(s){let e=this.makeRef();return this.stateChangeCallbacks.message.push([e,s]),e}onHeartbeat(s){this.heartbeatCallback=s}ping(s){if(!this.isConnected())return!1;let e=this.makeRef(),t=Date.now();this.push({topic:"phoenix",event:"heartbeat",payload:{},ref:e});let a=this.onMessage(r=>{r.ref===e&&(this.off([a]),s(Date.now()-t))});return!0}transportName(s){switch(s){case lt:return"LongPoll";default:return s.name}}transportConnect(){this.connectClock++,this.closeWasClean=!1;let s;this.authToken&&(s=["phoenix",`${ia}${btoa(this.authToken()).replace(/=/g,"")}`]),this.conn=new this.transport(this.endPointURL(),s),this.conn.binaryType=this.binaryType,this.conn.timeout=this.longpollerTimeout,this.conn.onopen=()=>this.onConnOpen(),this.conn.onerror=e=>this.onConnError(e),this.conn.onmessage=e=>this.onConnMessage(e),this.conn.onclose=e=>this.onConnClose(e)}getSession(s){return this.sessionStore&&this.sessionStore.getItem(s)}storeSession(s,e){this.sessionStore&&this.sessionStore.setItem(s,e)}connectWithFallback(s,e=2500){clearTimeout(this.fallbackTimer);let t=!1,a=!0,r,i,n=this.transportName(s),o=l=>{this.log("transport",`falling back to ${n}...`,l),this.off([r,i]),a=!1,this.replaceTransport(s),this.transportConnect()};if(this.getSession(`phx:fallback:${n}`))return o("memorized");this.fallbackTimer=setTimeout(o,e),i=this.onError(l=>{this.log("transport","error",l),a&&!t&&(clearTimeout(this.fallbackTimer),o(l))}),this.fallbackRef&&this.off([this.fallbackRef]),this.fallbackRef=this.onOpen(()=>{if(t=!0,!a){let l=this.transportName(s);return this.primaryPassedHealthCheck||this.storeSession(`phx:fallback:${l}`,"true"),this.log("transport",`established ${l} fallback`)}clearTimeout(this.fallbackTimer),this.fallbackTimer=setTimeout(o,e),this.ping(l=>{this.log("transport","connected to primary after",l),this.primaryPassedHealthCheck=!0,clearTimeout(this.fallbackTimer)})}),this.transportConnect()}clearHeartbeats(){clearTimeout(this.heartbeatTimer),clearTimeout(this.heartbeatTimeoutTimer)}onConnOpen(){this.hasLogger()&&this.log("transport",`connected to ${this.endPointURL()}`),this.closeWasClean=!1,this.disconnecting=!1,this.establishedConnections++,this.flushSendBuffer(),this.reconnectTimer.reset(),this.autoSendHeartbeat&&this.resetHeartbeat(),this.triggerStateCallbacks("open")}heartbeatTimeout(){if(this.pendingHeartbeatRef){this.pendingHeartbeatRef=null,this.heartbeatSentAt=null,this.hasLogger()&&this.log("transport","heartbeat timeout. Attempting to re-establish connection");try{this.heartbeatCallback("timeout")}catch(s){this.log("error","error in heartbeat callback",s)}this.triggerChanError(new Error("heartbeat timeout")),this.closeWasClean=!1,this.teardown(()=>this.reconnectTimer.scheduleTimeout(),Yn,"heartbeat timeout")}}resetHeartbeat(){this.conn&&this.conn.skipHeartbeat||(this.pendingHeartbeatRef=null,this.clearHeartbeats(),this.heartbeatTimer=setTimeout(()=>this.sendHeartbeat(),this.heartbeatIntervalMs))}teardown(s,e,t){if(!this.conn)return s&&s();const a=this.conn;this.waitForBufferDone(a,()=>{e?a.close(e,t||""):a.close(),this.waitForSocketClosed(a,()=>{this.conn===a&&(this.conn.onopen=function(){},this.conn.onerror=function(){},this.conn.onmessage=function(){},this.conn.onclose=function(){},this.conn=null),s&&s()})})}waitForBufferDone(s,e,t=1){if(t===5||!s.bufferedAmount){e();return}setTimeout(()=>{this.waitForBufferDone(s,e,t+1)},150*t)}waitForSocketClosed(s,e,t=1){if(t===5||s.readyState===Re.closed){e();return}setTimeout(()=>{this.waitForSocketClosed(s,e,t+1)},150*t)}onConnClose(s){this.conn&&(this.conn.onclose=()=>{}),this.hasLogger()&&this.log("transport","close",s),this.triggerChanError(s),this.clearHeartbeats(),this.closeWasClean||this.reconnectTimer.scheduleTimeout(),this.triggerStateCallbacks("close",s)}onConnError(s){this.hasLogger()&&this.log("transport","error",s);let e=this.transport,t=this.establishedConnections;this.triggerStateCallbacks("error",s,e,t),(e===this.transport||t>0)&&this.triggerChanError(s)}triggerChanError(s){this.channels.forEach(e=>{e.isErrored()||e.isLeaving()||e.isClosed()||e.trigger(Ce.error,s)})}connectionState(){switch(this.conn&&this.conn.readyState){case Re.connecting:return"connecting";case Re.open:return"open";case Re.closing:return"closing";default:return"closed"}}isConnected(){return this.connectionState()==="open"}remove(s){this.off(s.stateChangeRefs),this.channels=this.channels.filter(e=>e!==s)}off(s){for(let e in this.stateChangeCallbacks)this.stateChangeCallbacks[e]=this.stateChangeCallbacks[e].filter(([t])=>s.indexOf(t)===-1)}channel(s,e={}){let t=new Zn(s,e,this);return this.channels.push(t),t}push(s){if(this.hasLogger()){let{topic:e,event:t,payload:a,ref:r,join_ref:i}=s;this.log("push",`${e} ${t} (${i}, ${r})`,a)}this.isConnected()?this.encode(s,e=>this.conn.send(e)):this.sendBuffer.push(()=>this.encode(s,e=>this.conn.send(e)))}makeRef(){let s=this.ref+1;return s===this.ref?this.ref=0:this.ref=s,this.ref.toString()}sendHeartbeat(){if(!this.isConnected()){try{this.heartbeatCallback("disconnected")}catch(s){this.log("error","error in heartbeat callback",s)}return}if(this.pendingHeartbeatRef){this.heartbeatTimeout();return}this.pendingHeartbeatRef=this.makeRef(),this.heartbeatSentAt=Date.now(),this.push({topic:"phoenix",event:"heartbeat",payload:{},ref:this.pendingHeartbeatRef});try{this.heartbeatCallback("sent")}catch(s){this.log("error","error in heartbeat callback",s)}this.heartbeatTimeoutTimer=setTimeout(()=>this.heartbeatTimeout(),this.heartbeatIntervalMs)}flushSendBuffer(){this.isConnected()&&this.sendBuffer.length>0&&(this.sendBuffer.forEach(s=>s()),this.sendBuffer=[])}onConnMessage(s){this.decode(s.data,e=>{let{topic:t,event:a,payload:r,ref:i,join_ref:n}=e;if(i&&i===this.pendingHeartbeatRef){const o=this.heartbeatSentAt?Date.now()-this.heartbeatSentAt:void 0;this.clearHeartbeats();try{this.heartbeatCallback(r.status==="ok"?"ok":"error",o)}catch(l){this.log("error","error in heartbeat callback",l)}this.pendingHeartbeatRef=null,this.heartbeatSentAt=null,this.autoSendHeartbeat&&(this.heartbeatTimer=setTimeout(()=>this.sendHeartbeat(),this.heartbeatIntervalMs))}this.hasLogger()&&this.log("receive",`${r.status||""} ${t} ${a} ${i&&"("+i+")"||""}`.trim(),r);for(let o=0;o<this.channels.length;o++){const l=this.channels[o];l.isMember(t,a,r,n)&&l.trigger(a,r,i,n)}this.triggerStateCallbacks("message",e)})}triggerStateCallbacks(s,...e){try{this.stateChangeCallbacks[s].forEach(([t,a])=>{try{a(...e)}catch(r){this.log("error",`error in ${s} callback`,r)}})}catch(t){this.log("error",`error triggering ${s} callbacks`,t)}}leaveOpenTopic(s){let e=this.channels.find(t=>t.topic===s&&(t.isJoined()||t.isJoining()));e&&(this.hasLogger()&&this.log("transport",`leaving duplicate topic "${s}"`),e.leave())}};class Dt{constructor(e,t){const a=ro(t);this.presence=new to(e.getChannel(),a),this.presence.onJoin((r,i,n)=>{const o=Dt.onJoinPayload(r,i,n);e.getChannel().trigger("presence",o)}),this.presence.onLeave((r,i,n)=>{const o=Dt.onLeavePayload(r,i,n);e.getChannel().trigger("presence",o)}),this.presence.onSync(()=>{e.getChannel().trigger("presence",{event:"sync"})})}get state(){return Dt.transformState(this.presence.state)}static transformState(e){return e=ao(e),Object.getOwnPropertyNames(e).reduce((t,a)=>{const r=e[a];return t[a]=ds(r),t},{})}static onJoinPayload(e,t,a){const r=Ga(t),i=ds(a);return{event:"join",key:e,currentPresences:r,newPresences:i}}static onLeavePayload(e,t,a){const r=Ga(t),i=ds(a);return{event:"leave",key:e,currentPresences:r,leftPresences:i}}}function ds(s){return s.metas.map(e=>{const t=Object.getOwnPropertyDescriptors(e),a=Object.defineProperties({},t);return a.presence_ref=a.phx_ref,delete a.phx_ref,delete a.phx_ref_prev,a})}function ao(s){return JSON.parse(JSON.stringify(s))}function ro(s){return s?.events&&{events:s.events}}function Ga(s){return s?.metas?ds(s):[]}var Ja;(function(s){s.SYNC="sync",s.JOIN="join",s.LEAVE="leave"})(Ja||(Ja={}));class io{get state(){return this.presenceAdapter.state}constructor(e,t){this.channel=e,this.presenceAdapter=new Dt(this.channel.channelAdapter,t)}}function no(s){if(s instanceof Error)return s;if(typeof s=="string")return new Error(s);if(s&&typeof s=="object"){const e=s;if(typeof e.code=="number"){const t=typeof e.reason=="string"&&e.reason?` (${e.reason})`:"";return new Error(`socket closed: ${e.code}${t}`,{cause:s})}return new Error("channel error: transport failure",{cause:s})}return new Error("channel error: connection lost")}class oo{constructor(e,t,a){const r=lo(a);this.channel=e.getSocket().channel(t,r),this.socket=e}get state(){return this.channel.state}set state(e){this.channel.state=e}get joinedOnce(){return this.channel.joinedOnce}get joinPush(){return this.channel.joinPush}get rejoinTimer(){return this.channel.rejoinTimer}on(e,t){return this.channel.on(e,t)}off(e,t){this.channel.off(e,t)}subscribe(e){return this.channel.join(e)}unsubscribe(e){return this.channel.leave(e)}teardown(){this.channel.teardown()}onClose(e){this.channel.onClose(e)}onError(e){return this.channel.onError(e)}push(e,t,a){let r;try{r=this.channel.push(e,t,a)}catch{throw new Error(`tried to push '${e}' to '${this.channel.topic}' before joining. Use channel.subscribe() before pushing events`)}if(this.channel.pushBuffer.length>Dn){const i=this.channel.pushBuffer.shift();i.cancelTimeout(),this.socket.log("channel",`discarded push due to buffer overflow: ${i.event}`,i.payload())}return r}updateJoinPayload(e){const t=this.channel.joinPush.payload();this.channel.joinPush.payload=()=>Object.assign(Object.assign({},t),e)}canPush(){return this.socket.isConnected()&&this.state===Me.joined}isJoined(){return this.state===Me.joined}isJoining(){return this.state===Me.joining}isClosed(){return this.state===Me.closed}isLeaving(){return this.state===Me.leaving}updateFilterBindings(e){this.channel.filterBindings=e}updatePayloadTransform(e){this.channel.onMessage=e}getChannel(){return this.channel}}function lo(s){return{config:Object.assign({broadcast:{ack:!1,self:!1},presence:{key:"",enabled:!1},private:!1},s.config)}}const co=/[,()"\\]/,uo=s=>co.test(s)||s!==s.trim(),ho=s=>`"${s.replace(/\\/g,"\\\\").replace(/"/g,'\\"')}"`,Ya=s=>{const e=s===null?"null":String(s);return uo(e)?ho(e):e},po=s=>s===null?"null":String(s),mo=(s,e)=>{if(s==="in"){const t=Array.isArray(e)?e:[e];if(t.length===0)throw new Error("Realtime `in` filter requires at least one value.");return`in.(${Array.from(new Set(t)).map(r=>Ya(r)).join(",")})`}return s==="is"?`is.${po(e)}`:`${s}.${Ya(e)}`};class fo{constructor(){this.filters=[]}add(e,t,a,r=!1){const i=r?"not.":"";return this.filters.push(`${e}=${i}${mo(t,a)}`),this}eq(e,t){return this.add(e,"eq",t)}neq(e,t){return this.add(e,"neq",t)}gt(e,t){return this.add(e,"gt",t)}gte(e,t){return this.add(e,"gte",t)}lt(e,t){return this.add(e,"lt",t)}lte(e,t){return this.add(e,"lte",t)}in(e,t){return this.add(e,"in",t)}like(e,t){return this.add(e,"like",t)}ilike(e,t){return this.add(e,"ilike",t)}match(e,t){return this.add(e,"match",t)}imatch(e,t){return this.add(e,"imatch",t)}is(e,t){return this.add(e,"is",t)}isDistinct(e,t){return this.add(e,"isdistinct",t)}not(e,t,a){return this.add(e,t,a,!0)}build(){return this.filters.join(",")}toString(){return this.build()}}var Qa;(function(s){s.ALL="*",s.INSERT="INSERT",s.UPDATE="UPDATE",s.DELETE="DELETE"})(Qa||(Qa={}));var Je;(function(s){s.BROADCAST="broadcast",s.PRESENCE="presence",s.POSTGRES_CHANGES="postgres_changes",s.SYSTEM="system"})(Je||(Je={}));var Pe;(function(s){s.SUBSCRIBED="SUBSCRIBED",s.TIMED_OUT="TIMED_OUT",s.CLOSED="CLOSED",s.CHANNEL_ERROR="CHANNEL_ERROR"})(Pe||(Pe={}));class je{get state(){return this.channelAdapter.state}set state(e){this.channelAdapter.state=e}get joinedOnce(){return this.channelAdapter.joinedOnce}get timeout(){return this.socket.timeout}get joinPush(){return this.channelAdapter.joinPush}get rejoinTimer(){return this.channelAdapter.rejoinTimer}constructor(e,t={config:{}},a){var r,i;if(this.topic=e,this.params=t,this.socket=a,this.bindings={},this.subTopic=e.replace(/^realtime:/i,""),this.params.config=Object.assign({broadcast:{ack:!1,self:!1},presence:{key:"",enabled:!1},private:!1},t.config),this.channelAdapter=new oo(this.socket.socketAdapter,e,this.params),this.presence=new io(this),this._onClose(()=>{this.socket._remove(this)}),this._updateFilterTransform(),this.broadcastEndpointURL=ki(this.socket.socketAdapter.endPointURL()),this.private=this.params.config.private||!1,!this.private&&(!((i=(r=this.params.config)===null||r===void 0?void 0:r.broadcast)===null||i===void 0)&&i.replay))throw new Error(`tried to use replay on public channel '${this.topic}'. It must be a private channel.`)}subscribe(e,t=this.timeout){var a,r,i,n;if(this.socket.isConnected()||this.socket.connect(),this.channelAdapter.isClosed()){const{config:{broadcast:o,presence:l,private:c,postgres_changes_options:d}}=this.params,u=(r=(a=this.bindings.postgres_changes)===null||a===void 0?void 0:a.map(b=>b.filter))!==null&&r!==void 0?r:[],m=!!this.bindings[Je.PRESENCE]&&this.bindings[Je.PRESENCE].length>0||((i=this.params.config.presence)===null||i===void 0?void 0:i.enabled)===!0,p={},f=Object.assign({broadcast:o,presence:Object.assign(Object.assign({},l),{enabled:m}),postgres_changes:u,private:c},d?{postgres_changes_options:d}:{});this.socket.accessTokenValue&&(p.access_token=this.socket.accessTokenValue),this._onError(b=>{e?.(Pe.CHANNEL_ERROR,no(b))}),this._onClose(()=>e?.(Pe.CLOSED)),this.updateJoinPayload(Object.assign({config:f},p)),this._updateFilterMessage();const g=d?.wait&&u.length>0?Math.max(t,((n=d.timeout)!==null&&n!==void 0?n:Mn)+Un):t;this.channelAdapter.subscribe(g).receive("ok",async({postgres_changes:b})=>{if(this.socket._isManualToken()||this.socket.setAuth(),b===void 0){e?.(Pe.SUBSCRIBED);return}this._updatePostgresBindings(b,e)}).receive("error",b=>{this.state=Me.errored;const v=Object.values(b).join(", ")||"error";e?.(Pe.CHANNEL_ERROR,new Error(v,{cause:b}))}).receive("timeout",()=>{e?.(Pe.TIMED_OUT)})}return this}_updatePostgresBindings(e,t){var a;const r=this.bindings.postgres_changes,i=(a=r?.length)!==null&&a!==void 0?a:0,n=[];for(let o=0;o<i;o++){const l=r[o],{filter:{event:c,schema:d,table:u,filter:m}}=l,p=e&&e[o];if(p&&p.event===c&&je.isFilterValueEqual(p.schema,d)&&je.isFilterValueEqual(p.table,u)&&je.isFilterValueEqual(p.filter,m))n.push(Object.assign(Object.assign({},l),{id:p.id}));else{this.unsubscribe(),this.state=Me.errored,t?.(Pe.CHANNEL_ERROR,new Error("mismatch between server and client bindings for postgres changes"));return}}this.bindings.postgres_changes=n,this.state!=Me.errored&&t&&t(Pe.SUBSCRIBED)}presenceState(){return this.presence.state}async track(e,t={}){return await this.send({type:"presence",event:"track",payload:e},t)}async untrack(e={}){return await this.send({type:"presence",event:"untrack"},e)}on(e,t,a){const r=this.channelAdapter.isJoined()||this.channelAdapter.isJoining(),i=e===Je.PRESENCE||e===Je.POSTGRES_CHANGES;if(r&&i)throw this.socket.log("channel",`cannot add \`${e}\` callbacks for ${this.topic} after \`subscribe()\`.`),new Error(`cannot add \`${e}\` callbacks for ${this.topic} after \`subscribe()\`.`);return this._on(e,t,a)}async httpSend(e,t,a={}){var r;if(t==null)return Promise.reject(new Error("Payload is required for httpSend()"));const i=t instanceof ArrayBuffer||ArrayBuffer.isView(t),n={apikey:this.socket.apiKey?this.socket.apiKey:"","Content-Type":i?"application/octet-stream":"application/json"};this.socket.accessTokenValue&&(n.Authorization=`Bearer ${this.socket.accessTokenValue}`);const o=new URL(this.broadcastEndpointURL);if(o.pathname+=`/${encodeURIComponent(this.subTopic)}/events/${encodeURIComponent(e)}`,this.private&&o.searchParams.set("private","true"),a.persist){if(!this.private)return Promise.reject(new Error("Realtime httpSend() cannot store a message on a public channel."));const u=typeof a.persist=="object"?a.persist.ttl:void 0;u===void 0?o.searchParams.set("persist","true"):o.searchParams.set("persist[ttl]",String(u))}const l={method:"POST",headers:n,body:i?t:JSON.stringify(t)},c=await this._fetchWithTimeout(o.toString(),l,(r=a.timeout)!==null&&r!==void 0?r:this.timeout);if(c.status===202)return{success:!0};if(c.status===404)return Promise.reject(new Error("httpSend() requires Realtime server v2.97.0 or newer; the endpoint returned 404. Update your Supabase CLI to a recent version, or upgrade the Realtime server in your self-hosted setup. See https://github.com/supabase/supabase-js/blob/master/packages/core/realtime-js/migrations/httpsend-server-version.md"));let d=c.statusText;try{const u=await c.json();d=u.error||u.message||d}catch{}return Promise.reject(new Error(d))}async send(e,t={}){var a,r;if(e.type==="broadcast"&&e.persist&&(!this.private||this.socket.vsn===vi)){const i=this.private?"Realtime send() cannot store a message with protocol 1.0.0. Use httpSend() or connect with vsn 2.0.0.":"Realtime send() cannot store a message on a public channel.";return this.socket.hasLogger()?this.socket.log("channel",i):console.error(i),"error"}if(!this.channelAdapter.canPush()&&e.type==="broadcast"){const i="Realtime send() is automatically falling back to REST API. This behavior will be deprecated in the future. Please use httpSend() explicitly for REST delivery.";this.socket.hasLogger()?this.socket.log("channel",i):console.warn(i);const{event:n,payload:o}=e;if(e.persist){const d="Realtime send() fell back to REST and cannot store this message. The batch endpoint does not support persistence. Use httpSend() or send after the channel is connected and subscribed.";return this.socket.hasLogger()?this.socket.log("channel",d):console.error(d),"error"}const l={apikey:this.socket.apiKey?this.socket.apiKey:"","Content-Type":"application/json"};this.socket.accessTokenValue&&(l.Authorization=`Bearer ${this.socket.accessTokenValue}`);const c={method:"POST",headers:l,body:JSON.stringify({messages:[{topic:this.subTopic,event:n,payload:o,private:this.private}]})};try{const d=await this._fetchWithTimeout(this.broadcastEndpointURL,c,(a=t.timeout)!==null&&a!==void 0?a:this.timeout);return await((r=d.body)===null||r===void 0?void 0:r.cancel()),d.ok?"ok":"error"}catch(d){return d instanceof Error&&d.name==="AbortError"?"timed out":"error"}}else return new Promise(i=>{var n,o,l;const c=this.channelAdapter.push(e.type,e,t.timeout||this.timeout);e.type==="broadcast"&&!(!((l=(o=(n=this.params)===null||n===void 0?void 0:n.config)===null||o===void 0?void 0:o.broadcast)===null||l===void 0)&&l.ack)&&i("ok"),c.receive("ok",()=>i("ok")),c.receive("error",d=>i(e.persist&&typeof d?.error=="string"?d.error:"error")),c.receive("timeout",()=>i("timed out"))})}updateJoinPayload(e){this.channelAdapter.updateJoinPayload(e)}async unsubscribe(e=this.timeout){return new Promise(t=>{this.channelAdapter.unsubscribe(e).receive("ok",()=>t("ok")).receive("timeout",()=>t("timed out")).receive("error",()=>t("error"))})}teardown(){this.channelAdapter.teardown()}async _fetchWithTimeout(e,t,a){const r=new AbortController,i=setTimeout(()=>r.abort(),a),n=await this.socket.fetch(e,Object.assign(Object.assign({},t),{signal:r.signal}));return clearTimeout(i),n}_on(e,t,a){var r;const i=e.toLocaleLowerCase(),n=t?.filter;if((n instanceof fo||typeof n=="object"&&n!==null&&typeof n.build=="function")&&(t=Object.assign(Object.assign({},t),{filter:n.build()})),i===Je.POSTGRES_CHANGES&&((r=this.bindings[i])===null||r===void 0?void 0:r.find(d=>je.isSamePostgresFilter(d.filter,t))))return this.socket.log("error",`duplicate \`postgres_changes\` binding for ${this.topic} ignored`,t),this;const o=this.channelAdapter.on(e,a),l={type:i,filter:t,callback:a,ref:o};return this.bindings[i]?this.bindings[i].push(l):this.bindings[i]=[l],this._updateFilterMessage(),this}_onClose(e){this.channelAdapter.onClose(e)}_onError(e){this.channelAdapter.onError(e)}_updateFilterMessage(){this.channelAdapter.updateFilterBindings((e,t,a)=>{var r,i,n,o,l,c,d;const u=e.event.toLocaleLowerCase();if(this._notThisChannelEvent(u,a))return!1;const m=(r=this.bindings[u])===null||r===void 0?void 0:r.find(p=>p.ref===e.ref);if(!m)return!0;if(["broadcast","presence","postgres_changes"].includes(u))if("id"in m){const p=m.id,f=(i=m.filter)===null||i===void 0?void 0:i.event;return p&&((n=t.ids)===null||n===void 0?void 0:n.includes(p))&&(f==="*"||f?.toLocaleLowerCase()===((o=t.data)===null||o===void 0?void 0:o.type.toLocaleLowerCase()))}else{const p=(c=(l=m?.filter)===null||l===void 0?void 0:l.event)===null||c===void 0?void 0:c.toLocaleLowerCase();return p==="*"||p===((d=t?.event)===null||d===void 0?void 0:d.toLocaleLowerCase())}else return m.type.toLocaleLowerCase()===u})}_notThisChannelEvent(e,t){const{close:a,error:r,leave:i,join:n}=yi;return t&&[a,r,i,n].includes(e)&&t!==this.joinPush.ref}_updateFilterTransform(){this.channelAdapter.updatePayloadTransform((e,t,a)=>{if(typeof t=="object"&&"ids"in t){const r=t.data,{schema:i,table:n,commit_timestamp:o,type:l,errors:c}=r;return Object.assign(Object.assign({},{schema:i,table:n,commit_timestamp:o,eventType:l,new:{},old:{},errors:c}),this._getPayloadRecords(r))}return t})}copyBindings(e){if(this.joinedOnce)throw new Error("cannot copy bindings into joined channel");for(const t in e.bindings)for(const a of e.bindings[t])this._on(a.type,a.filter,a.callback)}static isFilterValueEqual(e,t){return(e??void 0)===(t??void 0)}static isSamePostgresFilter(e,t){var a,r,i,n;const o=(r=(a=e?.select)===null||a===void 0?void 0:a.join())!==null&&r!==void 0?r:void 0,l=(n=(i=t?.select)===null||i===void 0?void 0:i.join())!==null&&n!==void 0?n:void 0;return e?.event===t?.event&&je.isFilterValueEqual(e?.schema,t?.schema)&&je.isFilterValueEqual(e?.table,t?.table)&&je.isFilterValueEqual(e?.filter,t?.filter)&&o===l}_getPayloadRecords(e){const t={new:{},old:{}};return(e.type==="INSERT"||e.type==="UPDATE")&&(t.new=Va(e.columns,e.record)),(e.type==="UPDATE"||e.type==="DELETE")&&(t.old=Va(e.columns,e.old_record)),t}}class go{constructor(e,t){this.socket=new so(e,t)}get timeout(){return this.socket.timeout}get endPoint(){return this.socket.endPoint}get transport(){return this.socket.transport}get heartbeatIntervalMs(){return this.socket.heartbeatIntervalMs}get heartbeatCallback(){return this.socket.heartbeatCallback}set heartbeatCallback(e){this.socket.heartbeatCallback=e}get heartbeatTimer(){return this.socket.heartbeatTimer}get pendingHeartbeatRef(){return this.socket.pendingHeartbeatRef}get reconnectTimer(){return this.socket.reconnectTimer}get vsn(){return this.socket.vsn}get encode(){return this.socket.encode}get decode(){return this.socket.decode}get reconnectAfterMs(){return this.socket.reconnectAfterMs}get sendBuffer(){return this.socket.sendBuffer}get stateChangeCallbacks(){return this.socket.stateChangeCallbacks}connect(){this.socket.connect()}disconnect(e,t,a,r=1e4){return new Promise(i=>{setTimeout(()=>i("timeout"),r),this.socket.disconnect(()=>{e(),i("ok")},t,a)})}push(e){this.socket.push(e)}log(e,t,a){this.socket.log(e,t,a)}hasLogger(){return this.socket.hasLogger()}makeRef(){return this.socket.makeRef()}onOpen(e){this.socket.onOpen(e)}onClose(e){this.socket.onClose(e)}onError(e){this.socket.onError(e)}onMessage(e){this.socket.onMessage(e)}isConnected(){return this.socket.isConnected()}isConnecting(){return this.socket.connectionState()==sa.connecting}isDisconnecting(){return this.socket.connectionState()==sa.closing}connectionState(){return this.socket.connectionState()}endPointURL(){return this.socket.endPointURL()}sendHeartbeat(){this.socket.sendHeartbeat()}getSocket(){return this.socket}}const Xa={HEARTBEAT_INTERVAL:25e3},_o=[1e3,2e3,5e3,1e4],vo=1e4;function bo(){const s=new Map;return{get length(){return s.size},clear(){s.clear()},getItem(e){return s.has(e)?s.get(e):null},key(e){var t;return(t=Array.from(s.keys())[e])!==null&&t!==void 0?t:null},removeItem(e){s.delete(e)},setItem(e,t){s.set(e,String(t))}}}function yo(){try{if(typeof globalThis<"u"&&globalThis.sessionStorage)return globalThis.sessionStorage}catch{}return bo()}const wo=`
+  addEventListener("message", (e) => {
+    if (e.data.event === "start") {
+      setInterval(() => postMessage({ event: "keepAlive" }), e.data.interval);
+    }
+  });`;class ko{get endPoint(){return this.socketAdapter.endPoint}get timeout(){return this.socketAdapter.timeout}get transport(){return this.socketAdapter.transport}get heartbeatCallback(){return this.socketAdapter.heartbeatCallback}get heartbeatIntervalMs(){return this.socketAdapter.heartbeatIntervalMs}get heartbeatTimer(){return this.worker?this._workerHeartbeatTimer:this.socketAdapter.heartbeatTimer}get pendingHeartbeatRef(){return this.worker?this._pendingWorkerHeartbeatRef:this.socketAdapter.pendingHeartbeatRef}get reconnectTimer(){return this.socketAdapter.reconnectTimer}get vsn(){return this.socketAdapter.vsn}get encode(){return this.socketAdapter.encode}get decode(){return this.socketAdapter.decode}get reconnectAfterMs(){return this.socketAdapter.reconnectAfterMs}get sendBuffer(){return this.socketAdapter.sendBuffer}get stateChangeCallbacks(){return this.socketAdapter.stateChangeCallbacks}constructor(e,t){var a;if(this.channels=new Array,this.accessTokenValue=null,this.accessToken=null,this.apiKey=null,this.httpEndpoint="",this.headers={},this.params={},this.ref=0,this.serializer=new Ft,this._manuallySetToken=!1,this._authPromise=null,this._authGeneration=0,this._workerHeartbeatTimer=void 0,this._pendingWorkerHeartbeatRef=null,this._pendingDisconnectTimer=null,this._disconnectOnEmptyChannelsAfterMs=0,this._resolveFetch=i=>i?(...n)=>i(...n):(...n)=>fetch(...n),!(!((a=t?.params)===null||a===void 0)&&a.apikey))throw new Error("API key is required to connect to Realtime");this.apiKey=t.params.apikey;const r=this._initializeOptions(t);this.socketAdapter=new go(e,r),this.httpEndpoint=ki(e),this.fetch=this._resolveFetch(t?.fetch)}connect(){if(!(this.isConnecting()||this.isDisconnecting()||this.isConnected())){this.accessToken&&!this._authPromise&&this._setAuthSafely("connect"),this._setupConnectionHandlers();try{this.socketAdapter.connect()}catch(e){const t=e.message;throw new Error(`WebSocket not available: ${t}`)}this._handleNodeJsRaceCondition()}}endpointURL(){return this.socketAdapter.endPointURL()}async disconnect(e,t){return this._cancelPendingDisconnect(),this.isDisconnecting()?"ok":await this.socketAdapter.disconnect(()=>{clearInterval(this._workerHeartbeatTimer),this._terminateWorker()},e,t)}getChannels(){return this.channels}async removeChannel(e){const t=await e.unsubscribe();return t==="ok"&&e.teardown(),t}async removeAllChannels(){const e=this.channels.map(async a=>{const r=await a.unsubscribe();return a.teardown(),r}),t=await Promise.all(e);return await this.disconnect(),t}log(e,t,a){this.socketAdapter.log(e,t,a)}hasLogger(){return this.socketAdapter.hasLogger()}connectionState(){return this.socketAdapter.connectionState()||sa.closed}isConnected(){return this.socketAdapter.isConnected()}isConnecting(){return this.socketAdapter.isConnecting()}isDisconnecting(){return this.socketAdapter.isDisconnecting()}channel(e,t={config:{}}){const a=`realtime:${e}`,r=this.getChannels().find(i=>i.topic===a);if(r)return r;{const i=new je(`realtime:${e}`,t,this);return this._cancelPendingDisconnect(),this.channels.push(i),i}}push(e){this.socketAdapter.push(e)}async setAuth(e=null){const t=++this._authGeneration,a=this._performAuth(e,t);t===this._authGeneration&&(this._authPromise=a);try{await a}finally{this._authPromise===a&&(this._authPromise=null)}}_isManualToken(){return this._manuallySetToken}async sendHeartbeat(){this.socketAdapter.sendHeartbeat()}onHeartbeat(e){this.socketAdapter.heartbeatCallback=this._wrapHeartbeatCallback(e)}_makeRef(){return this.socketAdapter.makeRef()}_remove(e){this.channels=this.channels.filter(t=>t.topic!==e.topic),this.channels.length===0&&(this.log("transport","no channels remaining, scheduling disconnect"),this._schedulePendingDisconnect())}_schedulePendingDisconnect(){if(this._cancelPendingDisconnect(),this._disconnectOnEmptyChannelsAfterMs===0){this.log("transport","disconnecting immediately - no channels"),this.disconnect();return}this._pendingDisconnectTimer=setTimeout(()=>{this._pendingDisconnectTimer=null,this.channels.length===0&&(this.log("transport","deferred disconnect fired - no channels, disconnecting"),this.disconnect())},this._disconnectOnEmptyChannelsAfterMs),this.log("transport",`deferred disconnect scheduled in ${this._disconnectOnEmptyChannelsAfterMs}ms`)}_cancelPendingDisconnect(){this._pendingDisconnectTimer!==null&&(this.log("transport","pending disconnect cancelled - channel activity detected"),clearTimeout(this._pendingDisconnectTimer),this._pendingDisconnectTimer=null)}async _performAuth(e,t){let a,r=!1;if(e)a=e,r=!0;else if(this.accessToken)try{a=await this.accessToken()}catch(i){this.log("error","Error fetching access token from callback",i),a=this.accessTokenValue}else a=this.accessTokenValue;t===this._authGeneration&&(this.accessToken?this._manuallySetToken=!1:r&&(this._manuallySetToken=!0),this.accessTokenValue!=a&&(this.accessTokenValue=a,this.channels.forEach(i=>{const n={access_token:a,version:jn};i.updateJoinPayload(n),i.joinedOnce&&i.channelAdapter.isJoined()&&i.channelAdapter.push(yi.access_token,{access_token:a})})))}async _waitForAuthIfNeeded(){this._authPromise&&await this._authPromise}_setAuthSafely(e="general"){this._isManualToken()||this.setAuth().catch(t=>{this.log("error",`Error setting auth in ${e}`,t)})}_setupConnectionHandlers(){this.socketAdapter.onOpen(()=>{(this._authPromise||(this.accessToken&&!this.accessTokenValue?this.setAuth():Promise.resolve())).catch(t=>{this.log("error","error waiting for auth on connect",t)}),this.worker&&!this.workerRef&&this._startWorkerHeartbeat()}),this.socketAdapter.onClose(()=>{this.worker&&this.workerRef&&this._terminateWorker()}),this.socketAdapter.onMessage(e=>{e.ref&&e.ref===this._pendingWorkerHeartbeatRef&&(this._pendingWorkerHeartbeatRef=null)})}_handleNodeJsRaceCondition(){this.socketAdapter.isConnected()&&this.socketAdapter.getSocket().onConnOpen()}_wrapHeartbeatCallback(e){return(t,a)=>{t!=="disconnected"&&(t=="sent"&&this._setAuthSafely(),e&&e(t,a))}}_startWorkerHeartbeat(){this.workerUrl?this.log("worker",`starting worker for from ${this.workerUrl}`):this.log("worker","starting default worker");const e=this._workerObjectUrl(this.workerUrl);this.workerRef=new Worker(e),this.workerRef.onerror=t=>{this.log("worker","worker error",t.message),this._terminateWorker(),this.disconnect()},this.workerRef.onmessage=t=>{t.data.event==="keepAlive"&&this.sendHeartbeat()},this.workerRef.postMessage({event:"start",interval:this.heartbeatIntervalMs})}_terminateWorker(){this.workerRef&&(this.log("worker","terminating worker"),this.workerRef.terminate(),this.workerRef=void 0)}_workerObjectUrl(e){let t;if(e)t=e;else{const a=new Blob([wo],{type:"application/javascript"});t=URL.createObjectURL(a)}return t}_initializeOptions(e){var t,a,r,i,n,o,l,c,d,u,m,p;this.worker=(t=e?.worker)!==null&&t!==void 0?t:!1,this.accessToken=(a=e?.accessToken)!==null&&a!==void 0?a:null;const f={};f.timeout=(r=e?.timeout)!==null&&r!==void 0?r:Nn,f.heartbeatIntervalMs=(i=e?.heartbeatIntervalMs)!==null&&i!==void 0?i:Xa.HEARTBEAT_INTERVAL,this._disconnectOnEmptyChannelsAfterMs=(n=e?.disconnectOnEmptyChannelsAfterMs)!==null&&n!==void 0?n:2*((o=e?.heartbeatIntervalMs)!==null&&o!==void 0?o:Xa.HEARTBEAT_INTERVAL),f.transport=(l=e?.transport)!==null&&l!==void 0?l:Cn.getWebSocketConstructor(),f.params=e?.params,f.logger=e?.logger,f.heartbeatCallback=this._wrapHeartbeatCallback(e?.heartbeatCallback),f.sessionStorage=(c=e?.sessionStorage)!==null&&c!==void 0?c:yo(),f.reconnectAfterMs=(d=e?.reconnectAfterMs)!==null&&d!==void 0?d:(y=>_o[y-1]||vo);let g,b;const v=(u=e?.vsn)!==null&&u!==void 0?u:qn;switch(v){case vi:g=(y,k)=>k(JSON.stringify(y)),b=(y,k)=>k(JSON.parse(y));break;case bi:g=this.serializer.encode.bind(this.serializer),b=this.serializer.decode.bind(this.serializer);break;default:throw new Error(`Unsupported serializer version: ${v}`)}if(f.vsn=v,f.encode=(m=e?.encode)!==null&&m!==void 0?m:g,f.decode=(p=e?.decode)!==null&&p!==void 0?p:b,f.beforeReconnect=this._reconnectAuth.bind(this),(e?.logLevel||e?.log_level)&&(this.logLevel=e.logLevel||e.log_level,f.params=Object.assign(Object.assign({},f.params),{log_level:this.logLevel})),this.worker){if(typeof window<"u"&&!window.Worker)throw new Error("Web Worker is not supported");this.workerUrl=e?.workerUrl,f.autoSendHeartbeat=!this.worker}return f}async _reconnectAuth(){await this._waitForAuthIfNeeded(),this.isConnected()||this.connect()}}var Ht=class extends Error{constructor(s,e){super(s),this.name="IcebergError",this.status=e.status,this.icebergType=e.icebergType,this.icebergCode=e.icebergCode,this.details=e.details,this.isCommitStateUnknown=e.icebergType==="CommitStateUnknownException"||[500,502,504].includes(e.status)&&e.icebergType?.includes("CommitState")===!0}isNotFound(){return this.status===404}isConflict(){return this.status===409}isAuthenticationTimeout(){return this.status===419}};function $o(s,e,t){const a=new URL(e,s);if(t)for(const[r,i]of Object.entries(t))i!==void 0&&a.searchParams.set(r,i);return a.toString()}async function xo(s){return!s||s.type==="none"?{}:s.type==="bearer"?{Authorization:`Bearer ${s.token}`}:s.type==="header"?{[s.name]:s.value}:s.type==="custom"?await s.getHeaders():{}}function So(s){const e=s.fetchImpl??globalThis.fetch;return{async request({method:t,path:a,query:r,body:i,headers:n}){const o=$o(s.baseUrl,a,r),l=await xo(s.auth),c=await e(o,{method:t,headers:{...i?{"Content-Type":"application/json"}:{},...l,...n},body:i?JSON.stringify(i):void 0}),d=await c.text(),u=(c.headers.get("content-type")||"").includes("application/json"),m=u&&d?JSON.parse(d):d;if(!c.ok){const p=u?m:void 0,f=p?.error;throw new Ht(f?.message??`Request failed with status ${c.status}`,{status:c.status,icebergType:f?.type,icebergCode:f?.code,details:p})}return{status:c.status,headers:c.headers,data:m}}}}function as(s){return s.join("")}var Eo=class{constructor(s,e=""){this.client=s,this.prefix=e}async listNamespaces(s){const e=s?{parent:as(s.namespace)}:void 0;return(await this.client.request({method:"GET",path:`${this.prefix}/namespaces`,query:e})).data.namespaces.map(a=>({namespace:a}))}async createNamespace(s,e){const t={namespace:s.namespace,properties:e?.properties};return(await this.client.request({method:"POST",path:`${this.prefix}/namespaces`,body:t})).data}async dropNamespace(s){await this.client.request({method:"DELETE",path:`${this.prefix}/namespaces/${as(s.namespace)}`})}async loadNamespaceMetadata(s){return{properties:(await this.client.request({method:"GET",path:`${this.prefix}/namespaces/${as(s.namespace)}`})).data.properties}}async namespaceExists(s){try{return await this.client.request({method:"HEAD",path:`${this.prefix}/namespaces/${as(s.namespace)}`}),!0}catch(e){if(e instanceof Ht&&e.status===404)return!1;throw e}}async createNamespaceIfNotExists(s,e){try{return await this.createNamespace(s,e)}catch(t){if(t instanceof Ht&&t.status===409)return;throw t}}};function ct(s){return s.join("")}var To=class{constructor(s,e="",t){this.client=s,this.prefix=e,this.accessDelegation=t}async listTables(s){return(await this.client.request({method:"GET",path:`${this.prefix}/namespaces/${ct(s.namespace)}/tables`})).data.identifiers}async createTable(s,e){const t={};return this.accessDelegation&&(t["X-Iceberg-Access-Delegation"]=this.accessDelegation),(await this.client.request({method:"POST",path:`${this.prefix}/namespaces/${ct(s.namespace)}/tables`,body:e,headers:t})).data.metadata}async updateTable(s,e){const t=await this.client.request({method:"POST",path:`${this.prefix}/namespaces/${ct(s.namespace)}/tables/${s.name}`,body:e});return{"metadata-location":t.data["metadata-location"],metadata:t.data.metadata}}async dropTable(s,e){await this.client.request({method:"DELETE",path:`${this.prefix}/namespaces/${ct(s.namespace)}/tables/${s.name}`,query:{purgeRequested:String(e?.purge??!1)}})}async loadTable(s){const e={};return this.accessDelegation&&(e["X-Iceberg-Access-Delegation"]=this.accessDelegation),(await this.client.request({method:"GET",path:`${this.prefix}/namespaces/${ct(s.namespace)}/tables/${s.name}`,headers:e})).data.metadata}async tableExists(s){const e={};this.accessDelegation&&(e["X-Iceberg-Access-Delegation"]=this.accessDelegation);try{return await this.client.request({method:"HEAD",path:`${this.prefix}/namespaces/${ct(s.namespace)}/tables/${s.name}`,headers:e}),!0}catch(t){if(t instanceof Ht&&t.status===404)return!1;throw t}}async createTableIfNotExists(s,e){try{return await this.createTable(s,e)}catch(t){if(t instanceof Ht&&t.status===409)return await this.loadTable({namespace:s.namespace,name:e.name});throw t}}},Ao=class{constructor(s){let e="v1";s.catalogName&&(e+=`/${s.catalogName}`);const t=s.baseUrl.endsWith("/")?s.baseUrl:`${s.baseUrl}/`;this.client=So({baseUrl:t,auth:s.auth,fetchImpl:s.fetch}),this.accessDelegation=s.accessDelegation?.join(","),this.namespaceOps=new Eo(this.client,e),this.tableOps=new To(this.client,e,this.accessDelegation)}async listNamespaces(s){return this.namespaceOps.listNamespaces(s)}async createNamespace(s,e){return this.namespaceOps.createNamespace(s,e)}async dropNamespace(s){await this.namespaceOps.dropNamespace(s)}async loadNamespaceMetadata(s){return this.namespaceOps.loadNamespaceMetadata(s)}async listTables(s){return this.tableOps.listTables(s)}async createTable(s,e){return this.tableOps.createTable(s,e)}async updateTable(s,e){return this.tableOps.updateTable(s,e)}async dropTable(s,e){await this.tableOps.dropTable(s,e)}async loadTable(s){return this.tableOps.loadTable(s)}async namespaceExists(s){return this.namespaceOps.namespaceExists(s)}async tableExists(s){return this.tableOps.tableExists(s)}async createNamespaceIfNotExists(s,e){return this.namespaceOps.createNamespaceIfNotExists(s,e)}async createTableIfNotExists(s,e){return this.tableOps.createTableIfNotExists(s,e)}};function Wt(s){"@babel/helpers - typeof";return Wt=typeof Symbol=="function"&&typeof Symbol.iterator=="symbol"?function(e){return typeof e}:function(e){return e&&typeof Symbol=="function"&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},Wt(s)}function Lo(s,e){if(Wt(s)!="object"||!s)return s;var t=s[Symbol.toPrimitive];if(t!==void 0){var a=t.call(s,e);if(Wt(a)!="object")return a;throw new TypeError("@@toPrimitive must return a primitive value.")}return(e==="string"?String:Number)(s)}function Ro(s){var e=Lo(s,"string");return Wt(e)=="symbol"?e:e+""}function Io(s,e,t){return(e=Ro(e))in s?Object.defineProperty(s,e,{value:t,enumerable:!0,configurable:!0,writable:!0}):s[e]=t,s}function Za(s,e){var t=Object.keys(s);if(Object.getOwnPropertySymbols){var a=Object.getOwnPropertySymbols(s);e&&(a=a.filter(function(r){return Object.getOwnPropertyDescriptor(s,r).enumerable})),t.push.apply(t,a)}return t}function D(s){for(var e=1;e<arguments.length;e++){var t=arguments[e]!=null?arguments[e]:{};e%2?Za(Object(t),!0).forEach(function(a){Io(s,a,t[a])}):Object.getOwnPropertyDescriptors?Object.defineProperties(s,Object.getOwnPropertyDescriptors(t)):Za(Object(t)).forEach(function(a){Object.defineProperty(s,a,Object.getOwnPropertyDescriptor(t,a))})}return s}var Xt=class extends Error{constructor(s,e="storage",t,a){super(s),this.__isStorageError=!0,this.namespace=e,this.name=e==="vectors"?"StorageVectorsError":"StorageError",this.status=t,this.statusCode=a}toJSON(){return{name:this.name,message:this.message,status:this.status,statusCode:this.statusCode}}};function ya(s){return typeof s=="object"&&s!==null&&"__isStorageError"in s}var na=class extends Xt{constructor(s,e,t,a="storage",r){super(s,a,e,t),this.name=a==="vectors"?"StorageVectorsApiError":"StorageApiError",this.status=e,this.statusCode=t,this.code=r}toJSON(){return D(D({},super.toJSON()),{},{code:this.code})}},Oo=class extends Xt{constructor(s,e,t="storage"){super(s,t),this.name=t==="vectors"?"StorageVectorsUnknownError":"StorageUnknownError",this.originalError=e}};function _s(s,e,t){const a=D({},s),r=e.toLowerCase();for(const i of Object.keys(a))i.toLowerCase()===r&&delete a[i];return a[r]=t,a}function Co(s){const e={};for(const[t,a]of Object.entries(s))e[t.toLowerCase()]=a;return e}const Po=s=>s?(...e)=>s(...e):(...e)=>fetch(...e),jo=s=>{if(typeof s!="object"||s===null)return!1;const e=Object.getPrototypeOf(s);return(e===null||e===Object.prototype||Object.getPrototypeOf(e)===null)&&!(Symbol.toStringTag in s)&&!(Symbol.iterator in s)},oa=s=>{if(Array.isArray(s))return s.map(t=>oa(t));if(typeof s=="function"||s!==Object(s))return s;const e={};return Object.entries(s).forEach(([t,a])=>{const r=t.replace(/([-_][a-z])/gi,i=>i.toUpperCase().replace(/[-_]/g,""));e[r]=oa(a)}),e},qo=s=>!s||typeof s!="string"||s.length===0||s.length>100||s.trim()!==s||s.includes("/")||s.includes("\\")?!1:/^[\w!.\*'() &$@=;:+,?-]+$/.test(s),vs=s=>s.split("/").map(encodeURIComponent).join("/"),er=s=>{if(typeof s=="object"&&s!==null){const e=s;if(typeof e.msg=="string")return e.msg;if(typeof e.message=="string")return e.message;if(typeof e.error_description=="string")return e.error_description;if(typeof e.error=="string")return e.error;if(typeof e.error=="object"&&e.error!==null){const t=e.error;if(typeof t.message=="string")return t.message}}return JSON.stringify(s)},No=async(s,e,t,a)=>{if(s!==null&&typeof s=="object"&&"json"in s&&typeof s.json=="function"){const r=s;let i=parseInt(String(r.status),10);Number.isFinite(i)||(i=500),r.json().then(n=>{const o=n?.statusCode||n?.code||i+"";e(new na(er(n),i,o,a,n?.code))}).catch(()=>{const n=i+"";e(new na(r.statusText||`HTTP ${i} error`,i,n,a))})}else e(new Oo(er(s),s,a))},Mo=(s,e,t,a)=>{const r={method:s,headers:e?.headers||{}};if(s==="GET"||s==="HEAD"||!a)return D(D({},r),t);if(jo(a)){var i;const n=e?.headers||{};let o;for(const[l,c]of Object.entries(n))l.toLowerCase()==="content-type"&&(o=c);r.headers=_s(n,"Content-Type",(i=o)!==null&&i!==void 0?i:"application/json"),r.body=JSON.stringify(a)}else r.body=a;return e?.duplex&&(r.duplex=e.duplex),D(D({},r),t)};async function Lt(s,e,t,a,r,i,n){return new Promise((o,l)=>{s(t,Mo(e,a,r,i)).then(c=>{if(!c.ok)throw c;if(a?.noResolveJson)return c;if(n==="vectors"){const d=c.headers.get("content-type");if(c.headers.get("content-length")==="0"||c.status===204)return{};if(!d||!d.includes("application/json"))return{}}return c.json()}).then(c=>o(c)).catch(c=>No(c,l,a,n))})}function xi(s="storage"){return{get:async(e,t,a,r)=>Lt(e,"GET",t,a,r,void 0,s),post:async(e,t,a,r,i)=>Lt(e,"POST",t,r,i,a,s),put:async(e,t,a,r,i)=>Lt(e,"PUT",t,r,i,a,s),head:async(e,t,a,r)=>Lt(e,"HEAD",t,D(D({},a),{},{noResolveJson:!0}),r,void 0,s),remove:async(e,t,a,r,i)=>Lt(e,"DELETE",t,r,i,a,s)}}const Uo=xi("storage"),{get:wt,post:Te,put:bs,remove:kt}=Uo,be=xi("vectors");var Tt=class{constructor(s,e={},t,a="storage"){this.shouldThrowOnError=!1,this.url=s,this.headers=Co(e),this.fetch=Po(t),this.namespace=a}throwOnError(){return this.shouldThrowOnError=!0,this}setHeader(s,e){return this.headers=_s(this.headers,s,e),this}async handleOperation(s){var e=this;try{return{data:await s(),error:null}}catch(t){if(e.shouldThrowOnError)throw t;if(ya(t))return{data:null,error:t};throw t}}};let Si;Si=Symbol.toStringTag;var Do=class{constructor(s,e){this.downloadFn=s,this.shouldThrowOnError=e,this[Si]="StreamDownloadBuilder",this.promise=null}then(s,e){return this.getPromise().then(s,e)}catch(s){return this.getPromise().catch(s)}finally(s){return this.getPromise().finally(s)}getPromise(){return this.promise||(this.promise=this.execute()),this.promise}async execute(){var s=this;try{return{data:(await s.downloadFn()).body,error:null}}catch(e){if(s.shouldThrowOnError)throw e;if(ya(e))return{data:null,error:e};throw e}}};let Ei;Ei=Symbol.toStringTag;var Bo=class{constructor(s,e){this.downloadFn=s,this.shouldThrowOnError=e,this[Ei]="BlobDownloadBuilder",this.promise=null}asStream(){return new Do(this.downloadFn,this.shouldThrowOnError)}then(s,e){return this.getPromise().then(s,e)}catch(s){return this.getPromise().catch(s)}finally(s){return this.getPromise().finally(s)}getPromise(){return this.promise||(this.promise=this.execute()),this.promise}async execute(){var s=this;try{return{data:await(await s.downloadFn()).blob(),error:null}}catch(e){if(s.shouldThrowOnError)throw e;if(ya(e))return{data:null,error:e};throw e}}};function tr(s,e){const t=new URL(s),a=e.pathname.endsWith("/")?e.pathname:`${e.pathname}/`;if(t.origin!==e.origin||!t.pathname.startsWith(a))throw new Xt("Object path escapes the intended bucket endpoint");return t.href}const Ds={limit:100,offset:0,sortBy:{column:"name",order:"asc"}},zo={cacheControl:"3600",contentType:"text/plain;charset=UTF-8",upsert:!1};function sr(s){const e=Object.fromEntries(Object.entries(s??{}).filter(([,t])=>t!==void 0));return D(D({},zo),e)}var Fo=class extends Tt{constructor(s,e={},t,a){super(s,e,a,"storage"),this.bucketId=t}async uploadOrUpdate(s,e,t,a){var r=this;return r.handleOperation(async()=>{let i;const n=sr(a);let o=D(D({},r.headers),s==="POST"&&{"x-upsert":String(n.upsert)});const l=n.metadata;if(typeof Blob<"u"&&t instanceof Blob||typeof FormData<"u"&&t instanceof FormData?i=r.prepareUploadFormData(t,n):(i=t,o["cache-control"]=`max-age=${n.cacheControl}`,o["content-type"]=n.contentType,n.contentEncoding&&(o["content-encoding"]=n.contentEncoding),l&&(o["x-metadata"]=r.toBase64(r.encodeMetadata(l))),(typeof ReadableStream<"u"&&i instanceof ReadableStream||i&&typeof i=="object"&&"pipe"in i&&typeof i.pipe=="function")&&!n.duplex&&(n.duplex="half")),a?.headers)for(const[u,m]of Object.entries(a.headers))o=_s(o,u,m);const c=r._removeEmptyFolders(e),d=await(s=="PUT"?bs:Te)(r.fetch,r._getRequestUrl("object",c),i,D({headers:o},n?.duplex?{duplex:n.duplex}:{}));return{path:c,id:d.Id,fullPath:d.Key}})}async upload(s,e,t){return this.uploadOrUpdate("POST",s,e,t)}async uploadToSignedUrl(s,e,t,a){var r=this;const i=r._removeEmptyFolders(s);return r.handleOperation(async()=>{const n=new URL(r._getRequestUrl("object/upload/sign",i));n.searchParams.set("token",e);let o;const l=sr(a);let c=D(D({},r.headers),{"x-upsert":String(l.upsert)});const d=l.metadata;if(typeof Blob<"u"&&t instanceof Blob||typeof FormData<"u"&&t instanceof FormData?o=r.prepareUploadFormData(t,l):(o=t,c["cache-control"]=`max-age=${l.cacheControl}`,c["content-type"]=l.contentType,l.contentEncoding&&(c["content-encoding"]=l.contentEncoding),d&&(c["x-metadata"]=r.toBase64(r.encodeMetadata(d))),(typeof ReadableStream<"u"&&o instanceof ReadableStream||o&&typeof o=="object"&&"pipe"in o&&typeof o.pipe=="function")&&!l.duplex&&(l.duplex="half")),a?.headers)for(const[u,m]of Object.entries(a.headers))c=_s(c,u,m);return{path:i,fullPath:(await bs(r.fetch,n.toString(),o,D({headers:c},l?.duplex?{duplex:l.duplex}:{}))).Key}})}async createSignedUploadUrl(s,e){var t=this;return t.handleOperation(async()=>{const a=D({},t.headers);e?.upsert&&(a["x-upsert"]="true");const r=await Te(t.fetch,t._getRequestUrl("object/upload/sign",s),{},{headers:a}),i=new URL(t.url+r.url),n=i.searchParams.get("token");if(!n)throw new Xt("No token returned by API");return{signedUrl:i.toString(),path:s,token:n}})}async update(s,e,t){return this.uploadOrUpdate("PUT",s,e,t)}async move(s,e,t){var a=this;return a.handleOperation(async()=>await Te(a.fetch,`${a.url}/object/move`,{bucketId:a.bucketId,sourceKey:s,destinationKey:e,destinationBucket:t?.destinationBucket,sourceVersionId:t?.sourceVersionId},{headers:a.headers}))}async copy(s,e,t){var a=this;return a.handleOperation(async()=>{const r=t;return{path:(await Te(a.fetch,`${a.url}/object/copy`,{bucketId:a.bucketId,sourceKey:s,destinationKey:e,destinationBucket:t?.destinationBucket,sourceVersionId:t?.sourceVersionId,copyMetadata:typeof r?.copyMetadata=="boolean"?r.copyMetadata:void 0,metadata:r?.copyMetadata===!1?r.metadata:void 0},{headers:a.headers})).Key}})}async createSignedUrl(s,e,t){var a=this;return a.handleOperation(async()=>{const r=typeof t?.transform=="object"&&t.transform!==null&&Object.keys(t.transform).length>0;let i=await Te(a.fetch,a._getRequestUrl("object/sign",s),D(D({expiresIn:e},r?{transform:t.transform}:{}),t?.versionId!=null?{versionId:t.versionId}:{}),{headers:a.headers});const n=new URLSearchParams;t?.download&&n.set("download",t.download===!0?"":t.download),t?.cacheNonce!=null&&n.set("cacheNonce",String(t.cacheNonce));const o=n.toString();return{signedUrl:encodeURI(`${a.url}${i.signedURL}${o?`&${o}`:""}`)}})}async createSignedUrls(s,e,t){var a=this;return a.handleOperation(async()=>{const r=await Te(a.fetch,`${a.url}/object/sign/${a.bucketId}`,{expiresIn:e,paths:s},{headers:a.headers}),i=new URLSearchParams;t?.download&&i.set("download",t.download===!0?"":t.download),t?.cacheNonce!=null&&i.set("cacheNonce",String(t.cacheNonce));const n=i.toString();return r.map(o=>D(D({},o),{},{signedUrl:o.signedURL?encodeURI(`${a.url}${o.signedURL}${n?`&${n}`:""}`):null}))})}download(s,e,t){const a=typeof e?.transform=="object"&&e.transform!==null&&Object.keys(e.transform).length>0?"render/image/authenticated":"object",r=new URLSearchParams;e?.transform&&this.applyTransformOptsToQuery(r,e.transform),e?.cacheNonce!=null&&r.set("cacheNonce",String(e.cacheNonce)),e?.versionId!=null&&r.set("versionId",String(e.versionId));const i=r.toString(),n=()=>wt(this.fetch,this._getRequestUrl(a,s,{queryString:i}),{headers:this.headers,noResolveJson:!0},t);return new Bo(n,this.shouldThrowOnError)}async info(s,e){var t=this;const a=new URLSearchParams;e?.versionId!=null&&a.set("versionId",String(e.versionId));const r=a.toString();return t.handleOperation(async()=>oa(await wt(t.fetch,t._getRequestUrl("object/info",s,{queryString:r}),{headers:t.headers})))}async exists(s){const{error:e}=await this.info(s);if(!e)return{data:!0,error:null};if(e instanceof na&&(e.code==="NoSuchKey"||e.status===404&&e.code===void 0))return{data:!1,error:e};throw e}getPublicUrl(s,e){const t=this._getFinalPath(s),a=new URLSearchParams;e?.download&&a.set("download",e.download===!0?"":e.download),e?.transform&&this.applyTransformOptsToQuery(a,e.transform),e?.cacheNonce!=null&&a.set("cacheNonce",String(e.cacheNonce)),e?.versionId!=null&&a.set("versionId",String(e.versionId));const r=a.toString(),i=typeof e?.transform=="object"&&e.transform!==null&&Object.keys(e.transform).length>0?"render/image":"object";return{data:{publicUrl:encodeURI(`${this.url}/${i}/public/${t}`)+(r?`?${r}`:"")}}}async remove(s){var e=this;return e.handleOperation(async()=>await kt(e.fetch,`${e.url}/object/${e.bucketId}`,{prefixes:s},{headers:e.headers}))}async purgeCache(s,e,t){var a=this;return a.handleOperation(async()=>{const r=new URLSearchParams;e?.transformations&&r.set("transformations","true");const i=r.toString();return await kt(a.fetch,a._getRequestUrl("cdn",s,{encodePath:!0,queryString:i}),{},{headers:a.headers},t)})}async list(s,e,t){var a=this;return a.handleOperation(async()=>{const r=e?.sortBy?D(D({},Ds.sortBy),e.sortBy):Ds.sortBy,i=D(D(D({},Ds),e),{},{sortBy:r,prefix:s||""});return await Te(a.fetch,`${a.url}/object/list/${a.bucketId}`,i,{headers:a.headers},t)})}async listV2(s,e){var t=this;return t.handleOperation(async()=>{const a=D({},s);return await Te(t.fetch,`${t.url}/object/list-v2/${t.bucketId}`,a,{headers:t.headers},e)})}prepareUploadFormData(s,e){const t=new FormData,a=[];s instanceof FormData?s.forEach((r,i)=>{typeof r=="string"?t.append(i,r):a.push([i,r])}):a.push(["",s]),t.has("cacheControl")||t.append("cacheControl",e.cacheControl),e.metadata&&!t.has("metadata")&&t.append("metadata",this.encodeMetadata(e.metadata)),e.contentEncoding&&!t.has("contentEncoding")&&t.append("contentEncoding",e.contentEncoding);for(const[r,i]of a)t.append(r,i);return t}encodeMetadata(s){return JSON.stringify(s)}toBase64(s){return typeof Buffer<"u"?Buffer.from(s).toString("base64"):btoa(s)}_getRequestUrl(s,e,{encodePath:t=!1,queryString:a=""}={}){const r=this._getFinalPath(e),i=t?vs(String(this.bucketId)):this.bucketId,n=`${this.url}/${s}/${t?vs(r):r}${a?`?${a}`:""}`,o=new URL(`${this.url}/${s}/`),l=tr(n,o),c=new URL(`${this.url}/${s}/${i}/`);if(c.pathname.startsWith(o.pathname)){const d=c.pathname.slice(o.pathname.length).split("/")[0];d&&(c.pathname=`${o.pathname}${d}/`)}return tr(l,c)}_getFinalPath(s){return`${this.bucketId}/${s.replace(/^\/+/,"")}`}_removeEmptyFolders(s){return s.replace(/^\/|\/$/g,"").replace(/\/+/g,"/")}applyTransformOptsToQuery(s,e){return e.width&&s.set("width",e.width.toString()),e.height&&s.set("height",e.height.toString()),e.resize&&s.set("resize",e.resize),e.format&&s.set("format",e.format),e.quality&&s.set("quality",e.quality.toString()),s}};const Ho="2.120.0",Zt={"X-Client-Info":`storage-js/${Ho}`};var Wo=class extends Tt{constructor(s,e={},t,a){const r=new URL(s);a?.useNewHostname&&/supabase\.(co|in|red)$/.test(r.hostname)&&!r.hostname.includes("storage.supabase.")&&(r.hostname=r.hostname.replace("supabase.","storage.supabase."));const i=r.href.replace(/\/$/,""),n=D(D({},Zt),e);super(i,n,t,"storage")}async listBuckets(s){var e=this;return e.handleOperation(async()=>{const t=e.listBucketOptionsToQueryString(s);return await wt(e.fetch,`${e.url}/bucket${t}`,{headers:e.headers})})}async getBucket(s){var e=this;return e.handleOperation(async()=>await wt(e.fetch,`${e.url}/bucket/${s}`,{headers:e.headers}))}async createBucket(s,e={public:!1}){var t=this;return t.handleOperation(async()=>await Te(t.fetch,`${t.url}/bucket`,{id:s,name:s,type:e.type,public:e.public,file_size_limit:e.fileSizeLimit,allowed_mime_types:e.allowedMimeTypes,versioning_status:e.versioningStatus},{headers:t.headers}))}async updateBucket(s,e){var t=this;return t.handleOperation(async()=>await bs(t.fetch,`${t.url}/bucket/${s}`,{id:s,name:s,public:e.public,file_size_limit:e.fileSizeLimit,allowed_mime_types:e.allowedMimeTypes,versioning_status:e.versioningStatus},{headers:t.headers}))}async emptyBucket(s){var e=this;return e.handleOperation(async()=>await Te(e.fetch,`${e.url}/bucket/${s}/empty`,{},{headers:e.headers}))}async deleteBucket(s){var e=this;return e.handleOperation(async()=>await kt(e.fetch,`${e.url}/bucket/${s}`,{},{headers:e.headers}))}async getBucketLifecycle(s){var e=this;return e.handleOperation(async()=>await wt(e.fetch,e.bucketLifecycleUrl(s),{headers:e.headers}))}async updateBucketLifecycle(s,e){var t=this;return t.handleOperation(async()=>await bs(t.fetch,t.bucketLifecycleUrl(s),e,{headers:t.headers}))}async deleteBucketLifecycle(s){var e=this;return e.handleOperation(async()=>await kt(e.fetch,e.bucketLifecycleUrl(s),{},{headers:e.headers}))}async purgeBucketCache(s,e,t){var a=this;return a.handleOperation(async()=>{const r=new URLSearchParams;e?.transformations&&r.set("transformations","true");const i=r.toString();return await kt(a.fetch,`${a.url}/cdn/${vs(s)}${i?`?${i}`:""}`,{},{headers:a.headers},t)})}bucketLifecycleUrl(s){return`${this.url}/bucket/${vs(s)}/lifecycle`}listBucketOptionsToQueryString(s){const e={};return s&&("limit"in s&&(e.limit=String(s.limit)),"offset"in s&&(e.offset=String(s.offset)),s.search&&(e.search=s.search),s.sortColumn&&(e.sortColumn=s.sortColumn),s.sortOrder&&(e.sortOrder=s.sortOrder)),Object.keys(e).length>0?"?"+new URLSearchParams(e).toString():""}},Ko=class extends Tt{constructor(s,e={},t){const a=s.replace(/\/$/,""),r=D(D({},Zt),e);super(a,r,t,"storage")}async createBucket(s){var e=this;return e.handleOperation(async()=>await Te(e.fetch,`${e.url}/bucket`,{name:s},{headers:e.headers}))}async listBuckets(s){var e=this;return e.handleOperation(async()=>{const t=new URLSearchParams;s?.limit!==void 0&&t.set("limit",s.limit.toString()),s?.offset!==void 0&&t.set("offset",s.offset.toString()),s?.sortColumn&&t.set("sortColumn",s.sortColumn),s?.sortOrder&&t.set("sortOrder",s.sortOrder),s?.search&&t.set("search",s.search);const a=t.toString(),r=a?`${e.url}/bucket?${a}`:`${e.url}/bucket`;return await wt(e.fetch,r,{headers:e.headers})})}async deleteBucket(s){var e=this;return e.handleOperation(async()=>await kt(e.fetch,`${e.url}/bucket/${s}`,{},{headers:e.headers}))}from(s){var e=this;if(!qo(s))throw new Xt("Invalid bucket name: File, folder, and bucket names must follow AWS object key naming guidelines and should avoid the use of any other characters.");const t=new Ao({baseUrl:this.url,catalogName:s,auth:{type:"custom",getHeaders:async()=>e.headers},fetch:this.fetch}),a=this.shouldThrowOnError;return new Proxy(t,{get(r,i){const n=r[i];return typeof n!="function"?n:async(...o)=>{try{return{data:await n.apply(r,o),error:null}}catch(l){if(a)throw l;return{data:null,error:l}}}}})}},Vo=class extends Tt{constructor(s,e={},t){const a=s.replace(/\/$/,""),r=D(D({},Zt),{},{"Content-Type":"application/json"},e);super(a,r,t,"vectors")}async createIndex(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/CreateIndex`,s,{headers:e.headers})||{})}async getIndex(s,e){var t=this;return t.handleOperation(async()=>await be.post(t.fetch,`${t.url}/GetIndex`,{vectorBucketName:s,indexName:e},{headers:t.headers}))}async listIndexes(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/ListIndexes`,s,{headers:e.headers}))}async deleteIndex(s,e){var t=this;return t.handleOperation(async()=>await be.post(t.fetch,`${t.url}/DeleteIndex`,{vectorBucketName:s,indexName:e},{headers:t.headers})||{})}},Go=class extends Tt{constructor(s,e={},t){const a=s.replace(/\/$/,""),r=D(D({},Zt),{},{"Content-Type":"application/json"},e);super(a,r,t,"vectors")}async putVectors(s){var e=this;if(s.vectors.length<1||s.vectors.length>500)throw new Error("Vector batch size must be between 1 and 500 items");return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/PutVectors`,s,{headers:e.headers})||{})}async getVectors(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/GetVectors`,s,{headers:e.headers}))}async listVectors(s){var e=this;if(s.segmentCount!==void 0){if(s.segmentCount<1||s.segmentCount>16)throw new Error("segmentCount must be between 1 and 16");if(s.segmentIndex!==void 0&&(s.segmentIndex<0||s.segmentIndex>=s.segmentCount))throw new Error(`segmentIndex must be between 0 and ${s.segmentCount-1}`)}return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/ListVectors`,s,{headers:e.headers}))}async queryVectors(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/QueryVectors`,s,{headers:e.headers}))}async deleteVectors(s){var e=this;if(s.keys.length<1||s.keys.length>500)throw new Error("Keys batch size must be between 1 and 500 items");return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/DeleteVectors`,s,{headers:e.headers})||{})}},Jo=class extends Tt{constructor(s,e={},t){const a=s.replace(/\/$/,""),r=D(D({},Zt),{},{"Content-Type":"application/json"},e);super(a,r,t,"vectors")}async createBucket(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/CreateVectorBucket`,{vectorBucketName:s},{headers:e.headers})||{})}async getBucket(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/GetVectorBucket`,{vectorBucketName:s},{headers:e.headers}))}async listBuckets(s={}){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/ListVectorBuckets`,s,{headers:e.headers}))}async deleteBucket(s){var e=this;return e.handleOperation(async()=>await be.post(e.fetch,`${e.url}/DeleteVectorBucket`,{vectorBucketName:s},{headers:e.headers})||{})}},Yo=class extends Jo{constructor(s,e={}){super(s,e.headers||{},e.fetch)}from(s){return new Qo(this.url,this.headers,s,this.fetch)}async createBucket(s){var e=()=>super.createBucket,t=this;return e().call(t,s)}async getBucket(s){var e=()=>super.getBucket,t=this;return e().call(t,s)}async listBuckets(s={}){var e=()=>super.listBuckets,t=this;return e().call(t,s)}async deleteBucket(s){var e=()=>super.deleteBucket,t=this;return e().call(t,s)}},Qo=class extends Vo{constructor(s,e,t,a){super(s,e,a),this.vectorBucketName=t}async createIndex(s){var e=()=>super.createIndex,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName}))}async listIndexes(s={}){var e=()=>super.listIndexes,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName}))}async getIndex(s){var e=()=>super.getIndex,t=this;return e().call(t,t.vectorBucketName,s)}async deleteIndex(s){var e=()=>super.deleteIndex,t=this;return e().call(t,t.vectorBucketName,s)}index(s){return new Xo(this.url,this.headers,this.vectorBucketName,s,this.fetch)}},Xo=class extends Go{constructor(s,e,t,a,r){super(s,e,r),this.vectorBucketName=t,this.indexName=a}async putVectors(s){var e=()=>super.putVectors,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName,indexName:t.indexName}))}async getVectors(s){var e=()=>super.getVectors,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName,indexName:t.indexName}))}async listVectors(s={}){var e=()=>super.listVectors,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName,indexName:t.indexName}))}async queryVectors(s){var e=()=>super.queryVectors,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName,indexName:t.indexName}))}async deleteVectors(s){var e=()=>super.deleteVectors,t=this;return e().call(t,D(D({},s),{},{vectorBucketName:t.vectorBucketName,indexName:t.indexName}))}},Zo=class extends Wo{constructor(s,e={},t,a){super(s,e,t,a)}from(s){return new Fo(this.url,this.headers,s,this.fetch)}get vectors(){return new Yo(this.url+"/vector",{headers:this.headers,fetch:this.fetch})}get analytics(){return new Ko(this.url+"/iceberg",this.headers,this.fetch)}};const Ti="2.120.0",qe=30*1e3,qt=3,Bs=qt*qe,el=2*qe,tl="http://localhost:9999",sl="supabase.auth.token",al={"X-Client-Info":`gotrue-js/${Ti}`},la="X-Supabase-Api-Version",Ai={"2024-01-01":{timestamp:Date.parse("2024-01-01T00:00:00.0Z"),name:"2024-01-01"}},rl=/^([a-z0-9_-]{4})*($|[a-z0-9_-]{3}$|[a-z0-9_-]{2}$)$/i,Xe="sb_flow_id",il=5,nl=600*1e3;class Kt extends Error{constructor(e,t,a){super(e),this.__isAuthError=!0,this.name="AuthError",this.status=t,this.code=a}toJSON(){return{name:this.name,message:this.message,status:this.status,code:this.code}}}function O(s){return typeof s=="object"&&s!==null&&"__isAuthError"in s}class ol extends Kt{constructor(e,t,a){super(e,t,a),this.name="AuthApiError",this.status=t,this.code=a}}function ar(s){return O(s)&&s.name==="AuthApiError"}class Ae extends Kt{constructor(e,t){super(e),this.name="AuthUnknownError",this.originalError=t}}class Ie extends Kt{constructor(e,t,a,r){super(e,a,r),this.name=t,this.status=a}}class oe extends Ie{constructor(){super("Auth session missing!","AuthSessionMissingError",400,void 0)}}function rs(s){return O(s)&&s.name==="AuthSessionMissingError"}class dt extends Ie{constructor(){super("Auth session or user missing","AuthInvalidTokenResponseError",500,void 0)}}class is extends Ie{constructor(e){super(e,"AuthInvalidCredentialsError",400,void 0)}}class ns extends Ie{constructor(e,t=null){super(e,"AuthImplicitGrantRedirectError",500,void 0),this.details=null,this.details=t}toJSON(){return Object.assign(Object.assign({},super.toJSON()),{details:this.details})}}function ll(s){return O(s)&&s.name==="AuthImplicitGrantRedirectError"}class rr extends Ie{constructor(e,t=null){super(e,"AuthPKCEGrantCodeExchangeError",500,void 0),this.details=null,this.details=t}toJSON(){return Object.assign(Object.assign({},super.toJSON()),{details:this.details})}}class cl extends Ie{constructor(){super("PKCE code verifier not found in storage. This can happen if the auth flow was initiated in a different browser or device, or if the storage was cleared. For SSR frameworks (Next.js, SvelteKit, etc.), use @supabase/ssr on both the server and client to store the code verifier in cookies.","AuthPKCECodeVerifierMissingError",400,"pkce_code_verifier_not_found")}}class us extends Ie{constructor(e,t){super(e,"AuthRetryableFetchError",t,void 0)}}function Rt(s){return O(s)&&s.name==="AuthRetryableFetchError"}class ir extends Ie{constructor(e="Refresh result discarded: session state changed mid-flight (e.g., concurrent signOut)"){super(e,"AuthRefreshDiscardedError",409,void 0)}}function nr(s){return O(s)&&s.name==="AuthRefreshDiscardedError"}class or extends Ie{constructor(e,t,a){super(e,"AuthWeakPasswordError",t,"weak_password"),this.reasons=a}toJSON(){return Object.assign(Object.assign({},super.toJSON()),{reasons:this.reasons})}}class ys extends Ie{constructor(e){super(e,"AuthInvalidJwtError",400,"invalid_jwt")}}const ws="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".split(""),lr=` 	
+\r=`.split(""),dl=(()=>{const s=new Array(128);for(let e=0;e<s.length;e+=1)s[e]=-1;for(let e=0;e<lr.length;e+=1)s[lr[e].charCodeAt(0)]=-2;for(let e=0;e<ws.length;e+=1)s[ws[e].charCodeAt(0)]=e;return s})();function cr(s,e,t){if(s!==null)for(e.queue=e.queue<<8|s,e.queuedBits+=8;e.queuedBits>=6;){const a=e.queue>>e.queuedBits-6&63;t(ws[a]),e.queuedBits-=6}else if(e.queuedBits>0)for(e.queue=e.queue<<6-e.queuedBits,e.queuedBits=6;e.queuedBits>=6;){const a=e.queue>>e.queuedBits-6&63;t(ws[a]),e.queuedBits-=6}}function Li(s,e,t){const a=dl[s];if(a>-1)for(e.queue=e.queue<<6|a,e.queuedBits+=6;e.queuedBits>=8;)t(e.queue>>e.queuedBits-8&255),e.queuedBits-=8;else{if(a===-2)return;throw new Error(`Invalid Base64-URL character "${String.fromCharCode(s)}"`)}}function dr(s){const e=[],t=n=>{e.push(String.fromCodePoint(n))},a={utf8seq:0,codepoint:0},r={queue:0,queuedBits:0},i=n=>{pl(n,a,t)};for(let n=0;n<s.length;n+=1)Li(s.charCodeAt(n),r,i);return e.join("")}function ul(s,e){if(s<=127){e(s);return}else if(s<=2047){e(192|s>>6),e(128|s&63);return}else if(s<=65535){e(224|s>>12),e(128|s>>6&63),e(128|s&63);return}else if(s<=1114111){e(240|s>>18),e(128|s>>12&63),e(128|s>>6&63),e(128|s&63);return}throw new Error(`Unrecognized Unicode codepoint: ${s.toString(16)}`)}function hl(s,e){for(let t=0;t<s.length;t+=1){let a=s.charCodeAt(t);if(a>55295&&a<=56319){const r=(a-55296)*1024&65535;a=(s.charCodeAt(t+1)-56320&65535|r)+65536,t+=1}ul(a,e)}}function pl(s,e,t){if(e.utf8seq===0){if(s<=127){t(s);return}for(let a=1;a<6;a+=1)if((s>>7-a&1)===0){e.utf8seq=a;break}if(e.utf8seq===2)e.codepoint=s&31;else if(e.utf8seq===3)e.codepoint=s&15;else if(e.utf8seq===4)e.codepoint=s&7;else throw new Error("Invalid UTF-8 sequence");e.utf8seq-=1}else if(e.utf8seq>0){if(s<=127)throw new Error("Invalid UTF-8 sequence");e.codepoint=e.codepoint<<6|s&63,e.utf8seq-=1,e.utf8seq===0&&t(e.codepoint)}}function $t(s){const e=[],t={queue:0,queuedBits:0},a=r=>{e.push(r)};for(let r=0;r<s.length;r+=1)Li(s.charCodeAt(r),t,a);return new Uint8Array(e)}function ml(s){const e=[];return hl(s,t=>e.push(t)),new Uint8Array(e)}function Ze(s){const e=[],t={queue:0,queuedBits:0},a=r=>{e.push(r)};return s.forEach(r=>cr(r,t,a)),cr(null,t,a),e.join("")}function Ri(s){return Math.round(Date.now()/1e3)+s}function fl(){return Symbol("auth-callback")}const ce=()=>typeof window<"u"&&typeof document<"u",Ke={tested:!1,writable:!1},Ii=()=>{if(!ce())return!1;try{if(typeof globalThis.localStorage!="object")return!1}catch{return!1}if(Ke.tested)return Ke.writable;const s=`lswt-${Math.random()}${Math.random()}`;try{globalThis.localStorage.setItem(s,s),globalThis.localStorage.removeItem(s),Ke.tested=!0,Ke.writable=!0}catch{Ke.tested=!0,Ke.writable=!1}return Ke.writable};function ur(s){const e={},t=new URL(s);if(t.hash&&t.hash[0]==="#")try{new URLSearchParams(t.hash.substring(1)).forEach((r,i)=>{e[i]=r})}catch{}return t.searchParams.forEach((a,r)=>{e[r]=a}),e}const Oi=s=>s?(...e)=>s(...e):(...e)=>fetch(...e),gl=s=>typeof s=="object"&&s!==null&&"status"in s&&"ok"in s&&"json"in s&&typeof s.json=="function",Ne=async(s,e,t)=>{await s.setItem(e,JSON.stringify(t))},he=async(s,e)=>{const t=await s.getItem(e);if(!t)return null;try{return JSON.parse(t)}catch{return null}},ge=async(s,e)=>{await s.removeItem(e)};class Ls{constructor(){this.promise=new Ls.promiseConstructor((e,t)=>{this.resolve=e,this.reject=t})}}Ls.promiseConstructor=Promise;function os(s){const e=s.split(".");if(e.length!==3)throw new ys("Invalid JWT structure");for(let a=0;a<e.length;a++)if(!rl.test(e[a]))throw new ys("JWT not in base64url format");return{header:JSON.parse(dr(e[0])),payload:JSON.parse(dr(e[1])),signature:$t(e[2]),raw:{header:e[0],payload:e[1]}}}async function _l(s){return await new Promise(e=>{setTimeout(()=>e(null),s)})}function vl(s,e){return new Promise((a,r)=>{(async()=>{for(let i=0;i<1/0;i++)try{const n=await s(i);if(!e(i,null,n)){a(n);return}}catch(n){if(!e(i,n)){r(n);return}}})()})}function Ci(s){return("0"+s.toString(16)).substr(-2)}function bl(){const e=new Uint32Array(56);if(typeof crypto>"u"){const t="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~",a=t.length;let r="";for(let i=0;i<56;i++)r+=t.charAt(Math.floor(Math.random()*a));return r}return crypto.getRandomValues(e),Array.from(e,Ci).join("")}async function yl(s){const t=new TextEncoder().encode(s),a=await crypto.subtle.digest("SHA-256",t),r=new Uint8Array(a);return Array.from(r).map(i=>String.fromCharCode(i)).join("")}async function wl(s){if(!(typeof crypto<"u"&&typeof crypto.subtle<"u"&&typeof TextEncoder<"u"))return console.warn("WebCrypto API is not supported. Code challenge method will default to use plain instead of sha256."),s;const t=await yl(s);return btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}const kl=/^[a-zA-Z0-9_-]{8,64}$/;function hs(s){return typeof s=="string"&&kl.test(s)?s:null}function $l(){if(typeof crypto<"u"&&typeof crypto.getRandomValues=="function"){const e=new Uint8Array(16);return crypto.getRandomValues(e),Array.from(e,Ci).join("")}let s="";for(let e=0;e<32;e++)s+=Math.floor(Math.random()*16).toString(16);return s}const xt=(s,e)=>`${s}-flow-${e}-code-verifier`,Vt=s=>`${s}-flows-code-verifier`;async function wa(s,e){const t=await he(s,Vt(e));return Array.isArray(t)?t.filter(a=>hs(a)!==null):[]}async function xl(s,e,t,a,r){await Ne(s,xt(e,t),a);const i=(await wa(s,e)).filter(n=>n!==t);for(i.push(t);i.length>il;){const n=i.shift();await ge(s,xt(e,n)),r?.(n)}await Ne(s,Vt(e),i),await Ne(s,`${e}-code-verifier`,a)}async function Sl(s,e,t){if(t){const r=await he(s,xt(e,t));return{verifier:typeof r=="string"?r:null,flowId:t}}const a=await he(s,`${e}-code-verifier`);return{verifier:typeof a=="string"?a:null,flowId:null}}async function Ee(s,e,t){const a=`${e}-code-verifier`;if(!t){await ge(s,a);return}const r=xt(e,t),i=await he(s,r);await ge(s,r);const n=await wa(s,e),o=n.filter(l=>l!==t);o.length!==n.length&&(o.length>0?await Ne(s,Vt(e),o):await ge(s,Vt(e))),i!=null&&i===await he(s,a)&&await ge(s,a)}async function El(s,e){const t=await wa(s,e);for(const a of t)await ge(s,xt(e,a));await ge(s,Vt(e)),await ge(s,`${e}-code-verifier`)}function Tl(s,e){const t=s.indexOf("#");let a=t===-1?s:s.slice(0,t);const r=t===-1?"":s.slice(t),i=a.indexOf("?");if(i!==-1){const o=a.slice(0,i),l=a.slice(i+1).split("&").filter(c=>c!==""&&c!==Xe&&!c.startsWith(`${Xe}=`));a=l.length>0?`${o}?${l.join("&")}`:o}const n=a.includes("?")?"&":"?";return`${a}${n}${Xe}=${encodeURIComponent(e)}${r}`}async function Al(s,e,t=!1,a){const r=bl();let i=r;t&&(i+="/recovery");const n=$l();await xl(s,e,n,i,a);const o=await wl(r);return[o,r===o?"plain":"s256",n]}const Ll=/^2[0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-9]|3[0-1])$/i;function Rl(s){const e=s.headers.get(la);if(!e||!e.match(Ll))return null;try{return new Date(`${e}T00:00:00.0Z`)}catch{return null}}function Il(s){if(!s)throw new Error("Missing exp claim");const e=Math.floor(Date.now()/1e3);if(s<=e)throw new Error("JWT has expired")}function Ol(s){switch(s){case"RS256":return{name:"RSASSA-PKCS1-v1_5",hash:{name:"SHA-256"}};case"ES256":return{name:"ECDSA",namedCurve:"P-256",hash:{name:"SHA-256"}};default:throw new Error("Invalid alg claim")}}const Cl=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;function Oe(s){if(!Cl.test(s))throw new Error("@supabase/auth-js: Expected parameter to be UUID but is not")}function It(s){if(!s.recoveryCodes)throw new Error("@supabase/auth-js: the MFA recovery codes API is experimental and disabled by default. Enable it by passing `auth: { experimental: { recoveryCodes: true } }` to createClient (or to the GoTrueClient constructor).")}function zs(){const s={};return new Proxy(s,{get:(e,t)=>{if(t==="__isUserNotAvailableProxy")return!0;if(typeof t=="symbol"){const a=t.toString();if(a==="Symbol(Symbol.toPrimitive)"||a==="Symbol(Symbol.toStringTag)"||a==="Symbol(util.inspect.custom)")return}throw new Error(`@supabase/auth-js: client was created with userStorage option and there was no user stored in the user storage. Accessing the "${t}" property of the session object is not supported. Please use getUser() instead.`)},set:(e,t)=>{throw new Error(`@supabase/auth-js: client was created with userStorage option and there was no user stored in the user storage. Setting the "${t}" property of the session object is not supported. Please use getUser() to fetch a user object you can manipulate.`)},deleteProperty:(e,t)=>{throw new Error(`@supabase/auth-js: client was created with userStorage option and there was no user stored in the user storage. Deleting the "${t}" property of the session object is not supported. Please use getUser() to fetch a user object you can manipulate.`)}})}function Pl(s,e){return new Proxy(s,{get:(t,a,r)=>{if(a==="__isInsecureUserWarningProxy")return!0;if(typeof a=="symbol"){const i=a.toString();if(i==="Symbol(Symbol.toPrimitive)"||i==="Symbol(Symbol.toStringTag)"||i==="Symbol(util.inspect.custom)"||i==="Symbol(nodejs.util.inspect.custom)")return Reflect.get(t,a,r)}return!e.value&&typeof a=="string"&&(console.warn("Using the user object as returned from supabase.auth.getSession() or from some supabase.auth.onAuthStateChange() events could be insecure! This value comes directly from the storage medium (usually cookies on the server) and may not be authentic. Use supabase.auth.getUser() instead which authenticates the data by contacting the Supabase Auth server."),e.value=!0),Reflect.get(t,a,r)}})}function hr(s){return JSON.parse(JSON.stringify(s))}const Ge=s=>{if(typeof s=="object"&&s!==null){const e=s;if(typeof e.msg=="string")return e.msg;if(typeof e.message=="string")return e.message;if(typeof e.error_description=="string")return e.error_description;if(typeof e.error=="string")return e.error}return JSON.stringify(s)},pr=[500,501,502,503,504,520,521,522,523,524,525,526,527,528,529,530];async function mr(s){var e;if(!gl(s))throw new us(Ge(s),0);let t;try{t=await s.json()}catch(i){throw pr.includes(s.status)?new us(s.statusText||`HTTP ${s.status}`,s.status):new Ae(Ge(i),i)}if(pr.includes(s.status))throw new us(Ge(t),s.status);let a;const r=Rl(s);if(r&&r.getTime()>=Ai["2024-01-01"].timestamp&&typeof t=="object"&&t&&typeof t.code=="string"?a=t.code:typeof t=="object"&&t&&typeof t.error_code=="string"&&(a=t.error_code),a){if(a==="weak_password")throw new or(Ge(t),s.status,((e=t.weak_password)===null||e===void 0?void 0:e.reasons)||[]);if(a==="session_not_found")throw new oe}else if(typeof t=="object"&&t&&typeof t.weak_password=="object"&&t.weak_password&&Array.isArray(t.weak_password.reasons)&&t.weak_password.reasons.length&&t.weak_password.reasons.reduce((i,n)=>i&&typeof n=="string",!0))throw new or(Ge(t),s.status,t.weak_password.reasons);throw new ol(Ge(t),s.status||500,a)}const jl=(s,e,t,a)=>{const r={method:s,headers:e?.headers||{}};return s==="GET"?r:(r.headers=Object.assign({"Content-Type":"application/json;charset=UTF-8"},e?.headers),r.body=JSON.stringify(a),Object.assign(Object.assign({},r),t))};async function P(s,e,t,a){var r;const i=Object.assign({},a?.headers);i[la]||(i[la]=Ai["2024-01-01"].name),a?.jwt&&(i.Authorization=`Bearer ${a.jwt}`);const n=(r=a?.query)!==null&&r!==void 0?r:{};a?.redirectTo&&(n.redirect_to=a.redirectTo);const o=Object.keys(n).length?"?"+new URLSearchParams(n).toString():"",l=await ql(s,e,t+o,{headers:i,noResolveJson:a?.noResolveJson},{},a?.body);return a?.xform?a?.xform(l):{data:Object.assign({},l),error:null}}async function ql(s,e,t,a,r,i){const n=jl(e,a,r,i);let o;try{o=await s(t,Object.assign({},n))}catch(l){throw new us(Ge(l),0)}if(o.ok||await mr(o),a?.noResolveJson)return o;try{return await o.json()}catch(l){await mr(l)}}function xe(s){var e;let t=null;Ul(s)&&(t=Object.assign({},s),s.expires_at||(t.expires_at=Ri(s.expires_in)));const a=(e=s.user)!==null&&e!==void 0?e:typeof s?.id=="string"?s:null;return{data:{session:t,user:a},error:null}}function fr(s){const e=xe(s);return!e.error&&s.weak_password&&typeof s.weak_password=="object"&&Array.isArray(s.weak_password.reasons)&&s.weak_password.reasons.length&&s.weak_password.message&&typeof s.weak_password.message=="string"&&s.weak_password.reasons.reduce((t,a)=>t&&typeof a=="string",!0)&&(e.data.weak_password=s.weak_password),e}function et(s){var e;return{data:{user:(e=s.user)!==null&&e!==void 0?e:s},error:null}}function Nl(s){return{data:s,error:null}}function Ml(s){const{action_link:e,email_otp:t,hashed_token:a,redirect_to:r,verification_type:i}=s,n=As(s,["action_link","email_otp","hashed_token","redirect_to","verification_type"]),o={action_link:e,email_otp:t,hashed_token:a,redirect_to:r,verification_type:i},l=Object.assign({},n);return{data:{properties:o,user:l},error:null}}function gr(s){return s}function Ul(s){return!!s.access_token&&!!s.refresh_token&&!!s.expires_in}const Fs=["global","local","others"];class Dl{constructor({url:e="",headers:t={},fetch:a,experimental:r}){this.url=e,this.headers=t,this.fetch=Oi(a),this.experimental=r??{},this.mfa={listFactors:this._listFactors.bind(this),deleteFactor:this._deleteFactor.bind(this)},this.oauth={listClients:this._listOAuthClients.bind(this),createClient:this._createOAuthClient.bind(this),getClient:this._getOAuthClient.bind(this),updateClient:this._updateOAuthClient.bind(this),deleteClient:this._deleteOAuthClient.bind(this),regenerateClientSecret:this._regenerateOAuthClientSecret.bind(this)},this.customProviders={listProviders:this._listCustomProviders.bind(this),createProvider:this._createCustomProvider.bind(this),getProvider:this._getCustomProvider.bind(this),updateProvider:this._updateCustomProvider.bind(this),deleteProvider:this._deleteCustomProvider.bind(this)},this.passkey={listPasskeys:this._adminListPasskeys.bind(this),deletePasskey:this._adminDeletePasskey.bind(this)}}async signOut(e,t=Fs[0]){if(Fs.indexOf(t)<0)throw new Error(`@supabase/auth-js: Parameter scope must be one of ${Fs.join(", ")}`);try{return await P(this.fetch,"POST",`${this.url}/logout?scope=${t}`,{headers:this.headers,jwt:e,noResolveJson:!0}),{data:null,error:null}}catch(a){if(O(a))return{data:null,error:a};throw a}}async inviteUserByEmail(e,t={}){try{return await P(this.fetch,"POST",`${this.url}/invite`,{body:{email:e,data:t.data},headers:this.headers,redirectTo:t.redirectTo,xform:et})}catch(a){if(O(a))return{data:{user:null},error:a};throw a}}async generateLink(e){try{const{options:t}=e,a=As(e,["options"]),r=Object.assign(Object.assign({},a),t);return"newEmail"in a&&(r.new_email=a?.newEmail,delete r.newEmail),await P(this.fetch,"POST",`${this.url}/admin/generate_link`,{body:r,headers:this.headers,xform:Ml,redirectTo:t?.redirectTo})}catch(t){if(O(t))return{data:{properties:null,user:null},error:t};throw t}}async createUser(e){try{return await P(this.fetch,"POST",`${this.url}/admin/users`,{body:e,headers:this.headers,xform:et})}catch(t){if(O(t))return{data:{user:null},error:t};throw t}}async listUsers(e){var t,a,r,i,n,o,l;try{const c={nextPage:null,lastPage:0,total:0},d=await P(this.fetch,"GET",`${this.url}/admin/users`,{headers:this.headers,noResolveJson:!0,query:{page:(a=(t=e?.page)===null||t===void 0?void 0:t.toString())!==null&&a!==void 0?a:"",per_page:(i=(r=e?.perPage)===null||r===void 0?void 0:r.toString())!==null&&i!==void 0?i:""},xform:gr});if(d.error)throw d.error;const u=await d.json(),m=(n=d.headers.get("x-total-count"))!==null&&n!==void 0?n:0,p=(l=(o=d.headers.get("link"))===null||o===void 0?void 0:o.split(","))!==null&&l!==void 0?l:[];return p.length>0&&(p.forEach(f=>{const g=parseInt(f.split(";")[0].split("=")[1].substring(0,1)),b=JSON.parse(f.split(";")[1].split("=")[1]);c[`${b}Page`]=g}),c.total=parseInt(m)),{data:Object.assign(Object.assign({},u),c),error:null}}catch(c){if(O(c))return{data:{users:[]},error:c};throw c}}async getUserById(e){Oe(e);try{return await P(this.fetch,"GET",`${this.url}/admin/users/${e}`,{headers:this.headers,xform:et})}catch(t){if(O(t))return{data:{user:null},error:t};throw t}}async updateUserById(e,t){Oe(e);try{return await P(this.fetch,"PUT",`${this.url}/admin/users/${e}`,{body:t,headers:this.headers,xform:et})}catch(a){if(O(a))return{data:{user:null},error:a};throw a}}async deleteUser(e,t=!1){Oe(e);try{const{data:a,error:r}=await this.getUserById(e);return r?{data:{user:null},error:r}:(await P(this.fetch,"DELETE",`${this.url}/admin/users/${e}`,{headers:this.headers,body:{should_soft_delete:t},noResolveJson:!0}),{data:a,error:null})}catch(a){if(O(a))return{data:{user:null},error:a};throw a}}async _listFactors(e){Oe(e.userId);try{const{data:t,error:a}=await P(this.fetch,"GET",`${this.url}/admin/users/${e.userId}/factors`,{headers:this.headers,xform:r=>({data:{factors:r},error:null})});return{data:t,error:a}}catch(t){if(O(t))return{data:null,error:t};throw t}}async _deleteFactor(e){Oe(e.userId),Oe(e.id);try{return{data:await P(this.fetch,"DELETE",`${this.url}/admin/users/${e.userId}/factors/${e.id}`,{headers:this.headers}),error:null}}catch(t){if(O(t))return{data:null,error:t};throw t}}async _listOAuthClients(e){var t,a,r,i,n,o,l;try{const c={nextPage:null,lastPage:0,total:0},d=await P(this.fetch,"GET",`${this.url}/admin/oauth/clients`,{headers:this.headers,noResolveJson:!0,query:{page:(a=(t=e?.page)===null||t===void 0?void 0:t.toString())!==null&&a!==void 0?a:"",per_page:(i=(r=e?.perPage)===null||r===void 0?void 0:r.toString())!==null&&i!==void 0?i:""},xform:gr});if(d.error)throw d.error;const u=await d.json(),m=(n=d.headers.get("x-total-count"))!==null&&n!==void 0?n:0,p=(l=(o=d.headers.get("link"))===null||o===void 0?void 0:o.split(","))!==null&&l!==void 0?l:[];return p.length>0&&(p.forEach(f=>{const g=parseInt(f.split(";")[0].split("=")[1].substring(0,1)),b=JSON.parse(f.split(";")[1].split("=")[1]);c[`${b}Page`]=g}),c.total=parseInt(m)),{data:Object.assign(Object.assign({},u),c),error:null}}catch(c){if(O(c))return{data:{clients:[]},error:c};throw c}}async _createOAuthClient(e){try{return await P(this.fetch,"POST",`${this.url}/admin/oauth/clients`,{body:e,headers:this.headers,xform:t=>({data:t,error:null})})}catch(t){if(O(t))return{data:null,error:t};throw t}}async _getOAuthClient(e){try{return await P(this.fetch,"GET",`${this.url}/admin/oauth/clients/${e}`,{headers:this.headers,xform:t=>({data:t,error:null})})}catch(t){if(O(t))return{data:null,error:t};throw t}}async _updateOAuthClient(e,t){try{return await P(this.fetch,"PUT",`${this.url}/admin/oauth/clients/${e}`,{body:t,headers:this.headers,xform:a=>({data:a,error:null})})}catch(a){if(O(a))return{data:null,error:a};throw a}}async _deleteOAuthClient(e){try{return await P(this.fetch,"DELETE",`${this.url}/admin/oauth/clients/${e}`,{headers:this.headers,noResolveJson:!0}),{data:null,error:null}}catch(t){if(O(t))return{data:null,error:t};throw t}}async _regenerateOAuthClientSecret(e){try{return await P(this.fetch,"POST",`${this.url}/admin/oauth/clients/${e}/regenerate_secret`,{headers:this.headers,xform:t=>({data:t,error:null})})}catch(t){if(O(t))return{data:null,error:t};throw t}}async _listCustomProviders(e){try{const t={};return e?.type&&(t.type=e.type),await P(this.fetch,"GET",`${this.url}/admin/custom-providers`,{headers:this.headers,query:t,xform:a=>{var r;return{data:{providers:(r=a?.providers)!==null&&r!==void 0?r:[]},error:null}}})}catch(t){if(O(t))return{data:{providers:[]},error:t};throw t}}async _createCustomProvider(e){try{return await P(this.fetch,"POST",`${this.url}/admin/custom-providers`,{body:e,headers:this.headers,xform:t=>({data:t,error:null})})}catch(t){if(O(t))return{data:null,error:t};throw t}}async _getCustomProvider(e){try{return await P(this.fetch,"GET",`${this.url}/admin/custom-providers/${e}`,{headers:this.headers,xform:t=>({data:t,error:null})})}catch(t){if(O(t))return{data:null,error:t};throw t}}async _updateCustomProvider(e,t){try{return await P(this.fetch,"PUT",`${this.url}/admin/custom-providers/${e}`,{body:t,headers:this.headers,xform:a=>({data:a,error:null})})}catch(a){if(O(a))return{data:null,error:a};throw a}}async _deleteCustomProvider(e){try{return await P(this.fetch,"DELETE",`${this.url}/admin/custom-providers/${e}`,{headers:this.headers,noResolveJson:!0}),{data:null,error:null}}catch(t){if(O(t))return{data:null,error:t};throw t}}async _adminListPasskeys(e){Oe(e.userId);try{return await P(this.fetch,"GET",`${this.url}/admin/users/${e.userId}/passkeys`,{headers:this.headers,xform:t=>({data:t,error:null})})}catch(t){if(O(t))return{data:null,error:t};throw t}}async _adminDeletePasskey(e){Oe(e.userId),Oe(e.passkeyId);try{return await P(this.fetch,"DELETE",`${this.url}/admin/users/${e.userId}/passkeys/${e.passkeyId}`,{headers:this.headers,noResolveJson:!0}),{data:null,error:null}}catch(t){if(O(t))return{data:null,error:t};throw t}}}function _r(s={}){return{getItem:e=>s[e]||null,setItem:(e,t)=>{s[e]=t},removeItem:e=>{delete s[e]}}}globalThis&&Ii()&&globalThis.localStorage&&globalThis.localStorage.getItem("supabase.gotrue-js.locks.debug");class Bl extends Error{constructor(e){super(e),this.isAcquireTimeout=!0}}function zl(){if(typeof globalThis!="object")try{Object.defineProperty(Object.prototype,"__magic__",{get:function(){return this},configurable:!0}),__magic__.globalThis=__magic__,delete Object.prototype.__magic__}catch{typeof self<"u"&&(self.globalThis=self)}}function Pi(s){if(!/^0x[a-fA-F0-9]{40}$/.test(s))throw new Error(`@supabase/auth-js: Address "${s}" is invalid.`);return s.toLowerCase()}function Fl(s){return parseInt(s,16)}function Hl(s){const e=new TextEncoder().encode(s);return"0x"+Array.from(e,a=>a.toString(16).padStart(2,"0")).join("")}function Wl(s){var e;const{chainId:t,domain:a,expirationTime:r,issuedAt:i=new Date,nonce:n,notBefore:o,requestId:l,resources:c,scheme:d,uri:u,version:m}=s;{if(!Number.isInteger(t))throw new Error(`@supabase/auth-js: Invalid SIWE message field "chainId". Chain ID must be a EIP-155 chain ID. Provided value: ${t}`);if(!a)throw new Error('@supabase/auth-js: Invalid SIWE message field "domain". Domain must be provided.');if(n&&n.length<8)throw new Error(`@supabase/auth-js: Invalid SIWE message field "nonce". Nonce must be at least 8 characters. Provided value: ${n}`);if(!u)throw new Error('@supabase/auth-js: Invalid SIWE message field "uri". URI must be provided.');if(m!=="1")throw new Error(`@supabase/auth-js: Invalid SIWE message field "version". Version must be '1'. Provided value: ${m}`);if(!((e=s.statement)===null||e===void 0)&&e.includes(`
+`))throw new Error(`@supabase/auth-js: Invalid SIWE message field "statement". Statement must not include '\\n'. Provided value: ${s.statement}`)}const p=Pi(s.address),f=d?`${d}://${a}`:a,g=s.statement?`${s.statement}
+`:"",b=`${f} wants you to sign in with your Ethereum account:
+${p}
+
+${g}`;let v=`URI: ${u}
+Version: ${m}
+Chain ID: ${t}${n?`
+Nonce: ${n}`:""}
+Issued At: ${i.toISOString()}`;if(r&&(v+=`
+Expiration Time: ${r.toISOString()}`),o&&(v+=`
+Not Before: ${o.toISOString()}`),l&&(v+=`
+Request ID: ${l}`),c){let y=`
+Resources:`;for(const k of c){if(!k||typeof k!="string")throw new Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${k}`);y+=`
+- ${k}`}v+=y}return`${b}
+${v}`}class re extends Error{constructor({message:e,code:t,cause:a,name:r}){var i;super(e,{cause:a}),this.__isWebAuthnError=!0,this.name=(i=r??(a instanceof Error?a.name:void 0))!==null&&i!==void 0?i:"Unknown Error",this.code=t}toJSON(){return{name:this.name,message:this.message,code:this.code}}}class ks extends re{constructor(e,t){super({code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:t,message:e}),this.name="WebAuthnUnknownError",this.originalError=t}}function Kl({error:s,options:e}){var t,a,r;const{publicKey:i}=e;if(!i)throw Error("options was missing required publicKey property");if(s.name==="AbortError"){if(e.signal instanceof AbortSignal)return new re({message:"Registration ceremony was sent an abort signal",code:"ERROR_CEREMONY_ABORTED",cause:s})}else if(s.name==="ConstraintError"){if(((t=i.authenticatorSelection)===null||t===void 0?void 0:t.requireResidentKey)===!0)return new re({message:"Discoverable credentials were required but no available authenticator supported it",code:"ERROR_AUTHENTICATOR_MISSING_DISCOVERABLE_CREDENTIAL_SUPPORT",cause:s});if(e.mediation==="conditional"&&((a=i.authenticatorSelection)===null||a===void 0?void 0:a.userVerification)==="required")return new re({message:"User verification was required during automatic registration but it could not be performed",code:"ERROR_AUTO_REGISTER_USER_VERIFICATION_FAILURE",cause:s});if(((r=i.authenticatorSelection)===null||r===void 0?void 0:r.userVerification)==="required")return new re({message:"User verification was required but no available authenticator supported it",code:"ERROR_AUTHENTICATOR_MISSING_USER_VERIFICATION_SUPPORT",cause:s})}else{if(s.name==="InvalidStateError")return new re({message:"The authenticator was previously registered",code:"ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED",cause:s});if(s.name==="NotAllowedError")return new re({message:s.message,code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:s});if(s.name==="NotSupportedError")return i.pubKeyCredParams.filter(o=>o.type==="public-key").length===0?new re({message:'No entry in pubKeyCredParams was of type "public-key"',code:"ERROR_MALFORMED_PUBKEYCREDPARAMS",cause:s}):new re({message:"No available authenticator supported any of the specified pubKeyCredParams algorithms",code:"ERROR_AUTHENTICATOR_NO_SUPPORTED_PUBKEYCREDPARAMS_ALG",cause:s});if(s.name==="SecurityError"){const n=window.location.hostname;if(ji(n)){if(i.rp.id!==n)return new re({message:`The RP ID "${i.rp.id}" is invalid for this domain`,code:"ERROR_INVALID_RP_ID",cause:s})}else return new re({message:`${window.location.hostname} is an invalid domain`,code:"ERROR_INVALID_DOMAIN",cause:s})}else if(s.name==="TypeError"){if(i.user.id.byteLength<1||i.user.id.byteLength>64)return new re({message:"User ID was not between 1 and 64 characters",code:"ERROR_INVALID_USER_ID_LENGTH",cause:s})}else if(s.name==="UnknownError")return new re({message:"The authenticator was unable to process the specified options, or could not create a new credential",code:"ERROR_AUTHENTICATOR_GENERAL_ERROR",cause:s})}return new re({message:"a Non-Webauthn related error has occurred",code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:s})}function Vl({error:s,options:e}){const{publicKey:t}=e;if(!t)throw Error("options was missing required publicKey property");if(s.name==="AbortError"){if(e.signal instanceof AbortSignal)return new re({message:"Authentication ceremony was sent an abort signal",code:"ERROR_CEREMONY_ABORTED",cause:s})}else{if(s.name==="NotAllowedError")return new re({message:s.message,code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:s});if(s.name==="SecurityError"){const a=window.location.hostname;if(ji(a)){if(t.rpId!==a)return new re({message:`The RP ID "${t.rpId}" is invalid for this domain`,code:"ERROR_INVALID_RP_ID",cause:s})}else return new re({message:`${window.location.hostname} is an invalid domain`,code:"ERROR_INVALID_DOMAIN",cause:s})}else if(s.name==="UnknownError")return new re({message:"The authenticator was unable to process the specified options, or could not create a new assertion signature",code:"ERROR_AUTHENTICATOR_GENERAL_ERROR",cause:s})}return new re({message:"a Non-Webauthn related error has occurred",code:"ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",cause:s})}class Gl{createNewAbortSignal(){if(this.controller){const t=new Error("Cancelling existing WebAuthn API call for new one");t.name="AbortError",this.controller.abort(t)}const e=new AbortController;return this.controller=e,e.signal}cancelCeremony(){if(this.controller){const e=new Error("Manually cancelling existing WebAuthn API call");e.name="AbortError",this.controller.abort(e),this.controller=void 0}}}const ca=new Gl;function vr(s){if(!s)throw new Error("Credential creation options are required");if(typeof PublicKeyCredential<"u"&&"parseCreationOptionsFromJSON"in PublicKeyCredential&&typeof PublicKeyCredential.parseCreationOptionsFromJSON=="function")return PublicKeyCredential.parseCreationOptionsFromJSON(s);const{challenge:e,user:t,excludeCredentials:a}=s,r=As(s,["challenge","user","excludeCredentials"]),i=$t(e).buffer,n=Object.assign(Object.assign({},t),{id:$t(t.id).buffer}),o=Object.assign(Object.assign({},r),{challenge:i,user:n});if(a&&a.length>0){o.excludeCredentials=new Array(a.length);for(let l=0;l<a.length;l++){const c=a[l];o.excludeCredentials[l]=Object.assign(Object.assign({},c),{id:$t(c.id).buffer,type:c.type||"public-key",transports:c.transports})}}return o}function br(s){if(!s)throw new Error("Credential request options are required");if(typeof PublicKeyCredential<"u"&&"parseRequestOptionsFromJSON"in PublicKeyCredential&&typeof PublicKeyCredential.parseRequestOptionsFromJSON=="function")return PublicKeyCredential.parseRequestOptionsFromJSON(s);const{challenge:e,allowCredentials:t}=s,a=As(s,["challenge","allowCredentials"]),r=$t(e).buffer,i=Object.assign(Object.assign({},a),{challenge:r});if(t&&t.length>0){i.allowCredentials=new Array(t.length);for(let n=0;n<t.length;n++){const o=t[n];i.allowCredentials[n]=Object.assign(Object.assign({},o),{id:$t(o.id).buffer,type:o.type||"public-key",transports:o.transports})}}return i}function yr(s){var e;if("toJSON"in s&&typeof s.toJSON=="function")return s.toJSON();const t=s;return{id:s.id,rawId:s.id,response:{attestationObject:Ze(new Uint8Array(s.response.attestationObject)),clientDataJSON:Ze(new Uint8Array(s.response.clientDataJSON))},type:"public-key",clientExtensionResults:s.getClientExtensionResults(),authenticatorAttachment:(e=t.authenticatorAttachment)!==null&&e!==void 0?e:void 0}}function wr(s){var e;if("toJSON"in s&&typeof s.toJSON=="function")return s.toJSON();const t=s,a=s.getClientExtensionResults(),r=s.response;return{id:s.id,rawId:s.id,response:{authenticatorData:Ze(new Uint8Array(r.authenticatorData)),clientDataJSON:Ze(new Uint8Array(r.clientDataJSON)),signature:Ze(new Uint8Array(r.signature)),userHandle:r.userHandle?Ze(new Uint8Array(r.userHandle)):void 0},type:"public-key",clientExtensionResults:a,authenticatorAttachment:(e=t.authenticatorAttachment)!==null&&e!==void 0?e:void 0}}function ji(s){return s==="localhost"||/^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/i.test(s)}function $s(){var s,e;return!!(ce()&&"PublicKeyCredential"in window&&window.PublicKeyCredential&&"credentials"in navigator&&typeof((s=navigator?.credentials)===null||s===void 0?void 0:s.create)=="function"&&typeof((e=navigator?.credentials)===null||e===void 0?void 0:e.get)=="function")}async function qi(s){try{const e=await navigator.credentials.create(s);return e?e instanceof PublicKeyCredential?{data:e,error:null}:{data:null,error:new ks("Browser returned unexpected credential type",e)}:{data:null,error:new ks("Empty credential response",e)}}catch(e){return{data:null,error:Kl({error:e,options:s})}}}async function Ni(s){try{const e=await navigator.credentials.get(s);return e?e instanceof PublicKeyCredential?{data:e,error:null}:{data:null,error:new ks("Browser returned unexpected credential type",e)}:{data:null,error:new ks("Empty credential response",e)}}catch(e){return{data:null,error:Vl({error:e,options:s})}}}const Jl={hints:["security-key"],authenticatorSelection:{authenticatorAttachment:"cross-platform",requireResidentKey:!1,userVerification:"preferred",residentKey:"discouraged"},attestation:"direct"},Yl={userVerification:"preferred",hints:["security-key"],attestation:"direct"};function xs(...s){const e=r=>r!==null&&typeof r=="object"&&!Array.isArray(r),t=r=>r instanceof ArrayBuffer||ArrayBuffer.isView(r),a={};for(const r of s)if(r)for(const i in r){const n=r[i];if(n!==void 0)if(Array.isArray(n))a[i]=n;else if(t(n))a[i]=n;else if(e(n)){const o=a[i];e(o)?a[i]=xs(o,n):a[i]=xs(n)}else a[i]=n}return a}function Ql(s,e){return xs(Jl,s,e||{})}function Xl(s,e){return xs(Yl,s,e||{})}class Zl{constructor(e){this.client=e,this.enroll=this._enroll.bind(this),this.challenge=this._challenge.bind(this),this.verify=this._verify.bind(this),this.authenticate=this._authenticate.bind(this),this.register=this._register.bind(this)}async _enroll(e){return this.client.mfa.enroll(Object.assign(Object.assign({},e),{factorType:"webauthn"}))}async _challenge({factorId:e,webauthn:t,friendlyName:a,signal:r},i){var n;try{const{data:o,error:l}=await this.client.mfa.challenge({factorId:e,webauthn:t});if(!o)return{data:null,error:l};const c=r??ca.createNewAbortSignal();if(o.webauthn.type==="create"){const{user:d}=o.webauthn.credential_options.publicKey;if(!d.name){const u=a;if(u)d.name=`${d.id}:${u}`;else{const p=(await this.client.getUser()).data.user,f=((n=p?.user_metadata)===null||n===void 0?void 0:n.name)||p?.email||p?.id||"User";d.name=`${d.id}:${f}`}}d.displayName||(d.displayName=d.name)}switch(o.webauthn.type){case"create":{const d=Ql(o.webauthn.credential_options.publicKey,i?.create),{data:u,error:m}=await qi({publicKey:d,signal:c});return u?{data:{factorId:e,challengeId:o.id,webauthn:{type:o.webauthn.type,credential_response:u}},error:null}:{data:null,error:m}}case"request":{const d=Xl(o.webauthn.credential_options.publicKey,i?.request),{data:u,error:m}=await Ni(Object.assign(Object.assign({},o.webauthn.credential_options),{publicKey:d,signal:c}));return u?{data:{factorId:e,challengeId:o.id,webauthn:{type:o.webauthn.type,credential_response:u}},error:null}:{data:null,error:m}}}}catch(o){return O(o)?{data:null,error:o}:{data:null,error:new Ae("Unexpected error in challenge",o)}}}async _verify({challengeId:e,factorId:t,webauthn:a}){return this.client.mfa.verify({factorId:t,challengeId:e,webauthn:a})}async _authenticate({factorId:e,webauthn:{rpId:t=typeof window<"u"?window.location.hostname:void 0,rpOrigins:a=typeof window<"u"?[window.location.origin]:void 0,signal:r}={}},i){if(!t)return{data:null,error:new Kt("rpId is required for WebAuthn authentication")};try{if(!$s())return{data:null,error:new Ae("Browser does not support WebAuthn",null)};const{data:n,error:o}=await this.challenge({factorId:e,webauthn:{rpId:t,rpOrigins:a},signal:r},{request:i});if(!n)return{data:null,error:o};const{webauthn:l}=n;return this._verify({factorId:e,challengeId:n.challengeId,webauthn:{type:l.type,rpId:t,rpOrigins:a,credential_response:l.credential_response}})}catch(n){return O(n)?{data:null,error:n}:{data:null,error:new Ae("Unexpected error in authenticate",n)}}}async _register({friendlyName:e,webauthn:{rpId:t=typeof window<"u"?window.location.hostname:void 0,rpOrigins:a=typeof window<"u"?[window.location.origin]:void 0,signal:r}={}},i){if(!t)return{data:null,error:new Kt("rpId is required for WebAuthn registration")};try{if(!$s())return{data:null,error:new Ae("Browser does not support WebAuthn",null)};const{data:n,error:o}=await this._enroll({friendlyName:e});if(!n)return await this.client.mfa.listFactors().then(d=>{var u;return(u=d.data)===null||u===void 0?void 0:u.all.find(m=>m.factor_type==="webauthn"&&m.friendly_name===e&&m.status==="unverified")}).then(d=>d?this.client.mfa.unenroll({factorId:d?.id}):void 0),{data:null,error:o};const{data:l,error:c}=await this._challenge({factorId:n.id,friendlyName:n.friendly_name,webauthn:{rpId:t,rpOrigins:a},signal:r},{create:i});return l?this._verify({factorId:n.id,challengeId:l.challengeId,webauthn:{rpId:t,rpOrigins:a,type:l.webauthn.type,credential_response:l.webauthn.credential_response}}):{data:null,error:c}}catch(n){return O(n)?{data:null,error:n}:{data:null,error:new Ae("Unexpected error in register",n)}}}}zl();const ec={url:tl,storageKey:sl,autoRefreshToken:!0,persistSession:!0,detectSessionInUrl:!0,headers:al,flowType:"implicit",debug:!1,hasCustomAuthorizationHeader:!1,throwOnError:!1,lockAcquireTimeout:5e3,skipAutoInitialize:!1,experimental:{}},ut={};let kr=!1;class Gt{get jwks(){var e,t;return(t=(e=ut[this.storageKey])===null||e===void 0?void 0:e.jwks)!==null&&t!==void 0?t:{keys:[]}}set jwks(e){ut[this.storageKey]=Object.assign(Object.assign({},ut[this.storageKey]),{jwks:e})}get jwks_cached_at(){var e,t;return(t=(e=ut[this.storageKey])===null||e===void 0?void 0:e.cachedAt)!==null&&t!==void 0?t:Number.MIN_SAFE_INTEGER}set jwks_cached_at(e){ut[this.storageKey]=Object.assign(Object.assign({},ut[this.storageKey]),{cachedAt:e})}constructor(e){var t,a,r;this.userStorage=null,this.memoryStorage=null,this.stateChangeEmitters=new Map,this.autoRefreshTicker=null,this.autoRefreshTickTimeout=null,this.visibilityChangedCallback=null,this.refreshingDeferred=null,this.lastRefreshFailure=null,this._sessionRemovalEpoch=0,this.initializePromise=null,this._pendingInitNotifications=null,this.detectSessionInUrl=!0,this.hasCustomAuthorizationHeader=!1,this.suppressGetSessionWarning=!1,this.lock=null,this.lockAcquired=!1,this.pendingInLock=[],this.broadcastChannel=null,this.logger=console.log;const i=Object.assign(Object.assign({},ec),e);if(this.storageKey=i.storageKey,this.instanceID=(t=Gt.nextInstanceID[this.storageKey])!==null&&t!==void 0?t:0,Gt.nextInstanceID[this.storageKey]=this.instanceID+1,this.logDebugMessages=!!i.debug,typeof i.debug=="function"&&(this.logger=i.debug),this.instanceID>0&&ce()){const n=`${this._logPrefix()} Multiple GoTrueClient instances detected in the same browser context. It is not an error, but this should be avoided as it may produce undefined behavior when used concurrently under the same storage key.`;console.warn(n),this.logDebugMessages&&console.trace(n)}if(this.persistSession=i.persistSession,this.autoRefreshToken=i.autoRefreshToken,this.experimental=(a=i.experimental)!==null&&a!==void 0?a:{},this.admin=new Dl({url:i.url,headers:i.headers,fetch:i.fetch,experimental:this.experimental}),this.url=i.url,this.headers=i.headers,this.fetch=Oi(i.fetch),this.detectSessionInUrl=i.detectSessionInUrl,this.flowType=i.flowType,this.hasCustomAuthorizationHeader=i.hasCustomAuthorizationHeader,this.throwOnError=i.throwOnError,this.lockAcquireTimeout=i.lockAcquireTimeout,i.lock!=null&&(this.lock=i.lock,kr||(kr=!0,console.warn(`${this._logPrefix()} The "lock" option is deprecated and will be removed in v3. The client now coordinates session refreshes without a lock, so most apps can drop the option. See https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/migrations/lockless-coordination.md`))),this.jwks||(this.jwks={keys:[]},this.jwks_cached_at=Number.MIN_SAFE_INTEGER),this.mfa={verify:this._verify.bind(this),enroll:this._enroll.bind(this),unenroll:this._unenroll.bind(this),challenge:this._challenge.bind(this),listFactors:this._listFactors.bind(this),challengeAndVerify:this._challengeAndVerify.bind(this),getAuthenticatorAssuranceLevel:this._getAuthenticatorAssuranceLevel.bind(this),webauthn:new Zl(this),recoveryCodes:{getStatus:this._getRecoveryCodesStatus.bind(this),generate:this._generateRecoveryCodes.bind(this),verify:this._verifyRecoveryCode.bind(this),regenerate:this._regenerateRecoveryCodes.bind(this),unenroll:this._unenrollRecoveryCodes.bind(this)}},this.oauth={getAuthorizationDetails:this._getAuthorizationDetails.bind(this),approveAuthorization:this._approveAuthorization.bind(this),denyAuthorization:this._denyAuthorization.bind(this),listGrants:this._listOAuthGrants.bind(this),revokeGrant:this._revokeOAuthGrant.bind(this)},this.passkey={startRegistration:this._startPasskeyRegistration.bind(this),verifyRegistration:this._verifyPasskeyRegistration.bind(this),startAuthentication:this._startPasskeyAuthentication.bind(this),verifyAuthentication:this._verifyPasskeyAuthentication.bind(this),list:this._listPasskeys.bind(this),update:this._updatePasskey.bind(this),delete:this._deletePasskey.bind(this)},this.persistSession?(i.storage?this.storage=i.storage:Ii()?this.storage=globalThis.localStorage:(this.memoryStorage={},this.storage=_r(this.memoryStorage)),i.userStorage&&(this.userStorage=i.userStorage)):(this.memoryStorage={},this.storage=_r(this.memoryStorage)),ce()&&globalThis.BroadcastChannel&&this.persistSession&&this.storageKey){try{this.broadcastChannel=new globalThis.BroadcastChannel(this.storageKey)}catch(n){console.error("Failed to create a new BroadcastChannel, multi-tab state changes will not be available",n)}(r=this.broadcastChannel)===null||r===void 0||r.addEventListener("message",async n=>{this._debug("received broadcast notification from other tab or client",n),(n.data.event==="TOKEN_REFRESHED"||n.data.event==="SIGNED_IN")&&(this.lastRefreshFailure=null);try{await this._notifyAllSubscribers(n.data.event,n.data.session,!1)}catch(o){this._debug("#broadcastChannel","error",o)}})}i.skipAutoInitialize||this.initialize().catch(n=>{this._debug("#initialize()","error",n)})}isThrowOnErrorEnabled(){return this.throwOnError}_returnResult(e){if(this.throwOnError&&e&&e.error)throw e.error;return e}_logPrefix(){return`GoTrueClient@${this.storageKey}:${this.instanceID} (${Ti}) ${new Date().toISOString()}`}_debug(...e){return this.logDebugMessages&&this.logger(this._logPrefix(),...e),this}async initialize(){var e;if(this.initializePromise)return await this.initializePromise;this._pendingInitNotifications=[],this.initializePromise=(async()=>this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._initialize()):await this._initialize())();const t=await this.initializePromise,a=(e=this._pendingInitNotifications)!==null&&e!==void 0?e:[];this._pendingInitNotifications=null;for(const r of a)await this._notifyAllSubscribers(r.event,r.session,r.broadcast);return t}async _initialize(){var e;try{let t={},a="none";if(ce()&&(t=ur(window.location.href),this._isImplicitGrantCallback(t)?a="implicit":await this._isPKCECallback(t)&&(a="pkce")),ce()&&this.detectSessionInUrl&&a!=="none"){const{data:r,error:i}=await this._getSessionFromURL(t,a);if(i){if(this._debug("#_initialize()","error detecting session from URL",i),ll(i)){const l=(e=i.details)===null||e===void 0?void 0:e.code;if(l==="identity_already_exists"||l==="identity_not_found"||l==="single_identity_not_deletable")return{error:i}}return{error:i}}const{session:n,redirectType:o}=r;return this._debug("#_initialize()","detected session in URL",n,"redirect type",o),await this._saveSession(n),setTimeout(async()=>{o==="recovery"?await this._notifyAllSubscribers("PASSWORD_RECOVERY",n):await this._notifyAllSubscribers("SIGNED_IN",n)},0),{error:null}}return await this._recoverAndRefresh(),{error:null}}catch(t){return O(t)?this._returnResult({error:t}):this._returnResult({error:new Ae("Unexpected error during initialization",t)})}finally{await this._handleVisibilityChange(),this._debug("#_initialize()","end")}}async signInAnonymously(e){var t,a,r;try{const i=await P(this.fetch,"POST",`${this.url}/signup`,{headers:this.headers,body:{data:(a=(t=e?.options)===null||t===void 0?void 0:t.data)!==null&&a!==void 0?a:{},gotrue_meta_security:{captcha_token:(r=e?.options)===null||r===void 0?void 0:r.captchaToken}},xform:xe}),{data:n,error:o}=i;if(o||!n)return this._returnResult({data:{user:null,session:null},error:o});const l=n.session,c=n.user;return n.session&&(await this._saveSession(n.session),await this._notifyAllSubscribers("SIGNED_IN",l)),this._returnResult({data:{user:c,session:l},error:null})}catch(i){if(O(i))return this._returnResult({data:{user:null,session:null},error:i});throw i}}async signUp(e){var t,a,r;let i=null;try{let n;if("email"in e){const{email:u,password:m,options:p}=e;let f=null,g=null;this.flowType==="pkce"&&([f,g,i]=await this._getCodeChallengeAndMethod()),n=await P(this.fetch,"POST",`${this.url}/signup`,{headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(p?.emailRedirectTo,i),body:{email:u,password:m,data:(t=p?.data)!==null&&t!==void 0?t:{},gotrue_meta_security:{captcha_token:p?.captchaToken},code_challenge:f,code_challenge_method:g},xform:xe})}else if("phone"in e){const{phone:u,password:m,options:p}=e;n=await P(this.fetch,"POST",`${this.url}/signup`,{headers:this.headers,body:{phone:u,password:m,data:(a=p?.data)!==null&&a!==void 0?a:{},channel:(r=p?.channel)!==null&&r!==void 0?r:"sms",gotrue_meta_security:{captcha_token:p?.captchaToken}},xform:xe})}else throw new is("You must provide either an email or phone number and a password");const{data:o,error:l}=n;if(l||!o)return await Ee(this.storage,this.storageKey,i),this._returnResult({data:{user:null,session:null},error:l});const c=o.session,d=o.user;return o.session&&(await this._saveSession(o.session),await this._notifyAllSubscribers("SIGNED_IN",c)),this._returnResult({data:{user:d,session:c},error:null})}catch(n){if(await Ee(this.storage,this.storageKey,i),O(n))return this._returnResult({data:{user:null,session:null},error:n});throw n}}async signInWithPassword(e){try{let t;if("email"in e){const{email:i,password:n,options:o}=e;t=await P(this.fetch,"POST",`${this.url}/token?grant_type=password`,{headers:this.headers,body:{email:i,password:n,gotrue_meta_security:{captcha_token:o?.captchaToken}},xform:fr})}else if("phone"in e){const{phone:i,password:n,options:o}=e;t=await P(this.fetch,"POST",`${this.url}/token?grant_type=password`,{headers:this.headers,body:{phone:i,password:n,gotrue_meta_security:{captcha_token:o?.captchaToken}},xform:fr})}else throw new is("You must provide either an email or phone number and a password");const{data:a,error:r}=t;if(r)return this._returnResult({data:{user:null,session:null},error:r});if(!a||!a.session||!a.user){const i=new dt;return this._returnResult({data:{user:null,session:null},error:i})}return a.session&&(await this._saveSession(a.session),await this._notifyAllSubscribers("SIGNED_IN",a.session)),this._returnResult({data:Object.assign({user:a.user,session:a.session},a.weak_password?{weakPassword:a.weak_password}:null),error:r})}catch(t){if(O(t))return this._returnResult({data:{user:null,session:null},error:t});throw t}}async signInWithOAuth(e){var t,a,r,i;return await this._handleProviderSignIn(e.provider,{redirectTo:(t=e.options)===null||t===void 0?void 0:t.redirectTo,scopes:(a=e.options)===null||a===void 0?void 0:a.scopes,queryParams:(r=e.options)===null||r===void 0?void 0:r.queryParams,skipBrowserRedirect:(i=e.options)===null||i===void 0?void 0:i.skipBrowserRedirect})}async exchangeCodeForSession(e,t){return await this.initializePromise,this.lock!=null?this._acquireLock(this.lockAcquireTimeout,async()=>this._exchangeCodeForSession(e,t)):this._exchangeCodeForSession(e,t)}async signInWithWeb3(e){const{chain:t}=e;switch(t){case"ethereum":return await this.signInWithEthereum(e);case"solana":return await this.signInWithSolana(e);default:throw new Error(`@supabase/auth-js: Unsupported chain "${t}"`)}}async signInWithEthereum(e){var t,a,r,i,n,o,l,c,d,u,m;let p,f;if("message"in e)p=e.message,f=e.signature;else{const{chain:g,wallet:b,statement:v,options:y}=e;let k;if(ce())if(typeof b=="object")k=b;else{const L=window;if("ethereum"in L&&typeof L.ethereum=="object"&&"request"in L.ethereum&&typeof L.ethereum.request=="function")k=L.ethereum;else throw new Error("@supabase/auth-js: No compatible Ethereum wallet interface on the window object (window.ethereum) detected. Make sure the user already has a wallet installed and connected for this app. Prefer passing the wallet interface object directly to signInWithWeb3({ chain: 'ethereum', wallet: resolvedUserWallet }) instead.")}else{if(typeof b!="object"||!y?.url)throw new Error("@supabase/auth-js: Both wallet and url must be specified in non-browser environments.");k=b}const $=new URL((t=y?.url)!==null&&t!==void 0?t:window.location.href),x=await k.request({method:"eth_requestAccounts"}).then(L=>L).catch(()=>{throw new Error("@supabase/auth-js: Wallet method eth_requestAccounts is missing or invalid")});if(!x||x.length===0)throw new Error("@supabase/auth-js: No accounts available. Please ensure the wallet is connected.");const E=Pi(x[0]);let S=(a=y?.signInWithEthereum)===null||a===void 0?void 0:a.chainId;if(!S){const L=await k.request({method:"eth_chainId"});S=Fl(L)}const A={domain:$.host,address:E,statement:v,uri:$.href,version:"1",chainId:S,nonce:(r=y?.signInWithEthereum)===null||r===void 0?void 0:r.nonce,issuedAt:(n=(i=y?.signInWithEthereum)===null||i===void 0?void 0:i.issuedAt)!==null&&n!==void 0?n:new Date,expirationTime:(o=y?.signInWithEthereum)===null||o===void 0?void 0:o.expirationTime,notBefore:(l=y?.signInWithEthereum)===null||l===void 0?void 0:l.notBefore,requestId:(c=y?.signInWithEthereum)===null||c===void 0?void 0:c.requestId,resources:(d=y?.signInWithEthereum)===null||d===void 0?void 0:d.resources};p=Wl(A),f=await k.request({method:"personal_sign",params:[Hl(p),E]})}try{const{data:g,error:b}=await P(this.fetch,"POST",`${this.url}/token?grant_type=web3`,{headers:this.headers,body:Object.assign({chain:"ethereum",message:p,signature:f},!((u=e.options)===null||u===void 0)&&u.captchaToken?{gotrue_meta_security:{captcha_token:(m=e.options)===null||m===void 0?void 0:m.captchaToken}}:null),xform:xe});if(b)throw b;if(!g||!g.session||!g.user){const v=new dt;return this._returnResult({data:{user:null,session:null},error:v})}return g.session&&(await this._saveSession(g.session),await this._notifyAllSubscribers("SIGNED_IN",g.session)),this._returnResult({data:Object.assign({},g),error:b})}catch(g){if(O(g))return this._returnResult({data:{user:null,session:null},error:g});throw g}}async signInWithSolana(e){var t,a,r,i,n,o,l,c,d,u,m,p;let f,g;if("message"in e)f=e.message,g=e.signature;else{const{chain:b,wallet:v,statement:y,options:k}=e;let $;if(ce())if(typeof v=="object")$=v;else{const E=window;if("solana"in E&&typeof E.solana=="object"&&("signIn"in E.solana&&typeof E.solana.signIn=="function"||"signMessage"in E.solana&&typeof E.solana.signMessage=="function"))$=E.solana;else throw new Error("@supabase/auth-js: No compatible Solana wallet interface on the window object (window.solana) detected. Make sure the user already has a wallet installed and connected for this app. Prefer passing the wallet interface object directly to signInWithWeb3({ chain: 'solana', wallet: resolvedUserWallet }) instead.")}else{if(typeof v!="object"||!k?.url)throw new Error("@supabase/auth-js: Both wallet and url must be specified in non-browser environments.");$=v}const x=new URL((t=k?.url)!==null&&t!==void 0?t:window.location.href);if("signIn"in $&&$.signIn){const E=await $.signIn(Object.assign(Object.assign(Object.assign({issuedAt:new Date().toISOString()},k?.signInWithSolana),{version:"1",domain:x.host,uri:x.href}),y?{statement:y}:null));let S;if(Array.isArray(E)&&E[0]&&typeof E[0]=="object")S=E[0];else if(E&&typeof E=="object"&&"signedMessage"in E&&"signature"in E)S=E;else throw new Error("@supabase/auth-js: Wallet method signIn() returned unrecognized value");if("signedMessage"in S&&"signature"in S&&(typeof S.signedMessage=="string"||S.signedMessage instanceof Uint8Array)&&S.signature instanceof Uint8Array)f=typeof S.signedMessage=="string"?S.signedMessage:new TextDecoder().decode(S.signedMessage),g=S.signature;else throw new Error("@supabase/auth-js: Wallet method signIn() API returned object without signedMessage and signature fields")}else{if(!("signMessage"in $)||typeof $.signMessage!="function"||!("publicKey"in $)||typeof $!="object"||!$.publicKey||!("toBase58"in $.publicKey)||typeof $.publicKey.toBase58!="function")throw new Error("@supabase/auth-js: Wallet does not have a compatible signMessage() and publicKey.toBase58() API");f=[`${x.host} wants you to sign in with your Solana account:`,$.publicKey.toBase58(),...y?["",y,""]:[""],"Version: 1",`URI: ${x.href}`,`Issued At: ${(r=(a=k?.signInWithSolana)===null||a===void 0?void 0:a.issuedAt)!==null&&r!==void 0?r:new Date().toISOString()}`,...!((i=k?.signInWithSolana)===null||i===void 0)&&i.notBefore?[`Not Before: ${k.signInWithSolana.notBefore}`]:[],...!((n=k?.signInWithSolana)===null||n===void 0)&&n.expirationTime?[`Expiration Time: ${k.signInWithSolana.expirationTime}`]:[],...!((o=k?.signInWithSolana)===null||o===void 0)&&o.chainId?[`Chain ID: ${k.signInWithSolana.chainId}`]:[],...!((l=k?.signInWithSolana)===null||l===void 0)&&l.nonce?[`Nonce: ${k.signInWithSolana.nonce}`]:[],...!((c=k?.signInWithSolana)===null||c===void 0)&&c.requestId?[`Request ID: ${k.signInWithSolana.requestId}`]:[],...!((u=(d=k?.signInWithSolana)===null||d===void 0?void 0:d.resources)===null||u===void 0)&&u.length?["Resources:",...k.signInWithSolana.resources.map(S=>`- ${S}`)]:[]].join(`
+`);const E=await $.signMessage(new TextEncoder().encode(f),"utf8");if(!E||!(E instanceof Uint8Array))throw new Error("@supabase/auth-js: Wallet signMessage() API returned an recognized value");g=E}}try{const{data:b,error:v}=await P(this.fetch,"POST",`${this.url}/token?grant_type=web3`,{headers:this.headers,body:Object.assign({chain:"solana",message:f,signature:Ze(g)},!((m=e.options)===null||m===void 0)&&m.captchaToken?{gotrue_meta_security:{captcha_token:(p=e.options)===null||p===void 0?void 0:p.captchaToken}}:null),xform:xe});if(v)throw v;if(!b||!b.session||!b.user){const y=new dt;return this._returnResult({data:{user:null,session:null},error:y})}return b.session&&(await this._saveSession(b.session),await this._notifyAllSubscribers("SIGNED_IN",b.session)),this._returnResult({data:Object.assign({},b),error:v})}catch(b){if(O(b))return this._returnResult({data:{user:null,session:null},error:b});throw b}}async _exchangeCodeForSession(e,t){const a=t?.flowId!=null,r=a?hs(t?.flowId):ce()?hs(ur(window.location.href)[Xe]):null;a&&!r&&this._debug("#_exchangeCodeForSession()","provided flowId is not a valid flow id",t?.flowId);const{verifier:i,flowId:n}=a&&!r?{verifier:null,flowId:null}:await Sl(this.storage,this.storageKey,r),[o,l]=(i??"").split("/");try{if(!o&&this.flowType==="pkce")throw new cl;const{data:c,error:d}=await P(this.fetch,"POST",`${this.url}/token?grant_type=pkce`,{headers:this.headers,body:{auth_code:e,code_verifier:o},xform:xe});if(await Ee(this.storage,this.storageKey,n),d)throw d;if(!c||!c.session||!c.user){const u=new dt;return this._returnResult({data:{user:null,session:null,redirectType:null},error:u})}return c.session&&(await this._saveSession(c.session),await this._notifyAllSubscribers(l==="recovery"?"PASSWORD_RECOVERY":"SIGNED_IN",c.session)),this._returnResult({data:Object.assign(Object.assign({},c),{redirectType:l??null}),error:d})}catch(c){if(await Ee(this.storage,this.storageKey,n),O(c))return this._returnResult({data:{user:null,session:null,redirectType:null},error:c});throw c}}async signInWithIdToken(e){try{const{options:t,provider:a,token:r,access_token:i,nonce:n}=e,o=await P(this.fetch,"POST",`${this.url}/token?grant_type=id_token`,{headers:this.headers,body:{provider:a,id_token:r,access_token:i,nonce:n,gotrue_meta_security:{captcha_token:t?.captchaToken}},xform:xe}),{data:l,error:c}=o;if(c)return this._returnResult({data:{user:null,session:null},error:c});if(!l||!l.session||!l.user){const d=new dt;return this._returnResult({data:{user:null,session:null},error:d})}return l.session&&(await this._saveSession(l.session),await this._notifyAllSubscribers("SIGNED_IN",l.session)),this._returnResult({data:l,error:c})}catch(t){if(O(t))return this._returnResult({data:{user:null,session:null},error:t});throw t}}async signInWithOtp(e){var t,a,r,i,n;let o=null;try{if("email"in e){const{email:l,options:c}=e;let d=null,u=null;this.flowType==="pkce"&&([d,u,o]=await this._getCodeChallengeAndMethod());const{error:m}=await P(this.fetch,"POST",`${this.url}/otp`,{headers:this.headers,body:{email:l,data:(t=c?.data)!==null&&t!==void 0?t:{},create_user:(a=c?.shouldCreateUser)!==null&&a!==void 0?a:!0,gotrue_meta_security:{captcha_token:c?.captchaToken},code_challenge:d,code_challenge_method:u},redirectTo:this._maybeAppendFlowIdToRedirect(c?.emailRedirectTo,o)});return this._returnResult({data:{user:null,session:null},error:m})}if("phone"in e){const{phone:l,options:c}=e,{data:d,error:u}=await P(this.fetch,"POST",`${this.url}/otp`,{headers:this.headers,body:{phone:l,data:(r=c?.data)!==null&&r!==void 0?r:{},create_user:(i=c?.shouldCreateUser)!==null&&i!==void 0?i:!0,gotrue_meta_security:{captcha_token:c?.captchaToken},channel:(n=c?.channel)!==null&&n!==void 0?n:"sms"}});return this._returnResult({data:{user:null,session:null,messageId:d?.message_id},error:u})}throw new is("You must provide either an email or phone number.")}catch(l){if(await Ee(this.storage,this.storageKey,o),O(l))return this._returnResult({data:{user:null,session:null},error:l});throw l}}async verifyOtp(e){var t,a;try{let r,i;"options"in e&&(r=(t=e.options)===null||t===void 0?void 0:t.redirectTo,i=(a=e.options)===null||a===void 0?void 0:a.captchaToken);const{data:n,error:o}=await P(this.fetch,"POST",`${this.url}/verify`,{headers:this.headers,body:Object.assign(Object.assign({},e),{gotrue_meta_security:{captcha_token:i}}),redirectTo:r,xform:xe});if(o)throw o;if(!n)throw new Error("An error occurred on token verification.");const l=n.session,c=n.user;return l?.access_token&&(await this._saveSession(l),await this._notifyAllSubscribers(e.type=="recovery"?"PASSWORD_RECOVERY":"SIGNED_IN",l)),this._returnResult({data:{user:c,session:l},error:null})}catch(r){if(O(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}}async signInWithSSO(e){var t,a,r,i;let n=null;try{let o=null,l=null;this.flowType==="pkce"&&([o,l,n]=await this._getCodeChallengeAndMethod());const c=await P(this.fetch,"POST",`${this.url}/sso`,{body:Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({},"providerId"in e?{provider_id:e.providerId}:null),"domain"in e?{domain:e.domain}:null),{redirect_to:this._maybeAppendFlowIdToRedirect((t=e.options)===null||t===void 0?void 0:t.redirectTo,n)}),!((a=e?.options)===null||a===void 0)&&a.captchaToken?{gotrue_meta_security:{captcha_token:e.options.captchaToken}}:null),{skip_http_redirect:!0,code_challenge:o,code_challenge_method:l}),headers:this.headers,xform:Nl});return!((r=c.data)===null||r===void 0)&&r.url&&ce()&&!(!((i=e.options)===null||i===void 0)&&i.skipBrowserRedirect)&&window.location.assign(c.data.url),this._returnResult(c)}catch(o){if(await Ee(this.storage,this.storageKey,n),O(o))return this._returnResult({data:null,error:o});throw o}}async reauthenticate(){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._reauthenticate()):await this._reauthenticate()}async _reauthenticate(){try{return await this._useSession(async e=>{const{data:{session:t},error:a}=e;if(a)throw a;if(!t)throw new oe;const{error:r}=await P(this.fetch,"GET",`${this.url}/reauthenticate`,{headers:this.headers,jwt:t.access_token});return this._returnResult({data:{user:null,session:null},error:r})})}catch(e){if(O(e))return this._returnResult({data:{user:null,session:null},error:e});throw e}}async resend(e){let t=null;try{const a=`${this.url}/resend`;if("email"in e){const{email:r,type:i,options:n}=e;let o=null,l=null;this.flowType==="pkce"&&([o,l,t]=await this._getCodeChallengeAndMethod());const{error:c}=await P(this.fetch,"POST",a,{headers:this.headers,body:{email:r,type:i,gotrue_meta_security:{captcha_token:n?.captchaToken},code_challenge:o,code_challenge_method:l},redirectTo:this._maybeAppendFlowIdToRedirect(n?.emailRedirectTo,t)});return c&&await Ee(this.storage,this.storageKey,t),this._returnResult({data:{user:null,session:null},error:c})}else if("phone"in e){const{phone:r,type:i,options:n}=e,{data:o,error:l}=await P(this.fetch,"POST",a,{headers:this.headers,body:{phone:r,type:i,gotrue_meta_security:{captcha_token:n?.captchaToken}}});return this._returnResult({data:{user:null,session:null,messageId:o?.message_id},error:l})}throw new is("You must provide either an email or phone number and a type")}catch(a){if(await Ee(this.storage,this.storageKey,t),O(a))return this._returnResult({data:{user:null,session:null},error:a});throw a}}async getSession(){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>this._useSession(async e=>e)):await this._useSession(async e=>e)}async _acquireLock(e,t){this._debug("#_acquireLock","begin",e);try{if(this.lockAcquired){const a=this.pendingInLock.length?this.pendingInLock[this.pendingInLock.length-1]:Promise.resolve(),r=(async()=>(await a,await t()))();return this.pendingInLock.push((async()=>{try{await r}catch{}})()),r}return await this.lock(`lock:${this.storageKey}`,e,async()=>{this._debug("#_acquireLock","lock acquired for storage key",this.storageKey);try{this.lockAcquired=!0;const a=t();for(this.pendingInLock.push((async()=>{try{await a}catch{}})()),await a;this.pendingInLock.length;){const r=[...this.pendingInLock];await Promise.all(r),this.pendingInLock.splice(0,r.length)}return await a}finally{this._debug("#_acquireLock","lock released for storage key",this.storageKey),this.lockAcquired=!1}})}finally{this._debug("#_acquireLock","end")}}async _useSession(e){this._debug("#_useSession","begin");try{const t=await this.__loadSession();return await e(t)}finally{this._debug("#_useSession","end")}}async __loadSession(){this._debug("#__loadSession()","begin"),this.lock!=null&&!this.lockAcquired&&this._debug("#__loadSession()","used outside of an acquired lock!",new Error().stack);try{let e=null;const t=await he(this.storage,this.storageKey);if(this._debug("#getSession()","session from storage",t),t!==null&&(this._isValidSession(t)?e=t:(this._debug("#getSession()","session from storage is not valid"),await this._removeSession())),!e)return{data:{session:null},error:null};const a=e.expires_at?e.expires_at*1e3-Date.now()<Bs:!1;if(this._debug("#__loadSession()",`session has${a?"":" not"} expired`,"expires_at",e.expires_at),!a)return{data:{session:await this._hydrateSessionUser(e)},error:null};const{data:r,error:i}=await this._callRefreshToken(e.refresh_token);if(i){const n=await he(this.storage,this.storageKey);return n&&this._isValidSession(n)&&n.expires_at&&n.expires_at*1e3>Date.now()?this._returnResult({data:{session:await this._hydrateSessionUser(n)},error:null}):this._returnResult({data:{session:null},error:i})}return this._returnResult({data:{session:r},error:null})}finally{this._debug("#__loadSession()","end")}}async _hydrateSessionUser(e){if(this.userStorage){const t=await he(this.userStorage,this.storageKey+"-user");e.user=t?.user?t.user:zs()}if(this.storage.isServer&&e.user&&!e.user.__isUserNotAvailableProxy){const t={value:this.suppressGetSessionWarning};e.user=Pl(e.user,t),t.value&&(this.suppressGetSessionWarning=!0)}return e}async getUser(e){if(e)return await this._getUser(e);await this.initializePromise;let t;return this.lock!=null?t=await this._acquireLock(this.lockAcquireTimeout,async()=>await this._getUser()):t=await this._getUser(),t.data.user&&(this.suppressGetSessionWarning=!0),t}async _getUser(e){try{return e?await P(this.fetch,"GET",`${this.url}/user`,{headers:this.headers,jwt:e,xform:et}):await this._useSession(async t=>{var a,r,i;const{data:n,error:o}=t;if(o)throw o;return!(!((a=n.session)===null||a===void 0)&&a.access_token)&&!this.hasCustomAuthorizationHeader?{data:{user:null},error:new oe}:await P(this.fetch,"GET",`${this.url}/user`,{headers:this.headers,jwt:(i=(r=n.session)===null||r===void 0?void 0:r.access_token)!==null&&i!==void 0?i:void 0,xform:et})})}catch(t){if(O(t))return rs(t)&&await this._removeSession(),this._returnResult({data:{user:null},error:t});throw t}}async updateUser(e,t={}){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._updateUser(e,t)):await this._updateUser(e,t)}async _updateUser(e,t={}){let a=null;try{return await this._useSession(async r=>{const{data:i,error:n}=r;if(n)throw n;if(!i.session)throw new oe;const o=i.session;let l=null,c=null;this.flowType==="pkce"&&e.email!=null&&([l,c,a]=await this._getCodeChallengeAndMethod());const{data:d,error:u}=await P(this.fetch,"PUT",`${this.url}/user`,{headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(t?.emailRedirectTo,a),body:Object.assign(Object.assign({},e),{code_challenge:l,code_challenge_method:c}),jwt:o.access_token,xform:et});if(u)throw u;return o.user=d.user,await this._saveSession(o),await this._notifyAllSubscribers("USER_UPDATED",o),this._returnResult({data:{user:o.user},error:null})})}catch(r){if(await Ee(this.storage,this.storageKey,a),O(r))return this._returnResult({data:{user:null},error:r});throw r}}async setSession(e){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._setSession(e)):await this._setSession(e)}async _setSession(e){try{if(!e.access_token||!e.refresh_token)throw new oe;const t=Date.now()/1e3;let a=t,r=!0,i=null;const{payload:n}=os(e.access_token);if(n.exp&&(a=n.exp,r=a<=t),r){const{data:o,error:l}=await this._callRefreshToken(e.refresh_token);if(l)return this._returnResult({data:{user:null,session:null},error:l});if(!o)return{data:{user:null,session:null},error:null};i=o}else{const{data:o,error:l}=await this._getUser(e.access_token);if(l)return this._returnResult({data:{user:null,session:null},error:l});i={access_token:e.access_token,refresh_token:e.refresh_token,user:o.user,token_type:"bearer",expires_in:a-t,expires_at:a},await this._saveSession(i),await this._notifyAllSubscribers("SIGNED_IN",i)}return this._returnResult({data:{user:i.user,session:i},error:null})}catch(t){if(O(t))return this._returnResult({data:{session:null,user:null},error:t});throw t}}async refreshSession(e){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._refreshSession(e)):await this._refreshSession(e)}async _refreshSession(e){try{return await this._useSession(async t=>{var a;if(!e){const{data:n,error:o}=t;if(o)throw o;e=(a=n.session)!==null&&a!==void 0?a:void 0}if(!e?.refresh_token)throw new oe;const{data:r,error:i}=await this._callRefreshToken(e.refresh_token);return i?this._returnResult({data:{user:null,session:null},error:i}):r?this._returnResult({data:{user:r.user,session:r},error:null}):this._returnResult({data:{user:null,session:null},error:null})})}catch(t){if(O(t))return this._returnResult({data:{user:null,session:null},error:t});throw t}}async _getSessionFromURL(e,t){var a;try{if(!ce())throw new ns("No browser detected.");if(e.error||e.error_description||e.error_code)throw new ns(e.error_description||"Error in URL with unspecified error_description",{error:e.error||"unspecified_error",code:e.error_code||"unspecified_code"});switch(t){case"implicit":if(this.flowType==="pkce")throw new rr("Not a valid PKCE flow url.");break;case"pkce":if(this.flowType==="implicit")throw new ns("Not a valid implicit grant flow url.");break;default:}if(t==="pkce"){if(this._debug("#_initialize()","begin","is PKCE flow",!0),!e.code)throw new rr("No code detected.");const{data:k,error:$}=await this._exchangeCodeForSession(e.code,{flowId:e[Xe]});if($)throw $;const x=new URL(window.location.href);return x.searchParams.delete("code"),x.searchParams.delete(Xe),window.history.replaceState(window.history.state,"",x.toString()),{data:{session:k.session,redirectType:(a=k.redirectType)!==null&&a!==void 0?a:null},error:null}}const{provider_token:r,provider_refresh_token:i,access_token:n,refresh_token:o,expires_in:l,expires_at:c,token_type:d}=e;if(!n||!l||!o||!d)throw new ns("No session defined in URL");const u=Math.round(Date.now()/1e3),m=parseInt(l);let p=u+m;c&&(p=parseInt(c));const f=p-u;f*1e3<=qe&&console.warn(`@supabase/gotrue-js: Session as retrieved from URL expires in ${f}s, should have been closer to ${m}s`);const g=p-m;u-g>=120?console.warn("@supabase/gotrue-js: Session as retrieved from URL was issued over 120s ago, URL could be stale",g,p,u):u-g<0&&console.warn("@supabase/gotrue-js: Session as retrieved from URL was issued in the future? Check the device clock for skew",g,p,u);const{data:b,error:v}=await this._getUser(n);if(v)throw v;const y={provider_token:r,provider_refresh_token:i,access_token:n,expires_in:m,expires_at:p,refresh_token:o,token_type:d,user:b.user};return window.location.hash="",this._debug("#_getSessionFromURL()","clearing window.location.hash"),this._returnResult({data:{session:y,redirectType:e.type},error:null})}catch(r){if(O(r))return this._returnResult({data:{session:null,redirectType:null},error:r});throw r}}_isImplicitGrantCallback(e){return typeof this.detectSessionInUrl=="function"?this.detectSessionInUrl(new URL(window.location.href),e):!!(e.access_token||e.error||e.error_description||e.error_code)}async _isPKCECallback(e){if(!e.code)return!1;const t=hs(e[Xe]);return t&&await he(this.storage,xt(this.storageKey,t))?!0:!!await he(this.storage,`${this.storageKey}-code-verifier`)}async signOut(e={scope:"global"}){return await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>await this._signOut(e)):await this._signOut(e)}async _signOut({scope:e="global"}={}){return await this._useSession(async t=>{var a;const r=async()=>{await this._removeSession()},{data:i,error:n}=t;if(n&&!rs(n))return e==="local"&&Rt(n)&&await r(),this._returnResult({error:n});const o=(a=i.session)===null||a===void 0?void 0:a.access_token;let l=null;const c=d=>{if(l)throw l.thrown;return d};if(e==="local")try{await r()}catch(d){l={thrown:d}}if(o){const{error:d}=await this.admin.signOut(o,e);if(d&&!(ar(d)&&(d.status===404||d.status===401||d.status===403)||rs(d)))return c(this._returnResult({error:d}))}return e==="global"&&await r(),c(this._returnResult({error:null}))})}onAuthStateChange(e){const t=fl(),a={id:t,callback:e,unsubscribe:()=>{this._debug("#unsubscribe()","state change callback with id removed",t),this.stateChangeEmitters.delete(t)}};return this._debug("#onAuthStateChange()","registered callback with id",t),this.stateChangeEmitters.set(t,a),(async()=>(await this.initializePromise,this.lock!=null?await this._acquireLock(this.lockAcquireTimeout,async()=>{this._emitInitialSession(t)}):await this._emitInitialSession(t)))(),{data:{subscription:a}}}async _emitInitialSession(e){return await this._useSession(async t=>{var a,r;try{const{data:{session:i},error:n}=t;if(n)throw n;await((a=this.stateChangeEmitters.get(e))===null||a===void 0?void 0:a.callback("INITIAL_SESSION",i)),this._debug("INITIAL_SESSION","callback id",e,"session",i)}catch(i){if(await((r=this.stateChangeEmitters.get(e))===null||r===void 0?void 0:r.callback("INITIAL_SESSION",null)),this._debug("INITIAL_SESSION","callback id",e,"error",i),nr(i))return;rs(i)||Rt(i)||ar(i)&&(i.code==="refresh_token_not_found"||i.code==="refresh_token_already_used"||i.code==="session_expired")?console.warn(i):console.error(i)}})}async resetPasswordForEmail(e,t={}){let a=null,r=null,i=null;this.flowType==="pkce"&&([a,r,i]=await this._getCodeChallengeAndMethod(!0));try{return await P(this.fetch,"POST",`${this.url}/recover`,{body:{email:e,code_challenge:a,code_challenge_method:r,gotrue_meta_security:{captcha_token:t.captchaToken}},headers:this.headers,redirectTo:this._maybeAppendFlowIdToRedirect(t.redirectTo,i)})}catch(n){if(await Ee(this.storage,this.storageKey,i),O(n))return this._returnResult({data:null,error:n});throw n}}async getUserIdentities(){var e;try{const{data:t,error:a}=await this.getUser();if(a)throw a;return this._returnResult({data:{identities:(e=t.user.identities)!==null&&e!==void 0?e:[]},error:null})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async linkIdentity(e){return"token"in e?this.linkIdentityIdToken(e):this.linkIdentityOAuth(e)}async linkIdentityOAuth(e){var t;let a=null;try{const{data:r,error:i}=await this._useSession(async n=>{var o,l,c,d,u;const{data:m,error:p}=n;if(p)throw p;const{url:f,flowId:g}=await this._getUrlForProvider(`${this.url}/user/identities/authorize`,e.provider,{redirectTo:(o=e.options)===null||o===void 0?void 0:o.redirectTo,scopes:(l=e.options)===null||l===void 0?void 0:l.scopes,queryParams:(c=e.options)===null||c===void 0?void 0:c.queryParams,skipBrowserRedirect:!0});return a=g,await P(this.fetch,"GET",f,{headers:this.headers,jwt:(u=(d=m.session)===null||d===void 0?void 0:d.access_token)!==null&&u!==void 0?u:void 0})});if(i)throw i;return ce()&&!(!((t=e.options)===null||t===void 0)&&t.skipBrowserRedirect)&&window.location.assign(r?.url),this._returnResult({data:{provider:e.provider,url:r?.url,flowId:a},error:null})}catch(r){if(O(r))return this._returnResult({data:{provider:e.provider,url:null,flowId:a},error:r});throw r}}async linkIdentityIdToken(e){return await this._useSession(async t=>{var a;try{const{error:r,data:{session:i}}=t;if(r)throw r;const{options:n,provider:o,token:l,access_token:c,nonce:d}=e,u=await P(this.fetch,"POST",`${this.url}/token?grant_type=id_token`,{headers:this.headers,jwt:(a=i?.access_token)!==null&&a!==void 0?a:void 0,body:{provider:o,id_token:l,access_token:c,nonce:d,link_identity:!0,gotrue_meta_security:{captcha_token:n?.captchaToken}},xform:xe}),{data:m,error:p}=u;return p?this._returnResult({data:{user:null,session:null},error:p}):!m||!m.session||!m.user?this._returnResult({data:{user:null,session:null},error:new dt}):(m.session&&(await this._saveSession(m.session),await this._notifyAllSubscribers("USER_UPDATED",m.session)),this._returnResult({data:m,error:p}))}catch(r){if(await Ee(this.storage,this.storageKey,null),O(r))return this._returnResult({data:{user:null,session:null},error:r});throw r}})}async unlinkIdentity(e){try{return await this._useSession(async t=>{var a,r;const{data:i,error:n}=t;if(n)throw n;return await P(this.fetch,"DELETE",`${this.url}/user/identities/${e.identity_id}`,{headers:this.headers,jwt:(r=(a=i.session)===null||a===void 0?void 0:a.access_token)!==null&&r!==void 0?r:void 0})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _refreshAccessToken(e){const t="#_refreshAccessToken()";this._debug(t,"begin");try{const a=Date.now();return await vl(async r=>(r>0&&await _l(200*Math.pow(2,r-1)),this._debug(t,"refreshing attempt",r),await P(this.fetch,"POST",`${this.url}/token?grant_type=refresh_token`,{body:{refresh_token:e},headers:this.headers,xform:xe})),(r,i)=>{const n=200*Math.pow(2,r);return i&&Rt(i)&&Date.now()+n-a<qe})}catch(a){if(this._debug(t,"error",a),O(a))return this._returnResult({data:{session:null,user:null},error:a});throw a}finally{this._debug(t,"end")}}_isValidSession(e){return typeof e=="object"&&e!==null&&"access_token"in e&&"refresh_token"in e&&"expires_at"in e}async _handleProviderSignIn(e,t){const{url:a,flowId:r}=await this._getUrlForProvider(`${this.url}/authorize`,e,{redirectTo:t.redirectTo,scopes:t.scopes,queryParams:t.queryParams});return this._debug("#_handleProviderSignIn()","provider",e,"options",t,"url",a),ce()&&!t.skipBrowserRedirect&&window.location.assign(a),{data:{provider:e,url:a,flowId:r},error:null}}async _recoverAndRefresh(){var e,t;const a="#_recoverAndRefresh()";this._debug(a,"begin");try{const r=await he(this.storage,this.storageKey);if(r&&this.userStorage){let n=await he(this.userStorage,this.storageKey+"-user");!this.storage.isServer&&Object.is(this.storage,this.userStorage)&&!n&&(n={user:r.user},await Ne(this.userStorage,this.storageKey+"-user",n)),r.user=(e=n?.user)!==null&&e!==void 0?e:zs()}else if(r&&!r.user&&!r.user){const n=await he(this.storage,this.storageKey+"-user");n&&n?.user?(r.user=n.user,await ge(this.storage,this.storageKey+"-user"),await Ne(this.storage,this.storageKey,r)):r.user=zs()}if(this._debug(a,"session from storage",r),!this._isValidSession(r)){this._debug(a,"session is not valid"),r!==null&&await this._removeSession();return}const i=((t=r.expires_at)!==null&&t!==void 0?t:1/0)*1e3-Date.now()<Bs;if(this._debug(a,`session has${i?"":" not"} expired with margin of ${Bs}s`),i){if(this.autoRefreshToken&&r.refresh_token){const{error:n}=await this._callRefreshToken(r.refresh_token);n&&(nr(n)?this._debug(a,"refresh discarded by commit guard",n):this._debug(a,"refresh failed",n))}}else if(r.user&&r.user.__isUserNotAvailableProxy===!0)try{const{data:n,error:o}=await this._getUser(r.access_token);!o&&n?.user?(r.user=n.user,await this._saveSession(r),await this._notifyAllSubscribers("SIGNED_IN",r)):this._debug(a,"could not get user data, skipping SIGNED_IN notification")}catch(n){console.error("Error getting user data:",n),this._debug(a,"error getting user data, skipping SIGNED_IN notification",n)}else await this._notifyAllSubscribers("SIGNED_IN",r)}catch(r){this._debug(a,"error",r),Rt(r)?console.warn(r):console.error(r);return}finally{this._debug(a,"end")}}async _callRefreshToken(e){var t,a;if(!e)throw new oe;if(this.refreshingDeferred)return this.refreshingDeferred.promise;if(this.lastRefreshFailure&&this.lastRefreshFailure.refreshToken===e&&Date.now()<this.lastRefreshFailure.expiresAt)return this._debug("#_callRefreshToken()","returning cached failure (cooldown active)"),this.lastRefreshFailure.result;const r="#_callRefreshToken()";this._debug(r,"begin");try{this.refreshingDeferred=new Ls,this.refreshingDeferred.promise.then(void 0,()=>{});const i=await he(this.storage,this.storageKey),{data:n,error:o}=await this._refreshAccessToken(e);if(o)throw o;if(!n.session)throw new oe;const l=await he(this.storage,this.storageKey);if(i!==null&&(l===null||l.refresh_token!==i.refresh_token)){this._debug(r,"commit guard: storage changed since refresh started, discarding rotated tokens",{startedWith:"present",nowHolds:l?"replaced":"cleared"});const m={data:null,error:new ir};return this.refreshingDeferred.resolve(m),m}const d=this._sessionRemovalEpoch;if(await this._saveSession(n.session),this._sessionRemovalEpoch!==d){this._debug(r,"commit guard (post-save): _removeSession ran during _saveSession, undoing write"),await ge(this.storage,this.storageKey),this.userStorage&&await ge(this.userStorage,this.storageKey+"-user");const m={data:null,error:new ir};return this.refreshingDeferred.resolve(m),m}await this._notifyAllSubscribers("TOKEN_REFRESHED",n.session);const u={data:n.session,error:null};return this.lastRefreshFailure=null,this.refreshingDeferred.resolve(u),u}catch(i){if(this._debug(r,"error",i),O(i)){const n={data:null,error:i};if(!Rt(i)){const o=await he(this.storage,this.storageKey);!!(o?.expires_at&&o.expires_at*1e3>Date.now())?this._debug(r,"proactive refresh failed, access token still valid — preserving session"):await this._removeSession()}return this.lastRefreshFailure={refreshToken:e,result:n,expiresAt:Date.now()+el},(t=this.refreshingDeferred)===null||t===void 0||t.resolve(n),n}throw(a=this.refreshingDeferred)===null||a===void 0||a.reject(i),i}finally{this.refreshingDeferred=null,this._debug(r,"end")}}async _notifyAllSubscribers(e,t,a=!0){if(this._pendingInitNotifications!==null&&a){this._pendingInitNotifications.push({event:e,session:t,broadcast:a});return}const r=`#_notifyAllSubscribers(${e})`;this._debug(r,"begin",t,`broadcast = ${a}`);try{this.broadcastChannel&&a&&this.broadcastChannel.postMessage({event:e,session:t});const i=[],n=Array.from(this.stateChangeEmitters.values()).map(async o=>{try{await o.callback(e,t)}catch(l){i.push(l)}});if(await Promise.all(n),i.length>0){for(let o=0;o<i.length;o+=1)console.error(i[o]);throw i[0]}}finally{this._debug(r,"end")}}async _saveSession(e){this._debug("#_saveSession()",e),this.suppressGetSessionWarning=!0;const t=Object.assign({},e),a=t.user&&t.user.__isUserNotAvailableProxy===!0;if(this.userStorage){!a&&t.user&&await Ne(this.userStorage,this.storageKey+"-user",{user:t.user});const r=Object.assign({},t);delete r.user;const i=hr(r);await Ne(this.storage,this.storageKey,i)}else{const r=hr(t);await Ne(this.storage,this.storageKey,r)}}async _removeSession(){this._sessionRemovalEpoch+=1,this._debug("#_removeSession()"),this.lastRefreshFailure=null,this.suppressGetSessionWarning=!1,await ge(this.storage,this.storageKey),await El(this.storage,this.storageKey),await ge(this.storage,this.storageKey+"-user"),this.userStorage&&await ge(this.userStorage,this.storageKey+"-user"),await this._notifyAllSubscribers("SIGNED_OUT",null)}_removeVisibilityChangedCallback(){this._debug("#_removeVisibilityChangedCallback()");const e=this.visibilityChangedCallback;this.visibilityChangedCallback=null;try{e&&ce()&&window?.removeEventListener&&window.removeEventListener("visibilitychange",e)}catch(t){console.error("removing visibilitychange callback failed",t)}}async _startAutoRefresh(){await this._stopAutoRefresh(),this._debug("#_startAutoRefresh()");const e=setInterval(()=>this._autoRefreshTokenTick(),qe);this.autoRefreshTicker=e,e&&typeof e=="object"&&typeof e.unref=="function"?e.unref():typeof Deno<"u"&&typeof Deno.unrefTimer=="function"&&Deno.unrefTimer(e);const t=setTimeout(async()=>{await this.initializePromise,await this._autoRefreshTokenTick()},0);this.autoRefreshTickTimeout=t,t&&typeof t=="object"&&typeof t.unref=="function"?t.unref():typeof Deno<"u"&&typeof Deno.unrefTimer=="function"&&Deno.unrefTimer(t)}async _stopAutoRefresh(){this._debug("#_stopAutoRefresh()");const e=this.autoRefreshTicker;this.autoRefreshTicker=null,e&&clearInterval(e);const t=this.autoRefreshTickTimeout;this.autoRefreshTickTimeout=null,t&&clearTimeout(t)}async startAutoRefresh(){this._removeVisibilityChangedCallback(),await this._startAutoRefresh()}async stopAutoRefresh(){this._removeVisibilityChangedCallback(),await this._stopAutoRefresh()}async dispose(){var e;this._removeVisibilityChangedCallback(),await this._stopAutoRefresh(),(e=this.broadcastChannel)===null||e===void 0||e.close(),this.broadcastChannel=null,this.stateChangeEmitters.clear()}async _autoRefreshTokenTick(){if(this._debug("#_autoRefreshTokenTick()","begin"),this.lock!=null){try{await this._acquireLock(0,async()=>{try{const e=Date.now();try{return await this._useSession(async t=>{const{data:{session:a}}=t;if(!a||!a.refresh_token||!a.expires_at){this._debug("#_autoRefreshTokenTick()","no session");return}const r=Math.floor((a.expires_at*1e3-e)/qe);this._debug("#_autoRefreshTokenTick()",`access token expires in ${r} ticks, a tick lasts ${qe}ms, refresh threshold is ${qt} ticks`),r<=qt&&await this._callRefreshToken(a.refresh_token)})}catch(t){console.error("Auto refresh tick failed with error. This is likely a transient error.",t)}}finally{this._debug("#_autoRefreshTokenTick()","end")}})}catch(e){if(e instanceof Bl)this._debug("auto refresh token tick lock not available");else throw e}return}if(this.refreshingDeferred!==null){this._debug("#_autoRefreshTokenTick()","refresh already in flight, skipping");return}try{const e=Date.now();try{await this._useSession(async t=>{const{data:{session:a}}=t;if(!a||!a.refresh_token||!a.expires_at){this._debug("#_autoRefreshTokenTick()","no session");return}const r=Math.floor((a.expires_at*1e3-e)/qe);this._debug("#_autoRefreshTokenTick()",`access token expires in ${r} ticks, a tick lasts ${qe}ms, refresh threshold is ${qt} ticks`),r<=qt&&await this._callRefreshToken(a.refresh_token)})}catch(t){console.error("Auto refresh tick failed with error. This is likely a transient error.",t)}}finally{this._debug("#_autoRefreshTokenTick()","end")}}async _handleVisibilityChange(){if(this._debug("#_handleVisibilityChange()"),!ce()||!window?.addEventListener)return this.autoRefreshToken&&this.startAutoRefresh(),!1;try{this.visibilityChangedCallback=async()=>{try{await this._onVisibilityChanged(!1)}catch(e){this._debug("#visibilityChangedCallback","error",e)}},window?.addEventListener("visibilitychange",this.visibilityChangedCallback),await this._onVisibilityChanged(!0)}catch(e){console.error("_handleVisibilityChange",e)}}async _onVisibilityChanged(e){const t=`#_onVisibilityChanged(${e})`;if(this._debug(t,"visibilityState",document.visibilityState),document.visibilityState==="visible"){if(this.autoRefreshToken&&this._startAutoRefresh(),!e)if(await this.initializePromise,this.lock!=null)await this._acquireLock(this.lockAcquireTimeout,async()=>{if(document.visibilityState!=="visible"){this._debug(t,"acquired the lock to recover the session, but the browser visibilityState is no longer visible, aborting");return}await this._recoverAndRefresh()});else{if(document.visibilityState!=="visible"){this._debug(t,"visibilityState is no longer visible, skipping recovery");return}await this._recoverAndRefresh()}}else document.visibilityState==="hidden"&&this.autoRefreshToken&&this._stopAutoRefresh()}async _getUrlForProvider(e,t,a){let r=a?.redirectTo,i=null,n=null,o=null;this.flowType==="pkce"&&([i,n,o]=await this._getCodeChallengeAndMethod(),r=this._maybeAppendFlowIdToRedirect(r,o));const l=[`provider=${encodeURIComponent(t)}`];if(r&&l.push(`redirect_to=${encodeURIComponent(r)}`),a?.scopes&&l.push(`scopes=${encodeURIComponent(a.scopes)}`),i!=null&&n!=null){const c=new URLSearchParams({code_challenge:`${encodeURIComponent(i)}`,code_challenge_method:`${encodeURIComponent(n)}`});l.push(c.toString())}if(a?.queryParams){const c=new URLSearchParams(a.queryParams);l.push(c.toString())}return a?.skipBrowserRedirect&&l.push(`skip_http_redirect=${a.skipBrowserRedirect}`),{url:`${e}?${l.join("&")}`,flowId:o}}_maybeAppendFlowIdToRedirect(e,t){return!e||!t||!this.experimental.appendPkceFlowIdToRedirects?e??void 0:Tl(e,t)}async _getCodeChallengeAndMethod(e=!1){return Al(this.storage,this.storageKey,e,t=>this._debug("#_getCodeChallengeAndMethod()","evicted oldest pending PKCE verifier slot",t))}async _unenroll(e){try{return await this._useSession(async t=>{var a;const{data:r,error:i}=t;return i?this._returnResult({data:null,error:i}):await P(this.fetch,"DELETE",`${this.url}/factors/${e.factorId}`,{headers:this.headers,jwt:(a=r?.session)===null||a===void 0?void 0:a.access_token})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _enroll(e){try{return await this._useSession(async t=>{var a,r;const{data:i,error:n}=t;if(n)return this._returnResult({data:null,error:n});const o=Object.assign({friendly_name:e.friendlyName,factor_type:e.factorType},e.factorType==="phone"?{phone:e.phone}:e.factorType==="totp"?{issuer:e.issuer}:{}),{data:l,error:c}=await P(this.fetch,"POST",`${this.url}/factors`,{body:o,headers:this.headers,jwt:(a=i?.session)===null||a===void 0?void 0:a.access_token});return c?this._returnResult({data:null,error:c}):(e.factorType==="totp"&&l.type==="totp"&&(!((r=l?.totp)===null||r===void 0)&&r.qr_code)&&(l.totp.qr_code=`data:image/svg+xml;utf-8,${l.totp.qr_code}`),this._returnResult({data:l,error:null}))})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _verify(e){const t=async()=>{try{return await this._useSession(async a=>{var r;const{data:i,error:n}=a;if(n)return this._returnResult({data:null,error:n});const o=Object.assign({challenge_id:e.challengeId},"webauthn"in e?{webauthn:Object.assign(Object.assign({},e.webauthn),{credential_response:e.webauthn.type==="create"?yr(e.webauthn.credential_response):wr(e.webauthn.credential_response)})}:{code:e.code}),{data:l,error:c}=await P(this.fetch,"POST",`${this.url}/factors/${e.factorId}/verify`,{body:o,headers:this.headers,jwt:(r=i?.session)===null||r===void 0?void 0:r.access_token});return c?this._returnResult({data:null,error:c}):(await this._saveSession(Object.assign({expires_at:Math.round(Date.now()/1e3)+l.expires_in},l)),await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED",l),this._returnResult({data:l,error:c}))})}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,t):t()}async _challenge(e){const t=async()=>{try{return await this._useSession(async a=>{var r;const{data:i,error:n}=a;if(n)return this._returnResult({data:null,error:n});const o=await P(this.fetch,"POST",`${this.url}/factors/${e.factorId}/challenge`,{body:e,headers:this.headers,jwt:(r=i?.session)===null||r===void 0?void 0:r.access_token});if(o.error)return o;const{data:l}=o;if(l.type!=="webauthn")return{data:l,error:null};switch(l.webauthn.type){case"create":return{data:Object.assign(Object.assign({},l),{webauthn:Object.assign(Object.assign({},l.webauthn),{credential_options:Object.assign(Object.assign({},l.webauthn.credential_options),{publicKey:vr(l.webauthn.credential_options.publicKey)})})}),error:null};case"request":return{data:Object.assign(Object.assign({},l),{webauthn:Object.assign(Object.assign({},l.webauthn),{credential_options:Object.assign(Object.assign({},l.webauthn.credential_options),{publicKey:br(l.webauthn.credential_options.publicKey)})})}),error:null}}})}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,t):t()}async _challengeAndVerify(e){const{data:t,error:a}=await this._challenge({factorId:e.factorId});return a?this._returnResult({data:null,error:a}):await this._verify({factorId:e.factorId,challengeId:t.id,code:e.code})}async _listFactors(){var e;const{data:{user:t},error:a}=await this.getUser();if(a)return{data:null,error:a};const r={all:[],phone:[],totp:[],webauthn:[],recovery_code:[]};for(const i of(e=t?.factors)!==null&&e!==void 0?e:[])r.all.push(i),i.status==="verified"&&i.factor_type in r&&Array.isArray(r[i.factor_type])&&r[i.factor_type].push(i);return{data:r,error:null}}async _getAuthenticatorAssuranceLevel(e){var t,a,r,i;if(e)try{const{payload:p}=os(e);let f=null;p.aal&&(f=p.aal);let g=f;const{data:{user:b},error:v}=await this.getUser(e);if(v)return this._returnResult({data:null,error:v});((a=(t=b?.factors)===null||t===void 0?void 0:t.filter($=>$.status==="verified"))!==null&&a!==void 0?a:[]).length>0&&(g="aal2");const k=p.amr||[];return{data:{currentLevel:f,nextLevel:g,currentAuthenticationMethods:k},error:null}}catch(p){if(O(p))return this._returnResult({data:null,error:p});throw p}const{data:{session:n},error:o}=await this.getSession();if(o)return this._returnResult({data:null,error:o});if(!n)return{data:{currentLevel:null,nextLevel:null,currentAuthenticationMethods:[]},error:null};const{payload:l}=os(n.access_token);let c=null;l.aal&&(c=l.aal);let d=c;((i=(r=n.user.factors)===null||r===void 0?void 0:r.filter(p=>p.status==="verified"))!==null&&i!==void 0?i:[]).length>0&&(d="aal2");const m=l.amr||[];return{data:{currentLevel:c,nextLevel:d,currentAuthenticationMethods:m},error:null}}async _getRecoveryCodesStatus(){It(this.experimental);try{return await this._useSession(async e=>{var t;const{data:a,error:r}=e;if(r)return this._returnResult({data:null,error:r});const{data:i,error:n}=await P(this.fetch,"GET",`${this.url}/factors/recovery-codes`,{headers:this.headers,jwt:(t=a?.session)===null||t===void 0?void 0:t.access_token});return n?this._returnResult({data:null,error:n}):this._returnResult({data:i,error:null})})}catch(e){if(O(e))return this._returnResult({data:null,error:e});throw e}}async _generateRecoveryCodes(e){It(this.experimental);try{return await this._useSession(async t=>{var a;const{data:r,error:i}=t;if(i)return this._returnResult({data:null,error:i});const{data:n,error:o}=await P(this.fetch,"POST",`${this.url}/factors/recovery-codes`,{body:e?.friendlyName?{friendly_name:e.friendlyName}:void 0,headers:this.headers,jwt:(a=r?.session)===null||a===void 0?void 0:a.access_token});return o?this._returnResult({data:null,error:o}):this._returnResult({data:n,error:null})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _verifyRecoveryCode(e){It(this.experimental);const t=async()=>{try{return await this._useSession(async a=>{var r;const{data:i,error:n}=a;if(n)return this._returnResult({data:null,error:n});const{data:o,error:l}=await P(this.fetch,"POST",`${this.url}/factors/recovery-codes/verify`,{body:{code:e.code},headers:this.headers,jwt:(r=i?.session)===null||r===void 0?void 0:r.access_token});if(l)return this._returnResult({data:null,error:l});const c=Object.assign({expires_at:Ri(o.expires_in)},o);return await this._saveSession(c),await this._notifyAllSubscribers("MFA_CHALLENGE_VERIFIED",c),this._returnResult({data:o,error:null})})}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}};return this.lock!=null?this._acquireLock(this.lockAcquireTimeout,t):t()}async _regenerateRecoveryCodes(){It(this.experimental);try{return await this._useSession(async e=>{var t;const{data:a,error:r}=e;if(r)return this._returnResult({data:null,error:r});const{data:i,error:n}=await P(this.fetch,"POST",`${this.url}/factors/recovery-codes/regenerate`,{headers:this.headers,jwt:(t=a?.session)===null||t===void 0?void 0:t.access_token});return n?this._returnResult({data:null,error:n}):this._returnResult({data:i,error:null})})}catch(e){if(O(e))return this._returnResult({data:null,error:e});throw e}}async _unenrollRecoveryCodes(){It(this.experimental);try{return await this._useSession(async e=>{var t;const{data:a,error:r}=e;if(r)return this._returnResult({data:null,error:r});const{data:i,error:n}=await P(this.fetch,"DELETE",`${this.url}/factors/recovery-codes`,{headers:this.headers,jwt:(t=a?.session)===null||t===void 0?void 0:t.access_token});return n?this._returnResult({data:null,error:n}):this._returnResult({data:i,error:null})})}catch(e){if(O(e))return this._returnResult({data:null,error:e});throw e}}async _getAuthorizationDetails(e){try{return await this._useSession(async t=>{const{data:{session:a},error:r}=t;return r?this._returnResult({data:null,error:r}):a?await P(this.fetch,"GET",`${this.url}/oauth/authorizations/${e}`,{headers:this.headers,jwt:a.access_token,xform:i=>({data:i,error:null})}):this._returnResult({data:null,error:new oe})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _approveAuthorization(e,t){try{return await this._useSession(async a=>{const{data:{session:r},error:i}=a;if(i)return this._returnResult({data:null,error:i});if(!r)return this._returnResult({data:null,error:new oe});const n=await P(this.fetch,"POST",`${this.url}/oauth/authorizations/${e}/consent`,{headers:this.headers,jwt:r.access_token,body:{action:"approve"},xform:o=>({data:o,error:null})});return n.data&&n.data.redirect_url&&ce()&&!t?.skipBrowserRedirect&&window.location.assign(n.data.redirect_url),n})}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}}async _denyAuthorization(e,t){try{return await this._useSession(async a=>{const{data:{session:r},error:i}=a;if(i)return this._returnResult({data:null,error:i});if(!r)return this._returnResult({data:null,error:new oe});const n=await P(this.fetch,"POST",`${this.url}/oauth/authorizations/${e}/consent`,{headers:this.headers,jwt:r.access_token,body:{action:"deny"},xform:o=>({data:o,error:null})});return n.data&&n.data.redirect_url&&ce()&&!t?.skipBrowserRedirect&&window.location.assign(n.data.redirect_url),n})}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}}async _listOAuthGrants(){try{return await this._useSession(async e=>{const{data:{session:t},error:a}=e;return a?this._returnResult({data:null,error:a}):t?await P(this.fetch,"GET",`${this.url}/user/oauth/grants`,{headers:this.headers,jwt:t.access_token,xform:r=>({data:r,error:null})}):this._returnResult({data:null,error:new oe})})}catch(e){if(O(e))return this._returnResult({data:null,error:e});throw e}}async _revokeOAuthGrant(e){try{return await this._useSession(async t=>{const{data:{session:a},error:r}=t;return r?this._returnResult({data:null,error:r}):a?(await P(this.fetch,"DELETE",`${this.url}/user/oauth/grants`,{headers:this.headers,jwt:a.access_token,query:{client_id:e.clientId},noResolveJson:!0}),{data:{},error:null}):this._returnResult({data:null,error:new oe})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async fetchJwk(e,t={keys:[]}){let a=t.keys.find(o=>o.kid===e);if(a)return a;const r=Date.now();if(a=this.jwks.keys.find(o=>o.kid===e),a&&this.jwks_cached_at+nl>r)return a;const{data:i,error:n}=await P(this.fetch,"GET",`${this.url}/.well-known/jwks.json`,{headers:this.headers});if(n)throw n;return!i.keys||i.keys.length===0||(this.jwks=i,this.jwks_cached_at=r,a=i.keys.find(o=>o.kid===e),!a)?null:a}async getClaims(e,t={}){try{let a=e;if(!a){const{data:p,error:f}=await this.getSession();if(f||!p.session)return this._returnResult({data:null,error:f});a=p.session.access_token}const{header:r,payload:i,signature:n,raw:{header:o,payload:l}}=os(a);if(!t?.allowExpired)try{Il(i.exp)}catch(p){throw new ys(p instanceof Error?p.message:"JWT validation failed")}const c=!r.alg||r.alg.startsWith("HS")||!r.kid||!("crypto"in globalThis&&"subtle"in globalThis.crypto)?null:await this.fetchJwk(r.kid,t?.keys?{keys:t.keys}:t?.jwks);if(!c){const{error:p}=await this.getUser(a);if(p)throw p;return{data:{claims:i,header:r,signature:n},error:null}}const d=Ol(r.alg),u=await crypto.subtle.importKey("jwk",c,d,!0,["verify"]);if(!await crypto.subtle.verify(d,u,n,ml(`${o}.${l}`)))throw new ys("Invalid JWT signature");return{data:{claims:i,header:r,signature:n},error:null}}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}}async signInWithPasskey(e){var t,a,r,i;try{if(!$s())return this._returnResult({data:null,error:new Ae("Browser does not support WebAuthn",null)});const{data:n,error:o}=await this._startPasskeyAuthentication({options:{captchaToken:(t=e?.options)===null||t===void 0?void 0:t.captchaToken}});if(o||!n)return this._returnResult({data:null,error:o});const l=br(n.options),c=(r=(a=e?.options)===null||a===void 0?void 0:a.signal)!==null&&r!==void 0?r:ca.createNewAbortSignal(),{data:d,error:u}=await Ni({publicKey:l,signal:c,mediation:(i=e?.options)===null||i===void 0?void 0:i.mediation});if(u||!d)return this._returnResult({data:null,error:u??new Ae("WebAuthn ceremony failed",null)});const m=wr(d);return this._verifyPasskeyAuthentication({challengeId:n.challenge_id,credential:m})}catch(n){if(O(n))return this._returnResult({data:null,error:n});throw n}}async registerPasskey(e){var t,a;try{if(!$s())return this._returnResult({data:null,error:new Ae("Browser does not support WebAuthn",null)});const{data:r,error:i}=await this._startPasskeyRegistration();if(i||!r)return this._returnResult({data:null,error:i});const n=vr(r.options),o=(a=(t=e?.options)===null||t===void 0?void 0:t.signal)!==null&&a!==void 0?a:ca.createNewAbortSignal(),{data:l,error:c}=await qi({publicKey:n,signal:o});if(c||!l)return this._returnResult({data:null,error:c??new Ae("WebAuthn ceremony failed",null)});const d=yr(l);return this._verifyPasskeyRegistration({challengeId:r.challenge_id,credential:d})}catch(r){if(O(r))return this._returnResult({data:null,error:r});throw r}}async _startPasskeyRegistration(){try{return await this._useSession(async e=>{const{data:{session:t},error:a}=e;if(a)return this._returnResult({data:null,error:a});if(!t)return this._returnResult({data:null,error:new oe});const{data:r,error:i}=await P(this.fetch,"POST",`${this.url}/passkeys/registration/options`,{headers:this.headers,jwt:t.access_token,body:{}});return i?this._returnResult({data:null,error:i}):this._returnResult({data:r,error:null})})}catch(e){if(O(e))return this._returnResult({data:null,error:e});throw e}}async _verifyPasskeyRegistration(e){try{return await this._useSession(async t=>{const{data:{session:a},error:r}=t;if(r)return this._returnResult({data:null,error:r});if(!a)return this._returnResult({data:null,error:new oe});const{data:i,error:n}=await P(this.fetch,"POST",`${this.url}/passkeys/registration/verify`,{headers:this.headers,jwt:a.access_token,body:{challenge_id:e.challengeId,credential:e.credential}});return n?this._returnResult({data:null,error:n}):this._returnResult({data:i,error:null})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _startPasskeyAuthentication(e){var t;try{const{data:a,error:r}=await P(this.fetch,"POST",`${this.url}/passkeys/authentication/options`,{headers:this.headers,body:{gotrue_meta_security:{captcha_token:(t=e?.options)===null||t===void 0?void 0:t.captchaToken}}});return r?this._returnResult({data:null,error:r}):this._returnResult({data:a,error:null})}catch(a){if(O(a))return this._returnResult({data:null,error:a});throw a}}async _verifyPasskeyAuthentication(e){try{const{data:t,error:a}=await P(this.fetch,"POST",`${this.url}/passkeys/authentication/verify`,{headers:this.headers,body:{challenge_id:e.challengeId,credential:e.credential},xform:xe});return a?this._returnResult({data:null,error:a}):(t.session&&(await this._saveSession(t.session),await this._notifyAllSubscribers("SIGNED_IN",t.session)),this._returnResult({data:t,error:null}))}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _listPasskeys(){try{return await this._useSession(async e=>{const{data:{session:t},error:a}=e;if(a)return this._returnResult({data:null,error:a});if(!t)return this._returnResult({data:null,error:new oe});const{data:r,error:i}=await P(this.fetch,"GET",`${this.url}/passkeys`,{headers:this.headers,jwt:t.access_token,xform:n=>({data:n,error:null})});return i?this._returnResult({data:null,error:i}):this._returnResult({data:r,error:null})})}catch(e){if(O(e))return this._returnResult({data:null,error:e});throw e}}async _updatePasskey(e){try{return await this._useSession(async t=>{const{data:{session:a},error:r}=t;if(r)return this._returnResult({data:null,error:r});if(!a)return this._returnResult({data:null,error:new oe});const{data:i,error:n}=await P(this.fetch,"PATCH",`${this.url}/passkeys/${e.passkeyId}`,{headers:this.headers,jwt:a.access_token,body:{friendly_name:e.friendlyName}});return n?this._returnResult({data:null,error:n}):this._returnResult({data:i,error:null})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}async _deletePasskey(e){try{return await this._useSession(async t=>{const{data:{session:a},error:r}=t;if(r)return this._returnResult({data:null,error:r});if(!a)return this._returnResult({data:null,error:new oe});const{error:i}=await P(this.fetch,"DELETE",`${this.url}/passkeys/${e.passkeyId}`,{headers:this.headers,jwt:a.access_token,noResolveJson:!0});return i?this._returnResult({data:null,error:i}):this._returnResult({data:null,error:null})})}catch(t){if(O(t))return this._returnResult({data:null,error:t});throw t}}}Gt.nextInstanceID={};const tc=Gt,sc="2.120.0";function Jt(s){"@babel/helpers - typeof";return Jt=typeof Symbol=="function"&&typeof Symbol.iterator=="symbol"?function(e){return typeof e}:function(e){return e&&typeof Symbol=="function"&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},Jt(s)}function ac(s,e){if(Jt(s)!="object"||!s)return s;var t=s[Symbol.toPrimitive];if(t!==void 0){var a=t.call(s,e);if(Jt(a)!="object")return a;throw new TypeError("@@toPrimitive must return a primitive value.")}return(e==="string"?String:Number)(s)}function rc(s){var e=ac(s,"string");return Jt(e)=="symbol"?e:e+""}function ic(s,e,t){return(e=rc(e))in s?Object.defineProperty(s,e,{value:t,enumerable:!0,configurable:!0,writable:!0}):s[e]=t,s}function $r(s,e){var t=Object.keys(s);if(Object.getOwnPropertySymbols){var a=Object.getOwnPropertySymbols(s);e&&(a=a.filter(function(r){return Object.getOwnPropertyDescriptor(s,r).enumerable})),t.push.apply(t,a)}return t}function Z(s){for(var e=1;e<arguments.length;e++){var t=arguments[e]!=null?arguments[e]:{};e%2?$r(Object(t),!0).forEach(function(a){ic(s,a,t[a])}):Object.getOwnPropertyDescriptors?Object.defineProperties(s,Object.getOwnPropertyDescriptors(t)):$r(Object(t)).forEach(function(a){Object.defineProperty(s,a,Object.getOwnPropertyDescriptor(t,a))})}return s}function gt(s){return typeof s=="string"&&s.length>0?s:void 0}function nc(s){return typeof s.EdgeRuntime=="object"&&s.EdgeRuntime!==null?{platform:"edge-runtime",platformVersion:gt(s.SUPABASE_VERSION)}:typeof s.Netlify<"u"?{platform:"netlify-edge"}:{}}function oc(s){var e;const t=s==null||(e=s.match(/\bElectron\/([\w.-]+)/))===null||e===void 0?void 0:e[1];return t?{framework:"electron",frameworkVersion:t}:{}}function lc(s=globalThis){var e,t,a,r,i;const n=gt((e=s.navigator)===null||e===void 0?void 0:e.userAgent);if(n==="Cloudflare-Workers")return{platform:"cloudflare-workers"};if(typeof s.Deno<"u"){var o;return Z(Z({},nc(s)),{},{runtime:"deno",runtimeVersion:gt((o=s.Deno.version)===null||o===void 0?void 0:o.deno)})}if(typeof s.Bun<"u")return{runtime:"bun",runtimeVersion:gt(s.Bun.version)};if(typeof s.EdgeRuntime=="string")return{platform:"vercel-edge-runtime"};if(((t=s.navigator)===null||t===void 0?void 0:t.product)==="ReactNative")return{framework:"react-native"};if(typeof s.document<"u"||typeof s.WorkerGlobalScope<"u")return Z({platform:"browser"},oc(n));const l=(a=s.process)===null||a===void 0?void 0:a.versions,c=gt(l?.electron);return Z({runtime:"node",runtimeVersion:(r=gt((i=s.process)===null||i===void 0?void 0:i.version))===null||r===void 0?void 0:r.replace(/^v/,"")},c?{framework:"electron",frameworkVersion:c}:{})}function cc(s){return[["platform",s.platform],["platform-version",s.platformVersion],["runtime",s.runtime],["runtime-version",s.runtimeVersion],["framework",s.framework],["framework-version",s.frameworkVersion]].filter(([,e])=>e).map(([e,t])=>`${e}=${t}`)}const ka="X-Client-Info",dc={[ka]:[`supabase-js/${sc}`,...cc(lc())].join("; ")},uc={headers:dc},hc={schema:"public"},pc={autoRefreshToken:!0,persistSession:!0,detectSessionInUrl:!0,flowType:"implicit"},mc={},fc={enabled:!1,respectSamplingDecision:!0};function gc(s){if(!s||typeof s!="string")return null;const e=s.split("-");if(e.length!==4)return null;const[t,a,r,i]=e;if(t.length!==2||a.length!==32||r.length!==16||i.length!==2)return null;const n=/^[0-9a-f]+$/i;return!n.test(t)||!n.test(a)||!n.test(r)||!n.test(i)||a==="00000000000000000000000000000000"||r==="0000000000000000"?null:{version:t,traceId:a,parentId:r,traceFlags:i,isSampled:(parseInt(i,16)&1)===1}}function _c(s,e){if(!s||!e||e.length===0)return!1;let t;if(s instanceof URL)t=s;else try{t=new URL(s)}catch{return!1}for(const a of e)try{if(typeof a=="string"){if(vc(t.hostname,a))return!0}else if(a instanceof RegExp){if(a.test(t.hostname))return!0}else if(typeof a=="function"&&a(t))return!0}catch{continue}return!1}function vc(s,e){if(e===s)return!0;if(e.startsWith("*.")){const t=e.slice(2);if(s.endsWith(t)&&(s===t||s.endsWith("."+t)))return!0}return!1}function bc(s){const e=[];try{const t=new URL(s);e.push(t.hostname)}catch{}return e.push("*.supabase.co","*.supabase.in"),e.push("localhost","127.0.0.1","[::1]"),e}const Mi=s=>s?(...e)=>s(...e):(...e)=>fetch(...e),yc=()=>Headers,Ui=s=>s.startsWith("sb_publishable_")||s.startsWith("sb_secret_"),wc="sb_temp_",xr=new Set,kc=s=>{var e,t;if(!s.startsWith("sb_")||Ui(s)||s.startsWith(wc))return;const a=(e=(t=s.match(/^sb_[a-zA-Z0-9]+_/))===null||t===void 0?void 0:t[0])!==null&&e!==void 0?e:"unknown";xr.has(a)||(xr.add(a),console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type."))},Hs=(s,e,t,a,r,i)=>{const n=Mi(a),o=yc(),l=r?.enabled===!0,c=r?.respectSamplingDecision!==!1,d=l?bc(e):null,u=!(i?.omitApiKeyAsBearer&&Ui(s));return async(m,p)=>{const f=await t();let g=new o(p?.headers);if(g.has("apikey")||g.set("apikey",s),!g.has("Authorization")){const b=f??(u?s:null);b&&g.set("Authorization",`Bearer ${b}`)}if(d){const b=$c(m,d,c);b&&(b.traceparent&&!g.has("traceparent")&&g.set("traceparent",b.traceparent),b.tracestate&&!g.has("tracestate")&&g.set("tracestate",b.tracestate),b.baggage&&!g.has("baggage")&&g.set("baggage",b.baggage))}return n(m,Z(Z({},p),{},{headers:g}))}};let Sr=!1,Er=!1;function $c(s,e,t){const a=_n();if(!a)return Sr||(Sr=!0,console.warn("@supabase/supabase-js: tracePropagation is enabled but the tracing runtime is not loaded, so trace headers will not be attached. Add `import '@supabase/supabase-js/tracing'` at your application entry point (requires the OpenTelemetry API package to be installed). The CDN/UMD build does not support trace propagation.")),null;if(!_c(typeof s=="string"||s instanceof URL?s:s.url,e))return null;const r=a();if(!r||!r.traceparent){var i;if(!(r==null||(i=r.carrierKeys)===null||i===void 0)&&i.length&&!Er){Er=!0;const n=r.carrierKeys.includes("sentry-trace")?" Sentry detected: set `propagateTraceparent: true` in Sentry.init() to emit it.":" Configure your tracing SDK to emit W3C trace context on outgoing requests.";console.warn(`@supabase/supabase-js: tracePropagation is enabled and a tracing SDK is active, but its propagator wrote [${r.carrierKeys.join(", ")}] and no W3C traceparent header, so trace headers will not be attached.`+n)}return null}if(t){const n=gc(r.traceparent);if(n&&!n.isSampled)return{traceparent:r.traceparent}}return r}function Tr(s){return typeof s=="boolean"?{enabled:s}:s}function xc(s){return s.endsWith("/")?s:s+"/"}let Ar=!1;function Sc(s){Ar||typeof s!="object"||s===null||!("schema"in s)||s.schema===void 0||(Ar=!0,console.warn(`@supabase/supabase-js: The "schema" option must be nested under "db", e.g. createClient(url, key, { db: { schema: 'myschema' } }). A top-level "schema" is ignored and queries go to the default schema.`))}const Ws=s=>s.toLowerCase()===ka.toLowerCase(),Ec=new Set(["platform","platform-version","platform-architecture","runtime","runtime-version","framework","framework-version","features"]);function Tc(s){return s.replace(/[^\x20-\x7e]|[;%]/gu,e=>Array.from(new TextEncoder().encode(e),t=>"%"+t.toString(16).toUpperCase().padStart(2,"0")).join(""))}function Ac(s){const e=new Set;for(const t of s.split(";").slice(1)){const a=t.split("=")[0].trim().toLowerCase();a&&e.add(a)}return e}function Lc(s,e,t){var a,r;const i=Object.entries(t);if(i.length===0)return s;const n=Object.keys(e??{}).reverse().find(Ws),o=Object.keys(s).reverse().find(Ws);let l=String((a=(r=n!==void 0?e?.[n]:void 0)!==null&&r!==void 0?r:o!==void 0?s[o]:void 0)!==null&&a!==void 0?a:"");const c=Ac(l);for(const[u,m]of i){if(!/^[A-Za-z0-9_-]+$/.test(u))throw new Error(`Invalid global.clientInfo key "${u}": expected only letters, numbers, underscores or hyphens.`);if(Ec.has(u.toLowerCase()))throw new Error(`Invalid global.clientInfo key "${u}": this parameter is reserved by the SDK.`);if(c.has(u.toLowerCase()))throw new Error(`Invalid global.clientInfo key "${u}": the X-Client-Info header already has this parameter.`);if(typeof m!="string"||m.trim()==="")throw new Error(`Invalid global.clientInfo value for "${u}": must be a non-empty string.`);c.add(u.toLowerCase()),l+=`; ${u}=${Tc(m.trim())}`}const d={};for(const[u,m]of Object.entries(s))Ws(u)||(d[u]=m);return d[ka]=l,d}function Rc(s,e){var t,a,r,i,n,o,l;const{db:c,auth:d,realtime:u,global:m}=s,{db:p,auth:f,realtime:g,global:b}=e,v=Tr(s.tracePropagation),y=Tr(e.tracePropagation),k={db:Z(Z({},p),c),auth:Z(Z({},f),d),realtime:Z(Z({},g),u),storage:{},global:Z(Z(Z({},b),m),{},{headers:Lc(Z(Z({},(t=b?.headers)!==null&&t!==void 0?t:{}),(a=m?.headers)!==null&&a!==void 0?a:{}),m?.headers,(r=m?.clientInfo)!==null&&r!==void 0?r:{})}),tracePropagation:{enabled:(i=(n=v?.enabled)!==null&&n!==void 0?n:y?.enabled)!==null&&i!==void 0?i:!1,respectSamplingDecision:(o=(l=v?.respectSamplingDecision)!==null&&l!==void 0?l:y?.respectSamplingDecision)!==null&&o!==void 0?o:!0},accessToken:async()=>""};return s.accessToken?k.accessToken=s.accessToken:delete k.accessToken,k}function Ic(s){const e=s?.trim();if(!e)throw new Error("supabaseUrl is required.");if(!e.match(/^https?:\/\//i))throw new Error("Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL.");try{return new URL(xc(e))}catch{throw Error("Invalid supabaseUrl: Provided URL is malformed.")}}var Oc=class extends tc{constructor(s){super(s)}},Cc=class{constructor(s,e,t){var a,r;this.supabaseUrl=s,this.supabaseKey=e;const i=Ic(s);if(!e)throw new Error("supabaseKey is required.");kc(e),Sc(t),this.realtimeUrl=new URL("realtime/v1",i),this.realtimeUrl.protocol=this.realtimeUrl.protocol.replace("http","ws"),this.authUrl=new URL("auth/v1",i),this.storageUrl=new URL("storage/v1",i),this.functionsUrl=new URL("functions/v1",i);const n=`sb-${i.hostname.split(".")[0]}-auth-token`,o={db:hc,realtime:mc,auth:Z(Z({},pc),{},{storageKey:n}),global:uc,tracePropagation:fc},l=Rc(t??{},o);if(this.settings=l,this.storageKey=(a=l.auth.storageKey)!==null&&a!==void 0?a:"",this.headers=(r=l.global.headers)!==null&&r!==void 0?r:{},l.accessToken)this.accessToken=l.accessToken,this.auth=new Proxy({},{get:(d,u)=>{throw new Error(`@supabase/supabase-js: Supabase Client is configured with the accessToken option, accessing supabase.auth.${String(u)} is not possible`)}});else{var c;this.auth=this._initSupabaseAuthClient((c=l.auth)!==null&&c!==void 0?c:{},this.headers,l.global.fetch)}this.fetch=Hs(e,s,this._getSessionToken.bind(this),l.global.fetch,l.tracePropagation),this.functionsFetch=Hs(e,s,this._getSessionToken.bind(this),l.global.fetch,l.tracePropagation,{omitApiKeyAsBearer:!0}),this.realtime=this._initRealtimeClient(Z({headers:this.headers,accessToken:this._getAccessToken.bind(this),fetch:this.fetch},l.realtime)),this.accessToken&&Promise.resolve(this.accessToken()).then(d=>this.realtime.setAuth(d)).catch(d=>console.warn("Failed to set initial Realtime auth token:",d)),this.rest=new On(new URL("rest/v1",i).href,{headers:this.headers,schema:l.db.schema,fetch:Mi(l.global.fetch),wrapFetch:d=>Hs(e,s,this._getSessionToken.bind(this),d,l.tracePropagation),timeout:l.db.timeout,urlLengthLimit:l.db.urlLengthLimit,retry:l.db.retry}),this.storage=new Zo(this.storageUrl.href,this.headers,this.fetch,t?.storage),l.accessToken||this._listenForAuthEvents()}get functions(){return new wn(this.functionsUrl.href,{headers:this.headers,customFetch:this.functionsFetch})}from(s,e){return this.rest.from(s,e)}schema(s){return this.rest.schema(s)}getOpenApiSpec(){return this.rest.getOpenApiSpec()}rpc(s,e={},t={head:!1,get:!1,count:void 0}){return this.rest.rpc(s,e,t)}channel(s,e={config:{}}){return this.realtime.channel(s,e)}getChannels(){return this.realtime.getChannels()}removeChannel(s){return this.realtime.removeChannel(s)}removeAllChannels(){return this.realtime.removeAllChannels()}async _getSessionToken(){var s=this,e,t;if(s.accessToken)return await s.accessToken();const{data:a}=await s.auth.getSession();return(e=(t=a.session)===null||t===void 0?void 0:t.access_token)!==null&&e!==void 0?e:null}async _getAccessToken(){var s=this,e;return(e=await s._getSessionToken())!==null&&e!==void 0?e:s.supabaseKey}_initSupabaseAuthClient({autoRefreshToken:s,persistSession:e,detectSessionInUrl:t,storage:a,userStorage:r,storageKey:i,flowType:n,lock:o,debug:l,throwOnError:c,experimental:d,lockAcquireTimeout:u,skipAutoInitialize:m},p,f){const g={Authorization:`Bearer ${this.supabaseKey}`,apikey:`${this.supabaseKey}`};return new Oc({url:this.authUrl.href,headers:Z(Z({},g),p),storageKey:i,autoRefreshToken:s,persistSession:e,detectSessionInUrl:t,storage:a,userStorage:r,flowType:n,lock:o,debug:l,throwOnError:c,experimental:d,fetch:f,lockAcquireTimeout:u,skipAutoInitialize:m,hasCustomAuthorizationHeader:Object.keys(this.headers).some(b=>b.toLowerCase()==="authorization")})}_initRealtimeClient(s){return new ko(this.realtimeUrl.href,Z(Z({},s),{},{params:Z(Z({},{apikey:this.supabaseKey}),s?.params)}))}_listenForAuthEvents(){return this.auth.onAuthStateChange((s,e)=>{this._handleTokenChanged(s,"CLIENT",e?.access_token)})}_handleTokenChanged(s,e,t){(s==="TOKEN_REFRESHED"||s==="SIGNED_IN"||s==="INITIAL_SESSION")&&this.changedAccessToken!==t?(this.changedAccessToken=t,this.realtime.setAuth(t)):s==="SIGNED_OUT"&&(this.realtime.setAuth(),e=="STORAGE"&&this.auth.signOut(),this.changedAccessToken=void 0)}};const Pc=(s,e,t)=>new Cc(s,e,t);function jc(){if(typeof window<"u"||globalThis.Deno!==void 0)return!1;const s=globalThis.process;if(!s)return!1;const e=s.version;if(e==null)return!1;const t=e.match(/^v(\d+)\./);return t?parseInt(t[1],10)<=20:!1}jc()&&console.warn("⚠️  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");const qc="https://wrfqqbksykeqsmexlreu.supabase.co",Nc="sb_publishable_Qdvvyhek-iHoazDX_Li70w_KSagT6gN",w=Pc(qc,Nc,{auth:{flowType:"pkce",persistSession:!0,autoRefreshToken:!0,detectSessionInUrl:!0}}),Mc="arabic_room_cache_v1",St="lessons";function Di(){return new Promise((s,e)=>{const t=indexedDB.open(Mc,1);t.onupgradeneeded=()=>{const a=t.result;a.objectStoreNames.contains(St)||a.createObjectStore(St,{keyPath:"key"})},t.onsuccess=()=>s(t.result),t.onerror=()=>e(t.error)})}async function Uc(s,e,t="ru"){try{const a=await Di();return await new Promise(r=>{const n=a.transaction(St,"readonly").objectStore(St).get(`lesson:v2:${s}:${t}`);n.onsuccess=()=>{const o=n.result;r(o&&o.version===e?o.bundle:null)},n.onerror=()=>r(null)})}catch{return null}}async function Dc(s,e="ru"){try{const t=await Di();await new Promise(a=>{const r=t.transaction(St,"readwrite"),i={key:`lesson:v2:${s.lesson.id}:${e}`,version:s.lesson.content_version,savedAt:Date.now(),bundle:s};r.objectStore(St).put(i),r.oncomplete=()=>a(),r.onerror=()=>a()})}catch{}}const Bi="arabic_room_lesson_progress_v1";function Rs(){try{const s=localStorage.getItem(Bi);return s?JSON.parse(s):{}}catch{return{}}}function zi(s){const e=new Map;for(const t of s)t.text&&e.set(`${t.entity_type}:${t.entity_id}:${t.field}`,t.text);return(t,a,r="text")=>e.get(`${t}:${String(a)}:${r}`)??null}async function $a(s="ru"){const[e,t,a,r,i,n,o]=await Promise.all([w.from("levels").select("*").order("sort").order("number"),w.from("modules").select("*").order("sort").order("number"),w.from("chapters").select("*").order("sort").order("number"),w.from("lessons").select("*").order("sort").order("number"),w.from("characters").select("*").order("id"),w.from("lesson_words").select("lesson_id, word_id, sort").order("lesson_id").order("sort"),s!=="ru"?w.from("translations").select("entity_type, entity_id, field, text").eq("lang",s).eq("status","published").in("entity_type",["level","module","chapter","lesson"]):Promise.resolve({data:null})]);if(e.error)throw e.error;let l=(e.data??[]).filter(v=>v.status==="published");const c=new Set(l.map(v=>v.id));let d=(t.data??[]).filter(v=>v.status==="published"&&c.has(v.level_id));const u=new Set(d.map(v=>v.id));let m=(a.data??[]).filter(v=>v.status==="published"&&u.has(v.module_id));const p=new Set(m.map(v=>v.id));let f=(r.data??[]).filter(v=>v.status==="published"&&p.has(v.chapter_id));if(s!=="ru"&&o.data?.length){const v=zi(o.data);l=l.map(y=>({...y,title:v("level",y.id,"title")??v("level",y.id,"text")??y.title,description:v("level",y.id,"description")??y.description})),d=d.map(y=>({...y,title:v("module",y.id,"title")??v("module",y.id,"text")??y.title,description:v("module",y.id,"description")??y.description})),m=m.map(y=>({...y,title:v("chapter",y.id,"title")??v("chapter",y.id,"text")??y.title,theme:v("chapter",y.id,"theme")??y.theme})),f=f.map(y=>({...y,title:v("lesson",y.id,"title")??v("lesson",y.id,"text")??y.title,summary:v("lesson",y.id,"summary")??y.summary}))}const g=new Set(f.map(v=>v.id)),b=(n.data??[]).filter(v=>g.has(v.lesson_id));return{levels:l,modules:d,chapters:m,lessons:f,characters:i.data??[],lessonWordLinks:b}}async function xa(s,e=!1,t="ru"){if(!e){const E=await Uc(s.id,s.content_version,t);if(E)return E}const[a,r,i,n,o,l]=await Promise.all([w.from("lesson_sections").select("*").eq("lesson_id",s.id).order("sort"),w.from("dialog_lines").select("*").eq("lesson_id",s.id).order("sort"),w.from("lesson_words").select("is_new, context_note, sort, words(*)").eq("lesson_id",s.id).order("sort"),w.from("grammar_blocks").select("*").eq("lesson_id",s.id).order("sort"),w.from("exercises").select("*").eq("lesson_id",s.id).order("sort"),w.from("content_source_links").select("source_id, islamic_sources(*)").eq("lesson_id",s.id)]),c=i.data??[],d=c.map(E=>E.words?.id).filter(E=>typeof E=="number");let u=new Map;if(d.length>0){const E=await w.from("word_examples").select("*").in("word_id",d).order("sort");for(const S of E.data??[]){const A=u.get(S.word_id)??[];A.push(S),u.set(S.word_id,A)}}const m=c.filter(E=>E.words!==null).map(E=>({...E.words,is_new:E.is_new,context_note:E.context_note,examples:u.get(E.words.id)??[]})),p=l.data??[],f=new Map;for(const E of p)E.islamic_sources&&f.set(E.islamic_sources.id,E.islamic_sources);let g=a.data??[],b=r.data??[],v=n.data??[],y=o.data??[],k=[...f.values()],$=m;if(t!=="ru"){const E=new Set;g.forEach(L=>E.add(String(L.id))),b.forEach(L=>E.add(String(L.id))),$.forEach(L=>{E.add(String(L.id)),L.examples.forEach(R=>E.add(String(R.id)))}),v.forEach(L=>E.add(String(L.id))),y.forEach(L=>E.add(String(L.id))),k.forEach(L=>E.add(String(L.id)));const S=[...E],{data:A}=S.length>0?await w.from("translations").select("entity_type, entity_id, field, text").eq("lang",t).eq("status","published").in("entity_id",S).in("entity_type",["section","dialog_line","word","word_example","grammar_block","exercise","islamic_source"]):{data:null};if(A?.length){const L=zi(A);g=g.map(R=>({...R,title:L("section",R.id,"title")??L("section",R.id,"text")??R.title})),b=b.map(R=>({...R,ru:L("dialog_line",R.id,"text")??L("dialog_line",R.id,"ru")??R.ru})),$=$.map(R=>({...R,ru:L("word",R.id,"text")??L("word",R.id,"ru")??R.ru,grammar_notes:L("word",R.id,"grammar_notes")??R.grammar_notes,examples:R.examples.map(z=>({...z,ru:L("word_example",z.id,"text")??L("word_example",z.id,"ru")??z.ru}))})),v=v.map(R=>({...R,title:L("grammar_block",R.id,"title")??R.title,explanation_md:L("grammar_block",R.id,"text")??L("grammar_block",R.id,"explanation_md")??R.explanation_md})),y=y.map(R=>({...R,prompt_ru:L("exercise",R.id,"prompt_ru")??L("exercise",R.id,"text")??R.prompt_ru,explanation:L("exercise",R.id,"explanation")??R.explanation})),k=k.map(R=>({...R,title:L("islamic_source",R.id,"title")??R.title,ru_translation:L("islamic_source",R.id,"text")??L("islamic_source",R.id,"ru_translation")??R.ru_translation}))}}const x={lesson:s,sections:g,lines:b,words:$,grammar:v,exercises:y,sources:k};return await Dc(x,t),x}async function Bc(s,e,t,a){const r=Rs(),i=r[e],n={best_score:Math.max(i?.best_score??0,t),golden:!!(i?.golden||t>=90),attempts:(i?.attempts??0)+1,updated_at:new Date().toISOString()};r[e]=n;try{localStorage.setItem(Bi,JSON.stringify(r))}catch{}return s&&await w.from("lesson_progress").upsert({student_id:s,lesson_id:e,progress_pct:n.golden?100:Math.max(60,n.best_score),best_score:n.best_score,golden:n.golden,attempts:n.attempts,last_mistakes:a,completed_at:n.best_score>=75?new Date().toISOString():null,updated_at:new Date().toISOString()}),n}class zc{current=null;stopTimer=null;sequenceToken=0;studioRate=1;fallbackTtsRate=.9;stop(){this.sequenceToken++,this.stopTimer!==null&&(window.clearTimeout(this.stopTimer),this.stopTimer=null),this.current&&(this.current.pause(),this.current=null),"speechSynthesis"in window&&window.speechSynthesis.cancel()}async speakArabic(e,t="m",a,r=!0){this.stop();const i=this.sequenceToken;return this.playSingleInternal(e,t,a,i,r)}playSingleInternal(e,t,a,r,i=!0){return r!==this.sequenceToken?Promise.resolve():a?new Promise(n=>{const o=new Audio(a);o.playbackRate=this.studioRate,this.current=o,o.onended=()=>n(),o.onerror=()=>{i?this.speakWithBrowserTts(e,t).then(n):n()},o.play().catch(()=>{i?this.speakWithBrowserTts(e,t).then(n):n()})}):i?this.speakWithBrowserTts(e,t):Promise.resolve()}speakWithBrowserTts(e,t){return!("speechSynthesis"in window)||!e.trim()?Promise.resolve():new Promise(a=>{window.speechSynthesis.cancel();const r=e.replace(/___/g," ").trim(),i=new SpeechSynthesisUtterance(r);i.lang="ar-SA",i.rate=this.fallbackTtsRate,i.pitch=t==="f"?1.08:.98;const o=window.speechSynthesis.getVoices().filter(l=>l.lang.toLowerCase().startsWith("ar"));o.length>0&&(i.voice=o[0]),i.onend=()=>a(),i.onerror=()=>a(),window.speechSynthesis.speak(i)})}async playDialogSequence(e,t){this.stop();const a=this.sequenceToken;for(const r of e){if(a!==this.sequenceToken||(t(r.id),await this.playSingleInternal(r.ar_vocalized,r.voice,r.audio_url,a,!0),a!==this.sequenceToken))break;await new Promise(i=>window.setTimeout(i,300))}a===this.sequenceToken&&t(null)}}const G=new zc,tt=[{code:"ru",label:"Русский",native:"Русский"},{code:"uz",label:"Узбекский (лат.)",native:"Oʻzbek"},{code:"uz-Cyrl",label:"Узбекский (кир.)",native:"Ўзбек"},{code:"tt",label:"Татарский",native:"Татарча"},{code:"tg",label:"Таджикский",native:"Тоҷикӣ"}],Lr={ru:{nav_home:"Главная",nav_study:"Обучение",nav_study_mobile:"Учёба",nav_practice:"Практика",nav_exams:"Экзамены",nav_exams_mobile:"Экзамен",nav_profile:"Профиль",nav_program:"Программа и уроки",nav_words:"Слова и норма дня",nav_skills:"5 Навыков",nav_live_teacher:"Видеокласс",nav_live_student:"Эфир",nav_cabinet:"Личный кабинет",nav_teacher:"Преподаватель",nav_admin:"Администрирование",sign_in:"Войти",settings:"Настройки",loading:"Загрузка…",role_student:"Ученик",role_teacher:"Преподаватель",role_admin:"Администратор",notifications:"Уведомления",auth_subtitle:"Системный путь к пониманию арабского языка — от первых диалогов до первоисточников",auth_pill_1:"Уровни и живые диалоги",auth_pill_2:"Студийная озвучка и Коран",auth_pill_3:"Словарь, 5 навыков и экзамены",auth_choose_lang:"Язык обучения",auth_title_signin:"Вход в личный кабинет",auth_title_signup:"Регистрация",auth_title_forgot:"Восстановление пароля",auth_desc_signin:"Войдите, чтобы открыть учебную программу, личный словарь, практику и экзамены.",auth_desc_forgot:"Укажите электронную почту вашего аккаунта — мы отправим ссылку для установки нового пароля.",auth_btn_google:"Продолжить через Google",auth_or_email:"или по почте",auth_label_name:"Имя и фамилия",auth_label_email:"Электронная почта",auth_label_pass:"Пароль",auth_btn_signin:"Войти",auth_btn_signup:"Зарегистрироваться",auth_btn_forgot:"Отправить ссылку для сброса пароля",auth_toggle_signup:"Создать аккаунт",auth_toggle_signin:"Уже есть аккаунт",auth_back_signin:"← Ко входу",auth_forgot_link:"Забыли пароль?",auth_privacy:"Политика конфиденциальности",ob_title:"Как вы планируете обучаться?",ob_subtitle:"Выберите удобный формат — так мы сразу настроим ваш личный кабинет.",ob_solo_title:"Учиться самостоятельно",ob_solo_desc:"Свободный ритм, личная ежедневная норма слов, поэтапное открытие уроков, 5 навыков и экзамены.",ob_solo_cta:"Начать самостоятельно",ob_group_title:"У меня есть код от преподавателя",ob_group_desc:"Присоединитесь к учебной группе: домашние задания, проверка от устаза, уведомления и живой «Эфир».",ob_code_placeholder:"Код группы (например: A1B2C3)",ob_code_submit:"Присоединиться к группе",ob_footer_note:"Формат всегда можно изменить позже в разделе «Профиль».",ob_invite_detected:"Обнаружен код приглашения от преподавателя — просто нажмите кнопку ниже!",set_color:"Цвет",set_mode:"Режим",set_mode_auto:"Как в системе",set_mode_light:"Светлая",set_mode_dark:"Тёмная",set_lesson_font:"Шрифт текста уроков",set_ar_font:"Арабский шрифт",set_text_scale:"Размер текста в уроках",set_scale_normal:"Обычный",set_scale_large:"Крупнее",set_scale_xlarge:"Большой",set_lang_label:"Язык интерфейса и переводов",set_name:"Имя",set_name_placeholder:"Ваше имя",set_save:"Сохранить",set_group:"Группа",set_solo:"Самостоятельно",set_study_group:"Учебная группа",set_notif_on:"Включить",set_notif_off:"Выключить",set_notif_hint:"Сообщения учителя, новые задания и напоминание за день до срока.",set_done:"Готово",set_delete_account:"Удалить аккаунт",set_lang_changed:"Язык изменён",set_name_saved:"Имя сохранено!",home_badge:"Arabic Room · Образовательная программа",home_cur_level:"Текущий уровень",home_hero_title:"Системный путь от первой буквы до первоисточников",home_hero_sub:"Последовательное освоение арабского языка: живые диалоги, связные книжные тексты, грамматика, интервальное повторение слов и проверенные исламские источники.",home_progress_level:"Прогресс текущего уровня",home_lessons_of:"из",home_continue:"Продолжить обучение",home_goto_study:"Перейти к обучению",home_daily_norm:"Норма дня",home_daily_norm_done:"Норма дня выполнена",home_placement:"Определить уровень",home_cur_lesson:"Текущий урок",home_words_of_day:"Слова дня и повторение",home_great_streak:"Отличная регулярность!",home_open_words_practice:"Открыть практику слов →",home_next_step:"Следующий шаг",home_continue_lesson:"Продолжить урок →",home_achievements:"Последние достижения",home_lessons_passed:"Пройдено уроков",home_words_and_exams:"Слова и экзамены",home_streak_and_xp:"Серия и опыт",home_live_badge:"Прямой эфир",home_live_title:"Эфир и живые занятия",home_live_btn:"Перейти в Эфир →",home_all_levels:"Все уровни →",home_open_module:"Открыть модуль →",home_locked:"Закрыт",home_in_order:"По очереди",home_completed:"Завершён",home_passed_of:"Пройдено",home_upcoming_title:"Следующие доступные уроки",home_upcoming_sub:"Продолжите с ближайшего урока вашей текущей программы",home_rec_daily_badge:"Ежедневный ритм",home_rec_daily_title:"Норма дня: {n} новых слов и повторение",home_rec_daily_setup:"Настройте ежедневную норму слов",home_rec_daily_desc:"Регулярное интервальное повторение удерживает арабскую лексику и корни в активной памяти.",home_rec_daily_cta:"Выполнить норму →",home_rec_start_badge:"Старт обучения",home_rec_start_title:"Определите свой точный уровень за 5 минут",home_rec_start_desc:"Вступительная диагностика проверит чтение и базовую грамматику, чтобы начать с подходящего уровня.",home_rec_start_cta:"Пройти тест уровня →",home_unit_words_day:"сл./день",home_unit_words:"слов",home_unit_exams:"экз.",home_unit_days:"дн.",home_unit_ch:"гл.",home_unit_les:"ур.",study_title:"Обучение и учебная программа",study_sub:"Поэтапное обучение: каждый следующий урок, глава и модуль открываются по мере освоения материала и слов.",study_all_modules:"← Все модули",study_credited:"Зачтено",study_objectives:"Цели обучения модуля",study_open_lessons:"Открыть уроки →",study_chapter_done:"Глава завершена",study_lesson_dialog:"Диалог",study_lesson_reading:"Текст",study_lesson_alphabet:"Пропись",study_min:"мин",study_golden:"Золотой",study_passed:"Зачтён",study_chapter_gate:"Рубеж главы (для перехода к следующей главе):",study_practice_ch_words:"Закрепить слова главы →",study_repeat_ch_words:"Повторить слова главы",study_take_ch_exam:"Сдать экзамен главы →",study_retake_ch_exam:"Пересдать экзамен главы",study_module_exam_btn:"Сдать экзамен модуля →",study_lessons_in_prog:"уроков в программе",study_module_word:"Модуль",les_back:"← К урокам модуля",les_harakat_full:"Огласовки: все",les_harakat_endings:"Окончания",les_harakat_plain:"Без огласовок",les_tr_on:"Перевод: ВКЛ",les_tr_off:"Перевод: СКРЫТ",les_tab_dialog:"📖 Диалог",les_tab_reading:"📜 Текст для чтения",les_tab_dialog_text:"📖 Диалог и текст",les_tab_alphabet:"✍️ Буквы и пропись",les_tab_vocab:"🔤 Словарь",les_tab_grammar:"📐 Грамматика",les_tab_exercises:"🧩 Упражнения",les_tab_final:"⭐ Итоговая проверка",les_main_course:"Основной курс",les_source_verified:"✓ Источник проверен · Акыда ахлю-с-Сунна",les_reciter_husary:"🎙 Чтец: шейх аль-Хусари",les_listen:"Слушать",les_stop:"Остановить",les_play_all_dialog:"Прослушать весь диалог",les_play_all_text:"Прослушать весь текст",les_tr_paragraph:"Абзацем",les_tr_sentences:"По предложениям",les_tr_divider:"✦ Перевод текста ✦",les_dialog_hint:"Нажмите на любую реплику или предложение, чтобы услышать их отдельно, или включите последовательное прослушивание с подсветкой.",les_reading_hint:"Читайте связный арабский абзац справа налево как страницу книги: нажмите на любое предложение для его озвучки или включите чтение всего текста.",prac_title:"Практика и повторение",prac_sub:"Ежедневная норма слов, интервальное повторение и тренировки 5 навыков строго по открытым вами урокам.",prac_sub_words:"Норма дня и повторение слов",prac_sub_skills:"5 навыков и упражнения",prac_back_all:"← Все направления практики",prac_start_ex:"Начать упражнения →",skill_listening:"Аудирование",skill_listening_desc:"Восприятие живой арабской речи, диалогов, связных текстов и аудиодиктантов на слух.",skill_speaking:"Говорение",skill_speaking_desc:"Произношение звуков (махрадж), повторение за диктором и построение фраз по ситуации.",skill_reading:"Чтение",skill_reading_desc:"От букв, соединений и огласовок — к осмысленному пониманию диалогов и книжных текстов.",skill_writing:"Письмо",skill_writing_desc:"Сборка предложений, перевод на арабский язык и самостоятельная письменная практика.",skill_grammar:"Грамматика и словарь",skill_grammar_desc:"Закрепление лексики, арабских корней, падежей, идафы и грамматических моделей.",srs_dict_tab:"📖 Личный словарь",srs_stats_tab:"📊 Статистика запоминания и история",srs_how_many_words:"Сколько новых слов в день?",srs_pick_tier_sub:"Выберите уровень, который вам по силам. Его можно сменить в любое время.",srs_cancel:"Отмена",srs_loading:"Загрузка словаря и системы повторения…",srs_change_goal:"Изменить уровень",srs_tier_3:"Начальный",srs_tier_5:"Базовый",srs_tier_7:"Продвинутый",srs_tier_10:"Интенсивный",srs_today_plan:"Сегодня: {n} новых слов",srs_today_plan_rev:"Сегодня: {n} новых и {r} на повторение",srs_pass_steps_hint:"Пройдите все шаги, чтобы закрыть дневную норму и получить +50 очков.",srs_step_intro:"Знакомство",srs_step_speak:"Произношение",srs_step_practice:"Практика",srs_step_review:"Повторение",srs_step_final:"Итоговая проверка",srs_start_norm:"Начать ежедневную норму",srs_continue_norm:"Продолжить норму →",srs_total_learned:"Всего выучено",srs_due_today:"на повторение сегодня",srs_confirmed:"закреплено повторением",srs_waiting_review:"Ждут повторения",srs_no_reviews:"Повторений нет, всё вовремя ✓",srs_norm_done_badge:"Норма на сегодня выполнена",srs_extra_3:"Ещё 3 слова",srs_train_badge:"Тренировка дня",srs_train_done:"✓ Выполнена сегодня",srs_train_desc:"{n} слов: свежие слова и те, что давались трудно. За тренировку +10 очков.",srs_train_btn:"Начать тренировку",srs_train_again:"Пройти ещё раз",srs_filter_all:"Все слова",srs_filter_fav:"⭐ Избранные",srs_filter_hard:"🔥 Сложные",srs_filter_learning:"🌱 На изучении",srs_filter_learned:"✓ Выучено",srs_drill_list:"🎯 Тренировать список",srs_search_ph:"Поиск по переводу, арабскому слову, транскрипции или корню…",srs_empty_cat:"В этой категории пока нет слов.",srs_badge_new:"Новое",srs_badge_learned:"✓ Выучено",srs_badge_stage:"Этап",srs_badge_rev:"повт.",srs_badge_hard:"🔥 Сложное",srs_root:"Корень",srs_plural:"Мн. ч.",ex_loading:"Загрузка экзаменов и вступительного теста…",ex_abort:"← Выйти из экзамена",ex_pass_pct:"Проходной балл",ex_placement_badge:"Вступительное тестирование",ex_placement_title:"Не начинайте с самого начала, если уже знаете базу",ex_placement_btn:"Определить мой уровень",ex_placement_retake:"Пройти диагностику повторно",ex_filter_all:"Все экзамены",ex_filter_chapter:"После главы",ex_filter_module:"После модуля",ex_filter_level:"После уровня",ex_filter_custom:"Экзамены преподавателя",ex_start_now:"Начать экзамен сейчас →",prof_sign_out:"Выйти",prof_settings:"Настройки",prof_achievements:"Достижения",prof_rec:"Рекомендация"},uz:{nav_home:"Asosiy",nav_study:"Taʼlim",nav_study_mobile:"Taʼlim",nav_practice:"Mashq",nav_exams:"Imtihonlar",nav_exams_mobile:"Imtihon",nav_profile:"Profil",nav_program:"Dastur va darslar",nav_words:"Soʻzlar va kunlik meʼyor",nav_skills:"5 Koʻnikma",nav_live_teacher:"Videosinf",nav_live_student:"Efir",nav_cabinet:"Shaxsiy kabinet",nav_teacher:"Ustoz",nav_admin:"Boshqaruv",sign_in:"Kirish",settings:"Sozlamalar",loading:"Yuklanmoqda…",role_student:"Oʻquvchi",role_teacher:"Ustoz",role_admin:"Administrator",notifications:"Bildirishnomalar",auth_subtitle:"Arab tilini tizimli oʻrganish yoʻli — ilk suhbatlardan asl manbalargacha",auth_pill_1:"Darajalar va jonli dialoglar",auth_pill_2:"Studiyaviy ovoz va Qurʼon",auth_pill_3:"Lugʻat, 5 koʻnikma va imtihonlar",auth_choose_lang:"Taʼlim tili",auth_title_signin:"Shaxsiy kabinetga kirish",auth_title_signup:"Roʻyxatdan oʻtish",auth_title_forgot:"Parolni tiklash",auth_desc_signin:"Oʻquv dasturi, shaxsiy lugʻat, mashqlar va imtihonlarni ochish uchun tizimga kiring.",auth_desc_forgot:"Akkauntingiz elektron pochtasini kiriting — yangi parol oʻrnatish havolasini yuboramiz.",auth_btn_google:"Google orqali davom etish",auth_or_email:"yoki pochta orqali",auth_label_name:"Ism va familiya",auth_label_email:"Elektron pochta",auth_label_pass:"Parol",auth_btn_signin:"Kirish",auth_btn_signup:"Roʻyxatdan oʻtish",auth_btn_forgot:"Parolni tiklash havolasini yuborish",auth_toggle_signup:"Akkaunt yaratish",auth_toggle_signin:"Akkauntim bor",auth_back_signin:"← Kirishga qaytish",auth_forgot_link:"Parolni unutdingizmi?",auth_privacy:"Maxfiylik siyosati",ob_title:"Qanday tarzda taʼlim olmoqchisiz?",ob_subtitle:"Qulay formatni tanlang — shaxsiy kabinetingizni shunga moslab beramiz.",ob_solo_title:"Mustaqil oʻrganish",ob_solo_desc:"Erkin jadval, kunlik soʻz meʼyori, darslarni bosqichma-bosqich ochish, 5 koʻnikma va imtihonlar.",ob_solo_cta:"Mustaqil boshlash",ob_group_title:"Ustozdan guruh kodim bor",ob_group_desc:"Oʻquv guruhiga qoʻshiling: uy vazifalari, ustoz tekshiruvi, bildirishnomalar va jonli «Efir».",ob_code_placeholder:"Guruh kodi (masalan: A1B2C3)",ob_code_submit:"Guruhga qoʻshilish",ob_footer_note:"Formatni istalgan vaqtda «Profil» boʻlimida oʻzgartirishingiz mumkin.",ob_invite_detected:"Ustozning taklif kodi topildi — quyidagi tugmani bosing!",set_color:"Rang",set_mode:"Mavzu rejimi",set_mode_auto:"Tizim kabi",set_mode_light:"Yorugʻ",set_mode_dark:"Qorongʻi",set_lesson_font:"Dars matni shrifti",set_ar_font:"Arabcha shrift",set_text_scale:"Dars matni oʻlchami",set_scale_normal:"Odatiy",set_scale_large:"Kattaroq",set_scale_xlarge:"Katta",set_lang_label:"Interfeys va tarjima tili",set_name:"Ism",set_name_placeholder:"Ismingiz",set_save:"Saqlash",set_group:"Guruh",set_solo:"Mustaqil",set_study_group:"Oʻquv guruhi",set_notif_on:"Yoqish",set_notif_off:"Oʻchirish",set_notif_hint:"Ustoz xabarlari, yangi vazifalar va muddat eslatmalari.",set_done:"Tayyor",set_delete_account:"Akkauntni oʻchirish",set_lang_changed:"Til oʻzgartirildi",set_name_saved:"Ism saqlandi!",home_badge:"Arabic Room · Taʼlim dasturi",home_cur_level:"Joriy daraja",home_hero_title:"Ilk harfdan asl manbalargacha tizimli yoʻl",home_hero_sub:"Arab tilini bosqichma-bosqich oʻzlashtirish: jonli dialoglar, bogʻlanishli matnlar, grammatika, soʻzlarni takrorlash va sahih islomiy manbalar.",home_progress_level:"Joriy daraja natijasi",home_lessons_of:"dan",home_continue:"Taʼlimni davom ettirish",home_goto_study:"Taʼlimga oʻtish",home_daily_norm:"Kunlik meʼyor",home_daily_norm_done:"Kunlik meʼyor bajarildi",home_placement:"Darajani aniqlash",home_cur_lesson:"Joriy dars",home_words_of_day:"Kun soʻzlari va takrorlash",home_great_streak:"Ajoyib muntazamlik!",home_open_words_practice:"Soʻzlar mashqini ochish →",home_next_step:"Keyingi qadam",home_continue_lesson:"Darsni davom ettirish →",home_achievements:"Soʻnggi yutuqlar",home_lessons_passed:"Oʻtilgan darslar",home_words_and_exams:"Soʻzlar va imtihonlar",home_streak_and_xp:"Seriya va tajriba",home_live_badge:"Jonli efir",home_live_title:"Efir va jonli darslar",home_live_btn:"Efirga oʻtish →",home_all_levels:"Barcha darajalar →",home_open_module:"Modulni ochish →",home_locked:"Yopiq",home_in_order:"Navbat bilan",home_completed:"Yakunlangan",home_passed_of:"Oʻtildi",home_upcoming_title:"Keyingi ochiq darslar",home_upcoming_sub:"Joriy dasturingizning eng yaqin darsidan davom eting",home_rec_daily_badge:"Kunlik ritm",home_rec_daily_title:"Kunlik meʼyor: {n} ta yangi soʻz va takrorlash",home_rec_daily_setup:"Kunlik soʻz meʼyorini sozlang",home_rec_daily_desc:"Muntazam intervalli takrorlash arab soʻzlari va oʻzaklarini faol xotirada mustahkamlaydi.",home_rec_daily_cta:"Meʼyorni bajarish →",home_rec_start_badge:"Taʼlim starti",home_rec_start_title:"Aniq darajangizni 5 daqiqada aniqlang",home_rec_start_desc:"Kirish diagnostikasi oʻqish va asosiy grammatikani tekshirib, sizga mos darajani tanlab beradi.",home_rec_start_cta:"Daraja testidan oʻtish →",home_unit_words_day:"soʻz/kun",home_unit_words:"soʻz",home_unit_exams:"imt.",home_unit_days:"kun",home_unit_ch:"bob",home_unit_les:"dars",study_title:"Taʼlim va oʻquv dasturi",study_sub:"Bosqichma-bosqich taʼlim: har bir keyingi dars, bob va modul material oʻzlashtirilgan sari ochiladi.",study_all_modules:"← Barcha modullar",study_credited:"Topshirildi",study_objectives:"Modulning oʻquv maqsadlari",study_open_lessons:"Darslarni ochish →",study_chapter_done:"Bob yakunlandi",study_lesson_dialog:"Dialog",study_lesson_reading:"Matn",study_lesson_alphabet:"Yozuv",study_min:"daq",study_golden:"Oltin",study_passed:"Topshirildi",study_chapter_gate:"Bob bosqichi (keyingi bobga oʻtish uchun):",study_practice_ch_words:"Bob soʻzlarini mustahkamlash →",study_repeat_ch_words:"Bob soʻzlarini takrorlash",study_take_ch_exam:"Bob imtihonini topshirish →",study_retake_ch_exam:"Bob imtihonini qayta topshirish",study_module_exam_btn:"Modul imtihonini topshirish →",study_lessons_in_prog:"ta dars dasturda",study_module_word:"Modul",les_back:"← Modul darslariga",les_harakat_full:"Harakatlar: barchasi",les_harakat_endings:"Oxirgilari",les_harakat_plain:"Harakatsiz",les_tr_on:"Tarjima: YOQ",les_tr_off:"Tarjima: YASHIRIN",les_tab_dialog:"📖 Dialog",les_tab_reading:"📜 Oʻqish matni",les_tab_dialog_text:"📖 Dialog va matn",les_tab_alphabet:"✍️ Harflar va yozuv",les_tab_vocab:"🔤 Lugʻat",les_tab_grammar:"📐 Grammatika",les_tab_exercises:"🧩 Mashqlar",les_tab_final:"⭐ Yakuniy tekshiruv",les_main_course:"Asosiy kurs",les_source_verified:"✓ Manba tekshirilgan · Ahli Sunna aqidasi",les_reciter_husary:"🎙 Qori: shayx al-Husariy",les_listen:"Tinglash",les_stop:"Toʻxtatish",les_play_all_dialog:"Butun dialogni tinglash",les_play_all_text:"Butun matnni tinglash",les_tr_paragraph:"Abzats bilan",les_tr_sentences:"Gapma-gap",les_tr_divider:"✦ Matn tarjimasi ✦",les_dialog_hint:"Alohida tinglash uchun istalgan jumlani bosing yoki ketma-ket tinglashni yoqing.",les_reading_hint:"Arabcha matnni oʻngdan chapga kitob sahifasi kabi oʻqing: istalgan gapni bosib tinglang.",prac_title:"Mashq va takrorlash",prac_sub:"Kunlik soʻz meʼyori, intervalli takrorlash va ochiq darslar boʻyicha 5 koʻnikma mashqlari.",prac_sub_words:"Kunlik meʼyor va soʻzlar",prac_sub_skills:"5 koʻnikma va mashqlar",prac_back_all:"← Barcha mashq yoʻnalishlari",prac_start_ex:"Mashqlarni boshlash →",skill_listening:"Tinglab tushunish",skill_listening_desc:"Jonli arab nutqi, dialoglar, matnlar va audiodiktantlarni eshitib tushunish.",skill_speaking:"Gapirish",skill_speaking_desc:"Tovushlar talaffuzi (maxraj), suxandon ortidan qaytarish va iboralar tuzish.",skill_reading:"Oʻqish",skill_reading_desc:"Harflar va harakatlardan tortib dialog va kitobiy matnlarni tushunishgacha.",skill_writing:"Yozish",skill_writing_desc:"Gap tuzish, arab tiliga tarjima qilish va mustaqil yozma mashq.",skill_grammar:"Grammatika va lugʻat",skill_grammar_desc:"Soʻz boyligi, arab oʻzaklari, kelishiklar, izofa va grammatik qolip mashqlari.",srs_dict_tab:"📖 Shaxsiy lugʻat",srs_stats_tab:"📊 Yodlash statistikasi va tarix",srs_how_many_words:"Kuniga nechta yangi soʻz?",srs_pick_tier_sub:"Oʻzingizga qulay surʼatni tanlang. Uni istalgan vaqtda oʻzgartirish mumkin.",srs_cancel:"Bekor qilish",srs_loading:"Lugʻat va takrorlash tizimi yuklanmoqda…",srs_change_goal:"Darajani oʻzgartirish",srs_tier_3:"Boshlangʻich",srs_tier_5:"Asosiy",srs_tier_7:"Yuqori",srs_tier_10:"Intensiv",srs_today_plan:"Bugun: {n} ta yangi soʻz",srs_today_plan_rev:"Bugun: {n} ta yangi va {r} ta takrorlashga",srs_pass_steps_hint:"Kunlik meʼyorni yopish va +50 ball olish uchun barcha bosqichlardan oʻting.",srs_step_intro:"Tanishuv",srs_step_speak:"Talaffuz",srs_step_practice:"Mashq",srs_step_review:"Takrorlash",srs_step_final:"Yakuniy tekshiruv",srs_start_norm:"Kunlik meʼyorni boshlash",srs_continue_norm:"Meʼyorni davom ettirish →",srs_total_learned:"Jami yodlangan",srs_due_today:"bugun takrorlashga",srs_confirmed:"takrorlash bilan mustahkamlangan",srs_waiting_review:"Takrorlashni kutmoqda",srs_no_reviews:"Takrorlash yoʻq, hammasi oʻz vaqtida ✓",srs_norm_done_badge:"Bugungi meʼyor bajarildi",srs_extra_3:"Yana 3 ta soʻz",srs_train_badge:"Kun mashqi",srs_train_done:"✓ Bugun bajarildi",srs_train_desc:"{n} ta soʻz: yangi va qiyinroq soʻzlar. Mashq uchun +10 ball.",srs_train_btn:"Mashqni boshlash",srs_train_again:"Qayta oʻtish",srs_filter_all:"Barcha soʻzlar",srs_filter_fav:"⭐ Tanlanganlar",srs_filter_hard:"🔥 Qiyinlar",srs_filter_learning:"🌱 Oʻrganilmoqda",srs_filter_learned:"✓ Yodlangan",srs_drill_list:"🎯 Roʻyxatni mashq qilish",srs_search_ph:"Tarjima, arabcha soʻz, transkripsiya yoki oʻzak boʻyicha qidirish…",srs_empty_cat:"Bu toifada hozircha soʻzlar yoʻq.",srs_badge_new:"Yangi",srs_badge_learned:"✓ Yodlangan",srs_badge_stage:"Bosqich",srs_badge_rev:"takr.",srs_badge_hard:"🔥 Qiyin",srs_root:"Oʻzak",srs_plural:"Koʻplik",ex_loading:"Imtihonlar va kirish testi yuklanmoqda…",ex_abort:"← Imtihondan chiqish",ex_pass_pct:"Oʻtish bali",ex_placement_badge:"Kirish diagnostikasi",ex_placement_title:"Asosni bilsangiz, boshidan boshlamang",ex_placement_btn:"Darajamni aniqlash",ex_placement_retake:"Diagnostikani qayta topshirish",ex_filter_all:"Barcha imtihonlar",ex_filter_chapter:"Bobdan keyin",ex_filter_module:"Moduldan keyin",ex_filter_level:"Darajadan keyin",ex_filter_custom:"Ustoz imtihonlari",ex_start_now:"Imtihonni boshlash →",prof_sign_out:"Chiqish",prof_settings:"Sozlamalar",prof_achievements:"Yutuqlar",prof_rec:"Tavsiya"},"uz-Cyrl":{nav_home:"Асосий",nav_study:"Таълим",nav_study_mobile:"Таълим",nav_practice:"Машқ",nav_exams:"Имтиҳонлар",nav_exams_mobile:"Имтиҳон",nav_profile:"Профил",nav_program:"Дастур ва дарслар",nav_words:"Сўзлар ва кунлик меъёр",nav_skills:"5 Кўникма",nav_live_teacher:"Видеосинф",nav_live_student:"Эфир",nav_cabinet:"Шахсий кабинет",nav_teacher:"Устоз",nav_admin:"Бошқарув",sign_in:"Кириш",settings:"Созламалар",loading:"Юкланмоқда…",role_student:"Ўқувчи",role_teacher:"Устоз",role_admin:"Администратор",notifications:"Билдиришномалар",auth_subtitle:"Араб тилини тизимли ўрганиш йўли — илк суҳбатлардан асл манбаларгача",auth_pill_1:"Даражалар ва жонли диалоглар",auth_pill_2:"Студиявий овоз ва Қуръон",auth_pill_3:"Луғат, 5 кўникма ва имтиҳонлар",auth_choose_lang:"Таълим тили",auth_title_signin:"Шахсий кабинетга кириш",auth_title_signup:"Рўйхатдан ўтиш",auth_title_forgot:"Паролни тиклаш",auth_desc_signin:"Ўқув дастури, шахсий луғат, машқлар ва имтиҳонларни очиш учун тизимга киринг.",auth_desc_forgot:"Аккаунтингиз электрон почтасини киритинг — янги парол ўрнатиш ҳаволасини юборамиз.",auth_btn_google:"Google орқали давом этиш",auth_or_email:"ёки почта орқали",auth_label_name:"Исм ва фамилия",auth_label_email:"Электрон почта",auth_label_pass:"Парол",auth_btn_signin:"Кириш",auth_btn_signup:"Рўйхатдан ўтиш",auth_btn_forgot:"Паролни тиклаш ҳаволасини юбориш",auth_toggle_signup:"Аккаунт яратиш",auth_toggle_signin:"Аккаунтим бор",auth_back_signin:"← Киришга қайтиш",auth_forgot_link:"Паролни унутдингизми?",auth_privacy:"Махфийлик сиёсати",ob_title:"Қандай тарзда таълим олмоқчисиз?",ob_subtitle:"Қулай форматни танланг — шахсий кабинетингизни шунга мослаб берамиз.",ob_solo_title:"Мустақил ўрганиш",ob_solo_desc:"Эркин жадвал, кунлик сўз меъёри, дарсларни босқичма-босқич очиш, 5 кўникма ва имтиҳонлар.",ob_solo_cta:"Мустақил бошлаш",ob_group_title:"Устоздан гуруҳ кодим бор",ob_group_desc:"Ўқув гуруҳига қўшилинг: уй вазифалари, устоз текшируви, билдиришномалар ва жонли «Эфир».",ob_code_placeholder:"Гуруҳ коди (масалан: A1B2C3)",ob_code_submit:"Гуруҳга қўшилиш",ob_footer_note:"Форматни исталган вақтда «Профил» бўлимида ўзгартиришингиз мумкин.",ob_invite_detected:"Устознинг таклиф коди топилди — қуйидаги тугмани босинг!",set_color:"Ранг",set_mode:"Мавзу режими",set_mode_auto:"Тизим каби",set_mode_light:"Ёруғ",set_mode_dark:"Қоронғи",set_lesson_font:"Дарс матни шрифти",set_ar_font:"Арабча шрифт",set_text_scale:"Дарс матни ўлчами",set_scale_normal:"Одатий",set_scale_large:"Каттароқ",set_scale_xlarge:"Катта",set_lang_label:"Интерфейс ва таржима тили",set_name:"Исм",set_name_placeholder:"Исмингиз",set_save:"Сақлаш",set_group:"Гуруҳ",set_solo:"Мустақил",set_study_group:"Ўқув гуруҳи",set_notif_on:"Ёқиш",set_notif_off:"Ўчириш",set_notif_hint:"Устоз хабарлари, янги вазифалар ва муддат эслатмалари.",set_done:"Тайёр",set_delete_account:"Аккаунтни ўчириш",set_lang_changed:"Тил ўзгартирилди",set_name_saved:"Исм сақланди!",home_badge:"Arabic Room · Таълим дастури",home_cur_level:"Жорий даража",home_hero_title:"Илк ҳарфдан асл манбаларгача тизимли йўл",home_hero_sub:"Араб тилини босқичма-босқич ўзлаштириш: жонли диалоглар, боғланишли матнлар, грамматика, сўзларни такрорлаш ва саҳиҳ исломий манбалар.",home_progress_level:"Жорий даража натижаси",home_lessons_of:"дан",home_continue:"Таълимни давом эттириш",home_goto_study:"Таълимга ўтиш",home_daily_norm:"Кунлик меъёр",home_daily_norm_done:"Кунлик меъёр бажарилди",home_placement:"Даражани аниқлаш",home_cur_lesson:"Жорий дарс",home_words_of_day:"Кун сўзлари ва такрорлаш",home_great_streak:"Ажойиб мунтазамлик!",home_open_words_practice:"Сўзлар машқини очиш →",home_next_step:"Кейинги қадам",home_continue_lesson:"Дарсни давом эттириш →",home_achievements:"Сўнгги ютуқлар",home_lessons_passed:"Ўтилган дарслар",home_words_and_exams:"Сўзлар ва имтиҳонлар",home_streak_and_xp:"Серия ва тажриба",home_live_badge:"Жонли эфир",home_live_title:"Эфир ва жонли дарслар",home_live_btn:"Эфирга ўтиш →",home_all_levels:"Барча даражалар →",home_open_module:"Модулни очиш →",home_locked:"Ёпиқ",home_in_order:"Навбат билан",home_completed:"Якунланган",home_passed_of:"Ўтилди",home_upcoming_title:"Кейинги очиқ дарслар",home_upcoming_sub:"Жорий дастурингизнинг энг яқин дарсидан давом этинг",home_rec_daily_badge:"Кунлик ритм",home_rec_daily_title:"Кунлик меъёр: {n} та янги сўз ва такрорлаш",home_rec_daily_setup:"Кунлик сўз меъёрини созланг",home_rec_daily_desc:"Мунтазам интервалли такрорлаш араб сўзлари ва ўзакларини фаол хотирада мустаҳкамлайди.",home_rec_daily_cta:"Меъёрни бажариш →",home_rec_start_badge:"Таълим старти",home_rec_start_title:"Аниқ даражангизни 5 дақиқада аниқланг",home_rec_start_desc:"Кириш диагностикаси ўқиш ва асосий грамматикани текшириб, сизга мос даражани танлаб беради.",home_rec_start_cta:"Даража тестидан ўтиш →",home_unit_words_day:"сўз/кун",home_unit_words:"сўз",home_unit_exams:"имт.",home_unit_days:"кун",home_unit_ch:"боб",home_unit_les:"дарс",study_title:"Таълим ва ўқув дастури",study_sub:"Босқичма-босқич таълим: ҳар бир кейинги дарс, боб ва модул материал ўзлаштирилган сари очилади.",study_all_modules:"← Барча модуллар",study_credited:"Топширилди",study_objectives:"Модулнинг ўқув мақсадлари",study_open_lessons:"Дарсларни очиш →",study_chapter_done:"Боб якунланди",study_lesson_dialog:"Диалог",study_lesson_reading:"Матн",study_lesson_alphabet:"Ёзув",study_min:"дақ",study_golden:"Олтин",study_passed:"Топширилди",study_chapter_gate:"Боб босқичи (кейинги бобга ўтиш учун):",study_practice_ch_words:"Боб сўзларини мустаҳкамлаш →",study_repeat_ch_words:"Боб сўзларини такрорлаш",study_take_ch_exam:"Боб имтиҳонини топшириш →",study_retake_ch_exam:"Боб имтиҳонини қайта топшириш",study_module_exam_btn:"Модул имтиҳонини топшириш →",study_lessons_in_prog:"та дарс дастурда",study_module_word:"Модул",les_back:"← Модул дарсларига",les_harakat_full:"Ҳаракатлар: барчаси",les_harakat_endings:"Охиргилари",les_harakat_plain:"Ҳаракатсиз",les_tr_on:"Таржима: ЁҚ",les_tr_off:"Таржима: ЯШИРИН",les_tab_dialog:"📖 Диалог",les_tab_reading:"📜 Ўқиш матни",les_tab_dialog_text:"📖 Диалог ва матн",les_tab_alphabet:"✍️ Ҳарфлар ва ёзув",les_tab_vocab:"🔤 Луғат",les_tab_grammar:"📐 Грамматика",les_tab_exercises:"🧩 Машқлар",les_tab_final:"⭐ Якуний текширув",les_main_course:"Асосий курс",les_source_verified:"✓ Манба текширилган · Аҳли Сунна ақидаси",les_reciter_husary:"🎙 Қори: шайх ал-Ҳусарий",les_listen:"Тинглаш",les_stop:"Тўхтатиш",les_play_all_dialog:"Бутун диалогни тинглаш",les_play_all_text:"Бутун матнни тинглаш",les_tr_paragraph:"Абзац билан",les_tr_sentences:"Гапма-гап",les_tr_divider:"✦ Матн таржимаси ✦",les_dialog_hint:"Алоҳида тинглаш учун исталган жумлани босинг ёки кетма-кет тинглашни ёқинг.",les_reading_hint:"Арабча матнни ўнгдан чапга китоб саҳифаси каби ўқинг: исталган гапни босиб тингланг.",prac_title:"Машқ ва такрорлаш",prac_sub:"Кунлик сўз меъёри, интервалли такрорлаш ва очиқ дарслар бўйича 5 кўникма машқлари.",prac_sub_words:"Кунлик меъёр ва сўзлар",prac_sub_skills:"5 кўникма ва машқлар",prac_back_all:"← Барча машқ йўналишлари",prac_start_ex:"Машқларни бошлаш →",skill_listening:"Тинглаб тушуниш",skill_listening_desc:"Жонли араб нутқи, диалоглар, матнлар ва аудиодиктантларни эшитиб тушуниш.",skill_speaking:"Гапириш",skill_speaking_desc:"Товушлар талаффузи (махраж), сухандон ортидан қайтариш ва иборалар тузиш.",skill_reading:"Ўқиш",skill_reading_desc:"Ҳарфлар ва ҳаракатлардан тортиб диалог ва китобий матнларни тушунишгача.",skill_writing:"Ёзиш",skill_writing_desc:"Гап тузиш, араб тилига таржима қилиш ва мустақил ёзма машқ.",skill_grammar:"Грамматика ва луғат",skill_grammar_desc:"Сўз бойлиги, араб ўзаклари, келишиклар, изофа ва грамматик қолип машқлари.",srs_dict_tab:"📖 Шахсий луғат",srs_stats_tab:"📊 Ёдлаш статистикаси ва тарих",srs_how_many_words:"Кунига нечта янги сўз?",srs_pick_tier_sub:"Ўзингизга қулай суръатни танланг. Уни исталган вақтда ўзгартириш мумкин.",srs_cancel:"Бекор қилиш",srs_loading:"Луғат ва такрорлаш тизими юкланмоқда…",srs_change_goal:"Даражани ўзгартириш",srs_tier_3:"Бошланғич",srs_tier_5:"Асосий",srs_tier_7:"Юқори",srs_tier_10:"Интенсив",srs_today_plan:"Бугун: {n} та янги сўз",srs_today_plan_rev:"Бугун: {n} та янги ва {r} та такрорлашга",srs_pass_steps_hint:"Кунлик меъёрни ёпиш ва +50 балл олиш учун барча босқичлардан ўтинг.",srs_step_intro:"Танишув",srs_step_speak:"Талаффуз",srs_step_practice:"Машқ",srs_step_review:"Такрорлаш",srs_step_final:"Якуний текширув",srs_start_norm:"Кунлик меъёрни бошлаш",srs_continue_norm:"Меъёрни давом эттириш →",srs_total_learned:"Жами ёдланган",srs_due_today:"бугун такрорлашга",srs_confirmed:"такрорлаш билан мустаҳкамланган",srs_waiting_review:"Такрорлашни кутмоқда",srs_no_reviews:"Такрорлаш йўқ, ҳаммаси ўз вақтида ✓",srs_norm_done_badge:"Бугунги меъёр бажарилди",srs_extra_3:"Яна 3 та сўз",srs_train_badge:"Кун машқи",srs_train_done:"✓ Бугун бажарилди",srs_train_desc:"{n} та сўз: янги ва қийинроқ сўзлар. Машқ учун +10 балл.",srs_train_btn:"Машқни бошлаш",srs_train_again:"Қайта ўтиш",srs_filter_all:"Барча сўзлар",srs_filter_fav:"⭐ Танланганлар",srs_filter_hard:"🔥 Қийинлар",srs_filter_learning:"🌱 Ўрганилмоқда",srs_filter_learned:"✓ Ёдланган",srs_drill_list:"🎯 Рўйхатни машқ қилиш",srs_search_ph:"Таржима, арабча сўз, транскрипция ёки ўзак бўйича қидириш…",srs_empty_cat:"Бу тоифада ҳозирча сўзлар йўқ.",srs_badge_new:"Янги",srs_badge_learned:"✓ Ёдланган",srs_badge_stage:"Босқич",srs_badge_rev:"такр.",srs_badge_hard:"🔥 Қийин",srs_root:"Ўзак",srs_plural:"Кўплик",ex_loading:"Имтиҳонлар ва кириш тести юкланмоқда…",ex_abort:"← Имтиҳондан чиқиш",ex_pass_pct:"Ўтиш бали",ex_placement_badge:"Кириш диагностикаси",ex_placement_title:"Асосни билсангиз, бошидан бошламанг",ex_placement_btn:"Даражамни аниқлаш",ex_placement_retake:"Диагностикани қайта топшириш",ex_filter_all:"Барча имтиҳонлар",ex_filter_chapter:"Бобдан кейин",ex_filter_module:"Модулдан кейин",ex_filter_level:"Даражадан кейин",ex_filter_custom:"Устоз имтиҳонлари",ex_start_now:"Имтиҳонни бошлаш →",prof_sign_out:"Чиқиш",prof_settings:"Созламалар",prof_achievements:"Ютуқлар",prof_rec:"Тавсия"},tt:{nav_home:"Баш бит",nav_study:"Уку",nav_study_mobile:"Уку",nav_practice:"Күнекмә",nav_exams:"Имтиханнар",nav_exams_mobile:"Имтихан",nav_profile:"Профиль",nav_program:"Программа һәм дәресләр",nav_words:"Сүзләр һәм көнлек норма",nav_skills:"5 Күнекмә",nav_live_teacher:"Видеосыйныф",nav_live_student:"Эфир",nav_cabinet:"Шәхси кабинет",nav_teacher:"Укытучы",nav_admin:"Идарә",sign_in:"Керү",settings:"Көйләүләр",loading:"Йөкләнә…",role_student:"Укучы",role_teacher:"Укытучы",role_admin:"Администратор",notifications:"Хәбәрләр",auth_subtitle:"Гарәп телен эзлекле өйрәнү юлы — беренче диалоглардан алып беренчел чыганакларга кадәр",auth_pill_1:"Дәрәҗәләр һәм җанлы диалоглар",auth_pill_2:"Студия тавышы һәм Коръән",auth_pill_3:"Сүзлек, 5 күнекмә һәм имтиханнар",auth_choose_lang:"Уку теле",auth_title_signin:"Шәхси кабинетка керү",auth_title_signup:"Теркәлү",auth_title_forgot:"Серсүзне торгызу",auth_desc_signin:"Уку программасын, шәхси сүзлекне, күнекмәләрне һәм имтиханнарны ачу өчен керегез.",auth_desc_forgot:"Электрон почтагызны языгыз — яңа серсүз кую өчен сылтама җибәрербез.",auth_btn_google:"Google аша дәвам итү",auth_or_email:"яки почта аша",auth_label_name:"Исем һәм фамилия",auth_label_email:"Электрон почта",auth_label_pass:"Серсүз",auth_btn_signin:"Керү",auth_btn_signup:"Теркәлү",auth_btn_forgot:"Серсүзне яңарту сылтамасын җибәрү",auth_toggle_signup:"Аккаунт ачу",auth_toggle_signin:"Аккаунтым бар",auth_back_signin:"← Керүгә кайту",auth_forgot_link:"Серсүзне оныттыгызмы?",auth_privacy:"Хосусыйлык сәясәте",ob_title:"Ничек укырга җыенасыз?",ob_subtitle:"Уңайлы форматны сайлагыз — шәхси кабинетыгызны шундук көйләрбез.",ob_solo_title:"Мөстәкыйль уку",ob_solo_desc:"Ирекле график, көнлек сүз нормасы, дәресләрне эзлекле ачу, 5 күнекмә һәм имтиханнар.",ob_solo_cta:"Мөстәкыйль башлау",ob_group_title:"Укытучыдан төркем кодым бар",ob_group_desc:"Уку төркеменә кушылыгыз: өй эшләре, остаз тикшерүе, хәбәрләр һәм җанлы «Эфир».",ob_code_placeholder:"Төркем коды (мәсәлән: A1B2C3)",ob_code_submit:"Төркемгә кушылу",ob_footer_note:"Форматны теләсә кайсы вакытта «Профиль» бүлегендә үзгәртеп була.",ob_invite_detected:"Укытучыдан чакыру коды табылды — түбәндәге төймәгә басыгыз!",set_color:"Төс",set_mode:"Тема режимы",set_mode_auto:"Системадагыча",set_mode_light:"Якты",set_mode_dark:"Караңгы",set_lesson_font:"Дәрес тексты шрифты",set_ar_font:"Гарәп шрифты",set_text_scale:"Дәрестә текст зурлыгы",set_scale_normal:"Гадәти",set_scale_large:"Эрерәк",set_scale_xlarge:"Зур",set_lang_label:"Интерфейс һәм тәрҗемә теле",set_name:"Исем",set_name_placeholder:"Исемегез",set_save:"Саклау",set_group:"Төркем",set_solo:"Мөстәкыйль",set_study_group:"Уку төркеме",set_notif_on:"Кабызу",set_notif_off:"Сүндерү",set_notif_hint:"Укытучы хәбәрләре, яңа биремнәр һәм вакыт искәртүләре.",set_done:"Әзер",set_delete_account:"Аккаунтны бетерү",set_lang_changed:"Тел үзгәртелде",set_name_saved:"Исем сакланды!",home_badge:"Arabic Room · Уку программасы",home_cur_level:"Хәзерге дәрәҗә",home_hero_title:"Беренче хәрефтән беренчел чыганакларга кадәр эзлекле юл",home_hero_sub:"Гарәп телен эзлекле үзләштерү: җанлы диалоглар, бәйләнешле китап текстлары, грамматика, сүзләрне кабатлау һәм тикшерелгән ислам чыганаклары.",home_progress_level:"Хәзерге дәрәҗә нәтиҗәсе",home_lessons_of:"дәрестән",home_continue:"Укуны дәвам итү",home_goto_study:"Укуга күчү",home_daily_norm:"Көнлек норма",home_daily_norm_done:"Көнлек норма үтәлде",home_placement:"Дәрәҗәне билгеләү",home_cur_lesson:"Хәзерге дәрес",home_words_of_day:"Көн сүзләре һәм кабатлау",home_great_streak:"Шәп даимилек!",home_open_words_practice:"Сүзләр күнекмәсен ачу →",home_next_step:"Киләсе адым",home_continue_lesson:"Дәресне дәвам итү →",home_achievements:"Соңгы казанышлар",home_lessons_passed:"Үтелгән дәресләр",home_words_and_exams:"Сүзләр һәм имтиханнар",home_streak_and_xp:"Серия һәм тәҗрибә",home_live_badge:"Туры эфир",home_live_title:"Эфир һәм җанлы дәресләр",home_live_btn:"Эфирга күчү →",home_all_levels:"Барлык дәрәҗәләр →",home_open_module:"Модульне ачу →",home_locked:"Ябык",home_in_order:"Чират белән",home_completed:"Тәмамланган",home_passed_of:"Үтелде",home_upcoming_title:"Киләсе ачык дәресләр",home_upcoming_sub:"Хәзерге программагызның иң якын дәресеннән дәвам итегез",home_rec_daily_badge:"Көнлек ритм",home_rec_daily_title:"Көнлек норма: {n} яңа сүз һәм кабатлау",home_rec_daily_setup:"Көнлек сүз нормасын көйләгез",home_rec_daily_desc:"Даими интерваллы кабатлау гарәп сүзләрен һәм тамырларын хәтердә нык саклый.",home_rec_daily_cta:"Норманы үтәү →",home_rec_start_badge:"Уку башы",home_rec_start_title:"Дәрәҗәгезне 5 минутта төгәл билгеләгез",home_rec_start_desc:"Кереш диагностикасы уку һәм төп грамматиканы тикшереп, сезгә туры килгән дәрәҗәне сайларга ярдәм итә.",home_rec_start_cta:"Дәрәҗә тестын узу →",home_unit_words_day:"сүз/көн",home_unit_words:"сүз",home_unit_exams:"имт.",home_unit_days:"көн",home_unit_ch:"бүл.",home_unit_les:"дәр.",study_title:"Уку һәм уку программасы",study_sub:"Эзлекле уку: һәр киләсе дәрес, бүлек һәм модуль материал үзләштерелгән саен ачыла.",study_all_modules:"← Барлык модульләр",study_credited:"Үтәлде",study_objectives:"Модульнең уку максатлары",study_open_lessons:"Дәресләрне ачу →",study_chapter_done:"Бүлек тәмамланды",study_lesson_dialog:"Диалог",study_lesson_reading:"Текст",study_lesson_alphabet:"Язу",study_min:"мин",study_golden:"Алтын",study_passed:"Үтәлде",study_chapter_gate:"Бүлек чиге (киләсе бүлеккә күчү өчен):",study_practice_ch_words:"Бүлек сүзләрен ныгыту →",study_repeat_ch_words:"Бүлек сүзләрен кабатлау",study_take_ch_exam:"Бүлек имтиханын тапшыру →",study_retake_ch_exam:"Бүлек имтиханын яңадан тапшыру",study_module_exam_btn:"Модуль имтиханын тапшыру →",study_lessons_in_prog:"дәрес программада",study_module_word:"Модуль",les_back:"← Модуль дәресләренә",les_harakat_full:"Хәрәкәләр: барысы",les_harakat_endings:"Ахыргылары",les_harakat_plain:"Хәрәкәсез",les_tr_on:"Тәрҗемә: КАБЫЗ",les_tr_off:"Тәрҗемә: ЯШЕРЕН",les_tab_dialog:"📖 Диалог",les_tab_reading:"📜 Уку тексты",les_tab_dialog_text:"📖 Диалог һәм текст",les_tab_alphabet:"✍️ Хәрефләр һәм язу",les_tab_vocab:"🔤 Сүзлек",les_tab_grammar:"📐 Грамматика",les_tab_exercises:"🧩 Күнегүләр",les_tab_final:"⭐ Йомгаклау тикшерүе",les_main_course:"Төп курс",les_source_verified:"✓ Чыганак тикшерелгән · Әһле Сөннәт гакыйдәсе",les_reciter_husary:"🎙 Коръән укучы: шәех әл-Хөсари",les_listen:"Тыңлау",les_stop:"Туктату",les_play_all_dialog:"Бөтен диалогны тыңлау",les_play_all_text:"Бөтен текстны тыңлау",les_tr_paragraph:"Абзац белән",les_tr_sentences:"Җөмләләп",les_tr_divider:"✦ Текст тәрҗемәсе ✦",les_dialog_hint:"Аерым тыңлау өчен теләсә кайсы җөмләгә басыгыз яки эзлекле тыңлауны кабызыгыз.",les_reading_hint:"Гарәп текстын уңнан сулга китап бите кебек укыгыз: тыңлау өчен теләсә кайсы җөмләгә басыгыз.",prac_title:"Күнекмә һәм кабатлау",prac_sub:"Көнлек сүз нормасы, интерваллы кабатлау һәм ачык дәресләр буенча 5 күнекмә.",prac_sub_words:"Көнлек норма һәм сүзләр",prac_sub_skills:"5 күнекмә һәм биремнәр",prac_back_all:"← Барлык күнекмә юнәлешләре",prac_start_ex:"Күнегүләрне башлау →",skill_listening:"Тыңлап аңлау",skill_listening_desc:"Җанлы гарәп сөйләмен, диалогларны, текстларны һәм аудиодиктантларны тыңлап аңлау.",skill_speaking:"Сөйләү",skill_speaking_desc:"Авазлар әйтелеше (мәхрәҗ), диктор артыннан кабатлау һәм җөмлә төзү.",skill_reading:"Уку",skill_reading_desc:"Хәрефләрдән һәм хәрәкәләрдән алып диалог һәм китап текстларын аңлап укуга кадәр.",skill_writing:"Язу",skill_writing_desc:"Җөмлә җыю, гарәп теленә тәрҗемә итү һәм мөстәкыйль язма күнегү.",skill_grammar:"Грамматика һәм сүзлек",skill_grammar_desc:"Сүз байлыгы, гарәп тамырлары, килешләр, изафә һәм грамматик калыплар.",srs_dict_tab:"📖 Шәхси сүзлек",srs_stats_tab:"📊 Истә калдыру статистикасы",srs_how_many_words:"Көнгә ничә яңа сүз?",srs_pick_tier_sub:"Үзегезгә уңайлы темпны сайлагыз. Аны теләсә кайсы вакытта үзгәртеп була.",srs_cancel:"Кире кагу",srs_loading:"Сүзлек һәм кабатлау системасы йөкләнә…",srs_change_goal:"Дәрәҗәне үзгәртү",srs_tier_3:"Башлангыч",srs_tier_5:"Төп",srs_tier_7:"Югары",srs_tier_10:"Интенсив",srs_today_plan:"Бүген: {n} яңа сүз",srs_today_plan_rev:"Бүген: {n} яңа һәм {r} кабатлауга",srs_pass_steps_hint:"Көнлек норманы ябу һәм +50 балл алу өчен барлык адымнарны үтегез.",srs_step_intro:"Танышу",srs_step_speak:"Әйтелеш",srs_step_practice:"Күнекмә",srs_step_review:"Кабатлау",srs_step_final:"Йомгаклау тикшерүе",srs_start_norm:"Көнлек норманы башлау",srs_continue_norm:"Норманы дәвам итү →",srs_total_learned:"Барлыгы өйрәнелгән",srs_due_today:"бүген кабатлауга",srs_confirmed:"кабатлау белән ныгытылган",srs_waiting_review:"Кабатлауны көтә",srs_no_reviews:"Кабатлау юк, барысы да вакытында ✓",srs_norm_done_badge:"Бүгенге норма үтәлде",srs_extra_3:"Тагын 3 сүз",srs_train_badge:"Көн күнекмәсе",srs_train_done:"✓ Бүген үтәлде",srs_train_desc:"{n} сүз: яңа һәм авыррак бирелгән сүзләр. Күнекмә өчен +10 балл.",srs_train_btn:"Күнекмәне башлау",srs_train_again:"Тагын узу",srs_filter_all:"Барлык сүзләр",srs_filter_fav:"⭐ Сайланганнар",srs_filter_hard:"🔥 Авырлар",srs_filter_learning:"🌱 Өйрәнелә",srs_filter_learned:"✓ Өйрәнелгән",srs_drill_list:"🎯 Исемлекне кабатлау",srs_search_ph:"Тәрҗемә, гарәп сүзе, транскрипция яки тамыр буенча эзләү…",srs_empty_cat:"Бу бүлектә әлегә сүзләр юк.",srs_badge_new:"Яңа",srs_badge_learned:"✓ Өйрәнелгән",srs_badge_stage:"Этап",srs_badge_rev:"каб.",srs_badge_hard:"🔥 Авыр",srs_root:"Тамыр",srs_plural:"Күплек",ex_loading:"Имтиханнар һәм кереш тесты йөкләнә…",ex_abort:"← Имтиханнан чыгу",ex_pass_pct:"Үтү балы",ex_placement_badge:"Кереш диагностикасы",ex_placement_title:"Нигезне белсәгез, иң баштан башламагыз",ex_placement_btn:"Дәрәҗәмне билгеләү",ex_placement_retake:"Диагностиканы яңадан узу",ex_filter_all:"Барлык имтиханнар",ex_filter_chapter:"Бүлектән соң",ex_filter_module:"Модульдән соң",ex_filter_level:"Дәрәҗәдән соң",ex_filter_custom:"Укытучы имтиханнары",ex_start_now:"Имтиханны башлау →",prof_sign_out:"Чыгу",prof_settings:"Көйләүләр",prof_achievements:"Казанышлар",prof_rec:"Киңәш"},tg:{nav_home:"Асосӣ",nav_study:"Омӯзиш",nav_study_mobile:"Омӯзиш",nav_practice:"Машқ",nav_exams:"Имтиҳонҳо",nav_exams_mobile:"Имтиҳон",nav_profile:"Профил",nav_program:"Барнома ва дарсҳо",nav_words:"Калимаҳо ва меъёри рӯз",nav_skills:"5 Малака",nav_live_teacher:"Видеосинф",nav_live_student:"Эфир",nav_cabinet:"Утоқи шахсӣ",nav_teacher:"Омӯзгор",nav_admin:"Идоракунӣ",sign_in:"Воридшавӣ",settings:"Танзимот",loading:"Боргирӣ…",role_student:"Донишҷӯ",role_teacher:"Омӯзгор",role_admin:"Маъмур",notifications:"Огоҳиномаҳо",auth_subtitle:"Роҳи низомманди омӯзиши забони арабӣ — аз нахустин муколамаҳо то сарчашмаҳои аслӣ",auth_pill_1:"Сатҳҳо ва муколамаҳои зинда",auth_pill_2:"Садогузории студиявӣ ва Қуръон",auth_pill_3:"Луғат, 5 малака ва имтиҳонҳо",auth_choose_lang:"Забони омӯзиш",auth_title_signin:"Воридшавӣ ба утоқи шахсӣ",auth_title_signup:"Сабти ном",auth_title_forgot:"Барқароркунии рамз",auth_desc_signin:"Барои кушодани барномаи таълимӣ, луғати шахсӣ, машқҳо ва имтиҳонҳо ворид шавед.",auth_desc_forgot:"Почтаи электронии худро ворид кунед — мо пайванди ивази рамзро мефиристем.",auth_btn_google:"Идома додан бо Google",auth_or_email:"ё тавассути почта",auth_label_name:"Ном ва насаб",auth_label_email:"Почтаи электронӣ",auth_label_pass:"Рамзи убур",auth_btn_signin:"Ворид шудан",auth_btn_signup:"Сабти ном кардан",auth_btn_forgot:"Фиристодани пайванди барқароркунӣ",auth_toggle_signup:"Сохтани аккаунт",auth_toggle_signin:"Аллакай аккаунт дорам",auth_back_signin:"← Бозгашт ба воридшавӣ",auth_forgot_link:"Рамзро фаромӯш кардед?",auth_privacy:"Сиёсати махфият",ob_title:"Чӣ гуна омӯхтан мехоҳед?",ob_subtitle:"Формати мувофиқро интихоб кунед — мо утоқи шахсии шуморо мувофиқан танзим мекунем.",ob_solo_title:"Омӯзиши мустақилона",ob_solo_desc:"Ҷадвали озод, меъёри рӯзонаи калимаҳо, кушодани марҳилавии дарсҳо, 5 малака ва имтиҳонҳо.",ob_solo_cta:"Мустақилона оғоз кардан",ob_group_title:"Аз устоз рамзи гурӯҳ дорам",ob_group_desc:"Ба гурӯҳи таълимӣ пайваст шавед: вазифаҳои хонагӣ, санҷиши устоз, огоҳиномаҳо ва «Эфир»-и зинда.",ob_code_placeholder:"Рамзи гурӯҳ (масалан: A1B2C3)",ob_code_submit:"Пайваст шудан ба гурӯҳ",ob_footer_note:"Форматро ҳар вақт дар бахши «Профил» иваз кардан мумкин аст.",ob_invite_detected:"Рамзи даъвати устоз ёфт шуд — тугмаи зерро пахш кунед!",set_color:"Ранг",set_mode:"Реҷаи мавзӯъ",set_mode_auto:"Мисли система",set_mode_light:"Равшан",set_mode_dark:"Торик",set_lesson_font:"Ҳуруфи матни дарсҳо",set_ar_font:"Ҳуруфи арабӣ",set_text_scale:"Андозаи матни дарсҳо",set_scale_normal:"Муқаррарӣ",set_scale_large:"Калонтар",set_scale_xlarge:"Калон",set_lang_label:"Забони интерфейс ва тарҷумаҳо",set_name:"Ном",set_name_placeholder:"Номи шумо",set_save:"Захира кардан",set_group:"Гурӯҳ",set_solo:"Мустақилона",set_study_group:"Гурӯҳи таълимӣ",set_notif_on:"Фаъол кардан",set_notif_off:"Хомӯш кардан",set_notif_hint:"Паёмҳои омӯзгор, вазифаҳои нав ва ёдоварии муҳлат.",set_done:"Тайёр",set_delete_account:"Нест кардани аккаунт",set_lang_changed:"Забон иваз карда шуд",set_name_saved:"Ном захира шуд!",home_badge:"Arabic Room · Барномаи таълимӣ",home_cur_level:"Сатҳи ҷорӣ",home_hero_title:"Роҳи низомманд аз нахустин ҳарф то сарчашмаҳои аслӣ",home_hero_sub:"Омӯзиши марҳилавии забони арабӣ: муколамаҳои зинда, матнҳои китобӣ, грамматика, такрори калимаҳо ва сарчашмаҳои саҳеҳи исломӣ.",home_progress_level:"Пешрафти сатҳи ҷорӣ",home_lessons_of:"аз",home_continue:"Идома додани омӯзиш",home_goto_study:"Гузаштан ба омӯзиш",home_daily_norm:"Меъёри рӯз",home_daily_norm_done:"Меъёри рӯз иҷро шуд",home_placement:"Муайян кардани сатҳ",home_cur_lesson:"Дарси ҷорӣ",home_words_of_day:"Калимаҳои рӯз ва такрор",home_great_streak:"Мунтазамии олӣ!",home_open_words_practice:"Кушодани машқи калимаҳо →",home_next_step:"Қадами навбатӣ",home_continue_lesson:"Идомаи дарс →",home_achievements:"Дастовардҳои охирин",home_lessons_passed:"Дарсҳои гузашта",home_words_and_exams:"Калимаҳо ва имтиҳонҳо",home_streak_and_xp:"Силсила ва таҷриба",home_live_badge:"Эфири мустақим",home_live_title:"Эфир ва дарсҳои зинда",home_live_btn:"Гузаштан ба Эфир →",home_all_levels:"Ҳамаи сатҳҳо →",home_open_module:"Кушодани модул →",home_locked:"Пӯшида",home_in_order:"Бо навбат",home_completed:"Анҷом ёфт",home_passed_of:"Гузашта",home_upcoming_title:"Дарсҳои дастраси навбатӣ",home_upcoming_sub:"Аз наздиктарин дарси барномаи ҷории худ идома диҳед",home_rec_daily_badge:"Ритми рӯзона",home_rec_daily_title:"Меъёри рӯз: {n} калимаи нав ва такрор",home_rec_daily_setup:"Меъёри рӯзонаи калимаҳоро танзим кунед",home_rec_daily_desc:"Такрори мунтазами фосилавӣ луғат ва решаҳои арабиро дар хотираи фаъол нигоҳ медорад.",home_rec_daily_cta:"Иҷрои меъёр →",home_rec_start_badge:"Оғози омӯзиш",home_rec_start_title:"Сатҳи дақиқи худро дар 5 дақиқа муайян кунед",home_rec_start_desc:"Санҷиши воридшавӣ хониш ва грамматикаи асосиро месанҷад, то аз сатҳи мувофиқ оғоз намоед.",home_rec_start_cta:"Гузаштани санҷиш →",home_unit_words_day:"калима/рӯз",home_unit_words:"кал.",home_unit_exams:"имт.",home_unit_days:"рӯз",home_unit_ch:"боб",home_unit_les:"дарс",study_title:"Омӯзиш ва барномаи таълимӣ",study_sub:"Омӯзиши марҳилавӣ: ҳар дарс, боб ва модули навбатӣ пас аз азхудкунии мавод кушода мешавад.",study_all_modules:"← Ҳамаи модулҳо",study_credited:"Қабул шуд",study_objectives:"Ҳадафҳои таълимии модул",study_open_lessons:"Кушодани дарсҳо →",study_chapter_done:"Боб анҷом ёфт",study_lesson_dialog:"Муколама",study_lesson_reading:"Матн",study_lesson_alphabet:"Хат",study_min:"дақ",study_golden:"Тиллоӣ",study_passed:"Қабул шуд",study_chapter_gate:"Марҳилаи боб (барои гузаштан ба боби навбатӣ):",study_practice_ch_words:"Мустаҳкам кардани калимаҳои боб →",study_repeat_ch_words:"Такрори калимаҳои боб",study_take_ch_exam:"Супоридани имтиҳони боб →",study_retake_ch_exam:"Бозсупории имтиҳони боб",study_module_exam_btn:"Супоридани имтиҳони модул →",study_lessons_in_prog:"дарс дар барнома",study_module_word:"Модул",les_back:"← Ба дарсҳои модул",les_harakat_full:"Ҳаракатҳо: ҳама",les_harakat_endings:"Анҷомаҳо",les_harakat_plain:"Бе ҳаракат",les_tr_on:"Тарҷума: ФАЪОЛ",les_tr_off:"Тарҷума: ПИНҲОН",les_tab_dialog:"📖 Муколама",les_tab_reading:"📜 Матни хониш",les_tab_dialog_text:"📖 Муколама ва матн",les_tab_alphabet:"✍️ Ҳарфҳо ва хат",les_tab_vocab:"🔤 Луғат",les_tab_grammar:"📐 Грамматика",les_tab_exercises:"🧩 Машқҳо",les_tab_final:"⭐ Санҷиши ниҳоӣ",les_main_course:"Курси асосӣ",les_source_verified:"✓ Сарчашма санҷида шуд · Ақидаи Аҳли Суннат",les_reciter_husary:"🎙 Қорӣ: шайх ал-Ҳусарӣ",les_listen:"Шунидан",les_stop:"Истодан",les_play_all_dialog:"Шунидани тамоми муколама",les_play_all_text:"Шунидани тамоми матн",les_tr_paragraph:"Ба шакли банд",les_tr_sentences:"Ҷумла ба ҷумла",les_tr_divider:"✦ Тарҷумаи матн ✦",les_dialog_hint:"Барои шунидани алоҳида ба ҳар ҷумла пахш кунед ё шунидани пайдарпайро фаъол намоед.",les_reading_hint:"Матни арабиро аз рост ба чап мисли саҳифаи китоб хонед: барои шунидан ба ҳар ҷумла пахш кунед.",prac_title:"Машқ ва такрор",prac_sub:"Меъёри рӯзонаи калимаҳо, такрори фосилавӣ ва машқи 5 малака аз рӯи дарсҳои кушодаи шумо.",prac_sub_words:"Меъёри рӯз ва калимаҳо",prac_sub_skills:"5 малака ва машқҳо",prac_back_all:"← Ҳамаи самтҳои машқ",prac_start_ex:"Оғози машқҳо →",skill_listening:"Шунидан",skill_listening_desc:"Дарки нутқи зиндаи арабӣ, муколамаҳо, матнҳо ва диктантҳои садоӣ.",skill_speaking:"Гуфтор",skill_speaking_desc:"Талаффузи овозҳо (махраҷ), такрор пас аз гӯянда ва сохтани ибораҳо.",skill_reading:"Хониш",skill_reading_desc:"Аз ҳарфҳо ва ҳаракатҳо то фаҳмиши пурраи муколамаҳо ва матнҳои китобӣ.",skill_writing:"Навиштор",skill_writing_desc:"Сохтани ҷумлаҳо, тарҷума ба забони арабӣ ва машқи мустақилонаи хаттӣ.",skill_grammar:"Грамматика ва луғат",skill_grammar_desc:"Мустаҳкам кардани луғат, решаҳои арабӣ, падежҳо, изофа ва қолабҳои грамматикӣ.",srs_dict_tab:"📖 Луғати шахсӣ",srs_stats_tab:"📊 Омори ёдгирӣ ва таърих",srs_how_many_words:"Рӯзе чанд калимаи нав?",srs_pick_tier_sub:"Суръати бароҳатро интихоб кунед. Онро ҳар вақт иваз кардан мумкин аст.",srs_cancel:"Бекор кардан",srs_loading:"Боргирии луғат ва низоми такрор…",srs_change_goal:"Ивази сатҳ",srs_tier_3:"Ибтидоӣ",srs_tier_5:"Асосӣ",srs_tier_7:"Пешрафта",srs_tier_10:"Бошиддат",srs_today_plan:"Имрӯз: {n} калимаи нав",srs_today_plan_rev:"Имрӯз: {n} нав ва {r} барои такрор",srs_pass_steps_hint:"Барои иҷрои меъёри рӯз ва гирифтани +50 хол ҳамаи марҳилаҳоро гузаред.",srs_step_intro:"Шиносоӣ",srs_step_speak:"Талаффуз",srs_step_practice:"Машқ",srs_step_review:"Такрор",srs_step_final:"Санҷиши ниҳоӣ",srs_start_norm:"Оғози меъёри рӯз",srs_continue_norm:"Идомаи меъёр →",srs_total_learned:"Ҳамагӣ ёд гирифта",srs_due_today:"барои такрор имрӯз",srs_confirmed:"бо такрор мустаҳкам шуд",srs_waiting_review:"Интизори такрор",srs_no_reviews:"Такрор нест, ҳамааш сари вақт ✓",srs_norm_done_badge:"Меъёри имрӯз иҷро шуд",srs_extra_3:"Боз 3 калима",srs_train_badge:"Машқи рӯз",srs_train_done:"✓ Имрӯз иҷро шуд",srs_train_desc:"{n} калима: калимаҳои нав ва душвор. Барои машқ +10 хол.",srs_train_btn:"Оғози машқ",srs_train_again:"Боз гузаштан",srs_filter_all:"Ҳамаи калимаҳо",srs_filter_fav:"⭐ Интихобшуда",srs_filter_hard:"🔥 Душвор",srs_filter_learning:"🌱 Дар омӯзиш",srs_filter_learned:"✓ Ёд гирифта",srs_drill_list:"🎯 Машқи рӯйхат",srs_search_ph:"Ҷустуҷӯ аз рӯи тарҷума, калимаи арабӣ, талаффуз ё реша…",srs_empty_cat:"Дар ин бахш ҳоло калима нест.",srs_badge_new:"Нав",srs_badge_learned:"✓ Ёд гирифта",srs_badge_stage:"Марҳила",srs_badge_rev:"такр.",srs_badge_hard:"🔥 Душвор",srs_root:"Реша",srs_plural:"Ҷамъ",ex_loading:"Боргирии имтиҳонҳо ва санҷиши воридшавӣ…",ex_abort:"← Хуруҷ аз имтиҳон",ex_pass_pct:"Холи гузариш",ex_placement_badge:"Санҷиши воридшавӣ",ex_placement_title:"Агар асосро донед, аз сифр оғоз накунед",ex_placement_btn:"Муайян кардани сатҳам",ex_placement_retake:"Такроран гузаштани санҷиш",ex_filter_all:"Ҳамаи имтиҳонҳо",ex_filter_chapter:"Пас аз боб",ex_filter_module:"Пас аз модул",ex_filter_level:"Пас аз сатҳ",ex_filter_custom:"Имтиҳонҳои омӯзгор",ex_start_now:"Оғози имтиҳон →",prof_sign_out:"Баромадан",prof_settings:"Танзимот",prof_achievements:"Дастовардҳо",prof_rec:"Тавсия"}};function C(s,e){const t=tt.some(a=>a.code===s)?s:"ru";return Lr[t][e]||Lr.ru[e]}/*! Capacitor: https://capacitorjs.com/ - MIT License */var Et;(function(s){s.Unimplemented="UNIMPLEMENTED",s.Unavailable="UNAVAILABLE"})(Et||(Et={}));class Ks extends Error{constructor(e,t,a){super(e),this.message=e,this.code=t,this.data=a}}const Fc=s=>{var e,t;return s?.androidBridge?"android":!((t=(e=s?.webkit)===null||e===void 0?void 0:e.messageHandlers)===null||t===void 0)&&t.bridge?"ios":"web"},Hc=s=>{const e=s.CapacitorCustomPlatform||null,t=s.Capacitor||{},a=t.Plugins=t.Plugins||{},r=()=>e!==null?e.name:Fc(s),i=()=>r()!=="web",n=u=>{const m=c.get(u);return!!(m?.platforms.has(r())||o(u))},o=u=>{var m;return(m=t.PluginHeaders)===null||m===void 0?void 0:m.find(p=>p.name===u)},l=u=>s.console.error(u),c=new Map,d=(u,m={})=>{const p=c.get(u);if(p)return console.warn(`Capacitor plugin "${u}" already registered. Cannot register plugins twice.`),p.proxy;const f=r(),g=o(u);let b;const v=async()=>(!b&&f in m?b=typeof m[f]=="function"?b=await m[f]():b=m[f]:e!==null&&!b&&"web"in m&&(b=typeof m.web=="function"?b=await m.web():b=m.web),b),y=(A,L)=>{var R,z;if(g){const F=g?.methods.find(T=>L===T.name);if(F)return F.rtype==="promise"?T=>t.nativePromise(u,L.toString(),T):(T,j)=>t.nativeCallback(u,L.toString(),T,j);if(A)return(R=A[L])===null||R===void 0?void 0:R.bind(A)}else{if(A)return(z=A[L])===null||z===void 0?void 0:z.bind(A);throw new Ks(`"${u}" plugin is not implemented on ${f}`,Et.Unimplemented)}},k=A=>{let L;const R=(...z)=>{const F=v().then(T=>{const j=y(T,A);if(j){const B=j(...z);return L=B?.remove,B}else throw new Ks(`"${u}.${A}()" is not implemented on ${f}`,Et.Unimplemented)});return A==="addListener"&&(F.remove=async()=>L()),F};return R.toString=()=>`${A.toString()}() { [capacitor code] }`,Object.defineProperty(R,"name",{value:A,writable:!1,configurable:!1}),R},$=k("addListener"),x=k("removeListener"),E=(A,L)=>{const R=$({eventName:A},L).then(T=>T),z=async()=>{const T=await R;await x({eventName:A,callbackId:T})},F=new Promise(T=>R.then(()=>T({remove:z})));return F.remove=async()=>{console.warn("Using addListener() without 'await' is deprecated."),await z()},F},S=new Proxy({},{get(A,L){switch(L){case"$$typeof":return;case"toJSON":return()=>({});case"addListener":return g?E:$;case"removeListener":return x;default:return k(L)}}});return a[u]=S,c.set(u,{name:u,proxy:S,platforms:new Set([...Object.keys(m),...g?[f]:[]])}),S};return t.convertFileSrc||(t.convertFileSrc=u=>u),t.getPlatform=r,t.handleError=l,t.isNativePlatform=i,t.isPluginAvailable=n,t.registerPlugin=d,t.Exception=Ks,t.DEBUG=!!t.DEBUG,t.isLoggingEnabled=!!t.isLoggingEnabled,t},Wc=s=>s.Capacitor=Hc(s),Yt=Wc(typeof globalThis<"u"?globalThis:typeof self<"u"?self:typeof window<"u"?window:typeof global<"u"?global:{}),rt=Yt.registerPlugin;class Sa{constructor(){this.listeners={},this.retainedEventArguments={},this.windowListeners={}}addListener(e,t){let a=!1;this.listeners[e]||(this.listeners[e]=[],a=!0),this.listeners[e].push(t);const i=this.windowListeners[e];i&&!i.registered&&this.addWindowListener(i),a&&this.sendRetainedArgumentsForEvent(e);const n=async()=>this.removeListener(e,t);return Promise.resolve({remove:n})}async removeAllListeners(){this.listeners={};for(const e in this.windowListeners)this.removeWindowListener(this.windowListeners[e]);this.windowListeners={}}notifyListeners(e,t,a){const r=this.listeners[e];if(!r){if(a){let i=this.retainedEventArguments[e];i||(i=[]),i.push(t),this.retainedEventArguments[e]=i}return}r.forEach(i=>i(t))}hasListeners(e){var t;return!!(!((t=this.listeners[e])===null||t===void 0)&&t.length)}registerWindowListener(e,t){this.windowListeners[t]={registered:!1,windowEventName:e,pluginEventName:t,handler:a=>{this.notifyListeners(t,a)}}}unimplemented(e="not implemented"){return new Yt.Exception(e,Et.Unimplemented)}unavailable(e="not available"){return new Yt.Exception(e,Et.Unavailable)}async removeListener(e,t){const a=this.listeners[e];if(!a)return;const r=a.indexOf(t);r!==-1&&this.listeners[e].splice(r,1),this.listeners[e].length||this.removeWindowListener(this.windowListeners[e])}addWindowListener(e){window.addEventListener(e.windowEventName,e.handler),e.registered=!0}removeWindowListener(e){e&&(window.removeEventListener(e.windowEventName,e.handler),e.registered=!1)}sendRetainedArgumentsForEvent(e){const t=this.retainedEventArguments[e];t&&(delete this.retainedEventArguments[e],t.forEach(a=>{this.notifyListeners(e,a)}))}}const Rr=s=>encodeURIComponent(s).replace(/%(2[346B]|5E|60|7C)/g,decodeURIComponent).replace(/[()]/g,escape),Ir=s=>s.replace(/(%[\dA-F]{2})+/gi,decodeURIComponent);class Kc extends Sa{async getCookies(){const e=document.cookie,t={};return e.split(";").forEach(a=>{if(a.length<=0)return;let[r,i]=a.replace(/=/,"CAP_COOKIE").split("CAP_COOKIE");r=Ir(r).trim(),i=Ir(i).trim(),t[r]=i}),t}async setCookie(e){try{const t=Rr(e.key),a=Rr(e.value),r=e.expires?`; expires=${e.expires.replace("expires=","")}`:"",i=(e.path||"/").replace("path=",""),n=e.url!=null&&e.url.length>0?`domain=${e.url}`:"";document.cookie=`${t}=${a||""}${r}; path=${i}; ${n};`}catch(t){return Promise.reject(t)}}async deleteCookie(e){try{document.cookie=`${e.key}=; Max-Age=0`}catch(t){return Promise.reject(t)}}async clearCookies(){try{const e=document.cookie.split(";")||[];for(const t of e)document.cookie=t.replace(/^ +/,"").replace(/=.*/,`=;expires=${new Date().toUTCString()};path=/`)}catch(e){return Promise.reject(e)}}async clearAllCookies(){try{await this.clearCookies()}catch(e){return Promise.reject(e)}}}rt("CapacitorCookies",{web:()=>new Kc});const Vc=async s=>new Promise((e,t)=>{const a=new FileReader;a.onload=()=>{const r=a.result;e(r.indexOf(",")>=0?r.split(",")[1]:r)},a.onerror=r=>t(r),a.readAsDataURL(s)}),Gc=(s={})=>{const e=Object.keys(s);return Object.keys(s).map(r=>r.toLocaleLowerCase()).reduce((r,i,n)=>(r[i]=s[e[n]],r),{})},Jc=(s,e=!0)=>s?Object.entries(s).reduce((a,r)=>{const[i,n]=r;let o,l;return Array.isArray(n)?(l="",n.forEach(c=>{o=e?encodeURIComponent(c):c,l+=`${i}=${o}&`}),l.slice(0,-1)):(o=e?encodeURIComponent(n):n,l=`${i}=${o}`),`${a}&${l}`},"").substr(1):null,Yc=(s,e={})=>{const t=Object.assign({method:s.method||"GET",headers:s.headers},e),r=Gc(s.headers)["content-type"]||"";if(typeof s.data=="string")t.body=s.data;else if(r.includes("application/x-www-form-urlencoded")){const i=new URLSearchParams;for(const[n,o]of Object.entries(s.data||{}))i.set(n,o);t.body=i.toString()}else if(r.includes("multipart/form-data")||s.data instanceof FormData){const i=new FormData;if(s.data instanceof FormData)s.data.forEach((o,l)=>{i.append(l,o)});else for(const o of Object.keys(s.data))i.append(o,s.data[o]);t.body=i;const n=new Headers(t.headers);n.delete("content-type"),t.headers=n}else(r.includes("application/json")||typeof s.data=="object")&&(t.body=JSON.stringify(s.data));return t};class Qc extends Sa{async request(e){const t=Yc(e,e.webFetchExtra),a=Jc(e.params,e.shouldEncodeUrlParams),r=a?`${e.url}?${a}`:e.url,i=await fetch(r,t),n=i.headers.get("content-type")||"";let{responseType:o="text"}=i.ok?e:{};n.includes("application/json")&&(o="json");let l,c;switch(o){case"arraybuffer":case"blob":c=await i.blob(),l=await Vc(c);break;case"json":l=await i.json();break;case"document":case"text":default:l=await i.text()}const d={};return i.headers.forEach((u,m)=>{d[m]=u}),{data:l,headers:d,status:i.status,url:i.url}}async get(e){return this.request(Object.assign(Object.assign({},e),{method:"GET"}))}async post(e){return this.request(Object.assign(Object.assign({},e),{method:"POST"}))}async put(e){return this.request(Object.assign(Object.assign({},e),{method:"PUT"}))}async patch(e){return this.request(Object.assign(Object.assign({},e),{method:"PATCH"}))}async delete(e){return this.request(Object.assign(Object.assign({},e),{method:"DELETE"}))}}rt("CapacitorHttp",{web:()=>new Qc});var Or;(function(s){s.Dark="DARK",s.Light="LIGHT",s.Default="DEFAULT"})(Or||(Or={}));var Cr;(function(s){s.StatusBar="StatusBar",s.NavigationBar="NavigationBar"})(Cr||(Cr={}));class Xc extends Sa{async setStyle(){this.unavailable("not available for web")}async getStyle(){throw this.unavailable("not available for web")}async setAnimation(){this.unavailable("not available for web")}async show(){this.unavailable("not available for web")}async hide(){this.unavailable("not available for web")}}rt("SystemBars",{web:()=>new Xc});const Zc="modulepreload",ed=function(s,e){return new URL(s,e).href},Pr={},Fi=function(e,t,a){let r=Promise.resolve();if(t&&t.length>0){let n=function(d){return Promise.all(d.map(u=>Promise.resolve(u).then(m=>({status:"fulfilled",value:m}),m=>({status:"rejected",reason:m}))))};const o=document.getElementsByTagName("link"),l=document.querySelector("meta[property=csp-nonce]"),c=l?.nonce||l?.getAttribute("nonce");r=n(t.map(d=>{if(d=ed(d,a),d in Pr)return;Pr[d]=!0;const u=d.endsWith(".css"),m=u?'[rel="stylesheet"]':"";if(!!a)for(let g=o.length-1;g>=0;g--){const b=o[g];if(b.href===d&&(!u||b.rel==="stylesheet"))return}else if(document.querySelector(`link[href="${d}"]${m}`))return;const f=document.createElement("link");if(f.rel=u?"stylesheet":Zc,u||(f.as="script"),f.crossOrigin="",f.href=d,c&&f.setAttribute("nonce",c),document.head.appendChild(f),u)return new Promise((g,b)=>{f.addEventListener("load",g),f.addEventListener("error",()=>b(new Error(`Unable to preload CSS for ${d}`)))})}))}function i(n){const o=new Event("vite:preloadError",{cancelable:!0});if(o.payload=n,window.dispatchEvent(o),!o.defaultPrevented)throw n}return r.then(n=>{for(const o of n||[])o.status==="rejected"&&i(o.reason);return e().catch(i)})},td=rt("App",{web:()=>Fi(()=>import("./web-CTQtITtz.js"),[],import.meta.url).then(s=>new s.AppWeb)}),Hi=rt("Browser",{web:()=>Fi(()=>import("./web-CAiYXmcP.js"),[],import.meta.url).then(s=>new s.BrowserWeb)}),Ot=rt("PushNotifications",{});var da;(function(s){s.Dark="DARK",s.Light="LIGHT",s.Default="DEFAULT"})(da||(da={}));var jr;(function(s){s.None="NONE",s.Slide="SLIDE",s.Fade="FADE"})(jr||(jr={}));const sd=rt("StatusBar"),ad="ru.darulmaarif.arabicroom",Wi=`${ad}://auth-callback`;function Ea(){return Yt.isNativePlatform()}function Ki(){const s=Yt.getPlatform();return s==="ios"||s==="android"?s:"web"}let qr=!1,Nr=null;async function Mr(s){const e=s==="google"?{prompt:"select_account"}:void 0;if(!Ea()){const r=`${window.location.origin}${window.location.pathname}`,{error:i}=await w.auth.signInWithOAuth({provider:s,options:{redirectTo:r,queryParams:e}});return{error:i?i.message:null}}const{data:t,error:a}=await w.auth.signInWithOAuth({provider:s,options:{redirectTo:Wi,skipBrowserRedirect:!0,queryParams:e}});return a||!t?.url?{error:a?.message||"Не удалось получить ссылку авторизации"}:(await Hi.open({url:t.url,presentationStyle:"popover"}),{error:null})}function rd(s){!Ea()||qr||(qr=!0,sd.setStyle({style:da.Dark}).catch(()=>{}),td.addListener("appUrlOpen",async({url:e})=>{if(e){if(e.startsWith(Wi)){await Hi.close().catch(()=>{});try{const t=new URL(e),a=t.searchParams.get("code");if(a){await w.auth.exchangeCodeForSession(a),s.onOAuthCompleted();return}const r=new URLSearchParams(t.hash.replace(/^#/,"")),i=r.get("access_token"),n=r.get("refresh_token");i&&n&&(await w.auth.setSession({access_token:i,refresh_token:n}),s.onOAuthCompleted())}catch(t){console.warn("Deep link OAuth error:",t)}return}try{const t=new URL(e),a=(t.searchParams.get("invite")||t.searchParams.get("code")||"").trim().toUpperCase();a&&a.length>=4&&s.onInviteCodeReceived&&s.onInviteCodeReceived(a)}catch{}}}).catch(()=>{}))}async function id(s){if(!(!Ea()||!s||Nr===s)){Nr=s;try{let e=await Ot.checkPermissions();if(e.receive==="prompt"&&(e=await Ot.requestPermissions()),e.receive!=="granted")return;await Ot.addListener("registration",async t=>{const a=Ki();a==="web"||!t?.value||await w.from("device_tokens").upsert({user_id:s,platform:a,token:t.value,updated_at:new Date().toISOString()},{onConflict:"user_id,token"})}),await Ot.addListener("registrationError",t=>{console.warn("Push registration skipped/error:",t)}),await Ot.register()}catch(e){console.warn("PushNotifications init skipped:",e)}}}const nd=/[\u064B-\u065F\u0670\u0640]/g,od=/([\u064B-\u065F\u0670])(?=[^\s.,!?:;،؛؟«»"()[\]…–—-])/g;function Vi(s){return(s||"").replace(nd,"")}function X(s,e="full"){return s?e==="plain"?Vi(s):e==="endings"?s.replace(od,""):s:""}function ht(s){return Vi(s).replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[.,!?:;،؛؟«»"()[\]…–—-]/g," ").replace(/\s+/g," ").trim()}function Gi(s){return String(s).replace(/\d/g,e=>"٠١٢٣٤٥٦٧٨٩"[Number(e)]||e)}function h(s){return String(s??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]||e)}function ld(s){return h(s).replace(/\\n/g,`
+`).split(/\n{2,}/).map(e=>`<p>${e.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br/>")}</p>`).join("")}function Ta(s){const e=document.documentElement.lang||"ru",t={ru:{noun:"сущ.",verb:"глагол",adj:"прил.",pronoun:"мест.",preposition:"предлог",particle:"частица",numeral:"числ.",phrase:"выражение",letter:"буква"},uz:{noun:"ot",verb:"feʼl",adj:"sifat",pronoun:"olmosh",preposition:"koʻmakchi",particle:"yuklama",numeral:"son",phrase:"ibora",letter:"harf"},"uz-Cyrl":{noun:"от",verb:"феъл",adj:"сифат",pronoun:"олмош",preposition:"кўмакчи",particle:"юклама",numeral:"сон",phrase:"ибора",letter:"ҳарф"},tt:{noun:"исем",verb:"фигыль",adj:"сыйфат",pronoun:"алмашлык",preposition:"бәйлек",particle:"кисәкчә",numeral:"сан",phrase:"гыйбарә",letter:"хәреф"},tg:{noun:"исм",verb:"феъл",adj:"сифат",pronoun:"ҷонишин",preposition:"пешоянд",particle:"ҳиссача",numeral:"шумора",phrase:"ибора",letter:"ҳарф"}},a=t[e]||t.ru;return s?a[s]||s:""}const Ur='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',Dr='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',ae='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';class Ji{mediaRecorder=null;stream=null;chunks=[];get isRecording(){return this.mediaRecorder!==null&&this.mediaRecorder.state==="recording"}async start(){if(this.isRecording)return;this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!0,noiseSuppression:!0,autoGainControl:!0}}),this.chunks=[];const e=new MediaRecorder(this.stream);e.ondataavailable=t=>{t.data&&t.data.size>0&&this.chunks.push(t.data)},this.mediaRecorder=e,e.start()}stop(){return new Promise((e,t)=>{const a=this.mediaRecorder;if(!a){t(new Error("Запись не была запущена"));return}a.onstop=async()=>{const r=a.mimeType||"audio/webm";this.cleanupStream(),this.mediaRecorder=null;try{const i=new Blob(this.chunks,{type:r}),n=await cd(i,24e3),o=URL.createObjectURL(n.blob);e({blob:n.blob,url:o,durationSec:n.durationSec})}catch(i){t(i)}},a.stop()})}cancel(){this.mediaRecorder&&this.mediaRecorder.state!=="inactive"&&(this.mediaRecorder.onstop=null,this.mediaRecorder.stop()),this.mediaRecorder=null,this.cleanupStream()}cleanupStream(){this.stream&&(this.stream.getTracks().forEach(e=>e.stop()),this.stream=null)}}async function cd(s,e){const t=await s.arrayBuffer(),a=window.AudioContext||window.webkitAudioContext,r=new a;try{const i=await r.decodeAudioData(t.slice(0)),n=i.getChannelData(0),o=i.numberOfChannels>1?i.getChannelData(1):null,l=new Float32Array(i.length);for(let $=0;$<i.length;$++)l[$]=o?(n[$]+o[$])*.5:n[$];const c=i.sampleRate/e,d=Math.max(1,Math.round(l.length/c)),u=new Float32Array(d);for(let $=0;$<d;$++){const x=Math.min(l.length-1,Math.floor($*c));u[$]=l[x]}const m=.012,p=Math.round(e*.08);let f=0,g=u.length-1;for(;f<g&&Math.abs(u[f])<m;)f++;for(;g>f&&Math.abs(u[g])<m;)g--;f=Math.max(0,f-p),g=Math.min(u.length-1,g+p);const b=g>f+400?u.subarray(f,g+1):u;let v=0;for(let $=0;$<b.length;$++){const x=Math.abs(b[$]);x>v&&(v=x)}const y=v>.02?Math.min(3.2,.89/v):1,k=dd(b,e,y);return{blob:new Blob([k],{type:"audio/wav"}),durationSec:Number((b.length/e).toFixed(2))}}finally{await r.close().catch(()=>{})}}function dd(s,e,t){const a=s.length*2,r=new ArrayBuffer(44+a),i=new DataView(r),n=(l,c)=>{for(let d=0;d<c.length;d++)i.setUint8(l+d,c.charCodeAt(d))};n(0,"RIFF"),i.setUint32(4,36+a,!0),n(8,"WAVE"),n(12,"fmt "),i.setUint32(16,16,!0),i.setUint16(20,1,!0),i.setUint16(22,1,!0),i.setUint32(24,e,!0),i.setUint32(28,e*2,!0),i.setUint16(32,2,!0),i.setUint16(34,16,!0),n(36,"data"),i.setUint32(40,a,!0);let o=44;for(let l=0;l<s.length;l++){const c=Math.max(-1,Math.min(1,s[l]*t));i.setInt16(o,c<0?c*32768:c*32767,!0),o+=2}return r}const Yi='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',Vs=[{id:"indigo",label:"Индиго",c1:"#3530b8",c2:"#ebb63f"},{id:"emerald",label:"Изумруд",c1:"#0f7a5e",c2:"#e8b84a"},{id:"sand",label:"Песок",c1:"#a8461f",c2:"#f2c14e"},{id:"sea",label:"Синева",c1:"#1868b7",c2:"#ffbf2e"},{id:"garnet",label:"Гранат",c1:"#962b50",c2:"#f0b84a"},{id:"night",label:"Ночь и золото",c1:"#1f2433",c2:"#e3b94a"}],Gs=[{id:"auto",label:"Как в системе"},{id:"light",label:"Светлая"},{id:"dark",label:"Тёмная"}],ls=[{id:"manrope",title:"Обычный",sub:"Manrope · по умолчанию",cssFont:"'Manrope', system-ui, sans-serif"},{id:"literata",title:"Книжный",sub:"Literata",cssFont:"'Literata', Georgia, serif"},{id:"ptserif",title:"Академический",sub:"PT Serif",cssFont:"'PT Serif', Georgia, serif"},{id:"golos",title:"Спокойный",sub:"Golos Text",cssFont:"'Golos Text', system-ui, sans-serif"}],cs=[{id:"amiri",label:"Amiri",cssFont:"'Amiri', 'Noto Naskh Arabic', serif"},{id:"scheherazade",label:"Scheherazade",cssFont:"'Scheherazade New', 'Amiri', serif"},{id:"notonaskh",label:"Noto Naskh",cssFont:"'Noto Naskh Arabic', 'Amiri', serif"}],Br=[{id:"normal",label:"Обычный"},{id:"large",label:"Крупнее"},{id:"xlarge",label:"Большой"}],zr="arabic_room_prefs_v1";class ud{prefs=this.loadLocal();mediaWatcherBound=!1;loadLocal(){const t={lang:"ru",color:"emerald",mode:localStorage.getItem("ar_theme")==="light"?"light":"dark",uiFont:"manrope",arFont:"notonaskh",textScale:"normal",notificationsOn:!1};try{const a=localStorage.getItem(zr);if(!a)return t;const r=JSON.parse(a);return{lang:tt.some(i=>i.code===r.lang)?r.lang:t.lang,color:Vs.some(i=>i.id===r.color)?r.color:t.color,mode:Gs.some(i=>i.id===r.mode)?r.mode:t.mode,uiFont:ls.some(i=>i.id===r.uiFont)?r.uiFont:t.uiFont,arFont:cs.some(i=>i.id===r.arFont)?r.arFont:t.arFont,textScale:Br.some(i=>i.id===r.textScale)?r.textScale:t.textScale,notificationsOn:!!r.notificationsOn}}catch{return t}}saveLocal(){try{localStorage.setItem(zr,JSON.stringify(this.prefs))}catch{}}init(){this.applyToDocument(),!this.mediaWatcherBound&&typeof window.matchMedia=="function"&&(this.mediaWatcherBound=!0,window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>this.applyToDocument()))}syncFromProfile(e){if(!e)return;let t=!1;e.lang&&tt.some(a=>a.code===e.lang)&&e.lang!==this.prefs.lang&&(this.prefs.lang=e.lang,t=!0),e.theme&&Vs.some(a=>a.id===e.theme)&&e.theme!==this.prefs.color&&(this.prefs.color=e.theme,t=!0),e.theme_mode&&Gs.some(a=>a.id===e.theme_mode)&&e.theme_mode!==this.prefs.mode&&(this.prefs.mode=e.theme_mode,t=!0),t&&(this.saveLocal(),this.applyToDocument())}applyToDocument(){const e=document.documentElement,t=typeof window.matchMedia=="function"&&window.matchMedia("(prefers-color-scheme: dark)").matches,a=this.prefs.mode==="dark"||this.prefs.mode==="auto"&&t;e.lang=this.prefs.lang,e.setAttribute("data-palette",this.prefs.color),a?e.setAttribute("data-theme","dark"):e.removeAttribute("data-theme");const r=document.querySelector('meta[name="theme-color"]');r&&(r.content=a?"#0c1413":"#0f6e56");const i=ls.find(l=>l.id===this.prefs.uiFont)?.cssFont||ls[0].cssFont,n=cs.find(l=>l.id===this.prefs.arFont)?.cssFont||cs[2].cssFont,o=this.prefs.textScale==="xlarge"?"1.24":this.prefs.textScale==="large"?"1.12":"1";e.style.setProperty("--font-lesson",i),e.style.setProperty("--font-ar",n),e.style.setProperty("--lesson-scale",o),requestAnimationFrame(()=>{if(!document.body)return;const l=getComputedStyle(document.body).backgroundColor,c=document.querySelector('meta[name="theme-color"]');c&&l&&(c.content=l)})}async persistThemeToProfile(e){e&&await w.from("profiles").update({lang:this.prefs.lang,theme:this.prefs.color,theme_mode:this.prefs.mode}).eq("id",e)}async openModal(e){this.closeModal();let t=e.profile?.study_mode==="group"?"Учебная группа":"Самостоятельно";if(e.userId){const{data:c}=await w.from("group_members").select("groups(name)").eq("student_id",e.userId).limit(1),d=c?.[0]?.groups?.name;d?t=d:e.profile?.role==="admin"?t="Администратор":e.profile?.role==="teacher"&&(t="Преподаватель")}const a=document.createElement("div");a.className="settings-backdrop",a.id="arabic-room-settings-overlay";let r=e.profile?.full_name||"",i="";const n=()=>"Notification"in window?Notification.permission==="denied"?"Заблокированы в настройках браузера":Notification.permission==="granted"&&this.prefs.notificationsOn?"Включены на этом устройстве":"Выключены на этом устройстве":"Не поддерживаются в этом браузере",o=()=>{const c=this.prefs.lang,d=g=>C(c,g),u="Notification"in window&&Notification.permission==="granted"&&this.prefs.notificationsOn,m=g=>d(g==="auto"?"set_mode_auto":g==="light"?"set_mode_light":"set_mode_dark"),p=g=>d(g==="normal"?"set_scale_normal":g==="large"?"set_scale_large":"set_scale_xlarge");a.innerHTML=`
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="${h(d("settings"))}">
+          <h2 class="settings-title">${h(d("settings"))}</h2>
+
+          <div class="settings-section-label">${h(d("set_color"))}</div>
+          <div class="settings-color-grid">
+            ${Vs.map(g=>`
+              <button
+                type="button"
+                class="settings-color-card ${this.prefs.color===g.id?"active":""}"
+                data-set-color="${g.id}"
+                aria-pressed="${this.prefs.color===g.id}"
+              >
+                <i class="settings-swatch" style="background:linear-gradient(135deg, ${g.c1} 0 52%, ${g.c2} 52% 100%)"></i>
+                <span>${h(g.label)}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="settings-section-label">${h(d("set_mode"))}</div>
+          <div class="settings-pills">
+            ${Gs.map(g=>`
+              <button
+                type="button"
+                class="settings-pill ${this.prefs.mode===g.id?"active":""}"
+                data-set-mode="${g.id}"
+              >${h(m(g.id))}</button>
+            `).join("")}
+          </div>
+
+          <div class="settings-section-label">${h(d("set_lesson_font"))}</div>
+          <div class="settings-font-grid">
+            ${ls.map(g=>`
+              <button
+                type="button"
+                class="settings-font-card ${this.prefs.uiFont===g.id?"active":""}"
+                style="font-family:${g.cssFont}"
+                data-set-uifont="${g.id}"
+              >
+                <b>${h(g.title)}</b>
+                <span class="small muted">${h(g.sub)}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="settings-section-label">${h(d("set_ar_font"))}</div>
+          <div class="settings-pills">
+            ${cs.map(g=>`
+              <button
+                type="button"
+                class="settings-pill ar-font-pill ${this.prefs.arFont===g.id?"active":""}"
+                data-set-arfont="${g.id}"
+              >
+                <span class="ar" style="font-family:${g.cssFont};font-size:21px;line-height:1.2">الْحُسْنَى</span>
+                <span>${h(g.label)}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="settings-section-label">${h(d("set_text_scale"))}</div>
+          <div class="settings-pills">
+            ${Br.map(g=>`
+              <button
+                type="button"
+                class="settings-pill ${this.prefs.textScale===g.id?"active":""}"
+                data-set-scale="${g.id}"
+              >${h(p(g.id))}</button>
+            `).join("")}
+          </div>
+
+          <div class="settings-section-label">${h(d("set_lang_label"))}</div>
+          <div class="settings-pills">
+            ${tt.map(g=>`
+              <button
+                type="button"
+                class="settings-pill ${this.prefs.lang===g.code?"active":""}"
+                data-set-lang="${g.code}"
+                title="${h(g.label)}"
+              >${h(g.native)}</button>
+            `).join("")}
+          </div>
+
+          ${e.userId&&e.userEmail?`
+            <div class="settings-section-label">${h(d("set_name"))}</div>
+            <div class="settings-name-row">
+              <input
+                type="text"
+                id="settings-name-input"
+                class="settings-input"
+                value="${h(r)}"
+                maxlength="80"
+                placeholder="${h(d("set_name_placeholder"))}"
+              />
+              <button type="button" class="settings-outline-gold" id="settings-save-name">${h(d("set_save"))}</button>
+            </div>
+            <div class="small muted" style="margin:6px 0 14px">
+              ${h(d("set_group"))}: <b style="color:var(--ink)">${h(t)}</b> · ${h(e.userEmail)}
+            </div>
+          `:""}
+
+          <div class="settings-section-label">${h(d("notifications"))}</div>
+          <div class="settings-notif-row">
+            <div style="font-weight:700">${h(n())}</div>
+            <button type="button" class="settings-outline-gold" id="settings-toggle-notif">
+              ${h(d(u?"set_notif_off":"set_notif_on"))}
+            </button>
+          </div>
+          <p class="small muted" style="margin:6px 0 18px">
+            ${h(d("set_notif_hint"))}
+          </p>
+
+          ${i?`<div class="settings-flash">${h(i)}</div>`:""}
+
+          <button type="button" class="btn gold settings-done-btn" id="settings-done">${h(d("set_done"))}</button>
+          <div style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px">
+            <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">
+              ${h(d("auth_privacy"))}
+            </a>
+            ${e.userId&&e.profile?.role!=="admin"?`<button type="button" id="settings-delete-account" class="small" style="border:0;background:none;padding:0;color:var(--danger);text-decoration:underline;cursor:pointer">
+                     ${h(d("set_delete_account"))}
+                   </button>`:""}
+          </div>
+        </div>
+      `,a.querySelectorAll("[data-set-color]").forEach(g=>{g.addEventListener("click",()=>{this.prefs.color=g.dataset.setColor,this.saveLocal(),this.applyToDocument(),this.persistThemeToProfile(e.userId),o()})}),a.querySelectorAll("[data-set-mode]").forEach(g=>{g.addEventListener("click",()=>{this.prefs.mode=g.dataset.setMode,this.saveLocal(),this.applyToDocument(),this.persistThemeToProfile(e.userId),o()})}),a.querySelectorAll("[data-set-uifont]").forEach(g=>{g.addEventListener("click",()=>{this.prefs.uiFont=g.dataset.setUifont,this.saveLocal(),this.applyToDocument(),o()})}),a.querySelectorAll("[data-set-arfont]").forEach(g=>{g.addEventListener("click",()=>{this.prefs.arFont=g.dataset.setArfont,this.saveLocal(),this.applyToDocument(),o()})}),a.querySelectorAll("[data-set-scale]").forEach(g=>{g.addEventListener("click",()=>{this.prefs.textScale=g.dataset.setScale,this.saveLocal(),this.applyToDocument(),o()})}),a.querySelectorAll("[data-set-lang]").forEach(g=>{g.addEventListener("click",async()=>{const b=g.dataset.setLang;!b||b===this.prefs.lang||(this.prefs.lang=b,this.saveLocal(),this.applyToDocument(),await this.persistThemeToProfile(e.userId),i=`✓ ${C(b,"set_lang_changed")} (${tt.find(v=>v.code===b)?.native||b}).`,o(),e.onLanguageChanged&&await e.onLanguageChanged(b))})});const f=a.querySelector("#settings-name-input");f?.addEventListener("input",()=>{r=f.value}),a.querySelector("#settings-save-name")?.addEventListener("click",async()=>{if(!e.userId)return;const g=r.trim();if(g.length<2){i="Введите имя длиной не менее 2 символов.",o();return}const{error:b}=await w.from("profiles").update({full_name:g}).eq("id",e.userId);b?i=`Ошибка сохранения имени: ${b.message}`:(i=`✓ ${C(this.prefs.lang,"set_name_saved")}`,e.onProfileNameUpdated(g)),o()}),a.querySelector("#settings-toggle-notif")?.addEventListener("click",async()=>{if(!("Notification"in window)){i="Уведомления не поддерживаются вашим браузером.",o();return}if(this.prefs.notificationsOn&&Notification.permission==="granted"){this.prefs.notificationsOn=!1,this.saveLocal(),i="Уведомления на этом устройстве отключены.",o();return}await Notification.requestPermission()==="granted"?(this.prefs.notificationsOn=!0,this.saveLocal(),i="✓ Уведомления включены на этом устройстве!"):(this.prefs.notificationsOn=!1,this.saveLocal(),i="Разрешите уведомления для сайта в настройках браузера."),o()}),a.querySelector("#settings-delete-account")?.addEventListener("click",async()=>{if(!e.userId||!window.confirm("Безвозвратно удалить ваш аккаунт Arabic Room, весь прогресс обучения, результаты экзаменов и файлы домашних заданий?"))return;const{error:b}=await w.rpc("delete_own_account");if(b){i=`Не удалось удалить аккаунт: ${b.message}`,o();return}await w.auth.signOut().catch(()=>{}),this.closeModal(),e.onAccountDeleted&&await e.onAccountDeleted()}),a.querySelector("#settings-done")?.addEventListener("click",()=>this.closeModal())};a.addEventListener("click",c=>{c.target===a&&this.closeModal()});const l=c=>{c.key==="Escape"&&(window.removeEventListener("keydown",l),this.closeModal())};window.addEventListener("keydown",l),document.body.appendChild(a),o()}closeModal(){document.getElementById("arabic-room-settings-overlay")?.remove()}}const Y=new ud,hd=[{goal:3,title:"Начальный",minutes:6},{goal:5,title:"Базовый",minutes:9},{goal:7,title:"Продвинутый",minutes:12},{goal:10,title:"Интенсивный",minutes:17}],Fr={3:8,5:12,7:15,10:20},ps=20,ua={intro:"Знакомство",speak:"Произношение",practice:"Практика",review:"Повторение",final:"Итоговая проверка"};function Ss(s,e){const t=Math.abs(s)%10,a=Math.abs(s)%100;return t===1&&a!==11?e[0]:t>=2&&t<=4&&(a<10||a>=20)?e[1]:e[2]}function pd(s){if(s<=0)return"0 дней";const e=Math.round(s/30);return s<60?`${s} ${Ss(s,["день","дня","дней"])}`:e<24?`${e} мес.`:`${(e/12).toFixed(1).replace(".",",")} года`}function Aa(s="Europe/Moscow"){try{return new Date().toLocaleDateString("sv-SE",{timeZone:s})}catch{return new Date().toISOString().slice(0,10)}}const Qi="arabic_room_fav_words_v1";function La(){try{const s=localStorage.getItem(Qi);return s?new Set(JSON.parse(s)):new Set}catch{return new Set}}function Xi(s){try{localStorage.setItem(Qi,JSON.stringify([...s]))}catch{}}async function Zi(s,e,t){const a=!t,r=La();return a?r.add(e):r.delete(e),Xi(r),s&&(a?await w.from("favorite_words").upsert({student_id:s,word_id:e}):await w.from("favorite_words").delete().eq("student_id",s).eq("word_id",e)),a}async function Hr(s,e="Europe/Moscow",t=null){const a=Aa(e),r=Y.prefs.lang,[i,n,o,l,c,d,u]=await Promise.all([w.from("words").select("*").eq("status","published").order("id"),w.from("lesson_words").select("lesson_id, word_id, sort").order("lesson_id").order("sort"),w.from("lessons").select("id, chapter_id, number, sort").eq("status","published").order("sort").order("number"),w.from("chapters").select("id, module_id").eq("status","published"),w.from("modules").select("id, level_id").eq("status","published"),w.from("levels").select("id").eq("status","published"),r!=="ru"?w.from("translations").select("entity_id, field, text").eq("entity_type","word").eq("lang",r).eq("status","published").limit(2e3):Promise.resolve({data:null})]);if(i.error)throw i.error;const m=new Map;for(const q of u.data??[])q.text&&(q.field==="text"||q.field==="ru")&&m.set(q.entity_id,q.text);const p=new Map((i.data??[]).map(q=>[q.id,m.has(String(q.id))?{...q,ru:m.get(String(q.id))}:q])),f=new Set((d.data??[]).map(q=>q.id)),g=new Set((c.data??[]).filter(q=>f.has(q.level_id)).map(q=>q.id)),b=new Set((l.data??[]).filter(q=>g.has(q.module_id)).map(q=>q.id)),v=(o.data??[]).filter(q=>b.has(q.chapter_id)),y=new Set(v.map(q=>q.id)),k=[],$=new Set,x=new Map;v.forEach((q,H)=>x.set(q.id,H));const S=(n.data??[]).filter(q=>y.has(q.lesson_id)).sort((q,H)=>(x.get(q.lesson_id)??9999)-(x.get(H.lesson_id)??9999)||q.sort-H.sort);for(const q of S){const H=p.get(q.word_id);H&&!$.has(H.id)&&($.add(H.id),k.push(H))}const A=k.length,L=Ra();if(!s){const q=new Map;for(const se of L)q.set(se,{student_id:"guest",word_id:se,stage:1,known:!1,mistakes:0,lapses:0,interval_days:1,first_seen:a,next_review:null,last_rating:2,learned_at:a,updated_at:a});return{words:t?k.filter(se=>t.has(se.id)||L.has(se.id)):k,totalProgramWords:A,progressMap:q,favorites:La(),todayStr:a,todayLog:null,todayTraining:null,history:[]}}const[R,z,F,T,j]=await Promise.all([w.from("word_progress").select("*").eq("student_id",s),w.from("favorite_words").select("word_id").eq("student_id",s),w.from("daily_log").select("*").eq("student_id",s).eq("day",a).maybeSingle(),w.from("training_log").select("*").eq("student_id",s).eq("day",a).maybeSingle(),w.from("review_history").select("id, word_id, is_correct, rating, stage_before, stage_after, reviewed_at").eq("student_id",s).order("reviewed_at",{ascending:!1}).limit(40)]),B=new Map((R.data??[]).map(q=>[q.word_id,q])),ne=new Set((z.data??[]).map(q=>q.word_id));return Xi(ne),{words:t?k.filter(q=>{if(t.has(q.id))return!0;const H=B.get(q.id);return!!(H&&(H.stage>0||H.known))}):k,totalProgramWords:A,progressMap:B,favorites:ne,todayStr:a,todayLog:F.data??null,todayTraining:T.data??null,history:j.data??[]}}function Wr(s){return!!(s&&(s.stage>0||s.known))}function Es(s){return!!(s&&(s.stage>=3||s.known))}function md(s){return!!(s&&s.stage>=3)}function ha(s){return!!(s&&s.stage>0&&(s.mistakes>=2||s.lapses>=1))}function Nt(s,e,t,a=999){return s.filter(r=>{const i=e.get(r.id);return!!(i&&i.stage>0&&i.next_review&&i.next_review<=t)}).sort((r,i)=>{const n=e.get(r.id),o=e.get(i.id),l=(n.next_review||"").localeCompare(o.next_review||"");return l!==0?l:(o.mistakes||0)-(n.mistakes||0)}).slice(0,a)}function ms(s,e,t,a=[]){const r=new Set(a),i=new Set;for(const o of s)Wr(e.get(o.id))&&i.add(`${o.ar_plain}|${o.ru}`);const n=[];for(const o of s){if(n.length>=t)break;if(r.has(o.id)||Wr(e.get(o.id)))continue;const l=`${o.ar_plain}|${o.ru}`;i.has(l)||(i.add(l),n.push(o))}return n}function Js(s,e){return ms(s,e,99999).length}function Kr(s,e){return e>ps?Math.max(3,Math.ceil(s/2)):s}function pa(s,e){const t=[];return s.length>0&&t.push("intro","speak","practice"),e.length>0&&t.push("review"),s.length>0&&t.push("final"),t}function Vr(s){const{words:e,progressMap:t,todayStr:a,todayLog:r}=s,i=new Set(r?.review_ids??[]),n=[],o=new Set,l=d=>{n.length>=10||o.has(d.id)||(o.add(d.id),n.push(d))},c=!!r?.completed_at;for(const d of e){const u=t.get(d.id);if(!u||u.stage<=0||u.first_seen!==a)continue;const m=u.learned_at?Date.now()-Date.parse(u.learned_at):0;(c||m>=4*3600*1e3)&&l(d)}for(const d of Nt(e,t,a,30))i.has(d.id)||l(d);for(const d of e)ha(t.get(d.id))&&l(d);for(const d of e)s.favorites.has(d.id)&&(t.get(d.id)?.stage??0)>0&&l(d);return n}async function fd(s){const{error:e}=await w.rpc("set_daily_goal",{g:s});if(e)throw e}async function gd(s,e){const{data:t,error:a}=await w.rpc("start_day",{p_new:s,p_review:e});if(a)throw a;return t}async function _d(s){const{data:e,error:t}=await w.rpc("day_step",{p_step:s});if(t)throw t;return e}async function vd(s){const{error:e}=await w.rpc("mark_word_known",{p_word_id:s});if(e)throw e}async function Ys(s){if(!s.length)return;const{error:e}=await w.rpc("record_words",{items:s});if(e)throw e}async function bd(s){const{data:e,error:t}=await w.rpc("complete_day",{p_accuracy:s});if(t)throw t;return e}async function yd(s,e){const{data:t,error:a}=await w.rpc("complete_training",{p_words:s,p_accuracy:e});if(a)throw a;return t}function Ye(s){const e=[...s];for(let t=e.length-1;t>0;t--){const a=Math.floor(Math.random()*(t+1));[e[t],e[a]]=[e[a],e[t]]}return e}function wd(s,e,t){const a=t==="ar"?s.ar_vocalized:s.ru,r=Ye(e.filter(o=>o.id!==s.id).map(o=>t==="ar"?o.ar_vocalized:o.ru).filter(o=>o&&o!==a)),i=[];for(const o of r)if(i.includes(o)||i.push(o),i.length>=3)break;const n=Ye([a,...i]);return{options:n,correctIdx:n.indexOf(a)}}function Ct(s,e,t){const a=s==="listen"&&!e.audio_url?"ar2ru":s,{options:r,correctIdx:i}=wd(e,t,a==="ru2ar"?"ar":"ru");return{kind:a,word:e,options:r,correctIdx:i}}class kd{recorder=new Ji;clip=null;openDailyNorm(e){this.close();const t=this.createBackdrop(),a=new Map(e.allWords.map(p=>[p.id,p]));let r={...e.log,new_ids:[...e.log.new_ids],review_ids:[...e.log.review_ids],steps:{...e.log.steps}},i=r.accuracy??null;const n=p=>p.map(f=>a.get(f)).filter(f=>!!f),o=()=>{const p=pa(r.new_ids,r.review_ids),f=p.find(v=>!r.steps[v]);if(!f){m();return}const g=p.indexOf(f)+1,b=p.length;if(f==="intro")d("intro",g,b);else if(f==="speak")d("speak",g,b);else if(f==="practice"){const v=n(r.new_ids),y=Ye(v).map(($,x)=>Ct(x%2===0?"listen":"ar2ru",$,e.allWords)),k=Ye(v).map($=>Ct("ru2ar",$,e.allWords));y.length>1&&k[0]?.word.id===y[y.length-1]?.word.id&&k.push(k.shift()),u("practice",[...y,...k],g,b,!1)}else if(f==="review"){const v=n(r.review_ids),y=["ar2ru","ru2ar","listen"],k=Ye(v).map(($,x)=>Ct(y[x%3],$,e.allWords));u("review",k,g,b,!0)}else{const v=n(r.new_ids),y=Ye(v).map(k=>Ct("ru2ar",k,e.allWords));u("final",y,g,b,!1)}},l=async p=>{e.extraMode?r.steps[p]=!0:r=await _d(p)},c=(p,f,g)=>`
+        <div class="srs-qtop">
+          <button type="button" class="icon-btn" id="srs-close" aria-label="Закрыть">✕</button>
+          <div class="progress-track" style="flex:1"><i style="width:${Math.round((p-1)/Math.max(1,f)*100)}%"></i></div>
+          <span class="small muted" style="font-weight:700">${p}/${f} · ${h(g)}</span>
+        </div>
+      `,d=(p,f,g)=>{let b=0;const v=()=>{const y=n(r.new_ids);if(b>=y.length){l(p).then(o);return}const k=y[b];this.clearClip(),t.innerHTML=`
+          <div class="card srs-modal">
+            ${c(f,g,ua[p])}
+            <div class="small muted" style="text-align:center;font-weight:700;margin-top:8px">
+              ${p==="intro"?"Новое слово":"Произношение: слово"} ${b+1} из ${y.length}
+            </div>
+
+            <div class="ar srs-big-word">${h(X(k.ar_vocalized,e.harakatMode))}</div>
+            ${k.transcription?`<div class="small muted" style="text-align:center">[${h(k.transcription)}]</div>`:""}
+            <div class="srs-word-ru">${h(k.ru)}</div>
+
+            <div style="text-align:center;margin:14px 0">
+              <button type="button" class="srs-play-circle" id="srs-say-word" aria-label="Прослушать">
+                ${ae}
+              </button>
+            </div>
+
+            <div class="row" style="justify-content:center;gap:14px;margin-bottom:12px">
+              ${k.root?`<span class="small muted">Корень: <b class="ar" style="font-size:18px">${h(k.root)}</b></span>`:""}
+              ${k.plural_ar?`<span class="small muted">Мн. ч.: <b class="ar" style="font-size:18px">${h(X(k.plural_ar,e.harakatMode))}</b></span>`:""}
+            </div>
+
+            ${p==="speak"?`
+              <div class="speak-box" style="margin-bottom:14px">
+                <p class="small muted" style="margin:0 0 10px">
+                  Послушайте образец и повторите вслух 2 раза. Запишите свой голос для самопроверки — запись остаётся только на вашем устройстве.
+                </p>
+                <button type="button" class="btn outline sm" id="srs-rec-btn">🎙 Записать себя</button>
+                <div id="srs-rec-slot" style="margin-top:10px"></div>
+              </div>
+            `:""}
+
+            <div class="list-stack" style="margin-top:14px">
+              <button type="button" class="btn" id="srs-card-next" style="width:100%">
+                ${b+1<y.length?p==="intro"?"Дальше →":"Получилось, дальше →":p==="intro"?"К произношению →":"К практике →"}
+              </button>
+              ${p==="intro"&&!e.extraMode&&y.length>1?`<button type="button" class="btn outline sm" id="srs-mark-known" style="width:100%">
+                       Уже знаю это слово (не повторять)
+                     </button>`:""}
+            </div>
+          </div>
+        `,t.querySelector("#srs-close")?.addEventListener("click",()=>{this.close(),e.onFinished()}),t.querySelector("#srs-say-word")?.addEventListener("click",()=>{G.speakArabic(k.ar_vocalized,"m",k.audio_url)}),p==="intro"&&G.speakArabic(k.ar_vocalized,"m",k.audio_url);const $=t.querySelector("#srs-rec-btn");$?.addEventListener("click",async()=>{if(this.recorder.isRecording){$.disabled=!0,$.textContent="Обработка…";try{this.clip=await this.recorder.stop();const x=t.querySelector("#srs-rec-slot");x&&this.clip&&(x.innerHTML=`<audio controls autoplay src="${h(this.clip.url)}" style="width:100%;max-width:340px;height:38px"></audio>`)}catch{}$.disabled=!1,$.textContent="🎙 Записать ещё раз";return}try{G.stop(),await this.recorder.start(),$.textContent="■ Остановить запись"}catch{$.textContent="Нет доступа к микрофону"}}),t.querySelector("#srs-mark-known")?.addEventListener("click",async()=>{Qs([k.id]),await vd(k.id),r.new_ids=r.new_ids.filter(x=>x!==k.id),v()}),t.querySelector("#srs-card-next")?.addEventListener("click",()=>{this.recorder.cancel(),b++,v()})};v()},u=(p,f,g,b,v)=>{this.mountQuizLoop({backdrop:t,questions:f,harakatMode:e.harakatMode,headerHtml:y=>c(g,b,`${ua[p]} (${y+1}/${f.length})`),askSelfRating:v,onCancel:()=>{this.close(),e.onFinished()},onComplete:async(y,k)=>{t.innerHTML='<div class="card srs-modal"><p class="muted" style="text-align:center">Сохраняем результаты…</p></div>';const $=y.size,x=[...y.values()].filter(Boolean).length;if(p==="review"){const E=[...y.entries()].map(([S,A])=>({id:S,ok:A,r:A?k.get(S)??2:0}));await Ys(E)}else if(p==="final"){i=$>0?Math.round(x/$*100):100;const E=[...y.entries()].map(([S,A])=>({id:S,ok:A,new:!0}));await Ys(E)}await l(p),o()}})},m=async()=>{t.innerHTML='<div class="card srs-modal"><p class="muted" style="text-align:center">Завершаем дневную норму…</p></div>',Qs([...r.new_ids,...r.review_ids]);let p=e.currentStreak;!e.extraMode&&!r.completed_at&&(r=await bd(i??100),p=Math.max(1,e.currentStreak||1));const f=n(r.new_ids);t.innerHTML=`
+        <div class="card srs-modal" style="text-align:center">
+          <div class="srs-done-check">✓</div>
+          <h2 style="margin:8px 0 6px">
+            ${e.extraMode?"Дополнительные слова выучены!":"Сегодняшняя норма выполнена!"}
+          </h2>
+          <p class="muted" style="margin:0">
+            ${e.extraMode?`Новых слов: ${f.length}`:`Новых слов: ${f.length} · повторено: ${r.review_ids.length}${r.accuracy!=null?` · точность ${r.accuracy}%`:""}`}
+          </p>
+          ${e.extraMode?"":`<div class="row" style="justify-content:center;margin-top:12px">
+                   <span class="badge ok">🔥 ${p} ${Ss(p,["день","дня","дней"])} подряд</span>
+                   <span class="badge ok">+50 очков</span>
+                 </div>`}
+
+          ${f.length?`
+            <h3 style="text-align:left;margin:20px 0 8px">Слова сессии</h3>
+            <div class="list-stack" style="text-align:left">
+              ${f.map(g=>`
+                <div class="admin-item-row" style="padding:10px 14px">
+                  <div class="row">
+                    <button type="button" class="icon-btn" data-done-say="${g.id}">${ae}</button>
+                    <b>${h(g.ru)}</b>
+                  </div>
+                  <span class="ar" style="font-size:25px;color:var(--brand)">${h(X(g.ar_vocalized,e.harakatMode))}</span>
+                </div>
+              `).join("")}
+            </div>
+          `:""}
+
+          <div class="list-stack" style="margin-top:18px">
+            ${e.onStartExtra?'<button type="button" class="btn outline" id="srs-done-extra" style="width:100%">Ещё 3 слова</button>':""}
+            <button type="button" class="btn gold" id="srs-done-close" style="width:100%">Готово</button>
+          </div>
+        </div>
+      `,t.querySelectorAll("[data-done-say]").forEach(g=>{g.addEventListener("click",()=>{const b=a.get(Number(g.dataset.doneSay));b&&G.speakArabic(b.ar_vocalized,"m",b.audio_url)})}),t.querySelector("#srs-done-extra")?.addEventListener("click",()=>{this.close(),e.onStartExtra?.()}),t.querySelector("#srs-done-close")?.addEventListener("click",()=>{this.close(),e.onFinished()})};o()}openWorkout(e){this.close();const t=this.createBackdrop(),a=["ar2ru","ru2ar","listen"],r=e.allWords.length>=4?e.allWords:e.targetWords,i=Ye(e.targetWords).map((n,o)=>Ct(a[o%3],n,r));this.mountQuizLoop({backdrop:t,questions:i,harakatMode:e.harakatMode,headerHtml:n=>`
+          <div class="srs-qtop">
+            <button type="button" class="icon-btn" id="srs-close" aria-label="Закрыть">✕</button>
+            <div class="progress-track" style="flex:1"><i style="width:${Math.round(n/Math.max(1,i.length)*100)}%"></i></div>
+            <span class="small muted" style="font-weight:700">${n+1}/${i.length} · ${h(e.title)}</span>
+          </div>
+        `,askSelfRating:e.studentSignedIn,onCancel:()=>{this.close(),e.onFinished()},onComplete:async(n,o)=>{const l=n.size,c=[...n.values()].filter(Boolean).length,d=l>0?Math.round(c/l*100):100,u=[...n.entries()].filter(([,m])=>m).map(([m])=>m);if(Qs(u.length>0?u:[...n.keys()]),e.studentSignedIn){t.innerHTML='<div class="card srs-modal"><p class="muted" style="text-align:center">Сохраняем прогресс…</p></div>';const m=[...n.entries()].map(([p,f])=>({id:p,ok:f,r:f?o.get(p)??2:0}));await Ys(m),e.isOfficialDailyTraining&&await yd(l,d)}t.innerHTML=`
+          <div class="card srs-modal" style="text-align:center">
+            <div class="srs-done-check">✓</div>
+            <h2 style="margin:8px 0 6px">${h(e.title)} завершена!</h2>
+            <p class="muted" style="margin:0">Верно: <b>${c}</b> из <b>${l}</b> · точность <b>${d}%</b></p>
+            ${e.isOfficialDailyTraining&&e.studentSignedIn&&!e.alreadyRewardedToday?'<div style="margin-top:12px"><span class="badge ok">+10 очков опыта</span></div>':""}
+            <button type="button" class="btn gold" id="srs-workout-close" style="width:100%;margin-top:18px">Готово</button>
+          </div>
+        `,t.querySelector("#srs-workout-close")?.addEventListener("click",()=>{this.close(),e.onFinished()})}})}mountQuizLoop(e){let t=0,a=null;const r=new Map,i=new Map,n=()=>{if(t>=e.questions.length){e.onComplete(r,i);return}const o=e.questions[t],l=a!==null,c=l&&a===o.correctIdx;e.backdrop.innerHTML=`
+        <div class="card srs-modal">
+          ${e.headerHtml(t)}
+
+          <div class="small muted" style="text-align:center;font-weight:700;margin:10px 0 6px">
+            ${o.kind==="listen"?"Прослушайте слово и выберите перевод":o.kind==="ar2ru"?"Выберите верный перевод слова":"Как сказать по-арабски?"}
+          </div>
+
+          ${o.kind==="listen"?`<div style="text-align:center;margin:14px 0 18px">
+                   <button type="button" class="srs-play-circle" id="srs-q-say">${ae}</button>
+                 </div>`:o.kind==="ar2ru"?`<div class="ar srs-big-word">${h(X(o.word.ar_vocalized,e.harakatMode))}</div>
+                 <div style="text-align:center;margin-bottom:14px">
+                   <button type="button" class="btn outline sm" id="srs-q-say">${ae} Слушать</button>
+                 </div>`:`<div class="srs-word-ru" style="margin:12px 0 18px;font-size:24px">${h(o.word.ru)}</div>`}
+
+          <div class="options-grid">
+            ${o.options.map((d,u)=>{let m="opt-btn";l&&(u===o.correctIdx?m+=" correct":u===a&&(m+=" wrong"));const p=/[\u0600-\u06FF]/.test(d);return`
+                  <button type="button" class="${m}" data-srs-opt="${u}" ${l?"disabled":""}>
+                    ${p?`<span class="ar" style="font-size:24px">${h(X(d,e.harakatMode))}</span>`:h(d)}
+                  </button>
+                `}).join("")}
+          </div>
+
+          ${l?e.askSelfRating&&c?`
+                <div style="margin-top:16px;text-align:center">
+                  <p class="small muted" style="margin:0 0 8px">
+                    Насколько легко вспомнили слово? От этого зависит интервал следующего повторения:
+                  </p>
+                  <div class="srs-rate-row">
+                    <button type="button" class="btn outline sm" data-srs-rate="1">Трудно</button>
+                    <button type="button" class="btn sm" data-srs-rate="2">Нормально</button>
+                    <button type="button" class="btn gold sm" data-srs-rate="3">Легко</button>
+                  </div>
+                </div>
+              `:`
+                <div class="ex-footer">
+                  <button type="button" class="btn" id="srs-q-next" style="width:100%">Дальше →</button>
+                </div>
+              `:""}
+        </div>
+      `,e.backdrop.querySelector("#srs-close")?.addEventListener("click",e.onCancel),e.backdrop.querySelector("#srs-q-say")?.addEventListener("click",()=>{G.speakArabic(o.word.ar_vocalized,"m",o.word.audio_url)}),!l&&o.kind==="listen"&&G.speakArabic(o.word.ar_vocalized,"m",o.word.audio_url),e.backdrop.querySelectorAll("[data-srs-opt]").forEach(d=>{d.addEventListener("click",()=>{a=Number(d.dataset.srsOpt);const u=a===o.correctIdx;r.has(o.word.id)?u||r.set(o.word.id,!1):r.set(o.word.id,u),G.speakArabic(o.word.ar_vocalized,"m",o.word.audio_url),n()})}),e.backdrop.querySelectorAll("[data-srs-rate]").forEach(d=>{d.addEventListener("click",()=>{i.set(o.word.id,Number(d.dataset.srsRate)),a=null,t++,n()})}),e.backdrop.querySelector("#srs-q-next")?.addEventListener("click",()=>{a=null,t++,n()})};n()}createBackdrop(){const e=document.createElement("div");return e.className="studio-backdrop",e.id="arabic-room-srs-session",document.body.appendChild(e),e}clearClip(){this.clip&&(URL.revokeObjectURL(this.clip.url),this.clip=null)}close(){this.recorder.cancel(),this.clearClip(),G.stop(),document.getElementById("arabic-room-srs-session")?.remove()}}const Mt=new kd,_e=75,$d=.7,en="arabic_room_local_practiced_words_v1",tn="arabic_room_local_passed_exams_v1",sn="ar_placement_level_num";function Ra(){try{const s=localStorage.getItem(en);return s?new Set(JSON.parse(s).filter(e=>typeof e=="number")):new Set}catch{return new Set}}function Qs(s){try{const e=Ra();for(const t of s)typeof t=="number"&&t>0&&e.add(t);localStorage.setItem(en,JSON.stringify([...e]))}catch{}}function an(){try{const s=localStorage.getItem(tn);return s?new Set(JSON.parse(s).filter(Boolean)):new Set}catch{return new Set}}function xd(s){if(s)try{const e=an();e.add(s),localStorage.setItem(tn,JSON.stringify([...e]))}catch{}}function Sd(){try{const s=localStorage.getItem(sn);if(s===null||s==="")return null;const e=Number(s);return Number.isFinite(e)&&e>=0?e:null}catch{return null}}function Gr(s){try{localStorage.setItem(sn,String(s))}catch{}}async function Is(s,e,t){const a=t?.role==="admin"||t?.role==="teacher",r=Rs(),i=new Map;for(const[T,j]of Object.entries(r)){const B=Number(T);Number.isFinite(B)&&i.set(B,{bestScore:j.best_score??0,golden:!!j.golden})}const n=Ra(),o=an(),[l,c,d,u]=await Promise.all([w.from("exams").select("id, scope, title, level_id, module_id, chapter_id, status").eq("status","published"),e?w.from("lesson_progress").select("lesson_id, best_score, golden").eq("student_id",e):Promise.resolve({data:[]}),e?w.from("word_progress").select("word_id, stage, known").eq("student_id",e):Promise.resolve({data:[]}),e?w.from("exam_attempts").select("exam_id, passed").eq("student_id",e).eq("passed",!0):Promise.resolve({data:[]})]);for(const T of c.data??[]){const j=i.get(T.lesson_id);i.set(T.lesson_id,{bestScore:Math.max(j?.bestScore??0,T.best_score??0),golden:!!(j?.golden||T.golden)})}for(const T of d.data??[])(T.stage>0||T.known)&&n.add(T.word_id);for(const T of u.data??[])T.passed&&o.add(T.exam_id);const m=new Map,p=new Map,f=new Map,g=new Map,b=new Set,v=new Set,y=new Set,k=new Set,$=new Set(n);if(!s)return{bypassLocks:a,levels:m,modules:p,chapters:f,lessons:g,unlockedLevelIds:b,unlockedModuleIds:v,unlockedChapterIds:y,unlockedLessonIds:k,unlockedWordIds:$,practicedWordIds:n,passedExamIds:o,isExamUnlocked:()=>({unlocked:!0,reason:null})};const x=l.data??[],E=new Map,S=new Map,A=new Map;for(const T of x)T.scope==="chapter"&&T.chapter_id!==null&&!E.has(T.chapter_id)?E.set(T.chapter_id,T):T.scope==="module"&&T.module_id!==null&&!S.has(T.module_id)?S.set(T.module_id,T):T.scope==="level"&&T.level_id!==null&&!A.has(T.level_id)&&A.set(T.level_id,T);const L=new Map;for(const T of s.lessonWordLinks){const j=L.get(T.lesson_id)??[];j.push(T.word_id),L.set(T.lesson_id,j)}let R=null;if(t?.current_level_id){const T=s.levels.find(j=>j.id===t.current_level_id);T&&(R=T.number)}if(R===null){const T=Sd();T!==null&&(R=T)}const z=[...s.levels];for(let T=0;T<z.length;T++){const j=z[T],B=R!==null&&j.number<R;let ne=a||T===0||R!==null&&j.number<=R,ye=null;if(!ne&&T>0){const W=z[T-1];m.get(W.id)?.completed?ne=!0:ye=`Откроется после завершения «${W.title}» и сдачи выпускного экзамена уровня (от 80%).`}const q=s.modules.filter(W=>W.level_id===j.id);let H=0;for(let W=0;W<q.length;W++){const pe=q[W];let we=a||B,Be=null;if(!we)if(!ne)we=!1,Be=ye;else if(W===0)we=!0;else{const ee=q[W-1],le=p.get(ee.id);le?.completed?we=!0:le&&!le.chaptersOk?Be=`Откроется после завершения всех глав «${ee.title}» (${le.chaptersCompleted}/${le.chaptersTotal}) и сдачи экзамена модуля.`:Be=`Сдайте итоговый экзамен «${ee.title}» на 80%+, чтобы открыть этот модуль.`}const M=s.chapters.filter(ee=>ee.module_id===pe.id);let At=0;for(let ee=0;ee<M.length;ee++){const le=M[ee];let ke=a||B,te=null;if(!ke)if(!we)ke=!1,te=Be;else if(ee===0)ke=!0;else{const $e=M[ee-1],ue=f.get($e.id);if(ue?.completed)ke=!0;else if(ue){const He=[];ue.lessonsOk||He.push(`уроки ≥ ${_e}% (${ue.lessonsPassed}/${ue.lessonsTotal})`),ue.wordsOk||He.push(`70% слов в Практике (${ue.wordsPracticed}/${ue.wordsRequired})`),!ue.examPassed&&ue.chapterExamId&&He.push("экзамен главы ≥ 80%"),te=`Для открытия завершите «${$e.title}»: ${He.join(" · ")}.`}}const nt=s.lessons.filter($e=>$e.chapter_id===le.id);let Cs=0;const Oa=new Set;for(let $e=0;$e<nt.length;$e++){const ue=nt[$e],He=L.get(ue.id)??[];for(const ot of He)Oa.add(ot);const Na=i.get(ue.id),Ma=Na?.bestScore??0,fn=!!Na?.golden,Ua=B||Ma>=_e;Ua&&Cs++;let We=a||B,Us=null;if(!We)if(!ke)We=!1,Us=te;else if($e===0)We=!0;else{const ot=nt[$e-1];g.get(ot.id)?.passed?We=!0:Us=`Сдайте Итоговую проверку урока «${ot.title}» на ${_e}%+`}if(We){k.add(ue.id);for(const ot of He)$.add(ot)}g.set(ue.id,{lessonId:ue.id,chapterId:le.id,unlocked:We,lockReason:We?null:Us,passed:Ua,golden:fn,bestScore:Ma})}const Ps=[...Oa],Ca=Ps.filter($e=>!n.has($e)),Fe=Ps.length,js=B?Fe:Fe-Ca.length,Pa=Math.ceil(Fe*$d),pn=Fe>0?Math.round(js/Fe*100):100,qs=B||Fe===0||js>=Pa,Ns=nt.length,Ms=B||Ns===0||Cs>=Ns,es=E.get(le.id)??null,mn=Ms&&qs,ja=B||!es||o.has(es.id),qa=Ms&&qs&&ja;ke&&y.add(le.id),qa&&At++,f.set(le.id,{chapterId:le.id,moduleId:pe.id,unlocked:ke,lockReason:ke?null:te,lessonsPassed:Cs,lessonsTotal:Ns,lessonsOk:Ms,wordIds:Ps,unpracticedWordIds:Ca,wordsPracticed:js,wordsRequired:Pa,wordsTotal:Fe,wordsPct:pn,wordsOk:qs,chapterExamId:es?.id??null,chapterExamTitle:es?.title??null,examReady:mn,examPassed:ja,completed:qa})}const it=M.length,ze=B||it>0&&At>=it,I=S.get(pe.id)??null,U=ze,K=B||!I||o.has(I.id),de=ze&&K;we&&v.add(pe.id),de&&H++,p.set(pe.id,{moduleId:pe.id,levelId:j.id,unlocked:we,lockReason:we?null:Be,chaptersCompleted:At,chaptersTotal:it,chaptersOk:ze,moduleExamId:I?.id??null,moduleExamTitle:I?.title??null,examReady:U,examPassed:K,completed:de})}const se=q.length,ve=B||se>0&&H>=se,ie=A.get(j.id)??null,Se=ve,De=B||!ie||o.has(ie.id),N=ve&&De;ne&&b.add(j.id),m.set(j.id,{levelId:j.id,levelNumber:j.number,unlocked:ne,lockReason:ne?null:ye,modulesCompleted:H,modulesTotal:se,modulesOk:ve,levelExamId:ie?.id??null,levelExamTitle:ie?.title??null,examReady:Se,examPassed:De,completed:N})}return{bypassLocks:a,levels:m,modules:p,chapters:f,lessons:g,unlockedLevelIds:b,unlockedModuleIds:v,unlockedChapterIds:y,unlockedLessonIds:k,unlockedWordIds:$,practicedWordIds:n,passedExamIds:o,isExamUnlocked:T=>{if(a||T.scope==="placement"||T.scope==="group_custom")return{unlocked:!0,reason:null};if(o.has(T.id))return{unlocked:!0,reason:null};if(T.scope==="chapter"&&T.chapter_id!==null){const j=f.get(T.chapter_id);if(!j)return{unlocked:!0,reason:null};if(!j.unlocked)return{unlocked:!1,reason:"Сначала дойдите до этой главы в разделе «Обучение»."};if(!j.lessonsOk||!j.wordsOk){const B=[];return j.lessonsOk||B.push(`уроки главы ≥ ${_e}% (${j.lessonsPassed}/${j.lessonsTotal})`),j.wordsOk||B.push(`70% слов главы в Практике (${j.wordsPracticed}/${j.wordsRequired})`),{unlocked:!1,reason:`Для допуска к экзамену завершите: ${B.join(" и ")}.`}}return{unlocked:!0,reason:null}}if(T.scope==="module"&&T.module_id!==null){const j=p.get(T.module_id);return j?j.unlocked?j.chaptersOk?{unlocked:!0,reason:null}:{unlocked:!1,reason:`Завершите все главы модуля и их экзамены (${j.chaptersCompleted}/${j.chaptersTotal}).`}:{unlocked:!1,reason:"Сначала откройте этот модуль в разделе «Обучение»."}:{unlocked:!0,reason:null}}if(T.scope==="level"&&T.level_id!==null){const j=m.get(T.level_id);return j?!j.unlocked||!j.modulesOk?{unlocked:!1,reason:`Завершите все модули уровня (${j.modulesCompleted}/${j.modulesTotal}).`}:{unlocked:!0,reason:null}:{unlocked:!0,reason:null}}return{unlocked:!0,reason:null}}}}async function Jr(s){const e=[...new Set([...s.targetWordIds,...s.fallbackAllWordIds??[]])];if(e.length===0)return;const{data:t}=await w.from("words").select("*").in("id",e).eq("status","published"),a=t??[];if(a.length===0)return;const r=new Map(a.map(n=>[n.id,n])),i=s.targetWordIds.map(n=>r.get(n)).filter(n=>!!n).slice(0,14);i.length!==0&&Mt.openWorkout({title:s.title,targetWords:i,allWords:a.length>=4?a:i,harakatMode:s.harakatMode,isOfficialDailyTraining:!1,alreadyRewardedToday:!0,studentSignedIn:s.studentSignedIn,onFinished:s.onFinished})}const ma=[{id:"el:TL2AdQgi37ZHBi9kafrE",label:"Mohammed · ElevenLabs v4 (глубокий диктор · эталонный тафхым)",gender:"m",sampleUrl:"./demo-el/mohammed_v4_r1.mp3"},{id:"el:BrKeRgI6Ivb2zWjD6qte",label:"Celil · ElevenLabs v4 (Ясир · классическая Фусха)",gender:"m",sampleUrl:"./demo-el/celil_v4_r1.mp3"},{id:"el:AaPQgKx5hTECmrEMhiZn",label:"Mahmoud · ElevenLabs v4 (Тарик · Arabic Teacher)",gender:"m",sampleUrl:"./demo-el/mahmoud_v4_r1.mp3"},{id:"el:brtiSvnurnJNVsq4iW0N",label:"Farah · ElevenLabs v4 (Женский · Устаза Сальма)",gender:"f",sampleUrl:"./demo-el-f/farah_r7.mp3"},{id:"el:XqBsupHsDWDlQoYIcsuE",label:"Zagu · ElevenLabs v4 (Женский · Марьям)",gender:"f",sampleUrl:"./demo-el-f/zagu_r7.mp3"},{id:"el:AHbaqQt1RVWdzjGu18Q4",label:"Leen · ElevenLabs v4 (Женский · Амина)",gender:"f",sampleUrl:"./demo-el-f/leen_r7.mp3"},{id:"ar-SA-HamedNeural",label:"Хамед (Azure · Сауд. Аравия)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_sa_hamed.mp3?v=1797783121886"},{id:"ar-QA-MoazNeural",label:"Муаз (Фусха · Катар — мягкий дикторский тембр)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_qa_moaz.mp3?v=1797783125759"},{id:"ar-JO-TaimNeural",label:"Тайм (Фусха · Иордания — чёткая артикуляция)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_jo_taim.mp3?v=1797783127196"},{id:"ar-OM-AbdullahNeural",label:"Абдуллах (Оман — глубокий баритон)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_om_abdullah.mp3?v=1797783123944"},{id:"ar-QA-AmalNeural",label:"Амаль (Женский · Фусха Катар — чистый мадд и танвин)",gender:"f",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_qa_amal.mp3?v=1797783128568"},{id:"ar-SA-ZariyahNeural",label:"Зария (Женский · Фусха Сауд. Аравия)",gender:"f",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_sa_zariyah.mp3?v=1797783127949"}];async function Ue(s){const{data:e}=await w.from("lessons").select("content_version").eq("id",s).maybeSingle();e&&await w.from("lessons").update({content_version:Number(e.content_version||1)+1}).eq("id",s)}async function Yr(s){const e=String(s.targetId).replace(/[^a-zA-Z0-9_-]/g,"_"),t=`human/${s.targetKind}/${e}.${s.ext}`,a=await w.storage.from("audio").upload(t,s.fileOrBlob,{contentType:s.contentType,upsert:!0});if(a.error)throw a.error;const r=`${w.storage.from("audio").getPublicUrl(t).data.publicUrl}?v=${Date.now()}`;if(s.targetKind==="w"){const{error:i}=await w.from("words").update({audio_url:r}).eq("id",Number(s.targetId));if(i)throw i}else if(s.targetKind==="we"){const{error:i}=await w.from("word_examples").update({audio_url:r}).eq("id",Number(s.targetId));if(i)throw i}else if(s.targetKind==="l"){const{error:i}=await w.from("dialog_lines").update({audio_url:r}).eq("id",Number(s.targetId));if(i)throw i}else if(s.targetKind==="ex"){const{error:i}=await w.from("exercises").update({audio_url:r}).eq("id",Number(s.targetId));if(i)throw i}else if(s.targetKind==="source"){const{error:i}=await w.from("islamic_sources").update({audio_url:r}).eq("id",String(s.targetId));if(i)throw i}else if(s.targetKind==="alpha"&&s.lessonId&&s.alphaKey){const{data:i,error:n}=await w.from("lesson_sections").select("id, config").eq("lesson_id",s.lessonId).eq("kind","alphabet").maybeSingle();if(n)throw n;if(i){const o=i.config||{},l={...o.audio_map||{},[s.alphaKey]:r},{error:c}=await w.from("lesson_sections").update({config:{...o,audio_map:l}}).eq("id",i.id);if(c)throw c}}return s.lessonId&&await Ue(s.lessonId),r}async function fa(s){const{data:e,error:t}=await w.functions.invoke("tts",{body:s});if(t)throw new Error(t.message);if(e?.error)throw new Error(String(e.error));return{done:Number(e?.done??0),urls:e?.urls??{},errors:e?.errors??[]}}async function Qr(){const[s,e,t,a,r]=await Promise.all([w.from("levels").select("*").order("sort").order("number"),w.from("modules").select("*").order("sort").order("number"),w.from("chapters").select("*").order("sort").order("number"),w.from("lessons").select("*").order("sort").order("number"),w.from("characters").select("*").order("id")]);if(s.error)throw s.error;return{levels:s.data??[],modules:e.data??[],chapters:t.data??[],lessons:a.data??[],characters:r.data??[]}}async function Ed(){const[s,e]=await Promise.all([w.from("islamic_sources").select("*").order("created_at",{ascending:!1}),w.from("content_source_links").select("*").order("id",{ascending:!1})]);if(s.error)throw s.error;return{sources:s.data??[],links:e.data??[]}}async function Td(){const[s,e]=await Promise.all([w.from("languages").select("*").order("sort"),w.from("translations").select("*").order("updated_at",{ascending:!1}).limit(150)]);if(s.error)throw s.error;return{languages:s.data??[],translations:e.data??[]}}async function Ad(){const[s,e,t,a,r,i,n,o]=await Promise.all([w.from("profiles").select("*").order("xp",{ascending:!1}).limit(100),w.from("levels").select("id",{count:"exact",head:!0}),w.from("modules").select("id",{count:"exact",head:!0}),w.from("chapters").select("id",{count:"exact",head:!0}),w.from("lessons").select("id",{count:"exact",head:!0}),w.from("words").select("id",{count:"exact",head:!0}),w.from("exercises").select("id",{count:"exact",head:!0}),w.from("islamic_sources").select("id",{count:"exact",head:!0}).eq("verification_status","verified")]);return{profiles:s.data??[],counts:{levels:e.count??0,modules:t.count??0,chapters:a.count??0,lessons:r.count??0,words:i.count??0,exercises:n.count??0,verifiedSources:o.count??0}}}async function Ld(s,e){const{error:t}=await w.from("profiles").update({role:e}).eq("id",s);if(t)throw t}const Rd=new Set(["ar2ru","ru2ar","listen_pick","build_sentence","fill_blank","compose_sentence","matching","grammar_choice","dialog_comprehension","reading_comprehension","translate_sentence","writing_prompt","letter_forms","harakat_drill","syllable_reading","dictation","pronunciation_repeat"]),Id=new Set(["listening","speaking","reading","writing","grammar_vocab"]),Od=new Set(["noun","verb","adj","pronoun","preposition","particle","numeral","phrase","letter"]);function Cd(s){const e=s.replace(/\r\n/g,`
+`).split(`
+`).map(n=>n.trim()).filter(n=>n.length>0);if(e.length<2)return[];const t=e[0],a=t.split(";").length>t.split(",").length?";":",",r=n=>{const o=[];let l="",c=!1;for(let d=0;d<n.length;d++){const u=n[d];u==='"'?c&&n[d+1]==='"'?(l+='"',d++):c=!c:u===a&&!c?(o.push(l.trim()),l=""):l+=u}return o.push(l.trim()),o},i=r(t).map(n=>n.replace(/^\uFEFF/,"").trim());return e.slice(1).map(n=>{const o=r(n),l={};return i.forEach((c,d)=>{c&&(l[c]=o[d]??"")}),l})}function Pd(s,e,t){let a=[];if(e==="json"){const n=JSON.parse(t);if(!Array.isArray(n))throw new Error("JSON должен быть массивом объектов: [ { ... }, { ... } ]");a=n}else if(a=Cd(t),!a.length)throw new Error("CSV пуст или не содержит строки заголовков и данных");const r=a.map((n,o)=>{const l=[],c=o+1;if(s==="words"){const g=String(n.ar_vocalized??n.ar??"").trim(),b=String(n.ru??"").trim(),v=String(n.part_of_speech??"").trim()||null,y=String(n.gender??"").trim()||null;return g?/[\u0600-\u06FF]/.test(g)||l.push("Поле ar_vocalized не содержит арабских букв"):l.push("Отсутствует арабское слово с огласовками (ar_vocalized)"),b||l.push("Отсутствует русский перевод (ru)"),v&&!Od.has(v)&&l.push(`Недопустимая часть речи: ${v}`),y&&y!=="m"&&y!=="f"&&l.push("Пол (gender) должен быть m, f или пустым"),{rowNum:c,valid:l.length===0,errors:l,summaryAr:g||"—",summaryRu:b||"—",normalized:{ar_vocalized:g,ru:b,transcription:String(n.transcription??"").trim()||null,part_of_speech:v,gender:y,plural_ar:String(n.plural_ar??"").trim()||null,root:String(n.root??"").trim()||null,grammar_notes:String(n.grammar_notes??"").trim()||null,tts_hint:String(n.tts_hint??"").trim()||null,status:n.status==="published"||n.status==="reviewed"?n.status:"published"}}}if(s==="dialog_lines"){const g=String(n.ar_vocalized??n.ar??"").trim(),b=String(n.ru??"").trim(),v=String(n.speaker_slot??"a").trim(),y=String(n.voice??"m").trim();return g||l.push("Отсутствует арабская реплика (ar_vocalized)"),b||l.push("Отсутствует русский перевод реплики (ru)"),["a","b","c","narrator"].includes(v)||l.push("speaker_slot должен быть a, b, c или narrator"),y!=="m"&&y!=="f"&&l.push("voice должен быть m или f"),{rowNum:c,valid:l.length===0,errors:l,summaryAr:g||"—",summaryRu:b||"—",normalized:{speaker_slot:v,speaker_name_ar:String(n.speaker_name_ar??"").trim()||null,voice:y,ar_vocalized:g,ru:b,tts_hint:String(n.tts_hint??"").trim()||null,sort:Number(n.sort??c)}}}const d=String(n.type??"").trim(),u=String(n.skill??"grammar_vocab").trim(),m=String(n.prompt_ru??"").trim(),p=String(n.prompt_ar??"").trim()||null;let f={};if(Rd.has(d)||l.push(`Неизвестный тип упражнения: "${d}"`),Id.has(u)||l.push(`Неизвестный навык (skill): "${u}"`),m||l.push("Отсутствует формулировка задания (prompt_ru)"),typeof n.payload=="object"&&n.payload!==null)f=n.payload;else if(typeof n.payload=="string"&&n.payload.trim())try{f=JSON.parse(n.payload)}catch{l.push("Поле payload содержит некорректный JSON")}else typeof n.options=="string"&&n.options.trim()&&(f={options:n.options.split("|").map(g=>g.trim()),correct:Number(n.correct??0)});return{rowNum:c,valid:l.length===0,errors:l,summaryAr:p||d,summaryRu:m||"—",normalized:{type:d,skill:u,prompt_ru:m,prompt_ar:p,payload:f,explanation:String(n.explanation??"").trim()||null,difficulty:Number(n.difficulty??1),status:"published",sort:Number(n.sort??c)}}}),i=r.filter(n=>n.valid).length;return{kind:s,total:r.length,validCount:i,errorCount:r.length-i,rows:r}}async function jd(s,e,t){if(t.errorCount>0)throw new Error("Импорт заблокирован: сначала исправьте строки с ошибками в предпросмотре");const a=t.rows.map(n=>n.normalized);if(!a.length)return 0;if(t.kind==="words"){const{data:n,error:o}=await w.from("words").insert(a).select("id");if(o)throw o;const l=(n??[]).map((c,d)=>({lesson_id:s,word_id:c.id,is_new:!0,sort:d+1}));if(l.length){const{error:c}=await w.from("lesson_words").insert(l);if(c)throw c}return await Ue(s),l.length}if(t.kind==="dialog_lines"){const n=a.map(l=>({...l,lesson_id:s,section_id:e})),{error:o}=await w.from("dialog_lines").insert(n);if(o)throw o;return await Ue(s),n.length}const r=a.map(n=>({...n,lesson_id:s,section_id:e})),{error:i}=await w.from("exercises").insert(r);if(i)throw i;return await Ue(s),r.length}function Ut(s){return s?s.includes("/human/")?'<span class="badge ok">🎙 Живой голос диктора</span>':s.includes("/quran/")?'<span class="badge ok">🕌 Чтец Корана</span>':s.includes("/el/")?'<span class="badge ok">⚡ ИИ (ElevenLabs v4)</span>':'<span class="badge">⚡ ИИ (Azure Neural)</span>':'<span class="badge warn">Нет аудио</span>'}class qd{recorder=new Ji;clip=null;timerHandle=null;elapsedSec=0;open(e,t){this.close();const a=document.createElement("div");a.className="studio-backdrop",a.id="arabic-room-audio-studio";let r=e.defaultGender==="f"?"el:brtiSvnurnJNVsq4iW0N":"el:TL2AdQgi37ZHBi9kafrE",i="-12%",n=e.currentTtsHint??"",o="",l=!1;const c=()=>{a.innerHTML=`
+        <div class="card studio-modal" role="dialog" aria-modal="true">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <div class="row" style="gap:8px">
+              <span style="font-size:20px">🎙</span>
+              <b>Аудиостудия: ${h(e.label)}</b>
+              ${Ut(e.currentAudioUrl)}
+            </div>
+            <button type="button" class="btn outline sm" id="studio-close">✕ Закрыть</button>
+          </div>
+
+          <div class="studio-ar-preview">
+            <div class="ar" style="font-size:28px">${h(e.arText)}</div>
+            ${e.currentAudioUrl?`<button type="button" class="btn outline sm" id="studio-play-current">
+                     ${ae} <span>Прослушать текущую запись</span>
+                   </button>`:""}
+          </div>
+
+          ${o?`<div class="studio-status">${h(o)}</div>`:""}
+
+          <div class="studio-grid">
+            <!-- Блок 1: Живая запись с микрофона в 24kHz WAV -->
+            <div class="studio-panel">
+              <h4 style="margin:0 0 6px">1. Живая запись диктора / устаза</h4>
+              <p class="small muted" style="margin:0 0 12px">
+                Нажмите «Начать запись», прочитайте с эталонным маддом и таджвидом. Тишина по краям обрежется автоматически, формат WAV совместим с iPhone, Android и Web.
+              </p>
+
+              <div class="row">
+                <button type="button" class="btn ${this.recorder.isRecording?"danger-btn":"gold"}" id="studio-rec-btn" ${l?"disabled":""}>
+                  ${this.recorder.isRecording?`■ Остановить запись (${this.elapsedSec} c)`:"🎙 Начать запись с микрофона"}
+                </button>
+              </div>
+
+              ${this.clip?`
+                <div class="studio-clip-box">
+                  <div class="small" style="font-weight:700;margin-bottom:6px">
+                    Предпросмотр записи (${this.clip.durationSec} сек):
+                  </div>
+                  <audio controls src="${h(this.clip.url)}" style="width:100%;height:38px"></audio>
+                  <div class="row" style="margin-top:10px">
+                    <button type="button" class="btn sm" id="studio-save-mic" ${l?"disabled":""}>
+                      💾 Сохранить живую запись в урок
+                    </button>
+                  </div>
+                </div>
+              `:""}
+
+              <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)">
+                <div class="small" style="font-weight:700;margin-bottom:6px">2. Или загрузите готовый файл (MP3 / WAV / M4A):</div>
+                <input type="file" id="studio-file-input" accept="audio/*" ${l?"disabled":""} />
+              </div>
+            </div>
+
+            <!-- Блок 2: Тонкая настройка и переозвучка ИИ Azure Neural -->
+            <div class="studio-panel">
+              <h4 style="margin:0 0 6px">3. Автоозвучка Azure Neural TTS</h4>
+              ${e.disableAiTts||e.kind==="alpha"?`<p class="small muted">
+                       ${e.disableAiTts?"Для аятов Корана синтез ИИ строго запрещён правилами платформы — используйте запись чтеца или диктора.":"Для отдельных слогов Уровня 0 можно сразу записать живой голос диктора слева или загрузить студийный файл."}
+                     </p>`:`
+                <p class="small muted" style="margin:0 0 10px">
+                  Оставьте подсказку пустой для естественного мадда по полному ташкилю. Используйте <code>{ph:ˈʔa.na|أَنَا}</code> только для кратких исключений и <code>{br:240}</code> для паузы.
+                </p>
+
+                <div class="field">
+                  <label class="small" style="font-weight:700">Фонетическая подсказка TTS (не меняет текст на экране):</label>
+                  <input
+                    id="studio-tts-hint"
+                    dir="rtl"
+                    class="ar"
+                    style="font-size:19px"
+                    placeholder="По умолчанию читается основной текст с огласовками"
+                    value="${h(n)}"
+                  />
+                  <div class="row" style="gap:6px;margin-top:4px">
+                    <button type="button" class="seg-btn" id="ins-ana">+ краткое أَنَا</button>
+                    <button type="button" class="seg-btn" id="ins-break">+ пауза {br:240}</button>
+                    <button type="button" class="seg-btn" id="ins-clear">Очистить подсказку</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="small" style="font-weight:700">Диктор Фусхи:</label>
+                  <div class="row" style="gap:6px">
+                    <select id="studio-voice-sel" class="admin-select" style="flex:1">
+                      ${ma.map(f=>`<option value="${h(f.id)}" ${f.id===r?"selected":""}>${h(f.label)}</option>`).join("")}
+                    </select>
+                    <button type="button" class="btn outline sm" id="studio-audition-voice" title="Послушать образец голоса диктора">
+                      ${ae} Образец
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="small" style="font-weight:700">Темп чтения:</label>
+                  <select id="studio-rate-sel" class="admin-select">
+                    <option value="-18%" ${i==="-18%"?"selected":""}>Медленно для начинающих (-18%)</option>
+                    <option value="-12%" ${i==="-12%"?"selected":""}>Учебный темп по умолчанию (-12%)</option>
+                    <option value="-6%" ${i==="-6%"?"selected":""}>Умеренный темп (-6%)</option>
+                    <option value="0%" ${i==="0%"?"selected":""}>Естественный разговорный (0%)</option>
+                  </select>
+                </div>
+
+                <button type="button" class="btn" id="studio-run-tts" style="width:100%" ${l?"disabled":""}>
+                  ⚡ Сгенерировать и сохранить через Azure TTS
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `,a.querySelector("#studio-close")?.addEventListener("click",()=>this.close()),a.querySelector("#studio-play-current")?.addEventListener("click",()=>{e.currentAudioUrl&&G.speakArabic(e.arText,e.defaultGender||"m",e.currentAudioUrl,!1)});const d=a.querySelector("#studio-tts-hint");d?.addEventListener("input",()=>{n=d.value}),a.querySelector("#ins-ana")?.addEventListener("click",()=>{n=(n?n+" ":"")+"{ph:ˈʔa.na|أَنَا}",c()}),a.querySelector("#ins-break")?.addEventListener("click",()=>{n=n+"{br:240}",c()}),a.querySelector("#ins-clear")?.addEventListener("click",()=>{n="",c()});const u=a.querySelector("#studio-voice-sel");u?.addEventListener("change",()=>{r=u.value}),a.querySelector("#studio-audition-voice")?.addEventListener("click",()=>{const f=ma.find(g=>g.id===r);f&&G.speakArabic("",f.gender,f.sampleUrl,!1)});const m=a.querySelector("#studio-rate-sel");m?.addEventListener("change",()=>{i=m.value}),a.querySelector("#studio-rec-btn")?.addEventListener("click",async()=>{if(this.recorder.isRecording){this.timerHandle!==null&&(window.clearInterval(this.timerHandle),this.timerHandle=null);try{o="Обработка и нормализация WAV…",c(),this.clip=await this.recorder.stop(),o="Запись готова! Прослушайте её ниже и нажмите «Сохранить живую запись в урок»."}catch(f){o=`Ошибка обработки записи: ${f.message}`}c();return}try{G.stop(),await this.recorder.start(),this.elapsedSec=0,o="Идёт запись с микрофона… Произнесите слово или реплику чётко и нажмите «Остановить».",this.timerHandle=window.setInterval(()=>{this.elapsedSec++,c()},1e3),c()}catch(f){o=`Не удалось получить доступ к микрофону: ${f.message}`,c()}}),a.querySelector("#studio-save-mic")?.addEventListener("click",async()=>{if(this.clip){l=!0,o="Загрузка живой записи WAV в Supabase Storage…",c();try{const f=await Yr({fileOrBlob:this.clip.blob,ext:"wav",contentType:"audio/wav",targetKind:e.kind,targetId:e.id,lessonId:e.lessonId,alphaKey:e.alphaKey});e.currentAudioUrl=f,o="✓ Живая запись диктора сохранена и подключена к уроку!",l=!1,c(),t(f)}catch(f){l=!1,o=`Ошибка сохранения: ${f.message}`,c()}}});const p=a.querySelector("#studio-file-input");p?.addEventListener("change",async()=>{const f=p.files?.[0];if(f){l=!0,o=`Загрузка файла «${f.name}» в Supabase Storage…`,c();try{const g=(f.name.split(".").pop()||"mp3").toLowerCase(),b=await Yr({fileOrBlob:f,ext:g,contentType:f.type||"audio/mpeg",targetKind:e.kind,targetId:e.id,lessonId:e.lessonId,alphaKey:e.alphaKey});e.currentAudioUrl=b,o="✓ Аудиофайл успешно загружен и привязан к уроку!",l=!1,c(),t(b)}catch(g){l=!1,o=`Ошибка загрузки файла: ${g.message}`,c()}}}),a.querySelector("#studio-run-tts")?.addEventListener("click",async()=>{l=!0,o="Генерация озвучки через облачный Azure Neural TTS…",c();try{const f=`${e.kind}:${e.id}`,g=await fa({item:f,tts_hint:n,voice_override:r,rate:i});if(g.errors.length)throw new Error(g.errors.join("; "));const b=g.urls[f];b&&(e.currentAudioUrl=b,e.currentTtsHint=n||null,G.speakArabic(e.arText,e.defaultGender||"m",b,!1),t(b)),l=!1,o="✓ Новая озвучка сгенерирована и воспроизводится!",c()}catch(f){l=!1,o=`Ошибка синтеза TTS: ${f.message}`,c()}})};document.body.appendChild(a),c()}close(){this.timerHandle!==null&&(window.clearInterval(this.timerHandle),this.timerHandle=null),this.recorder.cancel(),this.clip&&(URL.revokeObjectURL(this.clip.url),this.clip=null),document.getElementById("arabic-room-audio-studio")?.remove()}}const pt=new qd;class Nd{tab="lesson_studio";selectedLessonId=null;bundle=null;flash=null;dryRunReport=null;importRawText="";importKind="words";importFormat="json";async mount(e,t){const a=t.profile?.role;if(a!=="admin"&&a!=="teacher"){e.innerHTML=`
+        <div class="card">
+          <h3>Доступ ограничен</h3>
+          <p class="small muted">
+            Административная панель и Аудиостудия доступны только пользователям с ролью <b>Администратор</b> или <b>Преподаватель</b>.
+            Войдите в разделе «Личный кабинет» и активируйте роль Администратора (для первого владельца проекта).
+          </p>
+        </div>
+      `;return}const r=a==="admin";e.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка панели управления…</p></div>';try{const i=await Qr();if(!this.selectedLessonId&&i.lessons.length>0){const o=i.lessons.find(l=>l.lesson_type==="standard")||i.lessons[0];this.selectedLessonId=o.id}const n=async()=>{const o=await Qr(),l=[["lesson_studio","🎙 Редактор урока и Аудиостудия",!0],["tree","📚 Структура программы",r],["sources","🕌 Исламские источники",r],["translations","🌍 Переводы",r],["import","📥 Массовый импорт (Dry-Run)",r],["stats","📊 Статистика и роли",r]];e.innerHTML=`
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;gap:12px">
+            <div>
+              <span class="badge ok">Администрирование · ${r?"Администратор":"Преподаватель"}</span>
+              <h1 style="margin:6px 0 0;font-size:clamp(22px,3vw,28px)">Управление курсами, уроками и Аудиостудия</h1>
+            </div>
+            <div class="row" style="gap:8px">
+              ${t.onOpenExamsManager?'<button type="button" class="btn outline sm" id="adm-goto-exams">Управление экзаменами</button>':""}
+              ${t.onOpenLiveConfig?'<button type="button" class="btn outline sm" id="adm-goto-live">Эфиры</button>':""}
+              ${t.onOpenPlatformSettings?'<button type="button" class="btn outline sm" id="adm-goto-settings">Настройки платформы</button>':""}
+            </div>
+          </div>
+
+          ${this.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand);background:var(--brand-soft)">
+                   <b>${h(this.flash)}</b>
+                 </div>`:""}
+
+          <nav class="lesson-tabs" style="margin-top:8px;margin-bottom:16px">
+            ${l.filter(([,,d])=>d).map(([d,u])=>`<button type="button" class="ltab ${this.tab===d?"active":""}" data-admin-tab="${d}">${u}</button>`).join("")}
+          </nav>
+
+          <div id="admin-tab-slot"></div>
+        `,e.querySelector("#adm-goto-exams")?.addEventListener("click",()=>t.onOpenExamsManager?.()),e.querySelector("#adm-goto-live")?.addEventListener("click",()=>t.onOpenLiveConfig?.()),e.querySelector("#adm-goto-settings")?.addEventListener("click",()=>t.onOpenPlatformSettings?.()),e.querySelectorAll("[data-admin-tab]").forEach(d=>{d.addEventListener("click",()=>{G.stop(),this.tab=d.dataset.adminTab||"lesson_studio",this.flash=null,n()})});const c=e.querySelector("#admin-tab-slot");c&&(this.tab==="lesson_studio"?await this.renderLessonStudioTab(c,o,r,t,n):this.tab==="tree"?this.renderTreeTab(c,o,t,n):this.tab==="sources"?await this.renderSourcesTab(c,o.lessons,t.profile?.id||null,n):this.tab==="translations"?await this.renderTranslationsTab(c,n):this.tab==="import"?this.renderImportTab(c,o.lessons,t,n):this.tab==="stats"&&await this.renderStatsTab(c,t.profile?.id||"",n))};await n()}catch(i){e.innerHTML=`<div class="card"><p style="color:var(--danger)">Ошибка загрузки админ-панели: ${h(i.message)}</p></div>`}}async renderLessonStudioTab(e,t,a,r,i){if(!t.lessons.length){e.innerHTML='<div class="card"><p class="muted">Сначала создайте первый урок во вкладке «Структура программы».</p></div>';return}const n=t.lessons.find(p=>p.id===this.selectedLessonId)||t.lessons[0];this.selectedLessonId=n.id,this.bundle=await xa(n,!0);const o=this.bundle,c=o.sections.find(p=>p.kind==="alphabet")?.config?.audio_map||{};e.innerHTML=`
+      <!-- Панель выбора урока и пакетной озвучки + сравнение дикторов Фусхи -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="admin-toolbar">
+          <div class="field" style="margin:0">
+            <label class="small muted" style="font-weight:700">Выберите урок для редактирования и озвучки:</label>
+            <select id="adm-lesson-picker" class="admin-select">
+              ${t.lessons.map(p=>`<option value="${p.id}" ${p.id===n.id?"selected":""}>[${p.status.toUpperCase()}] #${p.id} · ${h(p.title)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="row">
+            ${a?`
+              <select id="adm-lesson-status" class="admin-select">
+                <option value="draft" ${n.status==="draft"?"selected":""}>Статус: Черновик (draft)</option>
+                <option value="reviewed" ${n.status==="reviewed"?"selected":""}>Статус: Проверен (reviewed)</option>
+                <option value="published" ${n.status==="published"?"selected":""}>Статус: Опубликован (published)</option>
+              </select>
+            `:""}
+            <button type="button" class="btn outline sm" id="adm-tts-missing">⚡ Озвучить пустые (TTS)</button>
+            <button type="button" class="btn sm" id="adm-tts-force">⚡ Переозвучить весь урок (TTS)</button>
+          </div>
+        </div>
+
+        <details style="margin-top:12px">
+          <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
+            🎧 Сравнить 6 дикторов классической Фусхи на фразе «<span class="ar" dir="rtl">أَنَا طَالِبٌ جَدِيدٌ. نَعَمْ، بَارَكَ اللّٰهُ فِيكَ!</span>»
+          </summary>
+          <div class="grid" style="margin-top:10px">
+            ${ma.map(p=>`
+              <div class="row" style="justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border)">
+                <span class="small" style="font-weight:600">${h(p.label)}</span>
+                <button type="button" class="btn outline sm" data-audition-url="${h(p.sampleUrl)}">${ae} Слушать</button>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      </div>
+
+      ${Object.keys(c).length>0?`
+        <!-- Слоги и буквы Уровня 0 -->
+        <section class="card" style="margin-bottom:16px">
+          <h3 style="margin:0 0 8px">✍️ Буквы и краткие слоги Уровня 0 (нажмите 🎙, чтобы записать живым голосом устаза)</h3>
+          <div class="row" style="gap:8px">
+            ${Object.entries(c).map(([p,f])=>`
+              <div class="row" style="gap:6px;padding:6px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--border)">
+                <button type="button" class="icon-btn" data-quick-play="${h(f)}" title="Слушать">${ae}</button>
+                <span class="ar" style="font-size:24px;padding:0 4px">${h(p)}</span>
+                ${f.includes("/human/")?'<span class="badge ok">🎙</span>':""}
+                <button type="button" class="btn gold sm" data-open-alpha-studio="${h(p)}" data-alpha-url="${h(f)}">🎙</button>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `:""}
+
+      <!-- Реплики диалога -->
+      <section class="card" style="margin-bottom:16px">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0">📖 Диалоги и тексты урока (${o.lines.length} реплик)</h3>
+        </div>
+
+        <div class="list-stack">
+          ${o.lines.map(p=>`
+            <div class="admin-item-row">
+              <div style="flex:1;min-width:260px">
+                <div class="row" style="gap:8px;margin-bottom:4px">
+                  <span class="badge">Реплика #${p.sort} · ${p.voice==="f"?"Жен.":"Муж."}</span>
+                  ${Ut(p.audio_url)}
+                  ${p.tts_hint?`<span class="badge" title="${h(p.tts_hint)}">🔧 Настроена фонетика TTS</span>`:""}
+                </div>
+                <div class="ar" style="font-size:25px;text-align:right;width:100%">${h(p.ar_vocalized)}</div>
+                <div class="small muted">${h(p.ru)}</div>
+              </div>
+              <div class="row">
+                <button type="button" class="icon-btn" data-play-line="${p.id}" title="Слушать текущую запись">${ae}</button>
+                <button type="button" class="btn gold sm" data-studio-line="${p.id}">🎙 Аудиостудия</button>
+                ${a?`<button type="button" class="btn outline sm" data-del-line="${p.id}" title="Удалить реплику">✕</button>`:""}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        ${a?`
+          <details style="margin-top:14px">
+            <summary class="btn outline sm">+ Добавить новую реплику в урок</summary>
+            <form id="form-add-line" class="admin-form-box">
+              <div class="grid" style="margin-top:0">
+                <div class="field">
+                  <label class="small">Раздел диалога</label>
+                  <select name="section_id" class="admin-select">
+                    <option value="">Без привязки к сцене</option>
+                    ${o.sections.filter(p=>p.kind==="dialog"||p.kind==="text").map(p=>`<option value="${p.id}">${h(p.title)}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="small">Персонаж</label>
+                  <select name="character_id" class="admin-select">
+                    <option value="">—</option>
+                    ${t.characters.map(p=>`<option value="${p.id}" data-gender="${p.gender}">${h(p.name_ru)} (${h(p.name_ar)})</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="small">Позиция и голос</label>
+                  <div class="row">
+                    <select name="speaker_slot" class="admin-select">
+                      <option value="a">Собеседник A</option>
+                      <option value="b">Собеседник B</option>
+                      <option value="c">Собеседник C</option>
+                      <option value="narrator">Диктор текста</option>
+                    </select>
+                    <select name="voice" class="admin-select">
+                      <option value="m">Мужской (m)</option>
+                      <option value="f">Женский (f)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="small">Арабский текст с полным ташкилем (ar_vocalized)</label>
+                <input name="ar_vocalized" dir="rtl" class="ar" style="font-size:21px" required placeholder="السَّلَامُ عَلَيْكُمْ..." />
+              </div>
+              <div class="field">
+                <label class="small">Перевод на русский язык</label>
+                <input name="ru" required placeholder="Мир вам..." />
+              </div>
+              <div class="field">
+                <label class="small">Подсказка для TTS (необязательно)</label>
+                <input name="tts_hint" dir="rtl" class="ar" placeholder="Оставьте пустым для чтения по основному тексту" />
+              </div>
+              <button type="submit" class="btn sm">Сохранить реплику</button>
+            </form>
+          </details>
+        `:""}
+      </section>
+
+      <!-- Словарь урока -->
+      <section class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">🔤 Словарь урока (${o.words.length} слов)</h3>
+        <div class="list-stack">
+          ${o.words.map(p=>`
+            <div class="admin-item-row">
+              <div style="flex:1">
+                <div class="row" style="gap:8px;margin-bottom:2px">
+                  ${p.part_of_speech?`<span class="badge">${h(Ta(p.part_of_speech))}</span>`:""}
+                  ${p.root?`<span class="badge ar">${h(p.root)}</span>`:""}
+                  ${Ut(p.audio_url)}
+                </div>
+                <div class="row" style="gap:12px">
+                  <span class="ar" style="font-size:27px;color:var(--brand)">${h(p.ar_vocalized)}</span>
+                  <span>— <b>${h(p.ru)}</b></span>
+                  ${p.transcription?`<span class="small muted">[${h(p.transcription)}]</span>`:""}
+                </div>
+                ${p.examples.length?`<div class="small muted" style="margin-top:4px">
+                         Примеры:
+                         ${p.examples.map(f=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px">
+                                  <span class="ar" style="font-size:17px">${h(f.ar_vocalized)}</span>
+                                  <button type="button" class="seg-btn" data-studio-we="${f.id}" data-we-ar="${h(f.ar_vocalized)}" data-we-url="${h(f.audio_url||"")}">🎙 пример</button>
+                                </span>`).join("")}
+                       </div>`:""}
+              </div>
+              <div class="row">
+                <button type="button" class="icon-btn" data-play-word="${p.id}" title="Слушать слово">${ae}</button>
+                <button type="button" class="btn gold sm" data-studio-word="${p.id}">🎙 Аудиостудия</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        ${a?`
+          <details style="margin-top:14px">
+            <summary class="btn outline sm">+ Добавить слово в словарь урока</summary>
+            <form id="form-add-word" class="admin-form-box">
+              <div class="grid" style="margin-top:0">
+                <div class="field">
+                  <label class="small">Слово с полным ташкилем *</label>
+                  <input name="ar_vocalized" dir="rtl" class="ar" style="font-size:22px" required placeholder="كِتَابٌ" />
+                </div>
+                <div class="field">
+                  <label class="small">Русский перевод *</label>
+                  <input name="ru" required placeholder="книга" />
+                </div>
+                <div class="field">
+                  <label class="small">Транскрипция</label>
+                  <input name="transcription" placeholder="кита̄бун" />
+                </div>
+                <div class="field">
+                  <label class="small">Корень (через пробел)</label>
+                  <input name="root" dir="rtl" class="ar" placeholder="ك ت ب" />
+                </div>
+                <div class="field">
+                  <label class="small">Множественное число</label>
+                  <input name="plural_ar" dir="rtl" class="ar" placeholder="كُتُبٌ" />
+                </div>
+                <div class="field">
+                  <label class="small">Часть речи и род</label>
+                  <div class="row">
+                    <select name="part_of_speech" class="admin-select">
+                      <option value="noun">Сущ.</option>
+                      <option value="verb">Глагол</option>
+                      <option value="adj">Прил.</option>
+                      <option value="pronoun">Мест.</option>
+                      <option value="phrase">Выражение</option>
+                      <option value="particle">Частица</option>
+                      <option value="preposition">Предлог</option>
+                    </select>
+                    <select name="gender" class="admin-select">
+                      <option value="">Род: —</option>
+                      <option value="m">м.р. (m)</option>
+                      <option value="f">ж.р. (f)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="small">Грамматическое примечание</label>
+                <input name="grammar_notes" placeholder="Особенности словоупотребления или формы..." />
+              </div>
+              <button type="submit" class="btn sm">Сохранить слово в урок</button>
+            </form>
+          </details>
+        `:""}
+      </section>
+
+      <!-- Упражнения урока -->
+      <section class="card">
+        <h3 style="margin:0 0 10px">🧩 Упражнения урока (${o.exercises.length})</h3>
+        <div class="list-stack">
+          ${o.exercises.map(p=>`
+            <div class="admin-item-row">
+              <div style="flex:1">
+                <div class="row" style="gap:6px;margin-bottom:2px">
+                  <span class="badge">${h(p.type)} · ${h(p.skill)}</span>
+                  ${p.audio_url?Ut(p.audio_url):""}
+                </div>
+                <div style="font-weight:700">${h(p.prompt_ru)}</div>
+                ${p.prompt_ar?`<div class="ar" style="font-size:21px">${h(p.prompt_ar)}</div>`:""}
+              </div>
+              <div class="row">
+                ${p.audio_url?`<button type="button" class="icon-btn" data-quick-play="${h(p.audio_url)}">${ae}</button>`:""}
+                <button type="button" class="btn gold sm" data-studio-ex="${p.id}">🎙 Аудио</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        ${a?`
+          <details style="margin-top:14px">
+            <summary class="btn outline sm">+ Добавить тестовое упражнение</summary>
+            <form id="form-add-ex" class="admin-form-box">
+              <div class="grid" style="margin-top:0">
+                <div class="field">
+                  <label class="small">Тип задания</label>
+                  <select name="type" class="admin-select">
+                    <option value="ar2ru">Выбор перевода (ar2ru)</option>
+                    <option value="ru2ar">Выбор арабского слова (ru2ar)</option>
+                    <option value="listen_pick">Аудирование (listen_pick)</option>
+                    <option value="grammar_choice">Грамматический выбор (grammar_choice)</option>
+                    <option value="fill_blank">Восстановление пропуска (fill_blank)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="small">Навык (5 направлений)</label>
+                  <select name="skill" class="admin-select">
+                    <option value="grammar_vocab">Грамматика и словарь</option>
+                    <option value="listening">Аудирование</option>
+                    <option value="reading">Чтение</option>
+                    <option value="writing">Письмо</option>
+                    <option value="speaking">Говорение</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="small">Вопрос / задание на русском *</label>
+                <input name="prompt_ru" required placeholder="Выберите правильный перевод слова:" />
+              </div>
+              <div class="field">
+                <label class="small">Арабский стимул (или текст для озвучки)</label>
+                <input name="prompt_ar" dir="rtl" class="ar" style="font-size:21px" placeholder="طَالِبٌ جَدِيدٌ" />
+              </div>
+              <div class="field">
+                <label class="small">4 варианта ответа через вертикальную черту | (ПЕРВЫЙ вариант — правильный) *</label>
+                <input name="options_pipe" required placeholder="новый ученик | старый учитель | первый урок | добро пожаловать" />
+              </div>
+              <div class="field">
+                <label class="small">Пояснение после ответа</label>
+                <input name="explanation" placeholder="Разбор правила для ученика..." />
+              </div>
+              <button type="submit" class="btn sm">Создать упражнение</button>
+            </form>
+          </details>
+        `:""}
+      </section>
+    `;const d=e.querySelector("#adm-lesson-picker");d?.addEventListener("change",()=>{this.selectedLessonId=Number(d.value),i()});const u=e.querySelector("#adm-lesson-status");u?.addEventListener("change",async()=>{const p=u.value,{error:f}=await w.from("lessons").update({status:p}).eq("id",n.id);f?this.flash=`Публикация отклонена БД (проверьте верификацию исламских источников!): ${f.message}`:(this.flash=`Статус урока обновлён на «${p}».`,await r.onCurriculumChanged()),i()});const m=async p=>{this.flash="Запущена облачная озвучка урока через Azure Neural TTS… Пожалуйста, подождите 10–20 секунд.",await i();try{const f=await fa({lesson_id:n.id,force:p});this.flash=f.errors.length?`Озвучено: ${f.done}, ошибки: ${f.errors.join("; ")}`:`✓ Успешно озвучено элементов урока: ${f.done}!`,await r.onCurriculumChanged()}catch(f){this.flash=`Ошибка пакетной озвучки: ${f.message}`}await i()};e.querySelector("#adm-tts-missing")?.addEventListener("click",()=>m(!1)),e.querySelector("#adm-tts-force")?.addEventListener("click",()=>m(!0)),e.querySelectorAll("[data-audition-url]").forEach(p=>{p.addEventListener("click",()=>{G.speakArabic("","m",p.dataset.auditionUrl||null,!1)})}),e.querySelectorAll("[data-quick-play]").forEach(p=>{p.addEventListener("click",()=>{G.speakArabic("","m",p.dataset.quickPlay||null,!1)})}),e.querySelectorAll("[data-open-alpha-studio]").forEach(p=>{p.addEventListener("click",()=>{const f=p.dataset.openAlphaStudio||"",g=p.dataset.alphaUrl||null;pt.open({kind:"alpha",id:`l${n.id}_${f}`,label:`Буква / слог «${f}»`,arText:f,currentAudioUrl:g,lessonId:n.id,alphaKey:f},async()=>{await r.onCurriculumChanged(),i()})})}),e.querySelectorAll("[data-play-line]").forEach(p=>{p.addEventListener("click",()=>{const f=o.lines.find(g=>g.id===Number(p.dataset.playLine));f&&G.speakArabic(f.ar_vocalized,f.voice,f.audio_url)})}),e.querySelectorAll("[data-studio-line]").forEach(p=>{p.addEventListener("click",()=>{const f=o.lines.find(g=>g.id===Number(p.dataset.studioLine));f&&pt.open({kind:"l",id:f.id,label:`Реплика #${f.sort}`,arText:f.ar_vocalized,currentAudioUrl:f.audio_url,currentTtsHint:f.tts_hint,defaultGender:f.voice,lessonId:n.id},async()=>{await r.onCurriculumChanged(),i()})})}),e.querySelectorAll("[data-del-line]").forEach(p=>{p.addEventListener("click",async()=>{const f=Number(p.dataset.delLine);await w.from("dialog_lines").delete().eq("id",f),await Ue(n.id),this.flash="Реплика удалена.",i()})}),e.querySelectorAll("[data-play-word]").forEach(p=>{p.addEventListener("click",()=>{const f=o.words.find(g=>g.id===Number(p.dataset.playWord));f&&G.speakArabic(f.ar_vocalized,"m",f.audio_url)})}),e.querySelectorAll("[data-studio-word]").forEach(p=>{p.addEventListener("click",()=>{const f=o.words.find(g=>g.id===Number(p.dataset.studioWord));f&&pt.open({kind:"w",id:f.id,label:`Слово «${f.ru}»`,arText:f.ar_vocalized,currentAudioUrl:f.audio_url,currentTtsHint:f.tts_hint,defaultGender:"m",lessonId:n.id},async()=>{await r.onCurriculumChanged(),i()})})}),e.querySelectorAll("[data-studio-we]").forEach(p=>{p.addEventListener("click",()=>{const f=Number(p.dataset.studioWe),g=p.dataset.weAr||"",b=p.dataset.weUrl||null;pt.open({kind:"we",id:f,label:"Пример к слову",arText:g,currentAudioUrl:b,defaultGender:"m",lessonId:n.id},async()=>{await r.onCurriculumChanged(),i()})})}),e.querySelectorAll("[data-studio-ex]").forEach(p=>{p.addEventListener("click",()=>{const f=o.exercises.find(b=>b.id===Number(p.dataset.studioEx));if(!f)return;const g=String(f.payload?.tts_text||f.prompt_ar||"");pt.open({kind:"ex",id:f.id,label:`Упражнение #${f.sort}`,arText:g||f.prompt_ru,currentAudioUrl:f.audio_url,currentTtsHint:typeof f.payload?.tts_text=="string"?f.payload.tts_text:null,defaultGender:"m",lessonId:n.id},async()=>{await r.onCurriculumChanged(),i()})})}),e.querySelector("#form-add-line")?.addEventListener("submit",async p=>{p.preventDefault();const f=new FormData(p.currentTarget),g=(o.lines[o.lines.length-1]?.sort??0)+1,{error:b}=await w.from("dialog_lines").insert({lesson_id:n.id,section_id:f.get("section_id")?Number(f.get("section_id")):null,character_id:f.get("character_id")?Number(f.get("character_id")):null,speaker_slot:String(f.get("speaker_slot")||"a"),voice:String(f.get("voice")||"m"),ar_vocalized:String(f.get("ar_vocalized")||"").trim(),ru:String(f.get("ru")||"").trim(),tts_hint:String(f.get("tts_hint")||"").trim()||null,sort:g});this.flash=b?`Ошибка: ${b.message}`:"✓ Реплика добавлена в урок!",b||await Ue(n.id),i()}),e.querySelector("#form-add-word")?.addEventListener("submit",async p=>{p.preventDefault();const f=new FormData(p.currentTarget),{data:g,error:b}=await w.from("words").insert({ar_vocalized:String(f.get("ar_vocalized")||"").trim(),ru:String(f.get("ru")||"").trim(),transcription:String(f.get("transcription")||"").trim()||null,root:String(f.get("root")||"").trim()||null,plural_ar:String(f.get("plural_ar")||"").trim()||null,part_of_speech:String(f.get("part_of_speech")||"noun"),gender:String(f.get("gender")||"")||null,grammar_notes:String(f.get("grammar_notes")||"").trim()||null,status:"published"}).select("id").single();if(b||!g){this.flash=`Ошибка сохранения слова: ${b?.message||""}`,i();return}await w.from("lesson_words").insert({lesson_id:n.id,word_id:g.id,is_new:!0,sort:o.words.length+1}),await Ue(n.id),this.flash="✓ Слово добавлено в словарь урока!",i()}),e.querySelector("#form-add-ex")?.addEventListener("submit",async p=>{p.preventDefault();const f=new FormData(p.currentTarget),g=String(f.get("options_pipe")||"").split("|").map($=>$.trim()).filter(Boolean),b=String(f.get("type")||"ar2ru"),v=String(f.get("prompt_ar")||"").trim()||null,y={options:g,correct:0};b==="listen_pick"&&v&&(y.tts_text=v);const{error:k}=await w.from("exercises").insert({lesson_id:n.id,type:b,skill:String(f.get("skill")||"grammar_vocab"),prompt_ru:String(f.get("prompt_ru")||"").trim(),prompt_ar:b==="listen_pick"?null:v,payload:y,explanation:String(f.get("explanation")||"").trim()||null,status:"published",sort:o.exercises.length+1});this.flash=k?`Ошибка: ${k.message}`:"✓ Упражнение создано!",k||await Ue(n.id),i()})}renderTreeTab(e,t,a,r){e.innerHTML=`
+      <div class="grid" style="margin-top:0;margin-bottom:18px">
+        <!-- Создание Модуля -->
+        <form id="form-create-module" class="card">
+          <h3 style="margin-top:0">+ Новый модуль</h3>
+          <div class="field">
+            <label class="small">Уровень</label>
+            <select name="level_id" class="admin-select" required>
+              ${t.levels.map(i=>`<option value="${i.id}">${h(i.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row">
+            <div class="field" style="width:90px">
+              <label class="small">№</label>
+              <input name="number" type="number" min="1" value="2" required />
+            </div>
+            <div class="field" style="flex:1">
+              <label class="small">Статус</label>
+              <select name="status" class="admin-select">
+                <option value="draft">draft</option>
+                <option value="published">published</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Название на русском *</label>
+            <input name="title" required placeholder="Модуль 1.2 · Семья и дом" />
+          </div>
+          <div class="field">
+            <label class="small">Название по-арабски</label>
+            <input name="title_ar" dir="rtl" class="ar" placeholder="الْوَحْدَةُ الثَّانِيَةُ" />
+          </div>
+          <button type="submit" class="btn sm" style="width:100%">Создать модуль</button>
+        </form>
+
+        <!-- Создание Главы -->
+        <form id="form-create-chapter" class="card">
+          <h3 style="margin-top:0">+ Новая глава</h3>
+          <div class="field">
+            <label class="small">Модуль</label>
+            <select name="module_id" class="admin-select" required>
+              ${t.modules.map(i=>`<option value="${i.id}">${h(i.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row">
+            <div class="field" style="width:90px">
+              <label class="small">№</label>
+              <input name="number" type="number" min="1" value="2" required />
+            </div>
+            <div class="field" style="flex:1">
+              <label class="small">Статус</label>
+              <select name="status" class="admin-select">
+                <option value="draft">draft</option>
+                <option value="published">published</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Название главы *</label>
+            <input name="title" required placeholder="Глава 2 · Знакомство с семьёй" />
+          </div>
+          <div class="field">
+            <label class="small">Тема</label>
+            <input name="theme" placeholder="Семья, родственники и притяжательные местоимения" />
+          </div>
+          <button type="submit" class="btn sm" style="width:100%">Создать главу</button>
+        </form>
+
+        <!-- Создание Урока -->
+        <form id="form-create-lesson" class="card">
+          <h3 style="margin-top:0">+ Новый урок</h3>
+          <div class="field">
+            <label class="small">Глава</label>
+            <select name="chapter_id" class="admin-select" required>
+              ${t.chapters.map(i=>`<option value="${i.id}">${h(i.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row">
+            <div class="field" style="width:80px">
+              <label class="small">№</label>
+              <input name="number" type="number" min="1" value="2" required />
+            </div>
+            <div class="field" style="flex:1">
+              <label class="small">Тип урока</label>
+              <select name="lesson_type" class="admin-select">
+                <option value="standard">Основной (standard)</option>
+                <option value="alphabet">Письменность L0 (alphabet)</option>
+                <option value="reading">Чтение (reading)</option>
+                <option value="review">Повторение (review)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Название урока *</label>
+            <input name="title" required placeholder="Урок 2 · Кто это? Откуда ты?" />
+          </div>
+          <div class="field">
+            <label class="small">Арабский заголовок</label>
+            <input name="title_ar" dir="rtl" class="ar" placeholder="الدَّرْسُ الثَّانِي" />
+          </div>
+          <button type="submit" class="btn sm" style="width:100%">Создать урок (в черновике)</button>
+        </form>
+      </div>
+
+      <section class="card">
+        <h3 style="margin:0 0 12px">Дерево образовательной программы (Уровень → Модуль → Глава → Урок)</h3>
+        <div class="list-stack">
+          ${t.levels.map(i=>{const n=t.modules.filter(o=>o.level_id===i.id);return`
+                <div style="padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--border)">
+                  <div class="row" style="justify-content:space-between;gap:10px">
+                    <div class="row" style="gap:8px">
+                      <b>${h(i.title)} (${h(i.code)})</b>
+                      <span class="badge ${i.status==="published"?"ok":"warn"}">
+                        ${i.status==="published"?"Виден ученикам":"Скрыт от учеников"}
+                      </span>
+                    </div>
+                    <select class="admin-select" data-lv-status="${i.id}" data-lv-title="${h(i.title)}" style="width:auto">
+                      <option value="draft" ${i.status==="draft"?"selected":""}>Скрыт от учеников (draft)</option>
+                      <option value="published" ${i.status==="published"?"selected":""}>Виден ученикам (published)</option>
+                    </select>
+                  </div>
+                  ${n.map(o=>{const l=t.chapters.filter(c=>c.module_id===o.id);return`
+                        <div style="margin:8px 0 0 16px;padding-left:12px;border-left:2px solid var(--brand)">
+                          <div style="font-weight:700">${h(o.title)} <span class="badge">${o.status}</span></div>
+                          ${l.map(c=>{const d=t.lessons.filter(u=>u.chapter_id===c.id);return`
+                                <div class="small" style="margin:6px 0 0 12px">
+                                  <span class="muted">${h(c.title)}:</span>
+                                  ${d.map(u=>`<button type="button" class="seg-btn" style="margin:3px" data-jump-lesson="${u.id}">
+                                           ${h(u.title)} [${u.status}]
+                                         </button>`).join("")}
+                                </div>
+                              `}).join("")}
+                        </div>
+                      `}).join("")}
+                </div>
+              `}).join("")}
+        </div>
+      </section>
+    `,e.querySelectorAll("[data-lv-status]").forEach(i=>{i.addEventListener("change",async()=>{const n=i.value,o=i.dataset.lvTitle||"Уровень";await w.from("levels").update({status:n}).eq("id",Number(i.dataset.lvStatus)),navigator.serviceWorker?.controller?.postMessage("clear-api"),this.flash=n==="published"?`✓ «${o}» включён: его модули, уроки, словарь и экзамены снова видны ученикам.`:`✓ «${o}» временно отключён: его модули, уроки, словарь и экзамены полностью скрыты от учеников.`,await a.onCurriculumChanged(),r()})}),e.querySelectorAll("[data-jump-lesson]").forEach(i=>{i.addEventListener("click",()=>{this.selectedLessonId=Number(i.dataset.jumpLesson),this.tab="lesson_studio",r()})}),e.querySelector("#form-create-module")?.addEventListener("submit",async i=>{i.preventDefault();const n=new FormData(i.currentTarget),o=Number(n.get("number")||1),{error:l}=await w.from("modules").insert({level_id:Number(n.get("level_id")),number:o,title:String(n.get("title")||"").trim(),title_ar:String(n.get("title_ar")||"").trim()||null,status:String(n.get("status")||"draft"),sort:o});this.flash=l?`Ошибка: ${l.message}`:"✓ Модуль создан!",await a.onCurriculumChanged(),r()}),e.querySelector("#form-create-chapter")?.addEventListener("submit",async i=>{i.preventDefault();const n=new FormData(i.currentTarget),o=Number(n.get("number")||1),{error:l}=await w.from("chapters").insert({module_id:Number(n.get("module_id")),number:o,title:String(n.get("title")||"").trim(),theme:String(n.get("theme")||"").trim()||null,status:String(n.get("status")||"draft"),sort:o});this.flash=l?`Ошибка: ${l.message}`:"✓ Глава создана!",await a.onCurriculumChanged(),r()}),e.querySelector("#form-create-lesson")?.addEventListener("submit",async i=>{i.preventDefault();const n=new FormData(i.currentTarget),o=Number(n.get("number")||1),l=String(n.get("lesson_type")||"standard"),{data:c,error:d}=await w.from("lessons").insert({chapter_id:Number(n.get("chapter_id")),number:o,title:String(n.get("title")||"").trim(),title_ar:String(n.get("title_ar")||"").trim()||null,lesson_type:l,status:"draft",sort:o}).select("id").single();if(d||!c){this.flash=`Ошибка: ${d?.message||""}`,r();return}await w.from("lesson_sections").insert([{lesson_id:c.id,kind:l==="alphabet"?"alphabet":"dialog",title:"Основной раздел",sort:1},{lesson_id:c.id,kind:"vocabulary",title:"Словарь урока",sort:2},{lesson_id:c.id,kind:"grammar",title:"Грамматика",sort:3},{lesson_id:c.id,kind:"exercises",title:"Упражнения",sort:4},{lesson_id:c.id,kind:"final_check",title:"Итоговая проверка",sort:5}]),this.selectedLessonId=c.id,this.tab="lesson_studio",this.flash="✓ Новый урок и его разделы созданы! Теперь можно наполнять его в редакторе.",await a.onCurriculumChanged(),r()})}async renderSourcesTab(e,t,a,r){const{sources:i,links:n}=await Ed();e.innerHTML=`
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 6px">🕌 Редакционный контроль исламского содержания (п. 9.6–9.7 ТЗ)</h3>
+        <p class="small muted" style="margin:0">
+          Каждый аят Корана, хадис или высказывание учёного хранится со ссылкой на первоисточник и до ручной проверки редактором по 6 пунктам остаётся в статусе <b>draft</b>. Серверный триггер PostgreSQL блокирует публикацию урока, если хотя бы один привязанный источник не верифицирован.
+        </p>
+      </div>
+
+      <details class="card" style="margin-bottom:16px">
+        <summary style="cursor:pointer;font-weight:800">+ Добавить новый исламский источник (аят Корана / хадис / асар)</summary>
+        <form id="form-add-source" class="admin-form-box">
+          <div class="grid" style="margin-top:0">
+            <div class="field">
+              <label class="small">Тип источника *</label>
+              <select name="source_type" class="admin-select" id="src-type-sel">
+                <option value="quran">Аят Священного Корана (quran)</option>
+                <option value="hadith">Хадис Пророка ﷺ (hadith)</option>
+                <option value="athar">Асар сподвижников / саляфов (athar)</option>
+                <option value="scholar_quote">Высказывание учёного (scholar_quote)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="small">Заголовок карточки *</label>
+              <input name="title" required placeholder="Например: Достоинство поиска знаний" />
+            </div>
+            <div class="field">
+              <label class="small">Привязать к уроку</label>
+              <select name="lesson_id" class="admin-select">
+                <option value="">Без привязки (привязать позже)</option>
+                ${t.map(o=>`<option value="${o.id}">#${o.id} · ${h(o.title)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:0">
+            <div class="field">
+              <label class="small">Коран: № суры (1–114)</label>
+              <input name="surah_number" type="number" min="1" max="114" placeholder="20" />
+            </div>
+            <div class="field">
+              <label class="small">Название суры (рус.)</label>
+              <input name="surah_name_ru" placeholder="Та Ха" />
+            </div>
+            <div class="field">
+              <label class="small">№ аята</label>
+              <input name="ayah_from" type="number" min="1" placeholder="114" />
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:0">
+            <div class="field">
+              <label class="small">Хадис: название сборника</label>
+              <input name="collection_name" placeholder="Сахих аль-Бухари / Сахих Муслим" />
+            </div>
+            <div class="field">
+              <label class="small">№ хадиса</label>
+              <input name="hadith_number" placeholder="6018" />
+            </div>
+            <div class="field">
+              <label class="small">Степень достоверности</label>
+              <select name="authenticity_grade" class="admin-select">
+                <option value="">—</option>
+                <option value="sahih">Достоверный (sahih)</option>
+                <option value="hasan">Хороший (hasan)</option>
+                <option value="unverified">Требует проверки (unverified)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="small">Арабский оригинал с огласовками (сверенный по мусхафу / Shamela / Turath) *</label>
+            <textarea name="ar_text" dir="rtl" class="ar ar-textarea" rows="2" required placeholder="وَقُلْ رَبِّ زِدْنِي عِلْمًا"></textarea>
+          </div>
+          <div class="field">
+            <label class="small">Проверенный смысловой перевод на русский язык *</label>
+            <textarea name="ru_translation" class="admin-textarea" rows="2" required placeholder="И говори: «Господи! Приумножь мои знания»"></textarea>
+          </div>
+          <div class="field">
+            <label class="small">Библиографическая ссылка / Shamela / имя учёного</label>
+            <input name="bibliography_ref" placeholder="Shamela · Тафсир ас-Саади / Сахих Муслим" />
+          </div>
+          <button type="submit" class="btn sm">Сохранить в статусе Draft на проверку</button>
+        </form>
+      </details>
+
+      <div class="list-stack">
+        ${i.map(o=>{const l=n.filter(d=>d.source_id===o.id).map(d=>t.find(u=>u.id===d.lesson_id)?.title||`Урок #${d.lesson_id}`),c=o.source_type==="quran"&&o.surah_number&&o.ayah_from?`${String(o.surah_number).padStart(3,"0")}${String(o.ayah_from).padStart(3,"0")}`:null;return`
+              <article class="card">
+                <div class="row" style="justify-content:space-between">
+                  <div class="row" style="gap:8px">
+                    <span class="badge ${o.verification_status==="verified"?"ok":"warn"}">
+                      ${o.verification_status==="verified"?"✓ Проверено редактором":o.verification_status.toUpperCase()}
+                    </span>
+                    <span class="badge">${h(o.source_type)}</span>
+                    ${Ut(o.audio_url)}
+                  </div>
+                  <div class="row">
+                    ${o.audio_url?`<button type="button" class="icon-btn" data-play-src="${h(o.audio_url)}">${ae}</button>`:""}
+                    ${c?`<button type="button" class="btn outline sm" data-mirror-husary="${h(o.id)}" data-ayah-code="${c}">
+                             🕌 Загрузить чтение аль-Хусари (${c})
+                           </button>`:""}
+                    <button type="button" class="btn gold sm" data-studio-src="${h(o.id)}">🎙 Загрузить запись</button>
+                  </div>
+                </div>
+
+                <h3 style="margin:8px 0 4px">${h(o.title)}</h3>
+                <div class="ar" style="font-size:24px;margin:6px 0">${h(o.ar_text)}</div>
+                <div class="small">«${h(o.ru_translation)}»</div>
+                <div class="small muted" style="margin-top:6px">
+                  ${o.source_type==="quran"?`Сура ${o.surah_number} «${h(o.surah_name_ru||"")}», аят ${o.ayah_from}`:`Сборник: ${h(o.collection_name||"—")} № ${h(o.hadith_number||"—")} (${h(o.authenticity_grade||"—")})`}
+                  ${l.length?` · Привязан к: <b>${h(l.join(", "))}</b>`:""}
+                </div>
+
+                <!-- 6 обязательных пунктов проверки редактора (п. 9.6 ТЗ) -->
+                <details style="margin-top:12px">
+                  <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
+                    📋 Лист редакционной проверки (6 пунктов ТЗ п. 9.6) и утверждение публикации
+                  </summary>
+                  <form class="admin-form-box" data-verify-form="${h(o.id)}">
+                    <div class="list-stack" style="gap:6px;margin-bottom:10px">
+                      <label class="small"><input type="checkbox" required ${o.verification_status==="verified"?"checked":""} /> 1. Арабский оригинал и огласовки сверены по мусхафу / первоисточнику</label>
+                      <label class="small"><input type="checkbox" required ${o.verification_status==="verified"?"checked":""} /> 2. Точно указан первоисточник (сура/аят или сборник/номер)</label>
+                      <label class="small"><input type="checkbox" required ${o.verification_status==="verified"?"checked":""} /> 3. Проверена достоверность (слабые/вымышленные хадисы не выдаются за достоверные)</label>
+                      <label class="small"><input type="checkbox" name="aqeedah" required ${o.aqeedah_checked?"checked":""} /> 4. Полное соответствие акыде ахлю-с-Сунна валь-Джамаа (понимание праведных предшественников)</label>
+                      <label class="small"><input type="checkbox" required ${o.verification_status==="verified"?"checked":""} /> 5. Русский смысловой перевод точен и не искажает смысл</label>
+                      <label class="small"><input type="checkbox" required ${o.verification_status==="verified"?"checked":""} /> 6. Оформление библиографической ссылки корректно</label>
+                    </div>
+                    <div class="field">
+                      <label class="small">Заключение / комментарий ответственного редактора *</label>
+                      <input name="reviewer_notes" required value="${h(o.reviewer_notes||"")}" placeholder="Сверено по первоисточнику, одобрено к публикации." />
+                    </div>
+                    <div class="row">
+                      <button type="submit" class="btn sm">✓ Подтвердить проверку (Verified)</button>
+                      <button type="button" class="btn outline sm" data-set-draft="${h(o.id)}">Вернуть в Draft</button>
+                    </div>
+                  </form>
+                </details>
+              </article>
+            `}).join("")}
+      </div>
+    `,e.querySelectorAll("[data-play-src]").forEach(o=>{o.addEventListener("click",()=>{G.speakArabic("","m",o.dataset.playSrc||null,!1)})}),e.querySelectorAll("[data-mirror-husary]").forEach(o=>{o.addEventListener("click",async()=>{const l=o.dataset.mirrorHusary||"",c=o.dataset.ayahCode||"";this.flash=`Загрузка записи шейха аль-Хусари (${c}) в наш Supabase Storage…`,await r();try{const d=await fa({quran_sources:[{source_id:l,ayah_code:c}]});this.flash=d.errors.length?`Ошибка загрузки: ${d.errors.join("; ")}`:`✓ Запись шейха аль-Хусари (${c}) сохранена в Supabase Storage!`}catch(d){this.flash=`Ошибка: ${d.message}`}await r()})}),e.querySelectorAll("[data-studio-src]").forEach(o=>{o.addEventListener("click",()=>{const l=i.find(c=>c.id===o.dataset.studioSrc);l&&pt.open({kind:"source",id:l.id,label:l.title,arText:l.ar_text,currentAudioUrl:l.audio_url,disableAiTts:l.source_type==="quran"},()=>r())})}),e.querySelectorAll("[data-verify-form]").forEach(o=>{o.addEventListener("submit",async l=>{l.preventDefault();const c=o.dataset.verifyForm||"",d=new FormData(o),{error:u}=await w.from("islamic_sources").update({aqeedah_checked:!0,verification_status:"verified",reviewer_id:a,reviewed_at:new Date().toISOString(),reviewer_notes:String(d.get("reviewer_notes")||"").trim(),updated_at:new Date().toISOString()}).eq("id",c);this.flash=u?`Ошибка верификации: ${u.message}`:"✓ Источник верифицирован и разрешён к публикации!",r()})}),e.querySelectorAll("[data-set-draft]").forEach(o=>{o.addEventListener("click",async()=>{const l=o.dataset.setDraft||"",{error:c}=await w.from("islamic_sources").update({verification_status:"draft",updated_at:new Date().toISOString()}).eq("id",l);this.flash=c?`Ошибка: ${c.message}`:"Источник переведён в статус Draft.",r()})}),e.querySelector("#form-add-source")?.addEventListener("submit",async o=>{o.preventDefault();const l=new FormData(o.currentTarget),d={source_type:String(l.get("source_type")||"quran"),title:String(l.get("title")||"").trim(),ar_text:String(l.get("ar_text")||"").trim(),ru_translation:String(l.get("ru_translation")||"").trim(),surah_number:l.get("surah_number")?Number(l.get("surah_number")):null,surah_name_ru:String(l.get("surah_name_ru")||"").trim()||null,ayah_from:l.get("ayah_from")?Number(l.get("ayah_from")):null,ayah_to:l.get("ayah_from")?Number(l.get("ayah_from")):null,collection_name:String(l.get("collection_name")||"").trim()||null,hadith_number:String(l.get("hadith_number")||"").trim()||null,authenticity_grade:String(l.get("authenticity_grade")||"")||null,bibliography_ref:String(l.get("bibliography_ref")||"").trim()||null,aqeedah_checked:!1,verification_status:"draft"},{data:u,error:m}=await w.from("islamic_sources").insert(d).select("id").single();if(m||!u){this.flash=`Ошибка сохранения источника: ${m?.message||""}`,r();return}const p=Number(l.get("lesson_id")||0);p>0&&await w.from("content_source_links").insert({source_id:u.id,lesson_id:p,target_type:"lesson",target_id:p}),this.flash="✓ Источник добавлен со статусом Draft. Проведите проверку по 6 пунктам для публикации.",r()})}async renderTranslationsTab(e,t){const{languages:a,translations:r}=await Td();e.innerHTML=`
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 8px">🌍 Поддерживаемые языки платформы (п. 10 ТЗ)</h3>
+        <div class="row">
+          ${a.map(i=>`
+            <label class="seg-btn ${i.is_active?"active":""}" style="cursor:pointer">
+              <input type="checkbox" data-toggle-lang="${h(i.code)}" ${i.is_active?"checked":""} style="margin-right:6px" />
+              ${h(i.name)} (${h(i.code)})
+            </label>
+          `).join("")}
+        </div>
+      </div>
+
+      <form id="form-add-tr" class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">+ Добавить / обновить перевод элемента</h3>
+        <div class="grid" style="margin-top:0">
+          <div class="field">
+            <label class="small">Язык</label>
+            <select name="lang" class="admin-select">
+              ${a.map(i=>`<option value="${h(i.code)}">${h(i.name)} (${h(i.code)})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">Сущность</label>
+            <select name="entity_type" class="admin-select">
+              <option value="word">Слово (word)</option>
+              <option value="dialog_line">Реплика диалога (dialog_line)</option>
+              <option value="lesson">Урок (lesson)</option>
+              <option value="grammar_block">Грамматика (grammar_block)</option>
+              <option value="exercise">Упражнение (exercise)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">ID элемента и поле</label>
+            <div class="row">
+              <input name="entity_id" required placeholder="ID (напр. 12)" style="width:110px" />
+              <input name="field" required value="translation" placeholder="Поле" style="flex:1" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Статус публикации</label>
+            <select name="status" class="admin-select">
+              <option value="draft">draft (черновик)</option>
+              <option value="reviewed">reviewed (проверен)</option>
+              <option value="published">published (виден ученикам)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="small">Текст перевода *</label>
+          <input name="text" required placeholder="Например: talaba (узб.) / шәкерт (тат.)" />
+        </div>
+        <button type="submit" class="btn sm">Сохранить перевод</button>
+      </form>
+
+      <section class="card">
+        <h3 style="margin:0 0 10px">Реестр переводов (${r.length})</h3>
+        ${r.length===0?'<p class="small muted">Дополнительные переводы на узбекский, татарский и таджикский языки пока не добавлены.</p>':`
+          <div class="list-stack">
+            ${r.map(i=>`
+              <div class="admin-item-row">
+                <div>
+                  <span class="badge">${h(i.lang)}</span>
+                  <span class="badge">${h(i.entity_type)} #${h(i.entity_id)} · ${h(i.field)}</span>
+                  <div style="font-weight:700;margin-top:4px">${h(i.text)}</div>
+                </div>
+                <select
+                  class="admin-select"
+                  data-tr-entity="${h(i.entity_type)}"
+                  data-tr-id="${h(i.entity_id)}"
+                  data-tr-field="${h(i.field)}"
+                  data-tr-lang="${h(i.lang)}"
+                  style="width:auto"
+                >
+                  <option value="draft" ${i.status==="draft"?"selected":""}>draft</option>
+                  <option value="reviewed" ${i.status==="reviewed"?"selected":""}>reviewed</option>
+                  <option value="published" ${i.status==="published"?"selected":""}>published</option>
+                </select>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      </section>
+    `,e.querySelectorAll("[data-toggle-lang]").forEach(i=>{i.addEventListener("change",async()=>{await w.from("languages").update({is_active:i.checked}).eq("code",i.dataset.toggleLang||""),this.flash="Список активных языков обновлён.",t()})}),e.querySelectorAll("[data-tr-entity]").forEach(i=>{i.addEventListener("change",async()=>{await w.from("translations").update({status:i.value,updated_at:new Date().toISOString()}).eq("entity_type",i.dataset.trEntity||"").eq("entity_id",i.dataset.trId||"").eq("field",i.dataset.trField||"").eq("lang",i.dataset.trLang||""),this.flash="Статус перевода обновлён.",t()})}),e.querySelector("#form-add-tr")?.addEventListener("submit",async i=>{i.preventDefault();const n=new FormData(i.currentTarget),{error:o}=await w.from("translations").upsert({lang:String(n.get("lang")),entity_type:String(n.get("entity_type")),entity_id:String(n.get("entity_id")).trim(),field:String(n.get("field")).trim(),text:String(n.get("text")).trim(),status:String(n.get("status")),updated_at:new Date().toISOString()},{onConflict:"entity_type,entity_id,field,lang"});this.flash=o?`Ошибка: ${o.message}`:"✓ Перевод сохранён!",t()})}renderImportTab(e,t,a,r){const i=JSON.stringify([{ar_vocalized:"كِتَابٌ",ru:"книга",transcription:"кита̄бун",part_of_speech:"noun",gender:"m",plural_ar:"كُتُبٌ",root:"ك ت ب"},{ar_vocalized:"قَلَمٌ",ru:"ручка, калям",transcription:"калямун",part_of_speech:"noun",gender:"m",plural_ar:"أَقْلَامٌ",root:"ق ل م"}],null,2),n=`ar_vocalized;ru;transcription;part_of_speech;gender;plural_ar;root
+كِتَابٌ;книга;кита̄бун;noun;m;كُتُبٌ;ك ت ب
+قَلَمٌ;ручка;калямун;noun;m;أَقْلَامٌ;ق ل م`;e.innerHTML=`
+      <section class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 6px">📥 Массовый импорт контента с защитой Dry-Run (JSON / CSV из Excel)</h3>
+        <p class="small muted" style="margin:0 0 14px">
+          Перед записью в базу система выполняет полную валидацию каждой строки и показывает таблицу предпросмотра. Если хотя бы в одной строке обнаружена ошибка, запись блокируется до исправления — случайная порча данных исключена (п. 12 ТЗ).
+        </p>
+
+        <div class="grid" style="margin-top:0">
+          <div class="field">
+            <label class="small">Целевой урок</label>
+            <select id="imp-lesson" class="admin-select">
+              ${t.map(m=>`<option value="${m.id}" ${m.id===this.selectedLessonId?"selected":""}>#${m.id} · ${h(m.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">Что импортируем</label>
+            <select id="imp-kind" class="admin-select">
+              <option value="words" ${this.importKind==="words"?"selected":""}>Словарь (words)</option>
+              <option value="dialog_lines" ${this.importKind==="dialog_lines"?"selected":""}>Реплики диалога (dialog_lines)</option>
+              <option value="exercises" ${this.importKind==="exercises"?"selected":""}>Упражнения (exercises)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">Формат файла / текста</label>
+            <select id="imp-format" class="admin-select">
+              <option value="json" ${this.importFormat==="json"?"selected":""}>JSON</option>
+              <option value="csv" ${this.importFormat==="csv"?"selected":""}>CSV (Excel с ; или ,)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <input type="file" id="imp-file" accept=".json,.csv,.txt" />
+          <button type="button" class="btn outline sm" id="imp-fill-sample">Вставить образец</button>
+        </div>
+
+        <textarea id="imp-textarea" class="admin-textarea" rows="8" placeholder="Вставьте сюда JSON или CSV...">${h(this.importRawText)}</textarea>
+
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn" id="imp-run-dry">🔍 Проверить и показать предпросмотр (Dry-Run)</button>
+        </div>
+      </section>
+
+      ${this.dryRunReport?`
+        <section class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px">
+            <div>
+              <h3 style="margin:0">Результат предварительной проверки</h3>
+              <div class="small muted">
+                Всего строк: <b>${this.dryRunReport.total}</b> · Готовы к импорту: <b style="color:var(--ok)">${this.dryRunReport.validCount}</b> · Ошибок: <b style="color:var(--danger)">${this.dryRunReport.errorCount}</b>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn gold"
+              id="imp-commit"
+              ${this.dryRunReport.errorCount>0||this.dryRunReport.validCount===0?"disabled":""}
+            >
+              ✓ Подтвердить и записать ${this.dryRunReport.validCount} записей в БД
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="gram-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Статус</th>
+                  <th>Арабский текст / Тип</th>
+                  <th>Перевод / Задание</th>
+                  <th>Ошибки валидации</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${this.dryRunReport.rows.map(m=>`
+                  <tr>
+                    <td>${m.rowNum}</td>
+                    <td>${m.valid?'<span class="badge ok">✓ OK</span>':'<span class="badge" style="color:var(--danger)">✕ Ошибка</span>'}</td>
+                    <td class="ar" style="font-size:20px">${h(m.summaryAr)}</td>
+                    <td>${h(m.summaryRu)}</td>
+                    <td class="small" style="color:var(--danger)">${h(m.errors.join("; "))}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `:""}
+    `;const o=e.querySelector("#imp-lesson"),l=e.querySelector("#imp-kind"),c=e.querySelector("#imp-format"),d=e.querySelector("#imp-textarea");o?.addEventListener("change",()=>{this.selectedLessonId=Number(o.value)}),l?.addEventListener("change",()=>{this.importKind=l.value,this.dryRunReport=null,r()}),c?.addEventListener("change",()=>{this.importFormat=c.value,this.dryRunReport=null,r()}),d?.addEventListener("input",()=>{this.importRawText=d.value}),e.querySelector("#imp-fill-sample")?.addEventListener("click",()=>{this.importKind="words",this.importRawText=this.importFormat==="csv"?n:i,this.dryRunReport=null,r()});const u=e.querySelector("#imp-file");u?.addEventListener("change",async()=>{const m=u.files?.[0];m&&(this.importFormat=m.name.toLowerCase().endsWith(".csv")?"csv":"json",this.importRawText=await m.text(),this.dryRunReport=null,r())}),e.querySelector("#imp-run-dry")?.addEventListener("click",()=>{try{this.dryRunReport=Pd(this.importKind,this.importFormat,this.importRawText),this.flash=null}catch(m){this.dryRunReport=null,this.flash=`Ошибка разбора файла: ${m.message}`}r()}),e.querySelector("#imp-commit")?.addEventListener("click",async()=>{if(!(!this.dryRunReport||!this.selectedLessonId)){try{const m=await jd(this.selectedLessonId,null,this.dryRunReport);this.flash=`✓ Успешно импортировано записей: ${m}!`,this.dryRunReport=null,await a.onCurriculumChanged()}catch(m){this.flash=`Ошибка записи в БД: ${m.message}`}r()}})}async renderStatsTab(e,t,a){const{profiles:r,counts:i}=await Ad();e.innerHTML=`
+      <div class="grid" style="margin-top:0;margin-bottom:18px">
+        <div class="card">
+          <div class="small muted">Структура программы</div>
+          <div style="font-size:28px;font-weight:800">${i.levels} уровней · ${i.lessons} уроков</div>
+          <div class="small muted">Модулей: ${i.modules} · Глав: ${i.chapters}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Учебная база</div>
+          <div style="font-size:28px;font-weight:800">${i.words} слов · ${i.exercises} заданий</div>
+          <div class="small muted">Верифицированных исламских источников: <b>${i.verifiedSources}</b></div>
+        </div>
+        <div class="card">
+          <div class="small muted">Пользователи</div>
+          <div style="font-size:28px;font-weight:800">${r.length}</div>
+          <div class="small muted">Администраторы, преподаватели и ученики</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h3 style="margin:0 0 10px">Управление ролями пользователей (Администратор / Преподаватель / Ученик)</h3>
+        <div class="list-stack">
+          ${r.map(n=>`
+            <div class="admin-item-row">
+              <div>
+                <b>${h(n.full_name||"Без имени")}</b>
+                <div class="small muted">ID: ${h(n.id.slice(0,8))}… · XP: ${n.xp} · Серия: ${n.streak} дн.</div>
+              </div>
+              <select class="admin-select" data-role-user="${h(n.id)}" style="width:auto" ${n.id===t?'disabled title="Нельзя снять роль администратора с самого себя"':""}>
+                <option value="student" ${n.role==="student"?"selected":""}>Ученик (student)</option>
+                <option value="teacher" ${n.role==="teacher"?"selected":""}>Преподаватель (teacher)</option>
+                <option value="admin" ${n.role==="admin"?"selected":""}>Администратор (admin)</option>
+              </select>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+    `,e.querySelectorAll("[data-role-user]").forEach(n=>{n.addEventListener("change",async()=>{try{await Ld(n.dataset.roleUser||"",n.value),this.flash="Роль пользователя успешно обновлена."}catch(o){this.flash=`Ошибка изменения роли: ${o.message}`}a()})})}}const Md=["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج","د","ش","س","ي","ب","ل","ا","أ","إ","ت","ن","م","ك","ط","ئ","ء","ؤ","ر","ى","ة","و","ز","ظ","ذ"],Ud=[{label:"ـَ",char:"َ",title:"Фатха"},{label:"ـِ",char:"ِ",title:"Кясра"},{label:"ـُ",char:"ُ",title:"Дамма"},{label:"ـْ",char:"ْ",title:"Сукун"},{label:"ـّ",char:"ّ",title:"Шадда"},{label:"ـً",char:"ً",title:"Танвин фатх"},{label:"ـٍ",char:"ٍ",title:"Танвин кяср"},{label:"ـٌ",char:"ٌ",title:"Танвин дамм"}];function Xs(s){const e=[...s];for(let t=e.length-1;t>0;t--){const a=Math.floor(Math.random()*(t+1));[e[t],e[a]]=[e[a],e[t]]}return e}function Pt(s){return/[\u0600-\u06FF]/.test(s)}const Dd={ar2ru:"Словарь: арабский → русский",ru2ar:"Словарь: русский → арабский",listen_pick:"Аудирование",build_sentence:"Сборка предложения",fill_blank:"Восстановление пропуска",compose_sentence:"Составление фразы по ситуации",matching:"Установление соответствий",grammar_choice:"Грамматика",dialog_comprehension:"Понимание диалога",reading_comprehension:"Понимание текста",translate_sentence:"Перевод предложения",writing_prompt:"Письменная практика",letter_forms:"Формы букв",harakat_drill:"Огласовки (харакаты)",syllable_reading:"Чтение по слогам",dictation:"Аудиодиктант",pronunciation_repeat:"Произношение и речь"};class Qt{index=0;correctCount=0;mistakes=[];answered=null;lastExpected="";selectedOption=null;tilesPool=[];builtIndices=[];matchRightPool=[];matchLeftPick=null;matchedPairs=new Map;textAnswer="";keyboardOpen=!1;recordedAudioUrl=null;mediaRecorder=null;mount(e,t){const a=t.exercises;if(!a.length){e.innerHTML='<div class="card"><p class="muted">В этом разделе пока нет упражнений.</p></div>';return}this.index=0,this.correctCount=0,this.mistakes=[],this.prepareQuestion(a[0],t.finalCheckMode);const r=()=>{if(this.index>=a.length){this.renderSummary(e,a.length,t,()=>{this.mount(e,t)});return}const i=a[this.index],n=Math.round(this.index/a.length*100),o=t.finalCheckMode;e.innerHTML=`
+        <div class="card ex-card">
+          <div class="ex-header">
+            <span class="badge">${o?"⭐ Проверка без подсказок":h(Dd[i.type]||i.type)}</span>
+            <span class="small muted" style="font-weight:700">${this.index+1} из ${a.length}</span>
+          </div>
+          <div class="progress-track" style="margin:10px 0 18px"><i style="width:${n}%"></i></div>
+
+          <h3 class="ex-prompt">${h(i.prompt_ru)}</h3>
+
+          ${this.renderPromptStimulus(i,t)}
+          ${this.renderInteractiveArea(i,t)}
+          ${this.renderFeedbackAndActions(i,t,a.length)}
+        </div>
+      `,this.bindEvents(e,i,t,r),this.answered!==null&&window.requestAnimationFrame(()=>{e.querySelector("#ex-next")?.scrollIntoView({behavior:"smooth",block:"nearest"})})};r()}prepareQuestion(e,t){this.answered=null,this.lastExpected="",this.selectedOption=null,this.tilesPool=[],this.builtIndices=[],this.matchRightPool=[],this.matchLeftPick=null,this.matchedPairs=new Map,this.textAnswer="",this.recordedAudioUrl=null;const a=e.payload;if(e.type==="build_sentence"||e.type==="compose_sentence"){const r=a.target_tokens||[],i=a.distractors||[];this.tilesPool=Xs([...r,...i])}else if(e.type==="dictation"){const r=a.tiles||[];this.tilesPool=t?[]:Xs(r)}else if(e.type==="matching"){const r=a.pairs||[];this.matchRightPool=Xs(r.map(i=>i.right))}if(e.type==="listen_pick"||e.type==="dictation"){const r=String(a.tts_text||e.prompt_ar||"");(r||e.audio_url)&&window.setTimeout(()=>{G.speakArabic(r,"m",e.audio_url)},220)}}renderPromptStimulus(e,t){const a=e.payload;if(e.type==="listen_pick"||e.type==="dictation"){const r=String(a.tts_text||e.prompt_ar||"");return`
+        <div class="listen-box">
+          <button type="button" class="btn gold" data-play-stimulus="${h(r)}">
+            ${ae} <span>Прослушать запись</span>
+          </button>
+        </div>
+      `}if(e.type==="reading_comprehension"&&e.prompt_ar){const r=!t.finalCheckMode&&a.passage_ru?String(a.passage_ru):"";return`
+        <div class="reading-passage">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <span class="small muted" style="font-weight:700">Текст для чтения</span>
+            ${e.audio_url?`<button type="button" class="btn outline sm" data-play-stimulus="${h(e.prompt_ar)}">${ae} <span>Прослушать текст</span></button>`:""}
+          </div>
+          <div class="ar" style="font-size:24px">${h(X(e.prompt_ar,t.harakatMode))}</div>
+          ${r?`<div class="small muted" style="margin-top:8px">${h(r)}</div>`:""}
+        </div>
+      `}if(e.prompt_ar){const r=!!e.audio_url||!e.prompt_ar.includes("___")&&!e.prompt_ar.includes("...");return`
+        <div class="stimulus-ar">
+          <span class="ar">${h(X(e.prompt_ar,t.harakatMode))}</span>
+          ${r?`<button type="button" class="icon-btn" title="Озвучить" data-play-stimulus="${h(e.prompt_ar)}">
+                   ${ae}
+                 </button>`:""}
+        </div>
+      `}return""}renderInteractiveArea(e,t){const a=e.payload,r=this.answered!==null;if(Array.isArray(a.options)){const i=a.options,n=Number(a.correct??0);return`
+        <div class="options-grid">
+          ${i.map((o,l)=>{let c="opt-btn";this.selectedOption===l&&(c+=" selected"),r&&!t.finalCheckMode&&(l===n?c+=" correct":l===this.selectedOption&&(c+=" wrong"));const d=Pt(o)?`<span class="ar" style="font-size:22px">${h(X(o,t.harakatMode))}</span>`:h(o);return`<button type="button" class="${c}" data-opt="${l}" ${r?"disabled":""}>${d}</button>`}).join("")}
+        </div>
+      `}if(e.type==="build_sentence"||e.type==="compose_sentence")return`
+        <div class="sentence-builder ar" dir="rtl">
+          ${this.builtIndices.length?this.builtIndices.map((i,n)=>`<button type="button" class="word-tile active" data-unpick="${n}" ${r?"disabled":""}>${h(X(this.tilesPool[i],t.harakatMode))}</button>`).join(""):'<span class="small muted" dir="ltr">Нажимайте на слова ниже в правильном порядке…</span>'}
+        </div>
+        <div class="tiles-pool ar" dir="rtl">
+          ${this.tilesPool.map((i,n)=>{const o=this.builtIndices.includes(n);return`<button type="button" class="word-tile ${o?"used":""}" data-pick-tile="${n}" ${o||r?"disabled":""}>${h(X(i,t.harakatMode))}</button>`}).join("")}
+        </div>
+      `;if(e.type==="matching"){const i=a.pairs||[],n=new Set(this.matchedPairs.values());return`
+        <div class="matching-grid">
+          <div class="match-col">
+            ${i.map((o,l)=>{const c=this.matchedPairs.has(l);return`
+                  <button type="button" class="match-item ${this.matchLeftPick===l?"active":""} ${c?"matched":""}" data-match-left="${l}" ${r?"disabled":""}>
+                    ${Pt(o.left)?`<span class="ar" style="font-size:21px">${h(o.left)}</span>`:h(o.left)}
+                    ${c?`<span class="match-tag">#${l+1}</span>`:""}
+                  </button>
+                `}).join("")}
+          </div>
+          <div class="match-col">
+            ${this.matchRightPool.map((o,l)=>{let c=null;for(const[d,u]of this.matchedPairs.entries())u===l&&(c=d+1);return`
+                  <button type="button" class="match-item ${n.has(l)?"matched":""}" data-match-right="${l}" ${r?"disabled":""}>
+                    ${c?`<span class="match-tag">#${c}</span>`:""}
+                    ${Pt(o)?`<span class="ar" style="font-size:21px">${h(o)}</span>`:h(o)}
+                  </button>
+                `}).join("")}
+          </div>
+        </div>
+      `}if(e.type==="dictation"||e.type==="translate_sentence"||e.type==="writing_prompt"){const i=!t.finalCheckMode&&Array.isArray(a.hint_words)?a.hint_words:[];return`
+        <div class="writing-area">
+          <textarea
+            id="ar-input"
+            class="ar ar-textarea"
+            dir="rtl"
+            rows="2"
+            placeholder="اُكْتُبْ هُنا..."
+            ${r?"disabled":""}
+          >${h(this.textAnswer)}</textarea>
+
+          ${e.type==="dictation"&&this.tilesPool.length?`<div class="small muted" style="margin-top:10px">Слоги для сборки слова:</div>
+                 <div class="row" style="margin-top:6px" dir="rtl">
+                   ${this.tilesPool.map(n=>`<button type="button" class="word-tile" data-insert-syllable="${h(n)}" ${r?"disabled":""}><span class="ar">${h(n)}</span></button>`).join("")}
+                 </div>`:""}
+
+          ${i.length?`<div class="small muted" style="margin-top:10px">Опорные слова (нажмите для вставки):</div>
+                 <div class="row" style="margin-top:6px" dir="rtl">
+                   ${i.map(n=>`<button type="button" class="word-tile" data-insert-word="${h(n.trim())}" ${r?"disabled":""}><span class="ar">${h(n.trim())}</span></button>`).join("")}
+                 </div>`:""}
+
+          <details id="ar-kbd-details" style="margin-top:10px" ${this.keyboardOpen?"open":""}>
+            <summary class="small muted" style="cursor:pointer;user-select:none">Экранная арабская клавиатура</summary>
+            <div class="ar-kbd" dir="rtl">
+              ${Md.map(n=>`<button type="button" class="kbd-key ar" data-kbd="${n}" ${r?"disabled":""}>${n}</button>`).join("")}
+              ${Ud.map(n=>`<button type="button" class="kbd-key ar" title="${h(n.title)}" data-kbd="${n.char}" ${r?"disabled":""}>${n.label}</button>`).join("")}
+              <button type="button" class="kbd-key" data-kbd=" " ${r?"disabled":""}>Пробел</button>
+              <button type="button" class="kbd-key" title="Удалить символ" data-kbd="BACK" ${r?"disabled":""}>⌫</button>
+              <button type="button" class="kbd-key" title="Очистить поле" data-kbd="CLEAR" ${r?"disabled":""}>Очистить</button>
+            </div>
+          </details>
+        </div>
+      `}if(e.type==="pronunciation_repeat"){const i=String(a.target_ru||"");return`
+        <div class="speak-box">
+          ${i?`<p class="muted small" style="margin:0 0 12px">Транскрипция: <b>${h(i)}</b></p>`:""}
+          <div class="row" style="justify-content:center">
+            <button type="button" class="btn outline" id="rec-toggle">🎙 Записать свой голос</button>
+          </div>
+          ${this.recordedAudioUrl?`<div style="margin-top:12px"><audio controls src="${h(this.recordedAudioUrl)}" style="width:100%;max-width:340px"></audio></div>`:'<p class="small muted" style="margin:10px 0 0">Послушайте образец, повторите вслух 2–3 раза и нажмите «Проверить».</p>'}
+        </div>
+      `}return""}renderFeedbackAndActions(e,t,a){const r=this.canSubmitCurrent(e);return this.answered===null?`
+        <div class="ex-footer">
+          <button type="button" class="btn" id="ex-submit" style="width:100%" ${r?"":"disabled"}>
+            ${t.finalCheckMode?"Принять ответ":"Проверить"}
+          </button>
+        </div>
+      `:t.finalCheckMode?`
+        <div class="ex-footer">
+          <button type="button" class="btn" id="ex-next" style="width:100%">
+            ${this.index+1<a?"Следующий вопрос →":"Завершить проверку"}
+          </button>
+        </div>
+      `:`
+      <div class="feedback-box ${this.answered?"ok":"bad"}">
+        <b>${this.answered?"✓ Верно!":"✕ Обратите внимание:"}</b>
+        ${!this.answered&&this.lastExpected?`<div style="margin-top:4px">Правильный ответ: <b class="${Pt(this.lastExpected)?"ar":""}">${h(this.lastExpected)}</b></div>`:""}
+        ${e.explanation?`<div class="small" style="margin-top:6px;opacity:.92">${h(e.explanation)}</div>`:""}
+      </div>
+      <div class="ex-footer">
+        <button type="button" class="btn" id="ex-next" style="width:100%">
+          ${this.index+1<a?"Дальше →":"Показать итог"}
+        </button>
+      </div>
+    `}canSubmitCurrent(e){const t=e.payload;if(Array.isArray(t.options))return this.selectedOption!==null;if(e.type==="build_sentence"||e.type==="compose_sentence")return this.builtIndices.length>0;if(e.type==="matching"){const a=t.pairs||[];return this.matchedPairs.size===a.length}return e.type==="dictation"||e.type==="translate_sentence"||e.type==="writing_prompt"?this.textAnswer.trim().length>0:e.type==="pronunciation_repeat"}evaluateCurrent(e){const t=e.payload;let a=!1,r="",i="";if(Array.isArray(t.options)){const n=t.options,o=Number(t.correct??0);r=this.selectedOption!==null?n[this.selectedOption]:"—",i=n[o]??"",a=this.selectedOption===o}else if(e.type==="build_sentence"||e.type==="compose_sentence"){const n=(t.target_tokens||[]).join(" ");r=this.builtIndices.map(o=>this.tilesPool[o]).join(" "),i=n,a=ht(r)===ht(n)}else if(e.type==="matching"){const n=t.pairs||[];a=n.every((o,l)=>{const c=this.matchedPairs.get(l);return c!==void 0&&this.matchRightPool[c]===o.right}),r=a?"Все пары верны":"Допущена ошибка в сопоставлении пар",i=n.map(o=>`${o.left} → ${o.right}`).join(" · ")}else if(e.type==="dictation"||e.type==="translate_sentence"){const n=t.accepted||[];r=this.textAnswer.trim(),i=n[0]||"";const o=ht(r);a=n.some(l=>ht(l)===o)}else if(e.type==="writing_prompt"){const n=Number(t.min_words||2),o=t.required_any||[];r=this.textAnswer.trim(),i=String(t.sample_answer||"");const l=ht(r),c=l.split(" ").filter(Boolean).length,d=o.length===0||o.some(u=>l.includes(ht(u)));a=c>=n&&d}else e.type==="pronunciation_repeat"&&(a=!0);this.answered=a,this.lastExpected=i,a?this.correctCount++:this.mistakes.push({prompt:e.prompt_ru,yours:r,expected:i,explanation:e.explanation})}bindEvents(e,t,a,r){e.querySelectorAll("[data-play-stimulus]").forEach(c=>{c.addEventListener("click",()=>{G.speakArabic(c.dataset.playStimulus||"","m",t.audio_url)})}),e.querySelectorAll("[data-opt]").forEach(c=>{c.addEventListener("click",()=>{this.selectedOption=Number(c.dataset.opt),r()})}),e.querySelectorAll("[data-pick-tile]").forEach(c=>{c.addEventListener("click",()=>{this.builtIndices.push(Number(c.dataset.pickTile)),r()})}),e.querySelectorAll("[data-unpick]").forEach(c=>{c.addEventListener("click",()=>{this.builtIndices.splice(Number(c.dataset.unpick),1),r()})}),e.querySelectorAll("[data-match-left]").forEach(c=>{c.addEventListener("click",()=>{const d=Number(c.dataset.matchLeft);this.matchedPairs.has(d)?this.matchedPairs.delete(d):this.matchLeftPick=d,r()})}),e.querySelectorAll("[data-match-right]").forEach(c=>{c.addEventListener("click",()=>{const d=Number(c.dataset.matchRight);if(this.matchLeftPick!==null){for(const[u,m]of this.matchedPairs.entries())m===d&&this.matchedPairs.delete(u);this.matchedPairs.set(this.matchLeftPick,d),this.matchLeftPick=null,r()}})});const i=e.querySelector("#ar-input"),n=e.querySelector("#ar-kbd-details");n&&n.addEventListener("toggle",()=>{this.keyboardOpen=n.open});const o=(c,d)=>{if(this.textAnswer=c,i){i.value=c;const m=d??c.length;i.focus();try{i.setSelectionRange(m,m)}catch{}}const u=e.querySelector("#ex-submit");u&&(u.disabled=!this.canSubmitCurrent(t))};i&&i.addEventListener("input",()=>{this.textAnswer=i.value;const c=e.querySelector("#ex-submit");c&&(c.disabled=!this.canSubmitCurrent(t))}),e.querySelectorAll("[data-insert-word]").forEach(c=>{c.addEventListener("mousedown",d=>d.preventDefault()),c.addEventListener("click",()=>{const d=(c.dataset.insertWord||"").trim();if(!d)return;const u=i?i.value:this.textAnswer,m=i?i.selectionStart??u.length:u.length,p=i?i.selectionEnd??u.length:u.length,f=u.slice(0,m),g=u.slice(p),b=f.length>0&&!/\s$/.test(f),v=g.length===0||!/^\s/.test(g),y=`${b?" ":""}${d}${v?" ":""}`,k=f+y+g;o(k,f.length+y.length)})}),e.querySelectorAll("[data-insert-syllable]").forEach(c=>{c.addEventListener("mousedown",d=>d.preventDefault()),c.addEventListener("click",()=>{const d=c.dataset.insertSyllable||"";if(!d)return;const u=i?i.value:this.textAnswer,m=i?i.selectionStart??u.length:u.length,p=i?i.selectionEnd??u.length:u.length,f=u.slice(0,m),g=u.slice(p),b=f+d+g;o(b,f.length+d.length)})}),e.querySelectorAll("[data-kbd]").forEach(c=>{c.addEventListener("mousedown",d=>d.preventDefault()),c.addEventListener("click",()=>{const d=c.dataset.kbd||"",u=i?i.value:this.textAnswer,m=i?i.selectionStart??u.length:u.length,p=i?i.selectionEnd??u.length:u.length;if(d==="CLEAR"){o("",0);return}if(d==="BACK"){if(m!==p){const v=u.slice(0,m)+u.slice(p);o(v,m)}else if(m>0){const v=Array.from(u.slice(0,m));v.pop();const y=v.join("");o(y+u.slice(p),y.length)}return}const f=u.slice(0,m),g=u.slice(p),b=f+d+g;o(b,f.length+d.length)})});const l=e.querySelector("#rec-toggle");l&&l.addEventListener("click",async()=>{if(this.mediaRecorder){this.mediaRecorder.stop(),this.mediaRecorder=null;return}try{const c=await navigator.mediaDevices.getUserMedia({audio:!0}),d=new MediaRecorder(c),u=[];d.ondataavailable=m=>u.push(m.data),d.onstop=()=>{c.getTracks().forEach(p=>p.stop());const m=new Blob(u,{type:d.mimeType||"audio/webm"});this.recordedAudioUrl=URL.createObjectURL(m),r()},this.mediaRecorder=d,d.start(),l.textContent="■ Остановить запись"}catch{l.textContent="Микрофон недоступен в браузере"}}),e.querySelector("#ex-submit")?.addEventListener("click",()=>{this.evaluateCurrent(t),a.finalCheckMode&&(this.index++,this.index<a.exercises.length&&this.prepareQuestion(a.exercises[this.index],!0)),r()}),e.querySelector("#ex-next")?.addEventListener("click",()=>{this.index++,this.index<a.exercises.length&&this.prepareQuestion(a.exercises[this.index],a.finalCheckMode),r(),window.requestAnimationFrame(()=>{e.scrollIntoView({behavior:"smooth",block:"nearest"})})})}renderSummary(e,t,a,r){const i=t>0?Math.round(this.correctCount/t*100):100,n=i>=90;a.onComplete&&a.onComplete(i,this.mistakes),e.innerHTML=`
+      <div class="card" style="text-align:center;padding:28px 20px">
+        <span class="badge ${n?"ok":"warn"}">
+          ${a.finalCheckMode?n?"⭐ Золотой результат урока!":"Проверка завершена":"Практика завершена"}
+        </span>
+        <div style="font-size:48px;font-weight:800;color:var(--brand);margin:8px 0">${i}%</div>
+        <p class="muted" style="margin:0 0 16px">
+          Правильных ответов: <b>${this.correctCount}</b> из <b>${t}</b>.
+          ${a.finalCheckMode&&!n?"Наберите 90% и выше без подсказок, чтобы закрыть урок на золото.":""}
+        </p>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="btn" id="ex-restart">Пройти ещё раз</button>
+        </div>
+      </div>
+
+      ${this.mistakes.length?`
+        <h3 style="margin:22px 0 10px">Разбор допущенных ошибок (${this.mistakes.length})</h3>
+        <div class="list-stack">
+          ${this.mistakes.map(o=>`
+            <div class="card">
+              <div style="font-weight:700;margin-bottom:6px">${h(o.prompt)}</div>
+              <div class="small muted">Ваш ответ: <span style="color:var(--danger)">${h(o.yours)}</span></div>
+              <div class="small">Правильно: <b class="${Pt(o.expected)?"ar":""}">${h(o.expected)}</b></div>
+              ${o.explanation?`<div class="small muted" style="margin-top:6px">${h(o.explanation)}</div>`:""}
+            </div>
+          `).join("")}
+        </div>
+      `:""}
+    `,e.querySelector("#ex-restart")?.addEventListener("click",r)}}const Xr='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5"/></svg>',Zr='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>',ei='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',ti='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 4.6-3 7.9-7 9-4-1.1-7-4.4-7-9V6z"/></svg>',si='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',Ia='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13"/><path d="M18.5 5.5a9.2 9.2 0 0 1 0 13"/></svg>',rn='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>',nn='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>',Bd='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></svg>',zd='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>',Fd='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h7"/><path d="M8 12h7"/><path d="M8 16h4"/></svg>',Hd='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',Wd='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',fe='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',ga='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';function ai(s){return s==="placement"?"Вступительный тест":s==="chapter"?"Экзамен после главы":s==="module"?"Экзамен после модуля":s==="level"?"Итоговый экзамен уровня":"Авторский экзамен"}async function ri(s){const[e,t,a,r,i]=await Promise.all([w.from("exams").select("*").order("created_at",{ascending:!0}),w.from("levels").select("*").order("number"),w.from("modules").select("id, level_id, status"),w.from("chapters").select("id, module_id, status"),s?w.from("exam_attempts").select("*").eq("student_id",s).order("finished_at",{ascending:!1}):Promise.resolve({data:[]})]);if(e.error)throw e.error;const n=(t.data??[]).filter(u=>u.status==="published"),o=new Set(n.map(u=>u.id)),l=new Set((a.data??[]).filter(u=>u.status==="published"&&o.has(u.level_id)).map(u=>u.id)),c=new Set((r.data??[]).filter(u=>u.status==="published"&&l.has(u.module_id)).map(u=>u.id));return{exams:(e.data??[]).filter(u=>u.status==="published"&&(u.level_id===null||o.has(u.level_id))&&(u.module_id===null||l.has(u.module_id))&&(u.chapter_id===null||c.has(u.chapter_id))),attempts:i.data??[],levels:n}}async function Kd(s){const{data:e,error:t}=await w.rpc("get_exam_questions",{p_exam_id:s});if(t)throw t;return e??[]}async function ii(s){const{data:e,error:t}=await w.rpc("submit_exam_attempt",{p_exam_id:s.examId,p_score_pct:s.scorePct,p_answers:s.mistakes,p_breakdown:s.breakdown,p_recommended_level_num:s.recommendedLevelNumber??null});if(t)throw t;return e}async function Vd(s){const{error:e}=await w.rpc("apply_placement_level",{p_level_number:s});if(e)throw e}async function Gd(s){const{error:e}=await w.from("exams").insert({scope:s.scope,title:s.title,level_id:s.level_id,module_id:s.module_id,chapter_id:s.chapter_id,config:{question_count:s.question_count},time_limit_min:s.time_limit_min,pass_pct:s.pass_pct,status:s.status,created_by:s.created_by,show_results:!0});if(e)throw e}function Jd(s,e,t=!0){const a={t0:{label:"Уровень 0 · Письменность и чтение огласовок",correct:0,total:0},t1:{label:"Уровень 1 · Приветствие, именное предложение и род",correct:0,total:0},t2:{label:"Уровень 2 · Глагол настоящего времени, предлоги и идафа",correct:0,total:0},t35:{label:"Уровни 3–5 · Прошедшее время, частицы إِنَّ / كَانَ и чтение текста",correct:0,total:0}};let r=0,i=0,n=0,o=0,l=0,c=0,d=0,u=0;for(const b of s){const v=Number(b.payload?.placement_tier??0),y=!e.has(b.prompt_ru);v===0?(i++,y&&r++,a.t0.total++,y&&a.t0.correct++):v===1?(o++,y&&n++,a.t1.total++,y&&a.t1.correct++):v===2?(c++,y&&l++,a.t2.total++,y&&a.t2.correct++):(u++,y&&d++,a.t35.total++,y&&a.t35.correct++)}let m=t?0:1,p=t?"Рекомендуем начать с Уровня 0 (Арабская письменность), чтобы уверенно освоить соединение букв, огласовки, шадду и беглое чтение.":"Рекомендуем начать с Уровня 1 (Начальный I), чтобы последовательно освоить приветствия, именное предложение, базовые диалоги и словарь.";(!t||i===0||r>=Math.ceil(i*.75))&&(t&&i>0&&(m=1,p="Вы уверенно читаете по-арабски и знаете правила письма! Вам не нужно проходить Уровень 0 — рекомендуем начать сразу с Уровня 1 (Начальный I)."),o>0&&n>=Math.ceil(o*.75)&&(m=2,p="Вы отлично владеете базой Уровня 1 (именное предложение, род и базовые диалоги). Рекомендуем начать с Уровня 2 (Начальный II).",c>0&&l>=Math.ceil(c*.66)&&(m=3,p="Вы уверенно строите глагольные конструкции, предложные обороты и идафу! Рекомендуемый старт — Уровень 3 (Базовый I).",u>0&&d>=3&&(m=d===u?5:4,p=m===5?"Высокий результат! Вы знаете управление частиц إِنَّ и كَانَ и свободно понимаете связный классический текст. Рекомендуемый старт — Уровень 5 (Средний I).":"Отличное знание базовой грамматики и падежного управления! Рекомендуемый старт — Уровень 4 (Базовый II)."))));const g=t&&i>0?[a.t0,a.t1,a.t2,a.t35]:[a.t1,a.t2,a.t35];return{recommendedLevelNumber:m,tierScores:g,summaryText:p}}class Yd{activeExam=null;activeQuestions=[];timerHandle=null;remainingSec=0;flash=null;scopeFilter="all";async mount(e,t){this.stopTimer();const a=r=>C(Y.prefs.lang,r);e.innerHTML=`<div class="card"><p class="muted" style="margin:0">${h(a("ex_loading"))}</p></div>`;try{let{exams:r,attempts:i,levels:n}=await ri(t.studentId);const o=async()=>{await t.onProfileUpdated();const u=await ri(t.studentId);r=u.exams,i=u.attempts,n=u.levels,d()},l=async u=>{const m=t.progression?.isExamUnlocked(u)??{unlocked:!0,reason:null};if(!m.unlocked){this.flash=m.reason||"Этот экзамен откроется после прохождения предыдущих этапов.",d();return}t.onClearFocusExam?.(),e.innerHTML='<div class="card"><p class="muted" style="margin:0">Подготовка экзаменационного билета…</p></div>';try{const p=await Kd(u.id);if(!p.length){this.flash="В этом экзамене пока нет опубликованных вопросов.",d();return}this.activeExam=u,this.activeQuestions=p,this.remainingSec=u.time_limit_min*60,c()}catch(p){this.flash=`Не удалось запустить экзамен: ${p.message}`,d()}},c=()=>{const u=this.activeExam;if(!u)return;this.stopTimer();const m=y=>{const k=Math.floor(Math.max(0,y)/60),$=Math.max(0,y)%60;return`${String(k).padStart(2,"0")}:${String($).padStart(2,"0")}`},p=n.some(y=>y.number===0),f=p?u.title:u.title.replace(/Уровни\s*0[–-]5/gi,"Уровни 1–5");e.innerHTML=`
+          <div class="lesson-topbar">
+            <button type="button" class="btn outline sm" id="exam-abort">${h(a("ex_abort"))}</button>
+            <div class="row" style="gap:10px">
+              <span class="badge">${h(ai(u.scope))}</span>
+              ${u.scope!=="placement"?`<span class="badge warn">${h(a("ex_pass_pct"))}: ${u.pass_pct}%</span>`:`<span class="badge ok">${h(a("ex_placement_badge"))} (${p?"0":"1"}–5)</span>`}
+              <span class="badge ok" id="exam-timer-badge" style="font-size:14px">⏱ ${m(this.remainingSec)}</span>
+            </div>
+          </div>
+
+          <section class="card" style="margin-bottom:16px">
+            <h2 style="margin:0 0 4px">${h(f)}</h2>
+            <p class="small muted" style="margin:0">
+              Во время экзамена подсказки и правильные ответы скрыты. Полный результат и подробный разбор ошибок откроются сразу после ответа на все вопросы (${this.activeQuestions.length}).
+            </p>
+          </section>
+
+          <div id="exam-runner-slot"></div>
+        `,e.querySelector("#exam-abort")?.addEventListener("click",()=>{this.stopTimer(),G.stop(),this.activeExam=null,d()});let g=!1;const b=async(y,k)=>{if(g)return;g=!0,this.stopTimer();const $=e.querySelector("#exam-runner-slot");if(!$)return;if(u.scope==="placement"){try{localStorage.setItem("ar_placement_done","1")}catch{}const A=new Set(k.map(T=>T.prompt)),L=n.some(T=>T.number===0),R=Jd(this.activeQuestions,A,L),z=n.find(T=>T.number===R.recommendedLevelNumber);if(t.studentId)try{await ii({examId:u.id,scorePct:y,mistakes:k.map(T=>({prompt:T.prompt,yours:T.yours,expected:T.expected})),breakdown:{tiers:R.tierScores},recommendedLevelNumber:R.recommendedLevelNumber}),await t.onProfileUpdated()}catch{}const F=document.createElement("div");F.className="card",F.style.marginBottom="16px",F.style.borderColor="var(--brand)",F.innerHTML=`
+              <span class="badge ok">🎯 Результат вступительной диагностики</span>
+              <h2 style="margin:8px 0 6px">
+                Рекомендуемый старт: ${h(z?z.title:`Уровень ${R.recommendedLevelNumber}`)}
+              </h2>
+              <p class="muted" style="margin:0 0 14px">${h(R.summaryText)}</p>
+
+              <div class="list-stack" style="margin-bottom:16px">
+                ${R.tierScores.map(T=>{const j=T.total>0?Math.round(T.correct/T.total*100):0;return`
+                      <div>
+                        <div class="row" style="justify-content:space-between;font-size:14px">
+                          <span>${h(T.label)}</span>
+                          <b>${T.correct} из ${T.total} (${j}%)</b>
+                        </div>
+                        <div class="progress-track"><i style="width:${j}%"></i></div>
+                      </div>
+                    `}).join("")}
+              </div>
+
+              <div class="row">
+                ${t.studentId?`<button type="button" class="btn gold" id="exam-apply-level">
+                         ✓ Установить «${h(z?z.title:`Уровень ${R.recommendedLevelNumber}`)}» как мой текущий уровень
+                       </button>`:`<button type="button" class="btn gold" id="exam-guest-apply-level">
+                         ✓ Применить «${h(z?z.title:`Уровень ${R.recommendedLevelNumber}`)}» сейчас
+                       </button>
+                       <button type="button" class="btn outline" id="exam-signin-apply">
+                         Войти и сохранить в аккаунт
+                       </button>`}
+                <button type="button" class="btn outline" id="exam-back-hub">К списку экзаменов</button>
+              </div>
+            `,$.prepend(F),F.querySelector("#exam-apply-level")?.addEventListener("click",async()=>{Gr(R.recommendedLevelNumber),await Vd(R.recommendedLevelNumber),this.activeExam=null,this.flash=`✓ Ваш текущий уровень обучения установлен: ${z?z.title:`Уровень ${R.recommendedLevelNumber}`}!`,await o()}),F.querySelector("#exam-guest-apply-level")?.addEventListener("click",async()=>{Gr(R.recommendedLevelNumber),this.activeExam=null,this.flash=`✓ На этом устройстве применён уровень: ${z?z.title:`Уровень ${R.recommendedLevelNumber}`}!`,await o()}),F.querySelector("#exam-signin-apply")?.addEventListener("click",()=>{this.activeExam=null,t.onRequireSignIn()}),F.querySelector("#exam-back-hub")?.addEventListener("click",()=>{this.activeExam=null,o()});return}const x=y>=u.pass_pct;x&&xd(u.id);let E=null;if(t.studentId)try{E=await ii({examId:u.id,scorePct:y,mistakes:k.map(A=>({prompt:A.prompt,yours:A.yours,expected:A.expected})),breakdown:{total:this.activeQuestions.length,mistakes:k.length}})}catch{}x&&await t.onProfileUpdated();const S=document.createElement("div");S.className="card",S.style.marginBottom="16px",S.style.borderColor=x?"var(--ok)":"var(--danger)",S.innerHTML=`
+            <div class="row" style="justify-content:space-between">
+              <span class="badge ${x?"ok":"danger-badge"}">
+                ${x?`✓ Экзамен успешно сдан! (порог ${u.pass_pct}%)`:`✕ Экзамен пока не сдан (нужно от ${u.pass_pct}%)`}
+              </span>
+              ${E?`<span class="small muted">Попытка № ${E.attempt_no} сохранена</span>`:""}
+            </div>
+            <p class="small muted" style="margin:8px 0 12px">
+              ${x?"Поздравляем! При первой успешной сдаче экзамена начисляется +40 очков опыта.":"Изучите разбор ошибок ниже, повторите материал урока и попробуйте пересдать экзамен."}
+            </p>
+            <button type="button" class="btn outline sm" id="exam-return-list">← Вернуться к экзаменам</button>
+          `,$.prepend(S),S.querySelector("#exam-return-list")?.addEventListener("click",()=>{this.activeExam=null,o()})};this.timerHandle=window.setInterval(()=>{this.remainingSec--;const y=e.querySelector("#exam-timer-badge");y&&(y.textContent=`⏱ ${m(this.remainingSec)}`,this.remainingSec<=60&&(y.classList.remove("ok"),y.classList.add("danger-badge"))),this.remainingSec<=0&&(this.stopTimer(),b(0,[{prompt:"Время экзамена истекло",yours:"Таймер дошёл до 00:00",expected:"Завершить ответы до окончания отведённого времени",explanation:null}]))},1e3);const v=e.querySelector("#exam-runner-slot");v&&new Qt().mount(v,{exercises:this.activeQuestions,harakatMode:t.harakatMode,finalCheckMode:!0,onComplete:b})},d=()=>{const u=n.some($=>$.number===0),m=n[0]?.number??(u?0:1),p=r.find($=>$.scope==="placement"&&$.status==="published"),f=r.filter($=>$.scope!=="placement"),g=this.scopeFilter==="all"?f:f.filter($=>$.scope===this.scopeFilter),b=t.profile?.role==="admin"||t.profile?.role==="teacher",v=n.find($=>$.id===t.profile?.current_level_id),y=t.focusExamId?f.find($=>$.id===t.focusExamId):void 0,k=y?t.progression?.isExamUnlocked(y)??{unlocked:!0,reason:null}:null;e.innerHTML=`
+          ${this.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${h(this.flash)}</b></div>`:""}
+
+          ${y&&k?.unlocked?`
+            <div class="card" style="margin-bottom:16px;border-color:var(--gold);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <span class="badge ok">Рубежный контроль готов к сдаче</span>
+                <h3 style="margin:6px 0 2px">${h(y.title)}</h3>
+                <div class="small muted">Лимит ${y.time_limit_min} мин. · Проходной балл ${y.pass_pct}% — после сдачи откроется следующий этап программы.</div>
+              </div>
+              <button type="button" class="btn gold sm" data-start-exam="${h(y.id)}">Начать экзамен сейчас →</button>
+            </div>
+          `:""}
+
+          <!-- Карточка Вступительного тестирования (п. 13 ТЗ) -->
+          ${p?`
+            <section class="hero" style="margin-bottom:22px">
+              <div>
+                <span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
+                  ${h(a("ex_placement_badge"))} · ${m}–5
+                </span>
+                <h1 style="margin:8px 0 8px;font-size:clamp(22px,3vw,32px)">
+                  ${h(a("ex_placement_title"))}
+                </h1>
+                <p style="margin:0 0 14px">
+                  Пройдите диагностический тест (${u?"от алфавита и огласовок":"от базовых приветствий и именного предложения"} до глаголов, идафы, частиц إِنَّ / كَانَ и чтения текста). Система определит ваш уровень и настроит программу под вас.
+                </p>
+                <div class="row">
+                  <button type="button" class="btn gold" id="btn-start-placement">
+                    🧭 ${h(t.profile?.placement_completed_at?a("ex_placement_retake"):a("ex_placement_btn"))}
+                  </button>
+                  ${v?`<span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
+                           Ваш текущий уровень: ${h(v.title)}
+                         </span>`:""}
+                </div>
+              </div>
+              <div class="hero-ar ar">تَحْدِيدُ الْمُسْتَوَى</div>
+            </section>
+          `:""}
+
+          <!-- Фильтры экзаменов + конструктор для преподавателя/админа (Часть 8 ТЗ) -->
+          <div class="row" style="justify-content:space-between;margin-bottom:14px">
+            <div class="row" style="gap:6px">
+              <button type="button" class="seg-btn ${this.scopeFilter==="all"?"active":""}" data-ex-filter="all">
+                ${h(a("ex_filter_all"))} (${f.length})
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="chapter"?"active":""}" data-ex-filter="chapter">
+                ${h(a("ex_filter_chapter"))}
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="module"?"active":""}" data-ex-filter="module">
+                ${h(a("ex_filter_module"))}
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="level"?"active":""}" data-ex-filter="level">
+                ${h(a("ex_filter_level"))}
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="group_custom"?"active":""}" data-ex-filter="group_custom">
+                ${h(a("ex_filter_custom"))}
+              </button>
+            </div>
+          </div>
+
+          ${b?`
+            <details class="card" style="margin-bottom:16px">
+              <summary style="cursor:pointer;font-weight:800;color:var(--brand)">
+                + Создать новый экзамен (для главы, модуля, уровня или авторский срез преподавателя)
+              </summary>
+              <form id="form-create-exam" class="admin-form-box">
+                <div class="grid" style="margin-top:0">
+                  <div class="field">
+                    <label class="small">Вид экзамена</label>
+                    <select name="scope" class="admin-select">
+                      <option value="chapter">Экзамен после главы (chapter)</option>
+                      <option value="module">Экзамен после модуля (module)</option>
+                      <option value="level">Итоговый экзамен уровня (level)</option>
+                      <option value="group_custom">Авторский экзамен преподавателя (group_custom)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="small">Привязка к уровню</label>
+                    <select name="level_id" class="admin-select">
+                      <option value="">Любой уровень</option>
+                      ${n.map($=>`<option value="${$.id}">${h($.title)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="small">Привязка к главе (необязательно)</label>
+                    <select name="chapter_id" class="admin-select">
+                      <option value="">Все главы выбранного уровня</option>
+                      ${(t.overview?.chapters??[]).map($=>`<option value="${$.id}">${h($.title)}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="small">Название экзамена *</label>
+                  <input name="title" required placeholder="Например: Контрольный срез по Модулю 1.1" />
+                </div>
+                <div class="grid" style="margin-top:0">
+                  <div class="field">
+                    <label class="small">Кол-во случайных вопросов</label>
+                    <input name="question_count" type="number" min="3" max="40" value="10" required />
+                  </div>
+                  <div class="field">
+                    <label class="small">Лимит времени (мин.)</label>
+                    <input name="time_limit_min" type="number" min="5" max="120" value="15" required />
+                  </div>
+                  <div class="field">
+                    <label class="small">Проходной балл (%)</label>
+                    <input name="pass_pct" type="number" min="50" max="100" value="80" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn sm">Опубликовать экзамен</button>
+              </form>
+            </details>
+          `:""}
+
+          <!-- Список экзаменов -->
+          <div class="grid" style="margin-top:0">
+            ${g.map($=>{const x=i.filter(R=>R.exam_id===$.id),E=x.reduce((R,z)=>Math.max(R,z.score_pct??0),0),S=x.some(R=>R.passed)||!!t.progression?.passedExamIds.has($.id),A=$.config?.question_count??10,L=t.progression?.isExamUnlocked($)??{unlocked:!0,reason:null};return`
+                  <article class="card ${L.unlocked?"":"is-locked"}" style="display:flex;flex-direction:column;justify-content:space-between">
+                    <div>
+                      <div class="row" style="justify-content:space-between">
+                        <span class="badge">${h(ai($.scope))}</span>
+                        ${L.unlocked?S?`<span class="badge ok">✓ Сдан${E>0?` · ${E}%`:""}</span>`:x.length>0?`<span class="badge warn">Лучший: ${E}%</span>`:"":`<span class="badge lock-badge">${fe} <span>По очереди</span></span>`}
+                      </div>
+                      <h3 style="margin:10px 0 6px">${h($.title)}</h3>
+                      <p class="small muted" style="margin:0 0 12px">
+                        Случайная выборка до <b>${A}</b> заданий · Лимит <b>${$.time_limit_min} мин.</b> · Проходной балл <b>${$.pass_pct}%</b> (+40 очков).
+                      </p>
+                      ${!L.unlocked&&L.reason?`<div class="gate-lock-note" style="margin:0 0 12px">${fe} <span>${h(L.reason)}</span></div>`:""}
+                    </div>
+                    <button
+                      type="button"
+                      class="btn ${L.unlocked?S?"outline":"":"outline"} sm"
+                      data-start-exam="${h($.id)}"
+                      ${L.unlocked?"":"disabled"}
+                    >
+                      ${L.unlocked?x.length>0||S?"Пройти ещё раз →":"Начать экзамен →":"Откроется по мере учёбы"}
+                    </button>
+                  </article>
+                `}).join("")}
+          </div>
+
+          <!-- История попыток экзаменов ученика -->
+          <section class="card" style="margin-top:22px">
+            <h3 style="margin:0 0 10px">📜 История ваших экзаменационных попыток (${i.length})</h3>
+            ${t.studentId?i.length===0?'<p class="small muted" style="margin:0">Вы ещё не сдавали экзамены. Начните со Вступительного тестирования или экзамена первой главы.</p>':`
+              <div class="table-wrap">
+                <table class="gram-table">
+                  <thead>
+                    <tr>
+                      <th>Экзамен</th>
+                      <th>Попытка</th>
+                      <th>Результат</th>
+                      <th>Статус</th>
+                      <th>Дата</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${i.map($=>{const x=r.find(A=>A.id===$.exam_id),E=$.recommended_level_id?n.find(A=>A.id===$.recommended_level_id):void 0,S=$.finished_at?new Date($.finished_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";return`
+                          <tr>
+                            <td><b>${h(x?.title||"Экзамен")}</b></td>
+                            <td>#${$.attempt_no}</td>
+                            <td><b>${$.score_pct??0}%</b></td>
+                            <td>
+                              ${x?.scope==="placement"?`<span class="badge ok">Рекомендован: ${h(E?.code||`L${m}`)}</span>`:$.passed?'<span class="badge ok">✓ Сдан</span>':'<span class="badge danger-badge">Не сдан</span>'}
+                            </td>
+                            <td class="small muted">${h(S)}</td>
+                          </tr>
+                        `}).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `:'<p class="small muted" style="margin:0">Войдите в аккаунт, чтобы сохранять историю попыток и получать очки за экзамены.</p>'}
+          </section>
+        `,e.querySelector("#btn-start-placement")?.addEventListener("click",()=>{p&&l(p)}),e.querySelectorAll("[data-ex-filter]").forEach($=>{$.addEventListener("click",()=>{this.scopeFilter=$.dataset.exFilter||"all",d()})}),e.querySelectorAll("[data-start-exam]").forEach($=>{$.addEventListener("click",()=>{const x=r.find(E=>E.id===$.dataset.startExam);x&&l(x)})}),e.querySelector("#form-create-exam")?.addEventListener("submit",async $=>{$.preventDefault();const x=new FormData($.currentTarget);try{const E=x.get("chapter_id")?Number(x.get("chapter_id")):null;let S=null;E&&t.overview&&(S=t.overview.chapters.find(A=>A.id===E)?.module_id??null),await Gd({scope:String(x.get("scope")||"group_custom"),title:String(x.get("title")||"").trim(),level_id:x.get("level_id")?Number(x.get("level_id")):null,module_id:S,chapter_id:E,question_count:Number(x.get("question_count")||10),time_limit_min:Number(x.get("time_limit_min")||15),pass_pct:Number(x.get("pass_pct")||80),status:"published",created_by:t.studentId}),this.flash="✓ Новый экзамен создан и опубликован!",await o()}catch(E){this.flash=`Ошибка создания экзамена: ${E.message}`,d()}})};d()}catch(r){e.innerHTML=`<div class="card"><p style="color:var(--danger)">Ошибка загрузки экзаменов: ${h(r.message)}</p></div>`}}stopTimer(){this.timerHandle!==null&&(window.clearInterval(this.timerHandle),this.timerHandle=null)}}const on="ar_last_lesson_id",Qd="ar_placement_done";function Xd(s){try{localStorage.setItem(on,String(s))}catch{}}function Zd(){try{const s=localStorage.getItem(on),e=s?Number(s):NaN;return Number.isFinite(e)&&e>0?e:null}catch{return null}}async function eu(s,e){const t=e.overview,a=t?.levels??[],r=t?.modules??[],i=t?.chapters??[],n=(t?.lessons??[]).filter(I=>I.status==="published"),o=new Set(n.map(I=>I.id)),l=e.profile,c=Rs(),d=new Set,u=new Set;for(const[I,U]of Object.entries(c)){const K=Number(I);o.has(K)&&(U.best_score>=_e&&d.add(K),U.golden&&u.add(K))}let m=0,p=0,f=!1;if(e.userId){const I=Aa(l?.tz||"Europe/Moscow");try{const[U,K,de,ee]=await Promise.all([w.from("lesson_progress").select("lesson_id, best_score, golden, completed_at").eq("student_id",e.userId),w.from("word_progress").select("stage, known").eq("student_id",e.userId),w.from("exam_attempts").select("passed, exams(scope)").eq("student_id",e.userId),w.from("daily_log").select("completed_at").eq("student_id",e.userId).eq("day",I).maybeSingle()]);for(const te of U.data??[])o.has(te.lesson_id)&&((te.best_score>=_e||te.completed_at)&&d.add(te.lesson_id),te.golden&&u.add(te.lesson_id));m=(K.data??[]).filter(te=>Es(te)).length,p=(de.data??[]).filter(te=>te.passed&&te.exams?.scope!=="placement").length,f=!!ee.data?.completed_at}catch{}}const g=e.progression??null,b=I=>!g||g.unlockedLessonIds.has(I),v=l?.current_level_id?a.find(I=>I.id===l.current_level_id):void 0,y=Zd(),k=y&&b(y)?n.find(I=>I.id===y):void 0,$=(()=>{if(!k)return;const I=i.find(K=>K.id===k.chapter_id),U=I?r.find(K=>K.id===I.module_id):void 0;return U?a.find(K=>K.id===U.level_id):void 0})(),x=a.find(I=>r.some(U=>U.level_id===I.id)&&(!g||g.unlockedLevelIds.has(I.id))),E=a.find(I=>r.some(U=>U.level_id===I.id)),S=(v&&(!g||g.unlockedLevelIds.has(v.id))?v:void 0)??$??x??E??a[0]??null,A=S?r.filter(I=>I.level_id===S.id):[],L=A.flatMap(I=>i.filter(U=>U.module_id===I.id).flatMap(U=>n.filter(K=>K.chapter_id===U.id))),R=L.filter(I=>d.has(I.id)).length,z=Math.max(1,L.length),F=L.length>0?Math.min(100,Math.round(R/z*100)):0,T=L.filter(I=>b(I.id)),j=n.filter(I=>b(I.id));let B;if(k&&!d.has(k.id))B=k;else if(k&&d.has(k.id)){const I=T.findIndex(U=>U.id===k.id);I>=0&&(B=T.slice(I+1).find(U=>!d.has(U.id))||T.find(U=>!d.has(U.id)))}B||(B=T.find(I=>!d.has(I.id))||j.find(I=>!d.has(I.id))||k||T[T.length-1]||j[0]||n[0]);const ne=(()=>{const I=L.length>0?L:n,U=I.filter(ee=>b(ee.id)&&!d.has(ee.id)),K=I.find(ee=>!b(ee.id)),de=[...U.slice(0,3)];return K&&de.length<3&&de.push(K),de.length>0?de:T.slice(0,3)})(),ye=(()=>{try{return localStorage.getItem(Qd)==="1"}catch{return!1}})(),q=!l?.placement_completed_at&&!ye;let H="Следующий шаг",se=B?B.title:"Выберите модуль для старта",ve="Пройдите диалог или связный текст, изучите словарь и закрепите тему итоговой проверкой.",ie="Продолжить урок →",Se=()=>{B?e.onOpenLesson(B):e.onOpenStudyAll()};const De=A.flatMap(I=>i.filter(U=>U.module_id===I.id)),N=g?De.find(I=>{const U=g.chapters.get(I.id);return!!(U&&U.unlocked&&!U.completed)}):void 0,W=N?g?.chapters.get(N.id):void 0,pe=g?A.find(I=>{const U=g.modules.get(I.id);return!!(U&&U.unlocked&&U.chaptersOk&&!U.completed)}):void 0,we=pe?g?.modules.get(pe.id):void 0,Be=Y.prefs.lang,M=I=>C(Be,I);q&&d.size===0?(H=M("home_rec_start_badge"),se=M("home_rec_start_title"),ve=M("home_rec_start_desc"),ie=M("home_rec_start_cta"),Se=e.onOpenPlacement):we?.moduleExamId&&e.onOpenExamId?(H="Рубеж модуля",se=we.moduleExamTitle||"Сдайте итоговый экзамен модуля",ve="Все главы модуля пройдены! Сдайте итоговый экзамен модуля на 80%+, чтобы открыть следующий модуль.",ie="Сдать экзамен модуля →",Se=()=>e.onOpenExamId?.(we.moduleExamId)):N&&W&&W.lessonsOk&&!W.wordsOk?(H="Рубеж главы · Слова",se=`Закрепите 70% слов: ${N.title}`,ve=`Все уроки главы сданы! В Практике освоено ${W.wordsPracticed} из ${W.wordsTotal} слов (нужно минимум ${W.wordsRequired}).`,ie="Закрепить слова главы →",Se=()=>{if(e.onPracticeChapterWords){const I=W.unpracticedWordIds.length>0?W.unpracticedWordIds:W.wordIds;e.onPracticeChapterWords(N.title,I,W.wordIds)}else e.onOpenDailyNorm()}):W&&W.examReady&&!W.examPassed&&W.chapterExamId?(H="Рубеж главы · Экзамен",se=W.chapterExamTitle||"Сдайте экзамен главы",ve="Уроки и 70% слов главы освоены! Сдайте экзамен главы на 80%+, чтобы открыть следующую главу.",ie="Сдать экзамен главы →",Se=()=>{e.onOpenExamId?e.onOpenExamId(W.chapterExamId):e.onOpenExams()}):e.userId&&!f?(H=M("home_rec_daily_badge"),se=l?.daily_goal?M("home_rec_daily_title").replace("{n}",String(l.daily_goal)):M("home_rec_daily_setup"),ve=M("home_rec_daily_desc"),ie=M("home_rec_daily_cta"),Se=e.onOpenDailyNorm):L.length>0&&R>=L.length&&(H="Аттестация уровня",se="Все уроки текущего уровня пройдены",ve="Сдайте итоговый экзамен уровня, чтобы подтвердить знания и перейти на следующую ступень.",ie="Открыть экзамены →",Se=e.onOpenExams);const At=[{label:M("home_lessons_passed"),value:`${d.size} ${u.size>0?`(${M("study_golden")}: ${u.size})`:""}`.trim(),accent:d.size>0},{label:M("home_words_and_exams"),value:`${m} ${M("home_unit_words")} · ${p} ${M("home_unit_exams")}`,accent:m>0||p>0},{label:M("home_streak_and_xp"),value:`${l?.streak??0} ${M("home_unit_days")} · ${l?.xp??0} XP`,accent:(l?.streak??0)>0||(l?.xp??0)>0}],it=l?.role==="teacher"||l?.role==="admin",ze=l?.role==="admin";H==="Следующий шаг"&&(H=M("home_next_step")),ie==="Продолжить урок →"&&(ie=M("home_continue_lesson")),s.innerHTML=`
+    ${e.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${h(e.flash)}</div>`:""}
+
+    <!-- Главная карточка текущей программы обучения (п. 6 ТЗ) -->
+    <section class="hero home-program-hero">
+      <div class="home-hero-content">
+        <div class="row" style="gap:8px;margin-bottom:6px">
+          <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">${h(M("home_badge"))}</span>
+          ${S?`<span class="badge" style="background:rgba(228,173,59,.24);color:#ffe49c">
+                   ${h(M("home_cur_level"))}: ${h(S.code)} · ${h(S.title.replace(/^Уровень\s*\d+\s*·\s*/i,""))}
+                 </span>`:""}
+        </div>
+        <h1>${h(M("home_hero_title"))}</h1>
+        <p class="hero-sub">
+          ${h(M("home_hero_sub"))}
+        </p>
+
+        <div class="home-hero-progress">
+          <div class="row" style="justify-content:space-between;font-size:13.5px;margin-bottom:6px">
+            <span>${h(M("home_progress_level"))} (${h(S?.code||"L1")})</span>
+            <b>${R} / ${L.length} · ${F}%</b>
+          </div>
+          <div class="home-hero-track">
+            <div class="home-hero-fill" style="width:${F}%"></div>
+          </div>
+        </div>
+
+        <div class="row hero-actions">
+          ${B?`<button type="button" class="btn gold" id="home-btn-continue" title="${h(B.title)}">
+                   ${h(M("home_continue"))}
+                 </button>`:`<button type="button" class="btn gold" id="home-btn-study">${h(M("home_goto_study"))}</button>`}
+          <button type="button" class="btn hero-ghost-btn" id="home-btn-norm">${h(M("home_daily_norm"))}</button>
+          ${q?`<button type="button" class="btn hero-ghost-btn" id="home-btn-placement">${h(M("home_placement"))}</button>`:""}
+        </div>
+        ${B?`<div class="small" style="margin-top:10px;opacity:0.88">
+                 ${h(M("home_cur_lesson"))}: <b>${h(B.title)}</b>
+               </div>`:""}
+      </div>
+    </section>
+
+    <!-- Оперативная панель ученика: Норма дня · Рекомендация · Достижения · Эфир -->
+    <div class="home-widgets-grid">
+      <article class="card home-widget-card">
+        <div class="row" style="justify-content:space-between">
+          <span class="badge ${f?"ok":""}">${h(M(f?"home_daily_norm_done":"home_daily_norm"))}</span>
+          <span class="small muted">${l?.daily_goal?`${l.daily_goal} ${h(M("home_unit_words_day"))}`:""}</span>
+        </div>
+        <h3 style="margin:10px 0 4px">${h(M(f?"home_great_streak":"home_words_of_day"))}</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          ${h(M("prac_sub"))}
+        </p>
+        <button type="button" class="btn outline sm" id="widget-open-norm">${h(M("home_open_words_practice"))}</button>
+      </article>
+
+      <article class="card home-widget-card home-widget-accent">
+        <span class="badge ok">${h(H)}</span>
+        <h3 style="margin:10px 0 4px">${h(se)}</h3>
+        <p class="small muted" style="margin:0 0 12px">${h(ve)}</p>
+        <button type="button" class="btn sm" id="widget-rec-action">${h(ie)}</button>
+      </article>
+
+      <article class="card home-widget-card">
+        <span class="badge">${h(M("home_achievements"))}</span>
+        <div class="home-ach-list">
+          ${At.map(I=>`
+            <div class="home-ach-row">
+              <span class="small muted">${h(I.label)}</span>
+              <b class="small ${I.accent?"text-brand":""}">${h(I.value)}</b>
+            </div>
+          `).join("")}
+        </div>
+      </article>
+
+      ${it||l?.study_mode==="group"?`
+      <article class="card home-widget-card">
+        <div class="row" style="justify-content:space-between">
+          <span class="badge">${Ia} <span>${h(M("home_live_badge"))}</span></span>
+        </div>
+        <h3 style="margin:10px 0 4px">${h(M("home_live_title"))}</h3>
+        <button type="button" class="btn outline sm" id="widget-open-live" style="margin-top:10px">${h(M("home_live_btn"))}</button>
+      </article>
+      `:""}
+    </div>
+
+    ${it?`
+      <section class="card home-staff-bar">
+        <div class="row" style="justify-content:space-between;width:100%">
+          <div>
+            <b>Рабочие инструменты ${ze?"администратора и преподавателя":"преподавателя"}</b>
+            <div class="small muted">Быстрый доступ к управлению группами, проверке заданий${ze?", редактору курсов и Аудиостудии":""}.</div>
+          </div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn outline sm" id="home-open-teacher">Кабинет преподавателя</button>
+            ${ze?'<button type="button" class="btn sm" id="home-open-admin">Администрирование</button>':""}
+          </div>
+        </div>
+      </section>
+    `:""}
+
+    <!-- Текущий уровень обучения и список модулей (п. 6 ТЗ) -->
+    ${S?`
+      <div class="home-section-head">
+        <div>
+          <div class="row" style="gap:8px;margin-bottom:4px">
+            <span class="badge ok">${h(S.code)}${S.cefr_hint?` · ${h(S.cefr_hint)}`:""}</span>
+            <span class="ar" style="font-size:20px;color:var(--brand)">${Gi(S.number)}</span>
+          </div>
+          <h2 style="margin:0;font-size:clamp(19px,2.4vw,24px)">${h(S.title)}</h2>
+        </div>
+        <button type="button" class="btn outline sm" id="home-all-levels">${h(M("home_all_levels"))}</button>
+      </div>
+
+      <div class="modules-grid">
+        ${A.map(I=>{const U=g?.modules.get(I.id),K=!U||U.unlocked,de=i.filter(te=>te.module_id===I.id),ee=de.flatMap(te=>n.filter(nt=>nt.chapter_id===te.id)),le=ee.filter(te=>d.has(te.id)).length,ke=ee.length>0?Math.round(le/ee.length*100):0;return`
+              <button
+                type="button"
+                class="card module-card ${K?"":"is-locked"}"
+                data-home-module="${I.id}"
+                ${K?"":"disabled"}
+              >
+                <div class="row" style="justify-content:space-between;width:100%">
+                  <span class="badge">${de.length} ${h(M("home_unit_ch"))} · ${ee.length} ${h(M("home_unit_les"))}</span>
+                  ${K?U?.completed?`<span class="badge ok">${ga} <span>${h(M("home_completed"))}</span></span>`:`<span class="badge ${le>0?"ok":""}">${ke}%</span>`:`<span class="badge lock-badge">${fe} <span>${h(M("home_in_order"))}</span></span>`}
+                </div>
+                <div class="module-card-title">${h(I.title)}</div>
+                ${I.title_ar?`<div class="ar module-card-ar">${h(I.title_ar)}</div>`:""}
+                ${I.description?`<p class="small muted module-card-desc">${h(I.description)}</p>`:""}
+                <div class="module-card-footer">
+                  ${!K&&U?.lockReason?`<div class="gate-lock-note" style="margin:0 0 8px">${fe} <span>${h(U.lockReason)}</span></div>`:""}
+                  <div class="mod-progress-track">
+                    <div class="mod-progress-fill" style="width:${ke}%"></div>
+                  </div>
+                  <div class="row" style="justify-content:space-between;margin-top:8px">
+                    <span class="small muted">${h(M("home_passed_of"))}: <b>${le}</b> / ${ee.length}</span>
+                    <span class="module-card-cta">${h(M(K?"home_open_module":"home_locked"))}</span>
+                  </div>
+                </div>
+              </button>
+            `}).join("")}
+      </div>
+    `:""}
+
+    <!-- Следующие доступные уроки (п. 6 ТЗ) -->
+    ${ne.length>0?`
+      <div class="home-section-head" style="margin-top:24px">
+        <div>
+          <h2 style="margin:0;font-size:clamp(18px,2.2vw,22px)">${h(M("home_upcoming_title"))}</h2>
+          <p class="small muted" style="margin:2px 0 0">${h(M("home_upcoming_sub"))}</p>
+        </div>
+      </div>
+      <div class="list-stack">
+        ${ne.map(I=>{const U=g?.lessons.get(I.id),K=!U||U.unlocked,de=I.lesson_type==="alphabet"?"Письменность":I.lesson_type==="reading"?"Текст для чтения":"Диалог и практика";return`
+              <button
+                type="button"
+                class="lesson-row-btn ${K?"":"is-locked"}"
+                data-home-lesson="${I.id}"
+                ${K?"":"disabled"}
+              >
+                <div class="lesson-row-main">
+                  <div class="row" style="gap:6px;margin-bottom:3px">
+                    <span class="lesson-kind-pill">${de}</span>
+                    <span class="small muted">~${I.estimated_min} мин</span>
+                    ${d.has(I.id)?'<span class="badge ok">Пройден</span>':K?"":`<span class="badge lock-badge">${fe} <span>Следующий по очереди</span></span>`}
+                  </div>
+                  <div class="lesson-row-title">${h(I.title)}</div>
+                  ${I.title_ar?`<div class="ar small muted lesson-row-ar">${h(I.title_ar)}</div>`:""}
+                  ${!K&&U?.lockReason?`<div class="small muted" style="margin-top:3px">${h(U.lockReason)}</div>`:""}
+                </div>
+                <span class="lesson-row-arrow" aria-hidden="true">${K?"→":fe}</span>
+              </button>
+            `}).join("")}
+      </div>
+    `:""}
+  `,s.querySelector("#home-btn-continue")?.addEventListener("click",()=>{B&&e.onOpenLesson(B)}),s.querySelector("#home-btn-study")?.addEventListener("click",e.onOpenStudyAll),s.querySelector("#home-btn-norm")?.addEventListener("click",e.onOpenDailyNorm),s.querySelector("#home-btn-placement")?.addEventListener("click",e.onOpenPlacement),s.querySelector("#widget-open-norm")?.addEventListener("click",e.onOpenDailyNorm),s.querySelector("#widget-rec-action")?.addEventListener("click",Se),s.querySelector("#widget-open-live")?.addEventListener("click",e.onOpenLive),s.querySelector("#home-all-levels")?.addEventListener("click",e.onOpenStudyAll),s.querySelector("#home-open-teacher")?.addEventListener("click",()=>e.onOpenTeacher?.()),s.querySelector("#home-open-admin")?.addEventListener("click",()=>e.onOpenAdmin?.()),s.querySelectorAll("[data-home-module]").forEach(I=>{I.addEventListener("click",()=>{const U=Number(I.dataset.homeModule);g&&g.modules.get(U)?.unlocked===!1||S&&U&&e.onOpenModuleInStudy(S.id,U)})}),s.querySelectorAll("[data-home-lesson]").forEach(I=>{I.addEventListener("click",()=>{const U=Number(I.dataset.homeLesson);if(g&&g.lessons.get(U)?.unlocked===!1)return;const K=n.find(de=>de.id===U);K&&e.onOpenLesson(K)})})}const Bt="https://live.darulmaarif.ru";async function tu(){const{data:s}=await w.from("app_settings").select("value").eq("key","live_server_url").maybeSingle(),e=s?.value?.trim();return e?e.replace(/\/+$/,""):Bt}async function su(s){const{data:e,error:t}=await w.rpc("set_live_server_url",{p_url:s});if(t)throw t;return String(e||Bt)}async function au(){const{data:s,error:e}=await w.rpc("live_whoami");if(e)throw e;return s??null}async function ni(){const{data:s,error:e}=await w.rpc("live_audience_get");if(e)throw e;const t=s??{};return{male:t.male??{mode:"all",students:[]},female:t.female??{mode:"all",students:[]}}}async function ru(s,e,t){const{error:a}=await w.rpc("live_audience_set",{p_section:s,p_mode:e,p_ids:e==="selected"?t:[]});if(a)throw a}async function iu(s){const{data:e,error:t}=await w.rpc("live_notify",{p_title:s.title,p_body:s.body,p_section:s.section});if(t)throw t;return(Array.isArray(e)?e:[]).reduce((r,i)=>r+Number(i.count??0),0)}function nu(){return window.Capacitor?.getPlatform?.()==="ios"?!0:/iPad|iPhone|iPod/.test(navigator.userAgent)}class ou{liveFrame=null;liveOrigin=Bt;wakeLock=null;keepAwakeActive=!1;fullscreenMode=!1;flash=null;boundOnMessage=null;boundOnVisibility=null;authUnsubscribe=null;unmount(){this.boundOnMessage&&(window.removeEventListener("message",this.boundOnMessage),this.boundOnMessage=null),this.boundOnVisibility&&(document.removeEventListener("visibilitychange",this.boundOnVisibility),this.boundOnVisibility=null),this.authUnsubscribe&&(this.authUnsubscribe(),this.authUnsubscribe=null),this.liveFrame=null,this.fullscreenMode=!1,document.body.classList.remove("live-fullscreen-on"),this.setScreenAwake(!1)}async setScreenAwake(e,t=!1){if(!(e===this.keepAwakeActive&&!t)){this.keepAwakeActive=e;try{const a=window.Capacitor?.Plugins?.KeepAwake;a&&(e?await a.keepAwake():await a.allowSleep())}catch{}try{if(e)!this.wakeLock&&"wakeLock"in navigator&&navigator.wakeLock&&(this.wakeLock=await navigator.wakeLock.request("screen"),this.wakeLock.addEventListener("release",()=>{this.wakeLock=null}));else if(this.wakeLock){const a=this.wakeLock;this.wakeLock=null,await a.release()}}catch{this.wakeLock=null}}}async sendVkAuthToken(){if(this.liveFrame?.contentWindow)try{const{data:e}=await w.auth.getSession(),t=e.session?.access_token;t&&this.liveFrame.contentWindow.postMessage({type:"vk-auth",token:t},this.liveOrigin)}catch{}}async mount(e,t){if(this.unmount(),!t.userId||!t.profile){e.innerHTML=`
+        <section class="card" style="max-width:580px;margin:0 auto;text-align:center">
+          <div style="font-size:38px;margin-bottom:6px">📹</div>
+          <h2 style="margin:0 0 8px">Онлайн-уроки и Видеокласс</h2>
+          <p class="small muted" style="margin:0 0 16px">
+            Войдите в свой аккаунт Arabic Room, чтобы подключаться к живым онлайн-урокам с преподавателем.
+          </p>
+          <button type="button" class="btn" id="live-signin-btn">Войти в аккаунт</button>
+        </section>
+      `,e.querySelector("#live-signin-btn")?.addEventListener("click",t.onRequireSignIn);return}e.innerHTML='<div class="card"><p class="muted" style="margin:0">Подключение к Видеоклассу…</p></div>';const a=t.profile.role==="admin",r=a||t.profile.role==="teacher";let i=Bt,n=null;try{[i,n]=await Promise.all([tu(),au()])}catch(p){e.innerHTML=`
+        <div class="card">
+          <h3 style="margin:0 0 6px">Не удалось загрузить данные Видеокласса</h3>
+          <p class="small muted" style="margin:0">${h(p.message)}</p>
+        </div>
+      `;return}if(!r){const p=n?.classes??[];if(p.length===0){e.innerHTML=`
+          <section class="card" style="max-width:620px;margin:0 auto;text-align:center">
+            <div style="font-size:38px;margin-bottom:6px">👨‍🏫</div>
+            <h2 style="margin:0 0 8px">Прямой эфир доступен участникам учебных групп</h2>
+            <p class="small muted" style="margin:0 0 16px">
+              Чтобы заходить на живые онлайн-трансляции уроков, введите 6-значный код приглашения вашей мужской или женской группы в Личном кабинете.
+            </p>
+            <button type="button" class="btn gold" id="live-join-grp-btn">Ввести код группы в Личном кабинете →</button>
+          </section>
+        `,e.querySelector("#live-join-grp-btn")?.addEventListener("click",t.onOpenJoinGroup);return}if(!p.some(g=>g.live)){e.innerHTML=`
+          <section class="card" style="max-width:620px;margin:0 auto;text-align:center">
+            <div style="font-size:38px;margin-bottom:6px">🔒</div>
+            <h2 style="margin:0 0 8px">Эфир сейчас закрыт или идёт для отдельной подгруппы</h2>
+            <p class="small muted" style="margin:0">
+              Преподаватель включил выборочный доступ к текущему эфиру. Когда начнётся урок для вашей группы, вам придёт уведомление в колокольчик 🔔.
+            </p>
+          </section>
+        `;return}}try{this.liveOrigin=new URL(i).origin}catch{this.liveOrigin=Bt}const o=nu()?"camera; microphone; autoplay; screen-wake-lock":"camera; microphone; display-capture; autoplay; fullscreen; screen-wake-lock";e.innerHTML=`
+      ${this.flash?`<div class="card" style="margin-bottom:12px;border-color:var(--brand);background:var(--brand-soft)"><b>${h(this.flash)}</b></div>`:""}
+
+      <div class="live-toolbar card" id="live-toolbar-card">
+        <div class="row" style="justify-content:space-between;width:100%">
+          <div class="row" style="gap:8px">
+            <span class="badge ok">🔴 ${r?"Видеокласс преподавателя":"Прямой эфир урока"}</span>
+            <span class="small muted">Экран защищён от гашения во время эфира</span>
+          </div>
+          <div class="row" style="gap:8px">
+            ${r?`<button type="button" class="btn outline sm" id="live-open-audience">
+                     👥 Допуск учеников и рассылка ссылки
+                   </button>`:""}
+            <button type="button" class="btn outline sm" id="live-reload-frame" title="Переподключить окно эфира">
+              ↻ Обновить
+            </button>
+            <a href="${h(i)}/" target="_blank" rel="noopener" class="btn outline sm">
+              ↗ В новом окне
+            </a>
+            <button type="button" class="btn sm" id="live-toggle-fs">
+              ⛶ На весь экран
+            </button>
+          </div>
+        </div>
+
+        ${a?`
+          <details style="margin-top:10px;width:100%">
+            <summary class="small muted" style="cursor:pointer;font-weight:700">
+              🌐 Настройка адреса видеосервера (текущий: ${h(i)})
+            </summary>
+            <form id="form-live-url" class="row" style="margin-top:8px">
+              <input
+                name="url"
+                value="${h(i)}"
+                required
+                placeholder="https://live.darulmaarif.ru"
+                style="flex:1;min-width:240px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg)"
+              />
+              <button type="submit" class="btn sm">Сохранить адрес</button>
+            </form>
+            <div class="small muted" style="margin-top:6px">
+              Сервер проверяет токен сессии через функцию <code>public.live_whoami()</code> в базе Arabic Room.
+            </div>
+          </details>
+        `:""}
+      </div>
+
+      <div class="live-stage" id="live-stage-wrap">
+        <button type="button" class="live-exit-fs-btn" id="live-exit-fs" hidden>✕ Свернуть из полного экрана</button>
+        <div id="live-iframe-host" class="live-iframe-host"></div>
+      </div>
+    `;const l=e.querySelector("#live-iframe-host");if(l){const p=document.createElement("iframe");p.title=r?"Видеокласс":"Прямой эфир",p.allow=o,p.src=`${i}/`,l.appendChild(p),this.liveFrame=p,p.addEventListener("load",()=>{this.sendVkAuthToken()})}this.boundOnMessage=p=>{if(p.origin!==this.liveOrigin||!this.liveFrame||p.source!==this.liveFrame.contentWindow||!p.data)return;const f=p.data.type;f==="vk-ready"?this.sendVkAuthToken():f==="vk-need-auth"&&w.auth.refreshSession().then(()=>this.sendVkAuthToken(),()=>this.sendVkAuthToken())},window.addEventListener("message",this.boundOnMessage);const{data:c}=w.auth.onAuthStateChange(p=>{(p==="TOKEN_REFRESHED"||p==="SIGNED_IN")&&this.sendVkAuthToken()});this.authUnsubscribe=()=>c.subscription.unsubscribe(),this.setScreenAwake(!0),this.boundOnVisibility=()=>{document.visibilityState==="visible"&&this.keepAwakeActive&&this.setScreenAwake(!0,!0)},document.addEventListener("visibilitychange",this.boundOnVisibility),e.querySelector("#live-open-audience")?.addEventListener("click",t.onOpenAudienceSettings),e.querySelector("#live-reload-frame")?.addEventListener("click",()=>{this.liveFrame&&(this.liveFrame.src=`${i}/`)});const d=e.querySelector("#live-stage-wrap"),u=e.querySelector("#live-exit-fs"),m=p=>{this.fullscreenMode=p,d?.classList.toggle("fullscreen",p),document.body.classList.toggle("live-fullscreen-on",p),u&&(u.hidden=!p)};e.querySelector("#live-toggle-fs")?.addEventListener("click",()=>{m(!this.fullscreenMode)}),u?.addEventListener("click",()=>m(!1)),e.querySelector("#form-live-url")?.addEventListener("submit",async p=>{p.preventDefault();const f=new FormData(p.target),g=String(f.get("url")||"").trim();if(g)try{const b=await su(g);this.flash=`✓ Адрес видеосервера обновлён: ${b}`,await this.mount(e,t)}catch(b){this.flash=`Ошибка сохранения адреса: ${b.message}`,await this.mount(e,t)}})}}const oi=[{key:"listening",icon:Bd,titleKey:"skill_listening",descKey:"skill_listening_desc"},{key:"speaking",icon:zd,titleKey:"skill_speaking",descKey:"skill_speaking_desc"},{key:"reading",icon:Fd,titleKey:"skill_reading",descKey:"skill_reading_desc"},{key:"writing",icon:Hd,titleKey:"skill_writing",descKey:"skill_writing_desc"},{key:"grammar_vocab",icon:Wd,titleKey:"skill_grammar",descKey:"skill_grammar_desc"}];function lu(s,e){const t=Y.prefs.lang,a=i=>C(t,i);if(e.subTab==="skills"&&e.activeSkill){const i=oi.find(o=>o.key===e.activeSkill);s.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-bottom:14px">
+        <button type="button" class="btn outline sm" id="practice-skill-back">${h(a("prac_back_all"))}</button>
+        <span class="badge ok">${h(i?a(i.titleKey):"")}</span>
+      </div>
+      <div id="practice-skill-runner"></div>
+    `,s.querySelector("#practice-skill-back")?.addEventListener("click",e.onClearActiveSkill);const n=s.querySelector("#practice-skill-runner");n&&new Qt().mount(n,{exercises:e.skillExercises,harakatMode:e.harakatMode,finalCheckMode:!1});return}s.innerHTML=`
+    <div class="section-page-head">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">${h(a("prac_title"))}</h1>
+        <p class="small muted" style="margin:0">
+          ${h(a("prac_sub"))}
+        </p>
+      </div>
+    </div>
+
+    <div class="practice-subnav" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${e.subTab==="words"}"
+        class="practice-subbtn ${e.subTab==="words"?"active":""}"
+        data-practice-sub="words"
+      >
+        ${h(a("prac_sub_words"))}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${e.subTab==="skills"}"
+        class="practice-subbtn ${e.subTab==="skills"?"active":""}"
+        data-practice-sub="skills"
+      >
+        ${h(a("prac_sub_skills"))}
+      </button>
+    </div>
+
+    <div id="practice-sub-slot"></div>
+  `,s.querySelectorAll("[data-practice-sub]").forEach(i=>{i.addEventListener("click",()=>{const n=i.dataset.practiceSub||"words";e.onChangeSubTab(n)})});const r=s.querySelector("#practice-sub-slot");if(r){if(e.subTab==="words"){e.wordsSrsView.mount(r,{studentId:e.studentId,profile:e.profile,harakatMode:e.harakatMode,unlockedWordIds:e.unlockedWordIds??null,onRequireSignIn:e.onRequireSignIn,onProfileUpdated:e.onProfileUpdated});return}r.innerHTML=`
+    <div class="grid" style="margin-top:0">
+      ${oi.map(i=>`
+        <article class="card skill-practice-card">
+          <div class="skill-icon-box">${i.icon}</div>
+          <h3>${h(a(i.titleKey))}</h3>
+          <p class="small muted" style="margin:6px 0 14px">${h(a(i.descKey))}</p>
+          <button type="button" class="btn outline sm" data-start-skill="${i.key}">${h(a("prac_start_ex"))}</button>
+        </article>
+      `).join("")}
+    </div>
+  `,r.querySelectorAll("[data-start-skill]").forEach(i=>{i.addEventListener("click",()=>{e.onStartSkill(i.dataset.startSkill)})})}}class cu{choosingGoal=!1;subTab="dictionary";filter="all";searchQuery="";flash=null;async mount(e,t){const a=Y.prefs.lang,r=i=>C(a,i);e.innerHTML=`<div class="card"><p class="muted" style="margin:0">${h(r("srs_loading"))}</p></div>`;try{let i=await Hr(t.studentId,t.profile?.tz||"Europe/Moscow",t.unlockedWordIds??null);const n=async()=>{await t.onProfileUpdated(),i=await Hr(t.studentId,t.profile?.tz||"Europe/Moscow",t.unlockedWordIds??null),o()},o=()=>{const l=i.words.filter(m=>ha(i.progressMap.get(m.id))),c=i.words.filter(m=>i.favorites.has(m.id)),d=i.words.filter(m=>{const p=i.progressMap.get(m.id);return!!(p&&p.stage>0&&p.stage<3&&!p.known)}),u=i.words.filter(m=>Es(i.progressMap.get(m.id)));e.innerHTML=`
+          ${this.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand);background:var(--brand-soft)"><b>${h(this.flash)}</b></div>`:""}
+
+          <!-- Верхний блок: Ежедневная норма + Тренировка дня (точно по эталону движка) -->
+          <div class="srs-top-cards">
+            ${this.renderDailyNormCard(i,t)}
+            ${this.renderTrainingOfDayCard(i,t)}
+          </div>
+
+          <!-- Переключатель разделов Части 7 ТЗ: Личный словарь / Статистика и история -->
+          <nav class="lesson-tabs" style="margin:22px 0 14px">
+            <button type="button" class="ltab ${this.subTab==="dictionary"?"active":""}" data-srs-sub="dictionary">
+              ${h(r("srs_dict_tab"))} (${i.words.length}${i.totalProgramWords>i.words.length?` / ${i.totalProgramWords}`:""})
+            </button>
+            <button type="button" class="ltab ${this.subTab==="stats"?"active":""}" data-srs-sub="stats">
+              ${h(r("srs_stats_tab"))} (${i.history.length})
+            </button>
+          </nav>
+
+          ${this.subTab==="dictionary"?this.renderPersonalDictionary(i,t,{favWords:c,difficultWords:l,learningWords:d,learnedWords:u}):this.renderRetentionStatsAndHistory(i,t,{favCount:c.length,difficultCount:l.length,learningCount:d.length,learnedCount:u.length})}
+        `,this.bindEvents(e,i,t,o,n,{favWords:c,difficultWords:l,learningWords:d,learnedWords:u})};o()}catch(i){e.innerHTML=`<div class="card"><p style="color:var(--danger)">Ошибка загрузки раздела повторения: ${h(i.message)}</p></div>`}}renderDailyNormCard(e,t){const a=t.profile?.daily_goal||null,r=Math.max(1,Js(e.words,e.progressMap));if(!a||this.choosingGoal){const x=Y.prefs.lang,E=S=>C(x,S);return`
+        <section class="card srs-norm-card">
+          <span class="badge warn">${h(E("home_daily_norm"))}</span>
+          <h2 style="margin:10px 0 6px;font-size:22px">${h(E("srs_how_many_words"))}</h2>
+          <p class="muted small" style="margin:0 0 14px">
+            ${h(E("srs_pick_tier_sub"))}
+          </p>
+
+          <div class="srs-goals-grid">
+            ${hd.map(S=>`
+              <button
+                type="button"
+                class="srs-goal-card ${a===S.goal?"active":""}"
+                data-pick-goal="${S.goal}"
+              >
+                <b style="font-size:18px">${h(S.title)}</b>
+                <span style="font-weight:600">${S.goal} ${Ss(S.goal,["слово","слова","слов"])} в день</span>
+                <span class="small muted">
+                  около ${S.minutes} мин в день · доступный словарь за ${pd(Math.ceil(r/S.goal))}
+                </span>
+              </button>
+            `).join("")}
+          </div>
+
+          ${a?'<div style="margin-top:14px"><button type="button" class="settings-pill" id="srs-cancel-goal">Отмена</button></div>':""}
+        </section>
+      `}const i=Y.prefs.lang,n=x=>C(i,x),o=x=>n(x===3?"srs_tier_3":x===5?"srs_tier_5":x===7?"srs_tier_7":"srs_tier_10"),l=x=>x==="intro"?n("srs_step_intro"):x==="speak"?n("srs_step_speak"):x==="practice"?n("srs_step_practice"):x==="review"?n("srs_step_review"):x==="final"?n("srs_step_final"):ua[x]||x,c=e.words.filter(x=>Es(e.progressMap.get(x.id))).length,d=e.words.filter(x=>md(e.progressMap.get(x.id))).length,u=Nt(e.words,e.progressMap,e.todayStr,999).length,m=e.todayLog,p=`
+      <div class="row" style="justify-content:space-between">
+        <span class="badge warn">${h(o(a))} · ${a} ${h(n("home_unit_words_day"))}</span>
+        <button type="button" class="settings-pill" id="srs-change-goal" style="padding:5px 14px;font-size:13.5px">${h(n("srs_change_goal"))}</button>
+      </div>
+    `,f=`
+      <p class="muted small" style="margin:12px 0 0">
+        ${h(n("srs_total_learned"))}: <b style="color:var(--ink)">${c}</b> / ${e.words.length} · ${h(n("srs_due_today"))}: <b style="color:var(--ink)">${u}</b><br />
+        ${h(n("srs_confirmed"))}: <b style="color:var(--ink)">${d}</b>
+      </p>
+      <div style="margin-top:8px">
+        ${u>0?`<span class="badge ${u>ps?"danger-badge":"warn"}">${h(n("srs_waiting_review"))}: <b>${u}</b></span>`:`<span class="badge ok">${h(n("srs_no_reviews"))}</span>`}
+      </div>
+      ${u>ps?`<p class="muted small" style="margin:8px 0 0">
+               ${h(n("srs_waiting_review"))}: ${u}
+             </p>`:""}
+    `;if(m?.completed_at){const x=Js(e.words,e.progressMap)>0&&u<=ps;return`
+        <section class="card srs-norm-card">
+          ${p}
+          <div style="margin-top:12px">
+            <span class="badge ok">${h(n("srs_norm_done_badge"))}</span>
+          </div>
+          <h3 style="margin:10px 0 2px;font-size:21px">
+            ${m.new_ids.length} / ${m.review_ids.length}${m.accuracy!=null?` · ${m.accuracy}%`:""}
+          </h3>
+          ${f}
+          ${x?`<div style="margin-top:14px">
+                   <button type="button" class="btn outline sm" id="srs-start-extra">${h(n("srs_extra_3"))}</button>
+                 </div>`:""}
+        </section>
+      `}let g=0,b=0,v=[];if(m?(g=m.new_ids.length,b=m.review_ids.length,v=pa(m.new_ids,m.review_ids).map(x=>[l(x),!!m.steps[x]])):(g=ms(e.words,e.progressMap,Kr(a,u)).length,b=Nt(e.words,e.progressMap,e.todayStr,Fr[a]).length,v=pa(Array.from({length:g},(x,E)=>E),Array.from({length:b},(x,E)=>E)).map(x=>[l(x),!1])),g===0&&b===0){const x=e.totalProgramWords>e.words.length;return`
+        <section class="card srs-norm-card">
+          ${p}
+          <h3 style="margin:14px 0 4px">${x?"Все слова открытых уроков уже взяты в изучение!":"Все доступные слова программы освоены!"}</h3>
+          <p class="muted small" style="margin:0">${x?"Сдайте следующий урок в разделе «Обучение», чтобы открыть новую порцию слов, или возвращайтесь завтра на интервальное повторение.":"Новых слов пока нет, и очередь повторений на сегодня чиста. Возвращайтесь завтра."}</p>
+          ${f}
+        </section>
+      `}const y=v.filter(([,x])=>x).length,k=Math.max(1,v.length),$=2*Math.PI*34;return`
+      <section class="card srs-norm-card">
+        ${p}
+
+        <div class="srs-ring-row">
+          <div class="srs-ring">
+            <svg width="84" height="84" viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="34" fill="none" stroke="var(--border)" stroke-width="8" />
+              <circle
+                cx="42"
+                cy="42"
+                r="34"
+                fill="none"
+                stroke="var(--ok)"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="${$*y/k} ${$}"
+                transform="rotate(-90 42 42)"
+              />
+            </svg>
+            <b>${y}/${k}</b>
+          </div>
+          <div>
+            <h3 style="margin:0 0 4px;font-size:20px">
+              ${h(b>0?n("srs_today_plan_rev").replace("{n}",String(g)).replace("{r}",String(b)):n("srs_today_plan").replace("{n}",String(g)))}
+            </h3>
+            <p class="muted small" style="margin:0">${h(n("srs_pass_steps_hint"))}</p>
+          </div>
+        </div>
+
+        <div class="srs-steps-pills">
+          ${v.map(([x,E])=>`
+            <span class="srs-step-chip ${E?"done":""}">
+              <i>${E?"✓":"•"}</i> ${h(x)}
+            </span>
+          `).join("")}
+        </div>
+
+        <button type="button" class="btn" id="srs-start-norm" style="width:100%;margin-top:12px">
+          ${h(y>0?n("srs_continue_norm"):n("srs_start_norm"))}
+        </button>
+
+        ${f}
+      </section>
+    `}renderTrainingOfDayCard(e,t){const a=o=>C(Y.prefs.lang,o),r=Vr(e),i=!!e.todayTraining,n=r.length;return`
+      <section class="card srs-train-card">
+        <div class="row" style="justify-content:space-between">
+          <span class="badge warn">${h(a("srs_train_badge"))}</span>
+          ${i?`<span class="badge ok">${h(a("srs_train_done"))}</span>`:""}
+        </div>
+
+        ${t.studentId?n===0&&!i?`<p class="muted small" style="margin:12px 0 0">
+                 ${h(a("srs_empty_cat"))}
+               </p>`:`<p class="muted small" style="margin:12px 0 16px">
+                 ${n>0?h(a("srs_train_desc").replace("{n}",String(n))):h(a("srs_no_reviews"))}
+               </p>
+               ${n>0?`<button type="button" class="btn ${i?"outline":""}" id="srs-start-training">
+                        ${h(a(i?"srs_train_again":"srs_train_btn"))}
+                      </button>`:""}`:`<p class="muted small" style="margin:12px 0 14px">
+                 ${h(a("auth_desc_signin"))}
+               </p>
+               <button type="button" class="btn outline sm" id="srs-goto-signin">${h(a("sign_in"))}</button>`}
+      </section>
+    `}renderPersonalDictionary(e,t,a){const r=this.filter==="favorites"?a.favWords:this.filter==="difficult"?a.difficultWords:this.filter==="learning"?a.learningWords:this.filter==="learned"?a.learnedWords:e.words,i=this.searchQuery.trim().toLowerCase(),n=i?r.filter(l=>l.ru.toLowerCase().includes(i)||l.ar_vocalized.includes(i)||l.ar_plain.includes(i)||l.root&&l.root.includes(i)||l.transcription&&l.transcription.toLowerCase().includes(i)):r,o=l=>C(Y.prefs.lang,l);return`
+      <div class="card" style="margin-bottom:14px">
+        <div class="row" style="justify-content:space-between;gap:12px">
+          <div class="row" style="gap:6px">
+            <button type="button" class="seg-btn ${this.filter==="all"?"active":""}" data-dict-filter="all">
+              ${h(o("srs_filter_all"))} (${e.words.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="favorites"?"active":""}" data-dict-filter="favorites">
+              ${h(o("srs_filter_fav"))} (${a.favWords.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="difficult"?"active":""}" data-dict-filter="difficult">
+              ${h(o("srs_filter_hard"))} (${a.difficultWords.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="learning"?"active":""}" data-dict-filter="learning">
+              ${h(o("srs_filter_learning"))} (${a.learningWords.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="learned"?"active":""}" data-dict-filter="learned">
+              ${h(o("srs_filter_learned"))} (${a.learnedWords.length})
+            </button>
+          </div>
+
+          ${n.length>=2?`<button type="button" class="btn gold sm" id="srs-custom-drill">
+                   ${h(o("srs_drill_list"))} (${Math.min(12,n.length)})
+                 </button>`:""}
+        </div>
+
+        <div style="margin-top:12px">
+          <input
+            type="search"
+            id="srs-dict-search"
+            class="admin-select"
+            placeholder="${h(o("srs_search_ph"))}"
+            value="${h(this.searchQuery)}"
+          />
+        </div>
+      </div>
+
+      ${n.length===0?`<div class="card"><p class="muted" style="margin:0">${h(o("srs_empty_cat"))}</p></div>`:`
+        <div class="vocab-grid">
+          ${n.map(l=>{const c=e.progressMap.get(l.id),d=e.favorites.has(l.id);return this.renderWordCard(l,c,d,t.harakatMode)}).join("")}
+        </div>
+      `}
+    `}renderWordCard(e,t,a,r){const i=l=>C(Y.prefs.lang,l);let n=`<span class="badge">${h(i("srs_badge_new"))}</span>`;t?.known||t&&t.stage>=3?n=`<span class="badge ok">${h(i("srs_badge_learned"))}${t.interval_days?` · ${t.interval_days} ${h(i("home_unit_days"))}`:""}</span>`:t&&t.stage>0&&(n=`<span class="badge warn">${h(i("srs_badge_stage"))} ${t.stage}/5${t.next_review?` · ${h(i("srs_badge_rev"))} ${t.next_review.slice(5)}`:""}</span>`);const o=ha(t)?`<span class="badge danger-badge">${h(i("srs_badge_hard"))}</span>`:"";return`
+      <article class="card vocab-card">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:6px">
+            ${n}
+            ${o}
+          </div>
+          <div class="row" style="gap:6px">
+            <button
+              type="button"
+              class="icon-btn ${a?"fav-active":""}"
+              title="${a?"Убрать из избранного":"В избранное"}"
+              data-toggle-fav="${e.id}"
+            >${a?"★":"☆"}</button>
+            <button type="button" class="icon-btn" title="Прослушать" data-dict-say="${e.id}">
+              ${ae}
+            </button>
+          </div>
+        </div>
+
+        <div class="ar vocab-ar">${h(X(e.ar_vocalized,r))}</div>
+        ${e.transcription?`<div class="small muted">[${h(e.transcription)}]</div>`:""}
+        <div class="vocab-ru">${h(e.ru)}</div>
+
+        <div class="vocab-meta">
+          ${e.part_of_speech?`<span>${h(Ta(e.part_of_speech))}</span>`:""}
+          ${e.root?`<span>${h(i("srs_root"))}: <b class="ar">${h(e.root)}</b></span>`:""}
+          ${e.plural_ar?`<span>${h(i("srs_plural"))}: <b class="ar">${h(X(e.plural_ar,r))}</b></span>`:""}
+        </div>
+      </article>
+    `}renderRetentionStatsAndHistory(e,t,a){const r=Math.max(1,e.words.length),i=Math.max(0,e.words.length-a.learningCount-a.learnedCount),n=e.history.filter(c=>c.is_correct).length,o=e.history.length>0?Math.round(n/e.history.length*100):100,l=new Map(e.words.map(c=>[c.id,c]));return`
+      <div class="grid" style="margin-top:0;margin-bottom:16px">
+        <div class="card">
+          <div class="small muted">Твёрдо выучено</div>
+          <div style="font-size:30px;font-weight:800;color:var(--ok)">${a.learnedCount}</div>
+          <div class="small muted">из ${e.words.length} доступных слов</div>
+        </div>
+        <div class="card">
+          <div class="small muted">На интервальном закреплении</div>
+          <div style="font-size:30px;font-weight:800">${a.learningCount}</div>
+          <div class="small muted">Сложных слов: <b>${a.difficultCount}</b> · Избранных: <b>${a.favCount}</b></div>
+        </div>
+        <div class="card">
+          <div class="small muted">Точность последних ответов</div>
+          <div style="font-size:30px;font-weight:800;color:var(--brand)">${o}%</div>
+          <div class="small muted">Серия дней: <b>${t.profile?.streak??0}</b> · Очки: <b>${t.profile?.xp??0}</b></div>
+        </div>
+      </div>
+
+      <section class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">Распределение словарного запаса по памяти</h3>
+        <div class="list-stack" style="gap:10px">
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:14px">
+              <span>✓ Выучено и закреплено (интервал 7–180 дней)</span>
+              <b>${a.learnedCount}</b>
+            </div>
+            <div class="progress-track"><i style="width:${Math.round(a.learnedCount/r*100)}%;background:var(--ok)"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:14px">
+              <span>🌱 Первичное закрепление (интервал 1–6 дней)</span>
+              <b>${a.learningCount}</b>
+            </div>
+            <div class="progress-track"><i style="width:${Math.round(a.learningCount/r*100)}%;background:var(--gold)"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:14px">
+              <span>📖 Новые слова в очереди программы</span>
+              <b>${i}</b>
+            </div>
+            <div class="progress-track"><i style="width:${Math.round(i/r*100)}%"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin:0 0 10px">История повторений (${e.history.length})</h3>
+        ${e.history.length===0?'<p class="small muted" style="margin:0">История появится сразу после выполнения первой Ежедневной нормы или Тренировки дня.</p>':`
+          <div class="table-wrap">
+            <table class="gram-table">
+              <thead>
+                <tr>
+                  <th>Слово</th>
+                  <th>Перевод</th>
+                  <th>Результат</th>
+                  <th>Этап памяти</th>
+                  <th>Дата и время</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${e.history.map(c=>{const d=c.word_id?l.get(c.word_id):void 0,u=new Date(c.reviewed_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});return`
+                      <tr>
+                        <td class="ar" style="font-size:21px">${h(d?X(d.ar_vocalized,t.harakatMode):"—")}</td>
+                        <td>${h(d?.ru||"—")}</td>
+                        <td>${c.is_correct?`<span class="badge ok">✓ Верно${c.rating===3?" · Легко":c.rating===1?" · Трудно":""}</span>`:'<span class="badge danger-badge">✕ Ошибка</span>'}</td>
+                        <td class="small muted">${c.stage_before??0} → <b>${c.stage_after??0}</b></td>
+                        <td class="small muted">${h(u)}</td>
+                      </tr>
+                    `}).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `}bindEvents(e,t,a,r,i,n){e.querySelectorAll("[data-srs-sub]").forEach(c=>{c.addEventListener("click",()=>{this.subTab=c.dataset.srsSub||"dictionary",r()})}),e.querySelector("#srs-goto-signin")?.addEventListener("click",a.onRequireSignIn),e.querySelector("#srs-change-goal")?.addEventListener("click",()=>{this.choosingGoal=!0,r()}),e.querySelector("#srs-cancel-goal")?.addEventListener("click",()=>{this.choosingGoal=!1,r()}),e.querySelectorAll("[data-pick-goal]").forEach(c=>{c.addEventListener("click",async()=>{if(!a.studentId){this.flash="Войдите или зарегистрируйтесь, чтобы сохранить ваш индивидуальный план повторений.",a.onRequireSignIn();return}const d=Number(c.dataset.pickGoal);try{await fd(d),this.choosingGoal=!1,this.flash=t.todayLog?"Уровень сохранён! Сегодняшний начатый план не меняется, новый объём вступит в силу завтра.":`✓ Выбран уровень: ${d} ${Ss(d,["новое слово","новых слова","новых слов"])} в день!`,await i()}catch(u){this.flash=`Ошибка сохранения уровня: ${u.message}`,await i()}})});const o=()=>{const c=ms(t.words,t.progressMap,3,t.todayLog?.new_ids??[]);if(!c.length){this.flash="Новых слов в доступных уроках пока больше нет.",this.mount(e,a);return}Mt.openDailyNorm({log:{student_id:a.studentId||"",day:t.todayStr,goal:3,new_ids:c.map(d=>d.id),review_ids:[],steps:{},accuracy:null,completed_at:null},extraMode:!0,allWords:t.words,harakatMode:a.harakatMode,currentStreak:a.profile?.streak??0,onFinished:i})};e.querySelector("#srs-start-extra")?.addEventListener("click",o),e.querySelector("#srs-start-norm")?.addEventListener("click",async()=>{if(!a.studentId||!a.profile?.daily_goal){a.onRequireSignIn();return}try{let c=t.todayLog;if(!c){const d=a.profile.daily_goal,u=Nt(t.words,t.progressMap,t.todayStr,999).length,m=ms(t.words,t.progressMap,Kr(d,u)),p=Nt(t.words,t.progressMap,t.todayStr,Fr[d]);c=await gd(m.map(f=>f.id),p.map(f=>f.id))}Mt.openDailyNorm({log:c,extraMode:!1,allWords:t.words,harakatMode:a.harakatMode,currentStreak:a.profile.streak,onFinished:i,onStartExtra:Js(t.words,t.progressMap)>c.new_ids.length?o:void 0})}catch(c){this.flash=`Не удалось запустить норму: ${c.message}`,await i()}}),e.querySelector("#srs-start-training")?.addEventListener("click",()=>{const c=Vr(t);c.length&&Mt.openWorkout({title:"Тренировка дня",targetWords:c,allWords:t.words,harakatMode:a.harakatMode,isOfficialDailyTraining:!0,alreadyRewardedToday:!!t.todayTraining,studentSignedIn:!!a.studentId,onFinished:i})}),e.querySelectorAll("[data-dict-filter]").forEach(c=>{c.addEventListener("click",()=>{this.filter=c.dataset.dictFilter||"all",r()})});const l=e.querySelector("#srs-dict-search");l?.addEventListener("input",()=>{this.searchQuery=l.value;const c=l.selectionStart??this.searchQuery.length;r();const d=e.querySelector("#srs-dict-search");d&&(d.focus(),d.setSelectionRange(c,c))}),e.querySelector("#srs-custom-drill")?.addEventListener("click",()=>{const d=(this.filter==="favorites"?n.favWords:this.filter==="difficult"?n.difficultWords:this.filter==="learning"?n.learningWords:this.filter==="learned"?n.learnedWords:t.words).slice(0,12);d.length<2||Mt.openWorkout({title:this.filter==="favorites"?"Тренировка избранных слов":this.filter==="difficult"?"Отработка сложных слов":"Индивидуальная тренировка",targetWords:d,allWords:t.words,harakatMode:a.harakatMode,isOfficialDailyTraining:!1,alreadyRewardedToday:!0,studentSignedIn:!!a.studentId,onFinished:i})}),e.querySelectorAll("[data-dict-say]").forEach(c=>{c.addEventListener("click",()=>{const d=t.words.find(u=>u.id===Number(c.dataset.dictSay));d&&G.speakArabic(d.ar_vocalized,"m",d.audio_url)})}),e.querySelectorAll("[data-toggle-fav]").forEach(c=>{c.addEventListener("click",async()=>{const d=Number(c.dataset.toggleFav),u=t.favorites.has(d),m=await Zi(a.studentId,d,u);m?t.favorites.add(d):t.favorites.delete(d),c.textContent=m?"★":"☆",c.classList.toggle("fav-active",m)})})}}const st={written:"✍️ Письменная работа / фото тетради",mix:"🧩 Интерактивный тест по уроку (микс)",ar2ru:"📖 Словарь: арабский → русский",ru2ar:"🔤 Словарь: русский → арабский",listen_pick:"🎧 Аудирование",build_sentence:"🧱 Сборка предложений",cards:"🗂 Карточки и упражнения"};function _a(s){return s==="male"?"Мужская группа":s==="female"?"Женская группа":"Общая группа"}async function du(s,e){let t=w.from("groups").select("*").order("created_at",{ascending:!1});e||(t=t.eq("teacher_id",s));const{data:a,error:r}=await t;if(r)throw r;return a??[]}async function uu(s){const{data:e,error:t}=await w.from("groups").insert({teacher_id:s.teacherId,name:s.name.trim(),section:s.section,current_level_id:s.currentLevelId}).select("*").single();if(t)throw t;return e}async function hu(s,e){const{error:t}=await w.from("groups").update(e).eq("id",s);if(t)throw t}async function pu(s){const{data:e,error:t}=await w.rpc("regenerate_group_invite_code",{p_group_id:s});if(t)throw t;return String(e||"")}async function mu(s,e){const{error:t}=await w.from("group_members").delete().eq("group_id",s).eq("student_id",e);if(t)throw t}async function li(s){const{data:e,error:t}=await w.rpc("get_group_gradebook",{p_group_id:s});if(t)throw t;return Array.isArray(e)?e:[]}async function fu(s){const{data:e,error:t}=await w.from("assignments").select("*").eq("group_id",s).order("created_at",{ascending:!1});if(t)throw t;return e??[]}async function gu(s){const{data:e,error:t}=await w.rpc("create_group_assignment",{p_group_id:s.groupId,p_lesson_id:s.lessonId,p_title:s.title,p_type:s.type,p_question_count:s.questionCount,p_instructions:s.instructions||null,p_due_date:s.dueDate||null,p_ref_body:s.refBody||null,p_notify:s.notify});if(t)throw t;return e}async function _u(s){const{error:e}=await w.from("assignments").delete().eq("id",s);if(e)throw e}async function vu(s){const[e,t]=await Promise.all([w.from("submissions").select("*, profiles(full_name)").eq("assignment_id",s).order("submitted_at",{ascending:!1}),w.from("written_subs").select("*, profiles(full_name)").eq("assignment_id",s).order("updated_at",{ascending:!1})]);if(e.error)throw e.error;if(t.error)throw t.error;return{quiz:e.data??[],written:t.data??[]}}async function bu(s){const{data:e,error:t}=await w.rpc("review_written_homework",{p_submission_id:s.submissionId,p_status:s.status,p_comment:s.comment});if(t)throw t;return e}async function yu(s,e){const{error:t}=await w.from("submissions").update({teacher_comment:e.trim()||null}).eq("id",s);if(t)throw t}async function ln(s){if(!s.length)return[];const e=[];for(const t of s){const{data:a}=await w.storage.from("homework").createSignedUrl(t,3600);if(a?.signedUrl){const r=t.split("/");e.push({path:t,url:a.signedUrl,name:r[r.length-1]||"Файл"})}}return e}async function wu(s){const{data:e,error:t}=await w.rpc("send_teacher_message",{p_title:s.title,p_body:s.body,p_audience:s.audience,p_audience_ref:s.audienceRef,p_assignment_id:null});if(t)throw t;return(async()=>{try{let a=[];if(s.audience==="student"&&s.audienceRef)a=[s.audienceRef];else if(s.audience==="group"&&s.audienceRef){const{data:r}=await w.from("group_members").select("student_id").eq("group_id",s.audienceRef);a=(r??[]).map(i=>i.student_id)}a.length>0&&await w.functions.invoke("send-push",{body:{student_ids:a,title:s.title,body:s.body,data:{audience:s.audience}}})}catch{}})(),Number(e??0)}async function ku(s){const{data:e,error:t}=await w.from("messages").select("*").eq("sender_id",s).order("created_at",{ascending:!1}).limit(25);if(t)throw t;return e??[]}async function $u(s){const{data:e,error:t}=await w.from("group_members").select("group_id, groups(*)").eq("student_id",s);if(t)throw t;const a=[];for(const p of e??[])p.groups&&!p.groups.archived_at&&a.push(p.groups);if(!a.length)return{groups:[],assignments:[],quizSubs:{},writtenSubs:{},refs:{}};const r=a.map(p=>p.id),[i,n,o,l]=await Promise.all([w.from("assignments").select("*").in("group_id",r).order("created_at",{ascending:!1}),w.from("submissions").select("*").eq("student_id",s),w.from("written_subs").select("*").eq("student_id",s),w.from("assignment_refs").select("assignment_id, body")]),c=i.data??[],d={};for(const p of n.data??[])d[p.assignment_id]=p;const u={};for(const p of o.data??[])u[p.assignment_id]=p;const m={};for(const p of l.data??[])p.body&&(m[p.assignment_id]=p.body);return{groups:a,assignments:c,quizSubs:d,writtenSubs:u,refs:m}}async function xu(s){const{error:e}=await w.rpc("leave_group",{p_group_id:s});if(e)throw e}async function Su(s){const{data:e,error:t}=await w.rpc("get_homework_questions",{p_assignment_id:s});if(t)throw t;return e??[]}async function Eu(s,e,t){const{data:a,error:r}=await w.rpc("submit_homework_quiz",{p_assignment_id:s,p_score:Math.round(e),p_answers:t??[]});if(r)throw r;return a}async function Tu(s,e,t){const a=Array.from(t).slice(0,10),r=[];for(let i=0;i<a.length;i++){const n=a[i],o=n.name.replace(/[^a-zA-Z0-9._-]/g,"_"),l=`${s}/${e}/${Date.now()}_${i+1}_${o}`,{error:c}=await w.storage.from("homework").upload(l,n,{upsert:!0,contentType:n.type||"image/jpeg"});if(c)throw c;r.push(l)}return r}async function Au(s){const{data:e,error:t}=await w.rpc("submit_written_homework",{p_assignment_id:s.assignmentId,p_note:s.note,p_files:s.files});if(t)throw t;return e}async function Lu(s){const{data:e,error:t}=await w.from("message_recipients").select("message_id, read_at, messages(id, title, body, audience_label, assignment_id, created_at)").eq("student_id",s).order("message_id",{ascending:!1}).limit(30);if(t)throw t;const a=[];for(const r of e??[])r.messages&&a.push({message_id:r.message_id,read_at:r.read_at,title:r.messages.title,body:r.messages.body,audience_label:r.messages.audience_label,assignment_id:r.messages.assignment_id,created_at:r.messages.created_at});return a.sort((r,i)=>r.created_at<i.created_at?1:-1),a}async function Zs(s){await w.rpc("mark_message_read",{p_message_id:s})}async function Ru(){await w.rpc("mark_all_messages_read")}async function Iu(s,e){let t={groups:[],assignments:[],quizSubs:{},writtenSubs:{},refs:{}},a=null,r=[],i={},n=null;const o=async()=>{t=await $u(e.studentId),i={};for(const[c,d]of Object.entries(t.writtenSubs))d.files?.length&&(i[c]=await ln(d.files))},l=()=>{if(a){const c=a;s.innerHTML=`
+        <section class="card" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px">
+            <div>
+              <span class="badge ok">${h(st[c.type])}</span>
+              <h3 style="margin:6px 0 0">${h(c.title)}</h3>
+            </div>
+            <button type="button" class="btn outline sm" id="hw-quiz-cancel">← К списку заданий</button>
+          </div>
+          <div id="hw-runner-slot"></div>
+        </section>
+      `,s.querySelector("#hw-quiz-cancel")?.addEventListener("click",()=>{a=null,l()});const d=s.querySelector("#hw-runner-slot");d&&new Qt().mount(d,{exercises:r,harakatMode:e.harakatMode,finalCheckMode:!1,onComplete:async(u,m)=>{await Eu(c.id,u,m),a=null,n=`✓ Домашнее задание «${c.title}» сдано (${u}%)! Начислено +25 XP за первое выполнение.`,await o(),l(),await e.onChanged()}});return}s.innerHTML=`
+      ${n?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${h(n)}</b></div>`:""}
+
+      <div class="srs-top-cards" style="margin-bottom:16px">
+        <!-- Мои группы + Вход по коду приглашения -->
+        <section class="card">
+          <h3 style="margin:0 0 8px">👨‍🏫 Учебная группа преподавателя</h3>
+          ${t.groups.length===0?`<p class="small muted" style="margin:0 0 12px">
+                   Вы пока учитесь самостоятельно. Если у вас есть наставник, введите 6-значный код приглашения группы:
+                 </p>`:`
+                <div class="list-stack" style="margin-bottom:12px">
+                  ${t.groups.map(c=>`
+                    <div class="admin-item-row" style="padding:10px 12px">
+                      <div>
+                        <b>${h(c.name)}</b>
+                        <div class="small muted">${h(_a(c.section))} · код ${h(c.invite_code)}</div>
+                      </div>
+                      <button type="button" class="btn outline sm" data-leave-group="${c.id}" data-group-name="${h(c.name)}">Выйти</button>
+                    </div>
+                  `).join("")}
+                </div>
+                <p class="small muted" style="margin:0 0 8px">Присоединиться к ещё одной группе:</p>
+              `}
+          <form id="join-group-form" class="row">
+            <input
+              name="code"
+              placeholder="КОД ГРУППЫ"
+              maxlength="12"
+              class="admin-select"
+              style="width:170px;text-transform:uppercase;font-weight:700"
+            />
+            <button class="btn sm" type="submit">Вступить в группу</button>
+          </form>
+        </section>
+
+        ${t.groups.length===0&&t.assignments.length===0?"":`<!-- Сводка по домашним заданиям -->
+        <section class="card">
+          <h3 style="margin:0 0 8px">📝 Мои домашние задания (${t.assignments.length})</h3>
+          ${t.assignments.length===0?`<p class="small muted" style="margin:0">
+                   Преподаватель пока не назначил новых домашних заданий вашей группе.
+                 </p>`:`
+                <p class="small muted" style="margin:0">
+                  За каждое сданное домашнее задание начисляется <b>+25 очков опыта (XP)</b>. В письменных заданиях можно прикрепить фото своей тетради (JPEG, PNG, WebP или PDF).
+                </p>
+              `}
+        </section>`}
+      </div>
+
+      ${t.assignments.length>0?`
+        <section class="card" style="margin-bottom:16px">
+          <h3 style="margin:0 0 12px">Список заданий группы</h3>
+          <div class="list-stack">
+            ${t.assignments.map(c=>{const d=t.groups.find(m=>m.id===c.group_id)?.name||"Группа";if(c.type==="written"){const m=t.writtenSubs[c.id],p=i[c.id]??[],f=t.refs[c.id],g=m?m.status==="checked"?'<span class="badge ok">✓ Зачтено преподавателем</span>':m.status==="redo"?'<span class="badge danger-badge">↻ Отправлено на доработку</span>':'<span class="badge">⏳ Отправлено на проверку</span>':'<span class="badge">Не сдано</span>';return`
+                    <div style="padding:14px 16px;border-radius:15px;border:1px solid var(--border);background:var(--bg)">
+                      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                        <div class="row" style="gap:6px">
+                          <span class="badge">${h(d)}</span>
+                          <span class="badge">${h(st[c.type])}</span>
+                          ${c.due_date?`<span class="small muted">Срок: <b>${h(c.due_date)}</b></span>`:""}
+                        </div>
+                        ${g}
+                      </div>
+
+                      <h4 style="margin:4px 0 6px;font-size:17px">${h(c.title)}</h4>
+                      ${c.instructions?`<p class="small muted" style="margin:0 0 10px">${h(c.instructions)}</p>`:""}
+
+                      ${m?.teacher_comment?`<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                               <b>Комментарий преподавателя:</b> ${h(m.teacher_comment)}
+                             </div>`:""}
+
+                      ${m&&f?`<div style="padding:10px 12px;border-radius:11px;background:var(--surface);border:1px dashed var(--gold);margin-bottom:10px;font-size:14px">
+                               <b>🔑 Эталон для самопроверки:</b>
+                               <div style="margin-top:4px;white-space:pre-wrap">${h(f)}</div>
+                             </div>`:""}
+
+                      ${p.length?`<div class="small muted" style="margin-bottom:6px">Ваши загруженные фото тетради (${p.length}):</div>
+                             <div class="row" style="gap:8px;margin-bottom:10px">
+                               ${p.map(b=>b.name.toLowerCase().endsWith(".pdf")?`<a href="${h(b.url)}" target="_blank" rel="noopener" class="btn outline sm">📄 ${h(b.name)}</a>`:`<a href="${h(b.url)}" target="_blank" rel="noopener">
+                                          <img src="${h(b.url)}" alt="${h(b.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--border)" />
+                                        </a>`).join("")}
+                             </div>`:""}
+
+                      <details ${!m||m.status==="redo"?"open":""}>
+                        <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
+                          ${m?"Обновить ответ или прикрепить новые фото тетради":"✍️ Сдать письменную работу / фото тетради (+25 XP)"}
+                        </summary>
+                        <form class="form-submit-written" data-asg-id="${c.id}" style="margin-top:10px">
+                          <div class="field">
+                            <label class="small">Письменный ответ или комментарий к работе</label>
+                            <textarea
+                              name="note"
+                              rows="2"
+                              class="admin-textarea"
+                              placeholder="Можете написать арабский текст или комментарий к фото тетради..."
+                            >${h(m?.note||"")}</textarea>
+                          </div>
+                          <div class="field">
+                            <label class="small">Фото тетради или PDF (до 10 файлов, до 10 МБ)</label>
+                            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,application/pdf" multiple />
+                          </div>
+                          <button type="submit" class="btn sm">Отправить работу преподавателю</button>
+                        </form>
+                      </details>
+                    </div>
+                  `}const u=t.quizSubs[c.id];return`
+                  <div style="padding:14px 16px;border-radius:15px;border:1px solid var(--border);background:var(--bg)">
+                    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                      <div class="row" style="gap:6px">
+                        <span class="badge">${h(d)}</span>
+                        <span class="badge">${h(st[c.type])}</span>
+                        ${c.due_date?`<span class="small muted">Срок: <b>${h(c.due_date)}</b></span>`:""}
+                      </div>
+                      ${u?`<span class="badge ok">✓ Сдано: ${u.score}%</span>`:`<span class="badge">Вопросов: ${c.question_count}</span>`}
+                    </div>
+                    <h4 style="margin:4px 0 6px;font-size:17px">${h(c.title)}</h4>
+                    ${c.instructions?`<p class="small muted" style="margin:0 0 10px">${h(c.instructions)}</p>`:""}
+                    ${u?.teacher_comment?`<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                             <b>Комментарий преподавателя:</b> ${h(u.teacher_comment)}
+                           </div>`:""}
+                    <button type="button" class="btn sm" data-start-hw-quiz="${c.id}">
+                      ${u?"Пройти повторно для улучшения балла":"▶ Начать выполнение (+25 XP)"}
+                    </button>
+                  </div>
+                `}).join("")}
+          </div>
+        </section>
+      `:""}
+    `,s.querySelectorAll("[data-leave-group]").forEach(c=>{c.addEventListener("click",async()=>{const d=c.dataset.leaveGroup||"",u=c.dataset.groupName||"группы";window.confirm(`Покинуть учебную группу «${u}»?`)&&(await xu(d),n=`Вы покинули группу «${u}».`,await o(),l(),await e.onChanged())})}),s.querySelectorAll("[data-start-hw-quiz]").forEach(c=>{c.addEventListener("click",async()=>{const d=c.dataset.startHwQuiz||"",u=t.assignments.find(m=>m.id===d);if(u){c.setAttribute("disabled","true"),c.textContent="Загрузка заданий…";try{const m=await Su(d);if(!m.length){n="В выбранном уроке пока нет опубликованных тестовых упражнений этого типа.",l();return}a=u,r=m,l()}catch(m){n=`Ошибка загрузки задания: ${m.message}`,l()}}})}),s.querySelectorAll(".form-submit-written").forEach(c=>{c.addEventListener("submit",async d=>{d.preventDefault();const u=c.dataset.asgId||"",m=c.querySelector('textarea[name="note"]'),p=c.querySelector('input[type="file"]'),f=c.querySelector('button[type="submit"]'),g=(m?.value||"").trim(),b=p?.files,v=t.writtenSubs[u]?.files??[];if(!g&&(!b||b.length===0)&&v.length===0){n="Напишите ответ или прикрепите хотя бы одно фото тетради.",l();return}f&&(f.disabled=!0,f.textContent="Загрузка файлов в защищённое хранилище…");try{let y=[...v];if(b&&b.length>0){const k=await Tu(e.studentId,u,b);y=[...v,...k].slice(-10)}await Au({assignmentId:u,note:g,files:y}),n="✓ Письменная работа успешно отправлена преподавателю (+25 XP за первую сдачу)!",await o(),l(),await e.onChanged()}catch(y){n=`Не удалось отправить работу: ${y.message}`,l()}})})};await o(),l()}const Ou={norm:"Ежедневная норма слов",training:"Тренировка дня",lesson_check:"Проверка урока",skill:"Тренировка навыка",exam:"Успешная сдача экзамена",hw:"Домашнее задание"};async function Cu(s,e){const t=e.profile,a=e.overview,r=Aa(t?.tz||"Europe/Moscow"),[i,n,o,l,c]=await Promise.all([w.from("lesson_progress").select("*").eq("student_id",e.userId),w.from("word_progress").select("*").eq("student_id",e.userId),w.from("exam_attempts").select("id, exam_id, score_pct, passed, finished_at, exams(title, scope)").eq("student_id",e.userId).order("finished_at",{ascending:!1}).limit(10),w.from("xp_log").select("*").eq("student_id",e.userId).order("created_at",{ascending:!1}).limit(12),w.from("daily_log").select("completed_at, accuracy").eq("student_id",e.userId).eq("day",r).maybeSingle()]),d=Rs(),u=i.data??[],m=(a?.lessons??[]).filter(N=>N.status==="published"),p=new Set(m.map(N=>N.id)),f=new Set,g=new Set;for(const[N,W]of Object.entries(d)){const pe=Number(N);p.has(pe)&&(W.best_score>=_e&&f.add(pe),W.golden&&g.add(pe))}for(const N of u)p.has(N.lesson_id)&&((N.best_score>=_e||N.completed_at)&&f.add(N.lesson_id),N.golden&&g.add(N.lesson_id));const b=Math.max(1,m.length),v=Math.min(100,Math.round(f.size/b*100)),y=n.data??[],k=y.filter(N=>Es(N)).length,$=y.filter(N=>N.stage>0&&N.stage<3&&!N.known).length,x=o.data??[],E=x.filter(N=>N.passed&&N.exams?.scope!=="placement").length,S=l.data??[],A=S.filter(N=>N.day===r).reduce((N,W)=>N+W.amount,0),L=!!c.data?.completed_at,R=a?.levels.find(N=>N.id===t?.current_level_id)||a?.levels.find(N=>N.number===1)||a?.levels.find(N=>N.number===0)||null,z=a?.modules.find(N=>N.id===t?.current_module_id)||a?.modules.find(N=>N.level_id===R?.id)||null,F=e.progression??null,T=F?m.filter(N=>F.unlockedLessonIds.has(N.id)):m,j=T.find(N=>!f.has(N.id))||T[0]||null;let B="Рекомендация",ne="Продолжайте движение по программе",ye="Выберите следующий урок или выполните тренировку слов.",q="К обучению →",H=()=>e.onOpenTab("study");t?.placement_completed_at?!t?.daily_goal||!L?(B="Ежедневная норма",ne=t?.daily_goal?"Закройте сегодняшнюю норму слов":"Выберите комфортный темп изучения слов",ye="Интервальное повторение закрепляет лексику в долговременной памяти и приносит +50 XP в день.",q="Перейти к практике →",H=()=>e.onOpenTab("practice")):j&&!f.has(j.id)?(B="Следующий урок",ne=j.title,ye="Пройдите урок и закройте итоговую проверку на 90%+, чтобы получить золотую отметку.",q="Открыть урок →",H=()=>e.onOpenLesson(j)):(B="Контроль знаний",ne="Проверьте себя на экзамене главы или модуля",ye="Закрепите изученный материал контрольным экзаменом с таймером (+40 XP).",q="Перейти к экзаменам →",H=()=>e.onOpenTab("exams")):(B="Определение уровня",ne="Пройдите Вступительное тестирование",ye=`Узнайте свой точный стартовый уровень (от Уровня ${a?.levels[0]?.number??1} до Уровня 5), чтобы не повторять знакомые темы.`,q="Определить уровень →",H=()=>e.onOpenTab("exams"));const se=[{title:"Первый шаг",sub:"Завершён первый урок программы",unlocked:f.size>=1},{title:"Золотой стандарт",sub:"Урок сдан на 90%+ без подсказок",unlocked:g.size>=1},{title:"Постоянство",sub:"Серия занятий от 3 дней подряд",unlocked:(t?.streak??0)>=3},{title:"Крепкий словарь",sub:"Закреплено 25+ арабских слов",unlocked:k>=25},{title:"Испытание пройдено",sub:"Успешно сдан контрольный экзамен",unlocked:E>=1},{title:"Модуль освоен",sub:"Пройдено 12+ уроков курса",unlocked:f.size>=12}],ve=t?.role==="teacher"||t?.role==="admin",ie=t?.role==="admin",Se=ie?"Администратор":t?.role==="teacher"?"Преподаватель":"Ученик";s.innerHTML=`
+    ${e.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${h(e.flash)}</div>`:""}
+
+    <!-- Шапка профиля и настройки -->
+    <section class="card" style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
+        <div>
+          <div class="row" style="gap:8px">
+            <span class="badge ok">${t?.study_mode==="group"?"В группе с преподавателем":"Самостоятельное обучение"}</span>
+            <span class="badge">${Se}</span>
+          </div>
+          <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,28px)">${h(t?.full_name||e.userEmail)}</h1>
+          <p class="small muted" style="margin:0">${h(e.userEmail)}</p>
+          <p class="small muted" style="margin:4px 0 0">
+            Текущий уровень: <b style="color:var(--ink)">${h(R?.title||"Уровень 1")}</b>
+            ${z?` · Модуль: <b style="color:var(--ink)">${h(z.title)}</b>`:""}
+          </p>
+        </div>
+
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn outline sm" id="prof-open-settings">
+            ${Yi} <span>Настройки профиля</span>
+          </button>
+          ${t?.role==="admin"||t?.role==="teacher"||t?.study_mode==="group"?`<button type="button" class="btn outline sm" id="prof-open-live">
+                   ${Ia} <span>Эфир</span>
+                 </button>`:""}
+          <button type="button" class="btn outline sm" id="btn-signout">Выйти</button>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="row" style="justify-content:space-between;font-size:14px;margin-bottom:6px">
+          <span>Общий прогресс по опубликованной программе</span>
+          <b>${f.size} из ${m.length} уроков (${v}%)</b>
+        </div>
+        <div class="mod-progress-track"><div class="mod-progress-fill" style="width:${v}%"></div></div>
+      </div>
+    </section>
+
+    ${ve?`
+      <!-- Ролевая панель управления (отображается ТОЛЬКО преподавателю и администратору — п. 5 ТЗ) -->
+      <section class="card" style="margin-bottom:16px;border-color:var(--brand)">
+        <div class="row" style="justify-content:space-between;gap:12px">
+          <div>
+            <span class="badge ok">Управление и преподавание</span>
+            <h3 style="margin:8px 0 4px">${ie?"Панель администратора и преподавателя":"Кабинет преподавателя"}</h3>
+            <p class="small muted" style="margin:0">
+              ${ie?"Управление курсами, уроками, исламскими источниками, переводами, Аудиостудией, учениками и эфирами.":"Управление учебными группами, проверка домашних заданий, назначение экзаменов и проведение эфиров."}
+            </p>
+          </div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn outline sm" id="prof-open-teacher">
+              ${rn} <span>Кабинет преподавателя</span>
+            </button>
+            ${ie?`<button type="button" class="btn sm" id="prof-open-admin">
+                     ${nn} <span>Администрирование</span>
+                   </button>`:""}
+          </div>
+        </div>
+      </section>
+    `:""}
+
+    <!-- Статистика обучения -->
+    <div class="grid" style="margin-top:0;margin-bottom:16px">
+      <div class="card">
+        <div class="small muted">Пройдено уроков</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0">${f.size}</div>
+        <div class="small muted">Золотых уроков (90%+): <b>${g.size}</b></div>
+      </div>
+
+      <div class="card">
+        <div class="small muted">Словарный запас</div>
+        <div style="font-size:28px;font-weight:800;color:var(--ok);margin:4px 0">${k}</div>
+        <div class="small muted">Выучено · На закреплении: <b>${$}</b></div>
+      </div>
+
+      <div class="card">
+        <div class="small muted">Экзамены и тесты</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0">${E}</div>
+        <div class="small muted">Успешно сдано · Попыток: <b>${x.length}</b></div>
+      </div>
+
+      <div class="card">
+        <div class="small muted">Активность и опыт</div>
+        <div style="font-size:28px;font-weight:800;color:var(--brand);margin:4px 0">${t?.streak??0} дн.</div>
+        <div class="small muted">Всего: <b>${t?.xp??0} XP</b> · Сегодня: <b>+${A}</b></div>
+      </div>
+    </div>
+
+    <!-- Достижения ученика -->
+    <section class="card" style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h3 style="margin:0">Достижения</h3>
+        <span class="badge ok">Открыто: ${se.filter(N=>N.unlocked).length} из ${se.length}</span>
+      </div>
+      <div class="ach-grid">
+        ${se.map(N=>`
+          <div class="ach-chip ${N.unlocked?"unlocked":""}">
+            <div class="ach-dot">${N.unlocked?"✓":"•"}</div>
+            <div>
+              <div class="ach-title">${h(N.title)}</div>
+              <div class="small muted">${h(N.sub)}</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </section>
+
+    <!-- Персональная рекомендация -->
+    <section class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
+      <div class="row" style="justify-content:space-between;gap:12px">
+        <div>
+          <span class="badge ok">${h(B)}</span>
+          <h3 style="margin:8px 0 4px">${h(ne)}</h3>
+          <p class="small muted" style="margin:0">${h(ye)}</p>
+        </div>
+        <button type="button" class="btn gold sm" id="cab-rec-btn">${h(q)}</button>
+      </div>
+    </section>
+
+    <!-- Учебные группы преподавателя и домашние задания -->
+    <div id="student-groups-hw-slot"></div>
+
+    <!-- История занятий и настройки уровня -->
+    <div class="srs-top-cards">
+      <section class="card">
+        <h3 style="margin:0 0 10px">История занятий</h3>
+        ${S.length===0&&x.length===0?'<p class="small muted" style="margin:0">Завершите урок, ежедневную норму, домашнее задание или экзамен — здесь появится хронология ваших занятий.</p>':`
+          <div class="list-stack">
+            ${S.map(N=>{const W=new Date(N.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});return`
+                  <div class="admin-item-row" style="padding:10px 12px">
+                    <div>
+                      <b>${h(Ou[N.source]||N.source)}</b>
+                      <div class="small muted">${h(W)}</div>
+                    </div>
+                    <span class="badge ok">+${N.amount} XP</span>
+                  </div>
+                `}).join("")}
+          </div>
+        `}
+      </section>
+
+      <section class="card">
+        <h3 style="margin:0 0 6px">Параметры обучения и оформления</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          Вы можете изменить цветовую тему, размер и начертание арабского шрифта, язык интерфейса или заново пройти диагностику уровня.
+        </p>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn outline sm" id="cab-open-settings-card">Открыть настройки</button>
+          <button type="button" class="btn outline sm" id="cab-open-placement">Проверить уровень</button>
+        </div>
+      </section>
+    </div>
+  `,s.querySelector("#btn-signout")?.addEventListener("click",e.onSignOut),s.querySelector("#prof-open-settings")?.addEventListener("click",e.onOpenSettings),s.querySelector("#cab-open-settings-card")?.addEventListener("click",e.onOpenSettings),s.querySelector("#prof-open-live")?.addEventListener("click",e.onOpenLive),s.querySelector("#prof-open-teacher")?.addEventListener("click",()=>e.onOpenTeacher?.()),s.querySelector("#prof-open-admin")?.addEventListener("click",()=>e.onOpenAdmin?.()),s.querySelector("#cab-open-placement")?.addEventListener("click",()=>e.onOpenTab("exams")),s.querySelector("#cab-rec-btn")?.addEventListener("click",H);const De=s.querySelector("#student-groups-hw-slot");De&&await Iu(De,{studentId:e.userId,harakatMode:t?.harakat_mode||"full",onChanged:async()=>{e.onProfileRefresh&&await e.onProfileRefresh()}})}class Pu{selectedIndex=0;selectedForm="isolated";mount(e,t){const a=t.letters??[],r=t.harakat??[],i=t.audio_map??{};if(!a.length){e.innerHTML='<p class="muted">Материалы алфавита ещё не добавлены.</p>';return}const n=()=>{const o=a[this.selectedIndex]||a[0],l=[["isolated","Отдельно"],["initial","В начале"],["medial","В середине"],["final","В конце"]],c=o.forms[this.selectedForm];e.innerHTML=`
+        <div class="alpha-tabs">
+          ${a.map((u,m)=>`
+            <button type="button" class="alpha-tab ${m===this.selectedIndex?"active":""}" data-letter-idx="${m}">
+              <span class="ar alpha-tab-char">${h(u.char)}</span>
+              <span>${h(u.name_ru)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="card alpha-spotlight">
+          <div class="alpha-main">
+            <div class="alpha-glyph-box">
+              <div class="ar alpha-big-glyph">${h(o.char)}</div>
+              <button type="button" class="btn outline sm" data-speak="${h(o.name_ar)}">
+                ${ae} <span>${h(o.name_ru)} (${h(o.name_ar)})</span>
+              </button>
+            </div>
+            <div class="alpha-details">
+              <div class="row">
+                <span class="badge ${o.connects_left?"ok":"warn"}">
+                  ${o.connects_left?"✓ Соединяется с обеих сторон":"⊘ Не соединяется слева"}
+                </span>
+              </div>
+              <h3 style="margin:10px 0 4px">Звучание: ${h(o.sound)}</h3>
+              <p class="muted small" style="margin:0 0 14px">${h(o.tip)}</p>
+
+              <div class="small muted" style="font-weight:700;margin-bottom:6px">4 позиции в слове (нажмите для прописи):</div>
+              <div class="forms-grid">
+                ${l.map(([u,m])=>`
+                  <button type="button" class="form-box ${this.selectedForm===u?"active":""}" data-form-key="${u}">
+                    <span class="ar form-glyph">${h(o.forms[u])}</span>
+                    <span class="small muted">${m}</span>
+                  </button>
+                `).join("")}
+              </div>
+
+              <div class="small muted" style="font-weight:700;margin:14px 0 6px">Чтение слогов с краткими гласными (нажмите, чтобы услышать):</div>
+              <div class="row">
+                ${o.syllables.map(u=>`
+                  <button type="button" class="syllable-btn" data-speak="${h(u)}">
+                    <span class="ar">${h(u)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0">✍️ Интерактивная пропись (пишем справа налево ←)</h3>
+              <p class="small muted" style="margin:2px 0 0">Обведите форму «${h(c)}» пальцем, стилусом или мышью по контуру на строке.</p>
+            </div>
+            <div class="row">
+              <button type="button" class="btn outline sm" id="canvas-clear">Очистить лист</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="trace-canvas" width="640" height="220"></canvas>
+          </div>
+        </div>
+
+        ${r.length?`
+          <h3 style="margin:22px 0 10px">Три краткие гласные (харакаты)</h3>
+          <div class="grid" style="margin-top:0">
+            ${r.map(u=>`
+              <div class="card">
+                <div class="row" style="justify-content:space-between">
+                  <b>${h(u.name)}</b>
+                  <button type="button" class="syllable-btn sm" data-speak="${h(u.sample)}">
+                    <span class="ar">${h(u.sample)}</span>
+                  </button>
+                </div>
+                <p class="small muted" style="margin:8px 0 0">${h(u.desc)}</p>
+              </div>
+            `).join("")}
+          </div>
+        `:""}
+      `,e.querySelectorAll("[data-letter-idx]").forEach(u=>{u.addEventListener("click",()=>{this.selectedIndex=Number(u.dataset.letterIdx||0),this.selectedForm="isolated",n()})}),e.querySelectorAll("[data-form-key]").forEach(u=>{u.addEventListener("click",()=>{this.selectedForm=u.dataset.formKey||"isolated",n()})}),e.querySelectorAll("[data-speak]").forEach(u=>{u.addEventListener("click",()=>{const m=u.dataset.speak||"";G.speakArabic(m,"m",i[m]||null)})});const d=e.querySelector("#trace-canvas");d&&(this.initTracingCanvas(d,c),e.querySelector("#canvas-clear")?.addEventListener("click",()=>{this.initTracingCanvas(d,c)}))};n()}initTracingCanvas(e,t){const a=e.getContext("2d");if(!a)return;const r=e.width,i=e.height;a.clearRect(0,0,r,i),a.save(),a.strokeStyle="rgba(15, 110, 86, 0.25)",a.setLineDash([8,6]),a.lineWidth=2,a.beginPath(),a.moveTo(32,i*.68),a.lineTo(r-32,i*.68),a.stroke(),a.setLineDash([]),a.fillStyle="rgba(15, 110, 86, 0.55)",a.font="600 13px Manrope, sans-serif",a.textAlign="right",a.fillText("← направление письма справа налево",r-36,26),a.fillStyle="rgba(15, 110, 86, 0.16)",a.font='700 126px "Noto Naskh Arabic", "Amiri", serif',a.textAlign="center",a.textBaseline="alphabetic",a.direction="rtl",a.fillText(t,r/2,i*.68),a.restore();let n=!1;const o=c=>{const d=e.getBoundingClientRect();return{x:(c.clientX-d.left)*e.width/d.width,y:(c.clientY-d.top)*e.height/d.height}};e.onpointerdown=c=>{n=!0,e.setPointerCapture(c.pointerId);const d=o(c);a.strokeStyle="#0f6e56",a.lineWidth=7,a.lineCap="round",a.lineJoin="round",a.beginPath(),a.moveTo(d.x,d.y)},e.onpointermove=c=>{if(!n)return;const d=o(c);a.lineTo(d.x,d.y),a.stroke()};const l=()=>{n=!1};e.onpointerup=l,e.onpointercancel=l}}class ju{tab="main";harakat="full";showTranslation=!0;readingTrMode="paragraph";rootFilter=null;playingSectionId=null;activeLineId=null;mount(e,t){this.harakat=t.initialHarakat,this.tab="main",this.rootFilter=null;const{bundle:a}=t,r=a.lesson.lesson_type==="alphabet",i=a.sections.some(m=>m.kind==="dialog"),n=a.sections.some(m=>m.kind==="text")||a.lesson.lesson_type==="reading",o=Y.prefs.lang,l=m=>C(o,m),c=l(r?"les_tab_alphabet":n&&!i?"les_tab_reading":n&&i?"les_tab_dialog_text":"les_tab_dialog"),d=new Map(t.characters.map(m=>[m.id,m])),u=()=>{G.stop(),this.playingSectionId=null,this.activeLineId=null;const m=[["main",c],["vocabulary",`${l("les_tab_vocab")} (${a.words.length})`],["grammar",l("les_tab_grammar")],["exercises",`${l("les_tab_exercises")} (${a.exercises.length})`],["final_check",l("les_tab_final")]];e.innerHTML=`
+        <div class="lesson-topbar">
+          <button type="button" class="btn outline sm" id="lesson-back">${h(l("les_back"))}</button>
+          <div class="row">
+            <div class="seg-group" role="group">
+              ${[["full",l("les_harakat_full")],["endings",l("les_harakat_endings")],["plain",l("les_harakat_plain")]].map(([f,g])=>`<button type="button" class="seg-btn ${this.harakat===f?"active":""}" data-harakat="${f}">${h(g)}</button>`).join("")}
+            </div>
+            <button type="button" class="seg-btn ${this.showTranslation?"active":""}" id="toggle-tr">
+              ${h(this.showTranslation?l("les_tr_on"):l("les_tr_off"))}
+            </button>
+          </div>
+        </div>
+
+        <section class="card lesson-banner">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge ok">${h(l(r?"les_tab_alphabet":n&&!i?"les_tab_reading":"les_main_course"))} · ~${a.lesson.estimated_min} ${h(l("study_min"))}</span>
+          </div>
+          <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,30px)">${h(a.lesson.title)}</h1>
+          ${a.lesson.title_ar?`<div class="ar" style="font-size:26px;color:var(--brand)">${h(X(a.lesson.title_ar,this.harakat))}</div>`:""}
+          ${a.lesson.summary?`<p class="small muted" style="margin:8px 0 0">${h(a.lesson.summary)}</p>`:""}
+        </section>
+
+        ${a.sources.length?this.renderIslamicSources(a.sources):""}
+
+        <nav class="lesson-tabs" aria-label="Разделы урока">
+          ${m.map(([f,g])=>`<button type="button" class="ltab ${this.tab===f?"active":""}" data-ltab="${f}">${g}</button>`).join("")}
+        </nav>
+
+        <div id="lesson-tab-body" style="margin-top:16px"></div>
+      `,e.querySelector("#lesson-back")?.addEventListener("click",()=>{G.stop(),t.onBack()}),e.querySelectorAll("[data-harakat]").forEach(f=>{f.addEventListener("click",()=>{this.harakat=f.dataset.harakat||"full",u()})}),e.querySelector("#toggle-tr")?.addEventListener("click",()=>{this.showTranslation=!this.showTranslation,u()}),e.querySelectorAll("[data-ltab]").forEach(f=>{f.addEventListener("click",()=>{this.tab=f.dataset.ltab||"main",u()})}),e.querySelectorAll("[data-speak-source]").forEach(f=>{f.addEventListener("click",()=>{const g=f.dataset.speakSource||"",b=f.dataset.sourceAudio||null,v=f.dataset.sourceType==="quran";G.speakArabic(g,"m",b,!v)})});const p=e.querySelector("#lesson-tab-body");if(p)if(this.tab==="main")if(r){const f=a.sections.find(g=>g.kind==="alphabet");new Pu().mount(p,f?.config||{})}else this.renderDialogs(p,a,d);else this.tab==="vocabulary"?this.renderVocabulary(p,a,t.studentId,t):this.tab==="grammar"?this.renderGrammar(p,a):this.tab==="exercises"?new Qt().mount(p,{exercises:a.exercises,harakatMode:this.harakat,finalCheckMode:!1}):this.tab==="final_check"&&this.renderFinalCheck(p,t)};u()}renderIslamicSources(e){return e.map(t=>{let a=t.title;if(t.source_type==="quran"&&t.surah_name_ru&&t.ayah_from){const r=t.ayah_to&&t.ayah_to!==t.ayah_from?`${t.ayah_from}–${t.ayah_to}`:`${t.ayah_from}`;a=`Священный Коран · Сура ${t.surah_number} «${t.surah_name_ru}», аят ${r}`}else t.source_type==="hadith"&&t.collection_name&&(a=`Хадис · ${t.collection_name}${t.hadith_number?`, № ${t.hadith_number}`:""} (${t.authenticity_grade==="sahih"?"достоверный — сахих":t.authenticity_grade||""})`);return`
+          <aside class="source-card">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:6px">
+                <span class="badge ok">${h(C(Y.prefs.lang,"les_source_verified"))}</span>
+                ${t.source_type==="quran"?`<span class="badge">${h(C(Y.prefs.lang,"les_reciter_husary"))}</span>`:""}
+              </div>
+              <button
+                type="button"
+                class="btn outline sm"
+                data-speak-source="${h(t.ar_text)}"
+                data-source-audio="${h(t.audio_url||"")}"
+                data-source-type="${h(t.source_type)}"
+              >
+                ${ae} <span>${h(C(Y.prefs.lang,"les_listen"))}</span>
+              </button>
+            </div>
+            <div class="ar source-ar">﴿ ${h(X(t.ar_text,this.harakat))} ﴾</div>
+            ${this.showTranslation?`<div class="source-ru">«${h(t.ru_translation)}»</div>`:""}
+            <div class="small muted" style="margin-top:6px;font-weight:600">${h(a)}</div>
+          </aside>
+        `}).join("")}renderDialogs(e,t,a){const r=t.sections.filter(c=>c.kind==="dialog"||c.kind==="text"),i=t.lesson.lesson_type==="reading",n=r.length>0?r.map(c=>({id:c.id,kind:c.kind==="text"||i?"text":"dialog",title:c.title,titleAr:c.title_ar,lines:t.lines.filter(d=>d.section_id===c.id)})):[{id:0,kind:i?"text":"dialog",title:i?"Текст для чтения":"Диалог урока",titleAr:null,lines:t.lines}],o=n.every(c=>c.kind==="text"),l=()=>{const c=Y.prefs.lang,d=u=>C(c,u);e.innerHTML=`
+        <p class="small muted" style="margin:0 0 12px">
+          ${h(d(o?"les_reading_hint":"les_dialog_hint"))}
+        </p>
+        ${n.map(u=>u.kind==="text"?`
+                <article class="card reading-book-card" style="margin-bottom:16px">
+                  <div class="row" style="justify-content:space-between;margin-bottom:14px;gap:10px">
+                    <div>
+                      <span class="badge" style="margin-bottom:6px">📜 Связный текст для чтения</span>
+                      <h3 style="margin:0">${h(u.title)}</h3>
+                      ${u.titleAr?`<div class="ar small muted">${h(X(u.titleAr,this.harakat))}</div>`:""}
+                    </div>
+                    <div class="row" style="gap:8px">
+                      ${this.showTranslation?`
+                        <div class="seg-group" role="group">
+                          <button type="button" class="seg-btn ${this.readingTrMode==="paragraph"?"active":""}" data-tr-mode="paragraph">${h(d("les_tr_paragraph"))}</button>
+                          <button type="button" class="seg-btn ${this.readingTrMode==="sentences"?"active":""}" data-tr-mode="sentences">${h(d("les_tr_sentences"))}</button>
+                        </div>
+                      `:""}
+                      <button type="button" class="btn sm ${this.playingSectionId===u.id?"gold":""}" data-play-scene="${u.id}">
+                        ${this.playingSectionId===u.id?`${Dr} <span>${h(d("les_stop"))}</span>`:`${Ur} <span>${h(d("les_play_all_text"))}</span>`}
+                      </button>
+                    </div>
+                  </div>
+
+                  ${this.showTranslation&&this.readingTrMode==="sentences"?`
+                    <div class="reading-sentences-list">
+                      ${u.lines.map((m,p)=>`
+                            <div class="reading-sentence-row ${this.activeLineId===m.id?"speaking":""}" data-line-id="${m.id}">
+                              <div class="reading-sentence-num">${p+1}</div>
+                              <div style="flex:1">
+                                <div class="ar reading-ar-line" dir="rtl">${h(X(m.ar_vocalized,this.harakat))}</div>
+                                <div class="reading-ru-line">${h(m.ru)}</div>
+                              </div>
+                            </div>
+                          `).join("")}
+                    </div>
+                  `:`
+                    <div class="reading-page">
+                      <div class="ar reading-prose" dir="rtl">
+                        ${u.lines.map(m=>`<span class="reading-sentence ${this.activeLineId===m.id?"speaking":""}" data-line-id="${m.id}" title="Нажмите, чтобы прослушать это предложение">${h(X(m.ar_vocalized,this.harakat))}</span>`).join(" ")}
+                      </div>
+                      ${this.showTranslation?`
+                        <div class="reading-divider" aria-hidden="true"><span>${h(d("les_tr_divider"))}</span></div>
+                        <div class="reading-tr-prose">
+                          ${u.lines.map(m=>`<span class="reading-tr-sentence ${this.activeLineId===m.id?"speaking":""}" data-line-id="${m.id}">${h(m.ru)}</span>`).join(" ")}
+                        </div>
+                      `:""}
+                    </div>
+                  `}
+                </article>
+              `:`
+              <div class="card" style="margin-bottom:16px">
+                <div class="row" style="justify-content:space-between;margin-bottom:14px">
+                  <div>
+                    <h3 style="margin:0">${h(u.title)}</h3>
+                    ${u.titleAr?`<div class="ar small muted">${h(X(u.titleAr,this.harakat))}</div>`:""}
+                  </div>
+                  <button type="button" class="btn sm ${this.playingSectionId===u.id?"gold":""}" data-play-scene="${u.id}">
+                    ${this.playingSectionId===u.id?`${Dr} <span>${h(d("les_stop"))}</span>`:`${Ur} <span>${h(d("les_play_all_dialog"))}</span>`}
+                  </button>
+                </div>
+
+                <div class="dialog-list">
+                  ${u.lines.map(m=>{const p=m.character_id?a.get(m.character_id):void 0,f=p?.name_ru||"",g=m.speaker_name_ar||p?.name_ar||"",b=this.activeLineId===m.id;return`
+                        <div class="dlg-line slot-${m.speaker_slot} ${b?"speaking":""}" data-line-id="${m.id}">
+                          <div class="dlg-avatar slot-${m.speaker_slot}">
+                            <span class="ar">${h((g||"أ").slice(0,1))}</span>
+                          </div>
+                          <div class="dlg-bubble">
+                            <div class="dlg-meta">
+                              <span class="small muted">${h(f)}</span>
+                              ${g?`<span class="ar small muted">${h(X(g,this.harakat))}</span>`:""}
+                            </div>
+                            <div class="ar dlg-ar">${h(X(m.ar_vocalized,this.harakat))}</div>
+                            ${this.showTranslation?`<div class="dlg-ru">${h(m.ru)}</div>`:""}
+                          </div>
+                        </div>
+                      `}).join("")}
+                </div>
+              </div>
+            `).join("")}
+      `,e.querySelectorAll("[data-tr-mode]").forEach(u=>{u.addEventListener("click",()=>{this.readingTrMode=u.dataset.trMode||"paragraph",l()})}),e.querySelectorAll("[data-line-id]").forEach(u=>{u.addEventListener("click",()=>{const m=Number(u.dataset.lineId),p=t.lines.find(f=>f.id===m);p&&(this.playingSectionId=null,this.activeLineId=p.id,l(),G.speakArabic(p.ar_vocalized,p.voice,p.audio_url).then(()=>{this.activeLineId===p.id&&(this.activeLineId=null,l())}))})}),e.querySelectorAll("[data-play-scene]").forEach(u=>{u.addEventListener("click",()=>{const m=Number(u.dataset.playScene);if(this.playingSectionId===m){G.stop(),this.playingSectionId=null,this.activeLineId=null,l();return}const p=n.find(f=>f.id===m);p&&(this.playingSectionId=m,G.playDialogSequence(p.lines,f=>{this.activeLineId=f,f===null&&(this.playingSectionId=null),l()}))})})};l()}renderVocabulary(e,t,a,r){const i=[...new Set(t.words.map(d=>d.root).filter(d=>!!d))],n=this.rootFilter?t.words.filter(d=>d.root===this.rootFilter):t.words,o=La(),l=r?.practicedWordIds??new Set,c=t.words.filter(d=>l.has(d.id)).length;e.innerHTML=`
+      ${t.words.length>0&&r?.onPracticeLessonWords?`
+        <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div>
+            <b>Закрепление слов урока в Практике</b>
+            <div class="small muted">Изучено в Практике: <b>${c}</b> из <b>${t.words.length}</b> (для перехода между главами нужно ≥ 70% слов главы)</div>
+          </div>
+          <button type="button" class="btn sm" id="lesson-practice-words">Тренировать слова урока →</button>
+        </div>
+      `:""}
+      ${i.length?`
+        <div class="card" style="margin-bottom:14px">
+          <div class="small muted" style="font-weight:700;margin-bottom:8px">🌿 Навигатор арабских корней урока (нажмите, чтобы увидеть однокоренные слова):</div>
+          <div class="row">
+            <button type="button" class="seg-btn ${this.rootFilter===null?"active":""}" data-root="">Все слова (${t.words.length})</button>
+            ${i.map(d=>`<button type="button" class="seg-btn ${this.rootFilter===d?"active":""}" data-root="${h(d)}"><span class="ar">${h(d)}</span></button>`).join("")}
+          </div>
+        </div>
+      `:""}
+
+      <div class="vocab-grid">
+        ${n.map(d=>`
+          <article class="card vocab-card">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:6px">
+                ${d.part_of_speech?`<span class="badge">${h(Ta(d.part_of_speech))}</span>`:""}
+                ${d.gender?`<span class="badge">${d.gender==="m"?"м.р.":"ж.р."}</span>`:""}
+                ${l.has(d.id)?'<span class="badge ok">✓ В практике</span>':""}
+              </div>
+              <div class="row" style="gap:6px">
+                <button
+                  type="button"
+                  class="icon-btn ${o.has(d.id)?"fav-active":""}"
+                  title="${o.has(d.id)?"Убрать из избранного":"В избранное"}"
+                  data-fav-word="${d.id}"
+                >${o.has(d.id)?"★":"☆"}</button>
+                <button type="button" class="icon-btn" title="Прослушать слово" data-speak-word="${d.id}">
+                  ${ae}
+                </button>
+              </div>
+            </div>
+
+            <div class="ar vocab-ar">${h(X(d.ar_vocalized,this.harakat))}</div>
+            ${d.transcription?`<div class="small muted">[${h(d.transcription)}]</div>`:""}
+            ${this.showTranslation?`<div class="vocab-ru">${h(d.ru)}</div>`:""}
+
+            <div class="vocab-meta">
+              ${d.plural_ar?`<div><span class="muted">Мн. ч.:</span> <span class="ar" style="font-size:18px">${h(X(d.plural_ar,this.harakat))}</span></div>`:""}
+              ${d.root?`<div><span class="muted">Корень:</span> <button type="button" class="link-chip ar" data-root="${h(d.root)}">${h(d.root)}</button></div>`:""}
+            </div>
+
+            ${d.grammar_notes?`<p class="small muted" style="margin:8px 0 0">${h(d.grammar_notes)}</p>`:""}
+
+            ${d.examples.length?`
+              <div class="vocab-examples">
+                ${d.examples.map(u=>`
+                  <div class="vocab-ex-item" style="cursor:pointer" data-speak-we="${h(u.ar_vocalized)}" data-speak-we-url="${h(u.audio_url||"")}" title="Нажмите, чтобы прослушать пример">
+                    <div class="row" style="justify-content:space-between;align-items:flex-start">
+                      <div class="ar" style="font-size:19px">${h(X(u.ar_vocalized,this.harakat))}</div>
+                      <span class="muted" style="opacity:.7">${ae}</span>
+                    </div>
+                    ${this.showTranslation?`<div class="small muted">${h(u.ru)}</div>`:""}
+                  </div>
+                `).join("")}
+              </div>
+            `:""}
+          </article>
+        `).join("")}
+      </div>
+    `,e.querySelector("#lesson-practice-words")?.addEventListener("click",()=>{r?.onPracticeLessonWords?.()}),e.querySelectorAll("[data-root]").forEach(d=>{d.addEventListener("click",()=>{const u=d.dataset.root||"";this.rootFilter=u||null,this.renderVocabulary(e,t,a,r)})}),e.querySelectorAll("[data-fav-word]").forEach(d=>{d.addEventListener("click",async()=>{const u=Number(d.dataset.favWord),m=await Zi(a,u,o.has(u));m?o.add(u):o.delete(u),d.textContent=m?"★":"☆",d.classList.toggle("fav-active",m)})}),e.querySelectorAll("[data-speak-word]").forEach(d=>{d.addEventListener("click",()=>{const u=Number(d.dataset.speakWord),m=t.words.find(p=>p.id===u);m&&G.speakArabic(m.ar_vocalized,"m",m.audio_url)})}),e.querySelectorAll("[data-speak-we]").forEach(d=>{d.addEventListener("click",()=>{const u=d.dataset.speakWe||"",m=d.dataset.speakWeUrl||null;G.speakArabic(u,"m",m)})})}renderGrammar(e,t){if(!t.grammar.length){e.innerHTML='<div class="card"><p class="muted">Грамматический разбор для этого урока не требуется.</p></div>';return}e.innerHTML=t.grammar.map(a=>`
+      <section class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 4px;font-size:21px">${h(a.title)}</h2>
+        ${a.title_ar?`<div class="ar muted" style="font-size:20px;margin-bottom:10px">${h(a.title_ar)}</div>`:""}
+        <div class="gram-prose">${ld(a.explanation_md)}</div>
+
+        ${(a.tables_json||[]).map(r=>`
+          <div class="table-wrap" style="margin-top:16px">
+            ${r.caption?`<div class="small muted" style="font-weight:700;margin-bottom:6px">${h(r.caption)}</div>`:""}
+            <table class="gram-table">
+              <thead>
+                <tr>${r.headers.map(i=>`<th>${h(i)}</th>`).join("")}</tr>
+              </thead>
+              <tbody>
+                ${r.rows.map(i=>`<tr>${i.map(n=>/[\u0600-\u06FF]/.test(n)?`<td class="ar" style="font-size:20px">${h(X(n,this.harakat))}</td>`:`<td>${h(n)}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `).join("")}
+
+        ${(a.comparisons_json||[]).length?`
+          <h3 style="margin:18px 0 8px">Сравнение конструкций</h3>
+          <div class="list-stack">
+            ${a.comparisons_json.map(r=>`
+              <div class="compare-box">
+                <div class="compare-pair">
+                  <div class="ar" style="font-size:20px">${h(r.left)}</div>
+                  <div style="font-weight:800;color:var(--brand)">↔</div>
+                  <div class="ar" style="font-size:20px">${h(r.right)}</div>
+                </div>
+                <div class="small muted" style="margin-top:6px">${h(r.note)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `:""}
+
+        ${(a.examples_json||[]).length?`
+          <h3 style="margin:18px 0 8px">Примеры с озвучкой</h3>
+          <div class="list-stack">
+            ${a.examples_json.map(r=>`
+              <div class="gram-example" data-speak-gram="${h(r.ar)}" data-speak-gram-url="${h(r.audio_url||"")}">
+                <div class="row" style="justify-content:space-between">
+                  <div class="ar" style="font-size:22px">${h(X(r.ar,this.harakat))}</div>
+                  <span class="muted">${ae}</span>
+                </div>
+                <div class="muted small">${h(r.ru)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `:""}
+      </section>
+    `).join(""),e.querySelectorAll("[data-speak-gram]").forEach(a=>{a.addEventListener("click",()=>{G.speakArabic(a.dataset.speakGram||"","m",a.dataset.speakGramUrl||null)})})}renderFinalCheck(e,t){const a=t.bundle.exercises.filter(r=>r.type!=="pronunciation_repeat");e.innerHTML=`
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 6px">⭐ Итоговая проверка урока без подсказок</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          Вопросы идут подряд без подсказок и без раскрытия ответов до завершения. Для зачёта урока и открытия следующего урока наберите от <b>${_e}%</b> (от <b>90%</b> — золотой статус).
+        </p>
+        <button type="button" class="btn gold" id="start-final-check">Начать проверку (${a.length} заданий)</button>
+      </div>
+      <div id="final-runner-slot"></div>
+    `,e.querySelector("#start-final-check")?.addEventListener("click",()=>{const r=e.querySelector("#final-runner-slot");r&&new Qt().mount(r,{exercises:a,harakatMode:this.harakat,finalCheckMode:!0,onComplete:async(i,n)=>{await Bc(t.studentId,t.bundle.lesson.id,i,n.map(c=>({prompt:c.prompt,yours:c.yours,expected:c.expected}))),await t.onProgressUpdated();const o=i>=_e,l=document.createElement("div");l.className="card",l.style.marginBottom="14px",l.style.borderColor=o?"var(--ok)":"var(--danger)",l.innerHTML=`
+            <span class="badge ${o?"ok":"danger-badge"}">
+              ${o?`✓ Урок зачтён (${i}%) · Следующий шаг открыт`:`Пока не зачтено (${i}% из нужных ${_e}%)`}
+            </span>
+            <p class="small muted" style="margin:8px 0 12px">
+              ${o?"Отличная работа! Теперь закрепите слова урока в Практике (для перехода между главами нужно ≥ 70% слов главы) или вернитесь к списку уроков модуля.":`Изучите разбор ошибок ниже и пройдите проверку повторно на ${_e}%+, чтобы открыть следующий урок.`}
+            </p>
+            <div class="row" style="gap:8px">
+              ${t.bundle.words.length>0&&t.onPracticeLessonWords?'<button type="button" class="btn sm" id="final-practice-words">Закрепить слова урока →</button>':""}
+              <button type="button" class="btn outline sm" id="final-back-module">← К урокам модуля</button>
+            </div>
+          `,r.prepend(l),l.querySelector("#final-practice-words")?.addEventListener("click",()=>{t.onPracticeLessonWords?.()}),l.querySelector("#final-back-module")?.addEventListener("click",()=>{G.stop(),t.onBack()})}})})}}const ci='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';async function qu(s){document.getElementById("ar-notif-backdrop")?.remove();const e=document.createElement("div");e.id="ar-notif-backdrop",e.className="settings-backdrop",e.innerHTML=`
+    <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Уведомления">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 class="settings-title" style="margin:0">🔔 Уведомления</h2>
+        <button type="button" class="btn outline sm" id="notif-close-top">✕</button>
+      </div>
+      <div id="notif-body-slot">
+        <p class="small muted">Загрузка уведомлений…</p>
+      </div>
+    </div>
+  `,document.body.appendChild(e);const t=()=>{e.remove()};e.addEventListener("click",n=>{n.target===e&&t()}),e.querySelector("#notif-close-top")?.addEventListener("click",t);const a=e.querySelector("#notif-body-slot");if(!a)return;let r=[];const i=()=>{const n=r.filter(o=>!o.read_at).length;if(s.onUnreadChanged(n),!r.length){a.innerHTML=`
+        <p class="small muted" style="margin:8px 0 16px">
+          У вас пока нет уведомлений. Здесь будут появляться сообщения от преподавателя, новые домашние задания и результаты проверки ваших письменных работ.
+        </p>
+        <button type="button" class="btn gold settings-done-btn" id="notif-done-btn">Готово</button>
+      `,a.querySelector("#notif-done-btn")?.addEventListener("click",t);return}a.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <span class="small muted">Непрочитанных: <b>${n}</b></span>
+        ${n>0?'<button type="button" class="btn outline sm" id="notif-read-all">Отметить все прочитанными</button>':""}
+      </div>
+      <div class="list-stack" style="max-height:58vh;overflow-y:auto;margin-bottom:14px">
+        ${r.map(o=>{const l=!o.read_at;return`
+              <div
+                class="notif-card ${l?"unread":""}"
+                data-notif-id="${h(o.message_id)}"
+                style="padding:12px 14px;border-radius:14px;border:1.5px solid ${l?"var(--brand)":"var(--border)"};background:${l?"var(--brand-soft)":"var(--bg)"}"
+              >
+                <div class="row" style="justify-content:space-between;margin-bottom:4px">
+                  <div class="row" style="gap:6px">
+                    ${l?'<span class="badge ok">Новое</span>':""}
+                    ${o.audience_label?`<span class="badge">${h(o.audience_label)}</span>`:""}
+                  </div>
+                  <span class="small muted">${new Date(o.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</span>
+                </div>
+                <div style="font-weight:800;margin-bottom:4px">${h(o.title)}</div>
+                ${o.body?`<div class="small" style="white-space:pre-wrap;opacity:.92">${h(o.body)}</div>`:""}
+                ${o.assignment_id?`<div style="margin-top:8px">
+                         <button type="button" class="btn sm" data-goto-hw="${h(o.message_id)}">Открыть задание →</button>
+                       </div>`:o.audience_label&&o.audience_label.includes("эфир")||o.body.includes("#live")?`<div style="margin-top:8px">
+                         <button type="button" class="btn gold sm" data-goto-live="${h(o.message_id)}">📹 Войти в прямой эфир →</button>
+                       </div>`:""}
+              </div>
+            `}).join("")}
+      </div>
+      <button type="button" class="btn gold settings-done-btn" id="notif-done-btn">Готово</button>
+    `,a.querySelector("#notif-done-btn")?.addEventListener("click",t),a.querySelector("#notif-read-all")?.addEventListener("click",async()=>{await Ru();const o=new Date().toISOString();r=r.map(l=>({...l,read_at:l.read_at||o})),i()}),a.querySelectorAll("[data-notif-id]").forEach(o=>{o.addEventListener("click",async()=>{const l=o.dataset.notifId||"",c=r.find(d=>d.message_id===l);c&&!c.read_at&&(c.read_at=new Date().toISOString(),await Zs(l),i())})}),a.querySelectorAll("[data-goto-hw]").forEach(o=>{o.addEventListener("click",async l=>{l.stopPropagation();const c=o.dataset.gotoHw||"";await Zs(c),s.onUnreadChanged(r.filter(d=>!d.read_at&&d.message_id!==c).length),t(),s.onOpenHomework()})}),a.querySelectorAll("[data-goto-live]").forEach(o=>{o.addEventListener("click",async l=>{l.stopPropagation();const c=o.dataset.gotoLive||"";await Zs(c),s.onUnreadChanged(r.filter(d=>!d.read_at&&d.message_id!==c).length),t(),s.onOpenLive&&s.onOpenLive()})})};try{r=await Lu(s.studentId),i()}catch(n){a.innerHTML=`<p class="small muted">Не удалось загрузить уведомления: ${h(n.message)}</p>`}}function Nu(s,e){const t=Y.prefs.lang,a=v=>C(t,v),r=e.overview,i=e.progression,n=r?.lessons??[],o=r?.chapters??[],l=r?.modules??[],c=r?.levels??[];let d=e.selectedLevelId;if(d===null||!c.some(v=>v.id===d)){const v=e.profile?.current_level_id?c.find($=>$.id===e.profile?.current_level_id&&(!i||i.unlockedLevelIds.has($.id))):void 0,y=c.find($=>l.some(x=>x.level_id===$.id)&&(!i||i.unlockedLevelIds.has($.id))),k=c.find($=>l.some(x=>x.level_id===$.id));d=(v??y??k??c[0])?.id??null}const u=e.activeModuleId!==null?l.find(v=>v.id===e.activeModuleId):void 0,m=u?i?.modules.get(u.id):void 0;if(u&&(!m||m.unlocked)){const v=c.find(S=>S.id===u.level_id),y=o.filter(S=>S.module_id===u.id),k=y.flatMap(S=>n.filter(A=>A.chapter_id===S.id)),$=k.filter(S=>!!i?.lessons.get(S.id)?.passed).length,x=k.length>0?Math.round($/k.length*100):0,E=Array.isArray(u.objectives)?u.objectives:[];s.innerHTML=`
+      ${e.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${h(e.flash)}</div>`:""}
+
+      <div class="module-topbar">
+        <button type="button" class="btn outline sm" id="study-back-to-modules">${h(a("study_all_modules"))}</button>
+        <div class="row" style="gap:8px">
+          ${v?`<span class="badge">${h(v.code)} · ${h(v.title)}</span>`:""}
+          <span class="badge ok">${h(a("study_credited"))}: ${$}/${k.length} (${x}%)</span>
+        </div>
+      </div>
+
+      <section class="card module-hero-card">
+        <h1 class="module-detail-title">${h(u.title)}</h1>
+        ${u.title_ar?`<div class="ar" style="font-size:24px;color:var(--brand)">${h(u.title_ar)}</div>`:""}
+        ${u.description?`<p class="small muted" style="margin:8px 0 0">${h(u.description)}</p>`:""}
+        <div class="mod-progress-track" style="margin-top:12px">
+          <div class="mod-progress-fill" style="width:${x}%"></div>
+        </div>
+        ${E.length>0?`
+          <details class="mod-objectives">
+            <summary class="small">Цели обучения модуля (${E.length})</summary>
+            <ul>
+              ${E.map(S=>`<li class="small muted">${h(String(S))}</li>`).join("")}
+            </ul>
+          </details>
+        `:""}
+      </section>
+
+      <div class="list-stack" style="margin-top:16px">
+        ${y.map(S=>{const A=i?.chapters.get(S.id),L=!A||A.unlocked,R=n.filter(F=>F.chapter_id===S.id),z=R.filter(F=>!!i?.lessons.get(F.id)?.passed).length;return`
+              <section class="card chapter-group-card ${L?"":"is-locked"}">
+                <div class="chapter-group-head">
+                  <div>
+                    <div class="row" style="gap:8px;margin-bottom:2px">
+                      <div class="chapter-group-title">${h(S.title)}</div>
+                      ${L?A?.completed?`<span class="badge ok">${ga} <span>${h(a("study_chapter_done"))}</span></span>`:"":`<span class="badge lock-badge">${fe} <span>${h(a("home_in_order"))}</span></span>`}
+                    </div>
+                    ${S.theme?`<div class="small muted">${h(S.theme)}</div>`:""}
+                  </div>
+                  <span class="badge ${z===R.length&&R.length>0?"ok":""}">
+                    ${z}/${R.length} ур.
+                  </span>
+                </div>
+
+                ${!L&&A?.lockReason?`<div class="gate-lock-note">${fe} <span>${h(A.lockReason)}</span></div>`:""}
+
+                <div class="list-stack" style="margin-top:10px">
+                  ${R.map(F=>{const T=i?.lessons.get(F.id),j=!T||T.unlocked,B=F.lesson_type==="alphabet"?a("study_lesson_alphabet"):F.lesson_type==="reading"?a("study_lesson_reading"):a("study_lesson_dialog");return`
+                        <button
+                          type="button"
+                          class="lesson-row-btn ${j?"":"is-locked"}"
+                          data-study-lesson="${F.id}"
+                          ${j?"":"disabled"}
+                        >
+                          <div class="lesson-row-main">
+                            <div class="row" style="gap:6px;margin-bottom:3px">
+                              <span class="lesson-kind-pill">${h(B)}</span>
+                              <span class="small muted">~${F.estimated_min} ${h(a("study_min"))}</span>
+                              ${T&&T.bestScore>0?T.golden?`<span class="badge ok">${h(a("study_golden"))} · ${T.bestScore}%</span>`:T.passed?`<span class="badge ok">${h(a("study_passed"))} · ${T.bestScore}%</span>`:`<span class="badge warn">${T.bestScore}% (≥ ${_e}%)</span>`:j?"":`<span class="badge lock-badge">${fe} <span>${h(a("home_locked"))}</span></span>`}
+                            </div>
+                            <div class="lesson-row-title">${h(F.title)}</div>
+                            ${F.title_ar?`<div class="ar small muted lesson-row-ar">${h(F.title_ar)}</div>`:""}
+                            ${!j&&L&&T?.lockReason?`<div class="small muted" style="margin-top:3px">${h(T.lockReason)}</div>`:""}
+                          </div>
+                          <span class="lesson-row-arrow" aria-hidden="true">${j?"→":fe}</span>
+                        </button>
+                      `}).join("")}
+                </div>
+
+                ${L&&A?`
+                  <div class="chapter-gate-box">
+                    <div class="chapter-gate-title">Рубеж главы (для перехода к следующей главе):</div>
+                    <div class="chapter-gate-steps">
+                      <div class="gate-step-chip ${A.lessonsOk?"done":""}">
+                        <span>${A.lessonsOk?"✓":"1."} Уроки (≥ ${_e}%): <b>${A.lessonsPassed}/${A.lessonsTotal}</b></span>
+                      </div>
+                      <div class="gate-step-chip ${A.wordsOk?"done":""}">
+                        <span>${A.wordsOk?"✓":"2."} Слова в Практике (≥ 70%): <b>${A.wordsPracticed}/${A.wordsTotal}</b> (${A.wordsPct}%)</span>
+                      </div>
+                      ${A.chapterExamId?`<div class="gate-step-chip ${A.examPassed?"done":""}">
+                               <span>${A.examPassed?"✓":"3."} Экзамен главы (≥ 80%): <b>${A.examPassed?"Сдан":A.examReady?"Открыт":"По очереди"}</b></span>
+                             </div>`:""}
+                    </div>
+                    <div class="row" style="margin-top:10px;gap:8px">
+                      ${A.wordsTotal>0&&e.onPracticeChapterWords?`<button
+                               type="button"
+                               class="btn ${!A.wordsOk&&A.lessonsOk?"":"outline"} sm"
+                               data-practice-chapter="${S.id}"
+                             >
+                               ${A.wordsOk?"Повторить слова главы":`Закрепить слова главы (нужно ещё ${Math.max(1,A.wordsRequired-A.wordsPracticed)}) →`}
+                             </button>`:""}
+                      ${A.chapterExamId&&e.onOpenExam?A.examReady?`<button
+                                 type="button"
+                                 class="btn ${A.examPassed?"outline":"gold"} sm"
+                                 data-open-exam="${h(A.chapterExamId)}"
+                               >
+                                 ${A.examPassed?"Пересдать экзамен главы":"Сдать экзамен главы →"}
+                               </button>`:'<span class="small muted">Экзамен главы откроется после сдачи уроков и 70% слов</span>':""}
+                    </div>
+                  </div>
+                `:""}
+              </section>
+            `}).join("")}
+      </div>
+
+      ${m?.moduleExamId&&e.onOpenExam?`
+        <section class="card module-exam-gate-card" style="margin-top:16px">
+          <div class="row" style="justify-content:space-between;gap:12px">
+            <div>
+              <span class="badge ${m.examPassed?"ok":m.examReady?"warn":"lock-badge"}">
+                ${m.examPassed?"✓ Итоговый рубеж модуля пройден":m.examReady?"Рубеж модуля открыт":"Итоговый рубеж модуля"}
+              </span>
+              <h3 style="margin:8px 0 4px">${h(m.moduleExamTitle||"Итоговый экзамен модуля")}</h3>
+              <p class="small muted" style="margin:0">
+                ${m.examPassed?"Экзамен модуля успешно сдан (80%+). Следующий модуль программы разблокирован!":m.examReady?"Все главы модуля пройдены! Сдайте итоговый экзамен модуля на 80%+, чтобы открыть следующий модуль.":`Завершите все главы модуля (${m.chaptersCompleted} из ${m.chaptersTotal}), чтобы получить допуск к итоговому экзамену модуля.`}
+              </p>
+            </div>
+            ${m.examReady?`<button type="button" class="btn ${m.examPassed?"outline":"gold"} sm" data-open-exam="${h(m.moduleExamId)}">
+                     ${m.examPassed?"Пройти ещё раз":"Сдать экзамен модуля →"}
+                   </button>`:""}
+          </div>
+        </section>
+      `:""}
+    `,s.querySelector("#study-back-to-modules")?.addEventListener("click",()=>{e.onSelectModule(null),window.scrollTo(0,0)}),s.querySelectorAll("[data-study-lesson]").forEach(S=>{S.addEventListener("click",()=>{const A=Number(S.dataset.studyLesson),L=i?.lessons.get(A);if(L&&!L.unlocked)return;const R=n.find(z=>z.id===A);R&&e.onOpenLesson(R)})}),s.querySelectorAll("[data-practice-chapter]").forEach(S=>{S.addEventListener("click",()=>{const A=Number(S.dataset.practiceChapter),L=y.find(F=>F.id===A),R=i?.chapters.get(A);if(!L||!R||!e.onPracticeChapterWords)return;const z=R.unpracticedWordIds.length>0?R.unpracticedWordIds:R.wordIds;e.onPracticeChapterWords(L.title,z,R.wordIds)})}),s.querySelectorAll("[data-open-exam]").forEach(S=>{S.addEventListener("click",()=>{const A=S.dataset.openExam;A&&e.onOpenExam&&e.onOpenExam(A)})});return}const p=c.find(v=>v.id===d)??c[0],f=p?i?.levels.get(p.id):void 0,g=p?l.filter(v=>v.level_id===p.id):[],b=g.flatMap(v=>o.filter(y=>y.module_id===v.id).flatMap(y=>n.filter(k=>k.chapter_id===y.id)));s.innerHTML=`
+    ${e.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${h(e.flash)}</div>`:""}
+
+    <div class="section-page-head">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">${h(a("study_title"))}</h1>
+        <p class="small muted" style="margin:0">${h(a("study_sub"))}</p>
+      </div>
+    </div>
+
+    ${c.length>1?`
+      <div class="level-switcher-wrap" style="margin-top:12px">
+        <div class="level-pills" role="tablist" aria-label="Уровни программы">
+          ${c.map(v=>{const y=l.filter(S=>S.level_id===v.id).length,k=p?.id===v.id,$=i?.levels.get(v.id),x=!$||$.unlocked,E=v.status==="published"&&y>0;return`
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="${k}"
+                  class="level-pill ${k?"active":""} ${E?"":"soon"}"
+                  data-study-level="${v.id}"
+                >
+                  <span class="level-pill-code">${x?"":`${fe} `}${h(v.code)}</span>
+                  <span class="level-pill-name">${h(v.title.replace(/^Уровень\s*\d+\s*·\s*/i,""))}</span>
+                  ${E?`<span class="level-pill-cnt">${y} мод.</span>`:'<span class="level-pill-cnt">Скоро</span>'}
+                </button>
+              `}).join("")}
+        </div>
+      </div>
+    `:""}
+
+    ${p?`
+      <div class="active-level-head">
+        <div>
+          <div class="row" style="gap:8px;margin-bottom:4px">
+            <span class="badge ${p.status==="published"&&g.length>0?"ok":""}">
+              ${p.cefr_hint?h(p.cefr_hint)+" · ":""}${p.status==="published"&&g.length>0?`${b.length} уроков в программе`:"В разработке"}
+            </span>
+            <span class="ar" style="font-size:20px;color:var(--brand)">${Gi(p.number)}</span>
+          </div>
+          <h2 style="margin:0;font-size:clamp(19px,2.5vw,24px)">${h(p.title)}</h2>
+          ${p.description?`<p class="small muted" style="margin:4px 0 0">${h(p.description)}</p>`:""}
+        </div>
+      </div>
+
+      ${f&&!f.unlocked&&f.lockReason?`<div class="card" style="margin-bottom:14px"><div class="gate-lock-note" style="margin:0">${fe} <span>${h(f.lockReason)}</span></div></div>`:""}
+
+      ${g.length>0?`
+        <div class="modules-grid">
+          ${g.map(v=>{const y=i?.modules.get(v.id),k=!y||y.unlocked,$=o.filter(L=>L.module_id===v.id),x=$.flatMap(L=>n.filter(R=>R.chapter_id===L.id)),E=x.filter(L=>!!i?.lessons.get(L.id)?.passed).length,S=x.filter(L=>!!i?.lessons.get(L.id)?.golden).length,A=x.length>0?Math.round(E/x.length*100):0;return`
+                <button
+                  type="button"
+                  class="card module-card ${k?"":"is-locked"}"
+                  data-study-module="${v.id}"
+                  ${k?"":"disabled"}
+                >
+                  <div class="row" style="justify-content:space-between;width:100%">
+                    <span class="badge">${$.length} гл. · ${x.length} ур.</span>
+                    ${k?y?.completed?`<span class="badge ok">${ga} <span>${h(a("home_completed"))}</span></span>`:S>0?`<span class="badge ok">${h(a("study_golden"))}: ${S}</span>`:E>0?`<span class="badge ok">${A}%</span>`:`<span class="small muted">${h(a("study_module_word"))} ${v.number}</span>`:`<span class="badge lock-badge">${fe} <span>${h(a("home_in_order"))}</span></span>`}
+                  </div>
+                  <div class="module-card-title">${h(v.title)}</div>
+                  ${v.title_ar?`<div class="ar module-card-ar">${h(v.title_ar)}</div>`:""}
+                  ${v.description?`<p class="small muted module-card-desc">${h(v.description)}</p>`:""}
+
+                  <div class="module-card-footer">
+                    ${!k&&y?.lockReason?`<div class="gate-lock-note" style="margin:0 0 8px">${fe} <span>${h(y.lockReason)}</span></div>`:""}
+                    <div class="mod-progress-track">
+                      <div class="mod-progress-fill" style="width:${A}%"></div>
+                    </div>
+                    <div class="row" style="justify-content:space-between;margin-top:8px">
+                      <span class="small muted">${h(a("home_passed_of"))}: <b>${E}</b> / ${x.length}</span>
+                      <span class="module-card-cta">${h(a(k?"study_open_lessons":"home_locked"))}</span>
+                    </div>
+                  </div>
+                </button>
+              `}).join("")}
+        </div>
+
+        ${f?.levelExamId&&e.onOpenExam?`
+          <section class="card module-exam-gate-card" style="margin-top:16px">
+            <div class="row" style="justify-content:space-between;gap:12px">
+              <div>
+                <span class="badge ${f.examPassed?"ok":f.examReady?"warn":"lock-badge"}">
+                  ${f.examPassed?"✓ Выпускной экзамен уровня сдан":f.examReady?"Выпускной экзамен открыт":"Выпускной рубеж уровня"}
+                </span>
+                <h3 style="margin:8px 0 4px">${h(f.levelExamTitle||"Выпускной экзамен уровня")}</h3>
+                <p class="small muted" style="margin:0">
+                  ${f.examPassed?"Поздравляем! Вы успешно защитили весь уровень.":f.examReady?"Все модули уровня завершены! Сдайте выпускной экзамен уровня на 80%+.":`Завершите все модули уровня (${f.modulesCompleted} из ${f.modulesTotal}), чтобы открыть выпускной экзамен.`}
+                </p>
+              </div>
+              ${f.examReady?`<button type="button" class="btn ${f.examPassed?"outline":"gold"} sm" data-open-level-exam="${h(f.levelExamId)}">
+                       ${f.examPassed?"Пройти ещё раз":"Сдать выпускной экзамен →"}
+                     </button>`:""}
+            </div>
+          </section>
+        `:""}
+      `:`
+        <div class="card" style="margin-top:12px">
+          <p class="muted" style="margin:0">
+            Модули для <b>${h(p.title)}</b> готовятся к публикации по утверждённой методической программе.
+          </p>
+        </div>
+      `}
+    `:""}
+  `,s.querySelectorAll("[data-study-level]").forEach(v=>{v.addEventListener("click",()=>{e.onSelectLevel(Number(v.dataset.studyLevel))})}),s.querySelectorAll("[data-study-module]").forEach(v=>{v.addEventListener("click",()=>{const y=Number(v.dataset.studyModule),k=i?.modules.get(y);k&&!k.unlocked||(e.onSelectModule(y),window.scrollTo(0,0))})}),s.querySelector("[data-open-level-exam]")?.addEventListener("click",v=>{const y=v.currentTarget.dataset.openLevelExam;y&&e.onOpenExam&&e.onOpenExam(y)})}const ea={male:"Мужской класс (братья)",female:"Женский класс (сёстры)"};async function Mu(s,e){s.innerHTML='<div class="card"><p class="small muted" style="margin:0">Загрузка настроек допуска к эфиру…</p></div>';let t;try{t=await ni()}catch(u){s.innerHTML=`<div class="card"><p class="small muted" style="margin:0">Ошибка загрузки: ${h(u.message)}</p></div>`;return}const a={male:{mode:t.male.mode,selected:new Set(t.male.students.filter(u=>u.on).map(u=>u.id)),query:"",inviteText:"",dirty:!1},female:{mode:t.female.mode,selected:new Set(t.female.students.filter(u=>u.on).map(u=>u.id)),query:"",inviteText:"",dirty:!1}};let r=null;const i=u=>{const m=a[u],p=t[u].students;return[m.mode==="all"?p.length:p.filter(g=>m.selected.has(g.id)).length,p.length]},n=u=>{const[m,p]=i(u);return p===0?"В этом отделении пока нет учеников":m>0?`Доступ к эфиру и ссылку получат: ${m} из ${p}`:"Никто из отделения не получит доступ к эфиру"},o=`${window.location.origin}${window.location.pathname}#live`,l=u=>{const m=a[u],p=t[u].students,f=m.mode==="selected",[g]=i(u),b=m.query.trim().toLowerCase();return`
+      <section class="card" data-lv-card="${u}">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0">📹 Эфир · ${h(ea[u])}</h3>
+          <span class="badge ${g>0?"ok":""}">${g} уч.</span>
+        </div>
+
+        <div class="row" style="gap:8px;margin-bottom:12px">
+          <button
+            type="button"
+            class="seg-btn ${f?"":"active"}"
+            data-lv-mode="${u}"
+            data-val="all"
+          >
+            Всем ученикам класса
+          </button>
+          <button
+            type="button"
+            class="seg-btn ${f?"active":""}"
+            data-lv-mode="${u}"
+            data-val="selected"
+          >
+            Выбранным
+          </button>
+        </div>
+
+        ${f?`
+          <div class="field" style="margin-bottom:8px">
+            <input
+              type="search"
+              placeholder="Поиск ученика по имени…"
+              data-lv-search="${u}"
+              value="${h(m.query)}"
+              autocomplete="off"
+            />
+          </div>
+          <div class="row" style="gap:6px;margin-bottom:8px">
+            <button type="button" class="btn outline sm" data-lv-bulk="all" data-sec="${u}">Отметить всех</button>
+            <button type="button" class="btn outline sm" data-lv-bulk="none" data-sec="${u}">Снять все</button>
+          </div>
+          <div class="lv-student-list" data-lv-list="${u}">
+            ${p.length===0?'<div class="small muted" style="padding:10px">В группах этого отделения пока нет учеников.</div>':p.map(v=>{const y=b&&!v.name.toLowerCase().includes(b);return`
+                        <label
+                          class="lv-student-row"
+                          data-st-name="${h(v.name.toLowerCase())}"
+                          ${y?"hidden":""}
+                        >
+                          <input
+                            type="checkbox"
+                            data-lv-check="${u}"
+                            value="${h(v.id)}"
+                            ${m.selected.has(v.id)?"checked":""}
+                          />
+                          <span style="font-weight:700;flex:1">${h(v.name)}</span>
+                          <span class="badge">${h(v.group)}</span>
+                        </label>
+                      `}).join("")}
+          </div>
+        `:`<p class="small muted" style="margin:0 0 10px">
+                 Доступ к прямому эфиру открыт всем ученикам групп этого отделения, включая новых участников.
+               </p>`}
+
+        <div
+          class="small"
+          data-lv-counter="${u}"
+          style="font-weight:700;margin:10px 0;color:${g>0?"var(--ok)":"var(--danger)"}"
+        >
+          ${h(n(u))}
+        </div>
+
+        <button
+          type="button"
+          class="btn sm"
+          data-lv-save="${u}"
+          style="width:100%;margin-bottom:14px"
+          ${m.dirty?"":"disabled"}
+        >
+          ${m.dirty?"Сохранить настройки допуска":"✓ Настройки допуска сохранены"}
+        </button>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border)">
+          <div class="small" style="font-weight:800;margin-bottom:6px">Отправить ссылку на эфир сейчас</div>
+          <div class="field" style="margin-bottom:8px">
+            <input
+              type="text"
+              maxlength="300"
+              placeholder="Комментарий, например: эфир начнётся в 19:00 (необязательно)"
+              data-lv-msg="${u}"
+              value="${h(m.inviteText)}"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn gold sm"
+            data-lv-send="${u}"
+            style="width:100%"
+            ${g>0&&!m.dirty?"":"disabled"}
+          >
+            ${m.dirty?"Сначала сохраните изменения допуска":`🔔 Отправить приглашение на эфир · ${g} уч.`}
+          </button>
+        </div>
+      </section>
+    `},c=u=>{const m=a[u],[p]=i(u),f=s.querySelector(`[data-lv-counter="${u}"]`);f&&(f.textContent=n(u),f.style.color=p>0?"var(--ok)":"var(--danger)");const g=s.querySelector(`[data-lv-save="${u}"]`);g&&(g.disabled=!m.dirty,g.textContent=m.dirty?"Сохранить настройки допуска":"✓ Настройки допуска сохранены");const b=s.querySelector(`[data-lv-send="${u}"]`);b&&(b.disabled=!(p>0&&!m.dirty),b.textContent=m.dirty?"Сначала сохраните изменения допуска":`🔔 Отправить приглашение на эфир · ${p} уч.`)},d=()=>{s.innerHTML=`
+      ${r?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${h(r)}</b></div>`:""}
+
+      <section class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <span class="badge ok">Онлайн-трансляция урока</span>
+            <h3 style="margin:6px 0 4px">Готовы начать прямой эфир?</h3>
+            <p class="small muted" style="margin:0">
+              Настройте допуск учеников ниже, отправьте им приглашение в колокольчик и откройте комнату Видеокласса.
+            </p>
+          </div>
+          <button type="button" class="btn" id="lv-go-room-btn">📹 Открыть Видеокласс →</button>
+        </div>
+      </section>
+
+      <div class="srs-top-cards">
+        ${l("male")}
+        ${l("female")}
+      </div>
+    `,s.querySelector("#lv-go-room-btn")?.addEventListener("click",e.onEnterLiveClassroom),s.querySelectorAll("[data-lv-mode]").forEach(u=>{u.addEventListener("click",()=>{const m=u.dataset.lvMode,p=u.dataset.val;a[m].mode!==p&&(a[m].mode=p,a[m].dirty=!0,d())})}),s.querySelectorAll("[data-lv-search]").forEach(u=>{u.addEventListener("input",()=>{const m=u.dataset.lvSearch;a[m].query=u.value;const p=u.value.trim().toLowerCase();s.querySelectorAll(`[data-lv-list="${m}"] .lv-student-row`).forEach(f=>{const g=f.dataset.stName||"";f.hidden=!!p&&!g.includes(p)})})}),s.querySelectorAll("[data-lv-msg]").forEach(u=>{u.addEventListener("input",()=>{const m=u.dataset.lvMsg;a[m].inviteText=u.value})}),s.querySelectorAll("[data-lv-check]").forEach(u=>{u.addEventListener("change",()=>{const m=u.dataset.lvCheck;u.checked?a[m].selected.add(u.value):a[m].selected.delete(u.value),a[m].dirty=!0,c(m)})}),s.querySelectorAll("[data-lv-bulk]").forEach(u=>{u.addEventListener("click",()=>{const m=u.dataset.sec,p=u.dataset.lvBulk==="all";s.querySelectorAll(`[data-lv-list="${m}"] .lv-student-row:not([hidden]) input[type="checkbox"]`).forEach(f=>{f.checked=p,p?a[m].selected.add(f.value):a[m].selected.delete(f.value)}),a[m].dirty=!0,c(m)})}),s.querySelectorAll("[data-lv-save]").forEach(u=>{u.addEventListener("click",async()=>{const m=u.dataset.lvSave,p=a[m];u.disabled=!0,u.textContent="Сохранение…";try{await ru(m,p.mode,[...p.selected]),t=await ni(),p.mode=t[m].mode,p.selected=new Set(t[m].students.filter(f=>f.on).map(f=>f.id)),p.dirty=!1,r=`✓ Настройки допуска к эфиру (${ea[m]}) сохранены.`,d()}catch(f){r=`Ошибка сохранения: ${f.message}`,d()}})}),s.querySelectorAll("[data-lv-send]").forEach(u=>{u.addEventListener("click",async()=>{const m=u.dataset.lvSend,p=a[m],[f]=i(m);if(!(p.dirty||f===0)&&window.confirm(`Отправить приглашение на прямой эфир (${f} уч. · ${ea[m]})?`)){u.disabled=!0,u.textContent="Отправка…";try{const g=p.inviteText.trim(),b=(g?`${g}
+
+`:"")+`Откройте вкладку «📹 Эфир» в приложении Arabic Room: ${o}`,v=await iu({title:"🔴 Прямой эфир урока в Видеоклассе",body:b,section:m});p.inviteText="",r=`✓ Приглашение на эфир отправлено допущенным ученикам (${v} уч.).`,d()}catch(g){r=`Ошибка рассылки: ${g.message}`,d()}}})})};d()}class Uu{subTab="groups";selectSubTab(e){this.subTab=e}selectedGroupId=null;selectedAssignmentId=null;dmTargetStudent=null;flash=null;async mount(e,t){const a=t.profile?.role==="admin";if(!(a||t.profile?.role==="teacher")){e.innerHTML=`
+        <div class="card">
+          <h3 style="margin:0 0 6px">Доступ только для преподавателей</h3>
+          <p class="small muted" style="margin:0">
+            Эта панель предназначена для наставников и администраторов платформы Arabic Room.
+          </p>
+        </div>
+      `;return}e.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка панели преподавателя…</p></div>';let i=[],n=[],o=[],l={quiz:[],written:[]},c={},d=[];const u=async()=>{i=await du(t.userId,a);const f=i.filter(g=>!g.archived_at);if((!this.selectedGroupId||!i.some(g=>g.id===this.selectedGroupId))&&(this.selectedGroupId=f[0]?.id??i[0]?.id??null),this.selectedGroupId&&(this.subTab==="gradebook"||this.subTab==="messages")?n=await li(this.selectedGroupId):this.selectedGroupId&&this.subTab==="groups"&&(n=await li(this.selectedGroupId)),this.selectedGroupId&&this.subTab==="homework")if(o=await fu(this.selectedGroupId),this.selectedAssignmentId&&!o.some(g=>g.id===this.selectedAssignmentId)?this.selectedAssignmentId=o[0]?.id??null:!this.selectedAssignmentId&&o.length>0&&(this.selectedAssignmentId=o[0].id),this.selectedAssignmentId){l=await vu(this.selectedAssignmentId),c={};for(const g of l.written)g.files?.length&&(c[g.id]=await ln(g.files))}else l={quiz:[],written:[]},c={};this.subTab==="messages"&&(d=await ku(t.userId))},m=async()=>{try{await u(),p()}catch(f){this.flash=`Ошибка: ${f.message}`,p()}},p=()=>{const f=t.overview?.levels??[],g=(t.overview?.lessons??[]).filter(y=>y.status==="published"),b=i.find(y=>y.id===this.selectedGroupId)??null;e.innerHTML=`
+        <section class="card" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;gap:12px">
+            <div>
+              <span class="badge ok">Кабинет преподавателя · ${a?"Администратор":"Преподаватель"}</span>
+              <h1 style="margin:6px 0 4px;font-size:clamp(22px,3vw,28px)">Курсы, ученики, проверка заданий и эфиры</h1>
+              <p class="small muted" style="margin:0">
+                Создавайте учебные группы с 6-значным кодом входа, отслеживайте успеваемость учеников, проверяйте задания, назначайте экзамены и ведите эфиры.
+              </p>
+            </div>
+            <div class="row" style="gap:8px">
+              ${t.onOpenCourses?'<button type="button" class="btn outline sm" id="tch-goto-courses">Курсы</button>':""}
+              ${t.onOpenExams?'<button type="button" class="btn outline sm" id="tch-goto-exams">Экзамены</button>':""}
+              <button type="button" class="btn sm" id="tch-goto-live">Открыть эфир</button>
+            </div>
+          </div>
+
+          <div class="lesson-tabs" style="margin-top:14px">
+            <button type="button" class="ltab ${this.subTab==="groups"?"active":""}" data-t-tab="groups">
+              👥 Учебные группы (${i.filter(y=>!y.archived_at).length})
+            </button>
+            <button type="button" class="ltab ${this.subTab==="gradebook"?"active":""}" data-t-tab="gradebook">
+              📊 Журнал успеваемости
+            </button>
+            <button type="button" class="ltab ${this.subTab==="homework"?"active":""}" data-t-tab="homework">
+              ✍️ Домашние задания и проверка
+            </button>
+            <button type="button" class="ltab ${this.subTab==="messages"?"active":""}" data-t-tab="messages">
+              🔔 Объявления и рассылка
+            </button>
+            <button type="button" class="ltab ${this.subTab==="live_audience"?"active":""}" data-t-tab="live_audience">
+              📹 Допуск к эфиру (Видеокласс)
+            </button>
+          </div>
+        </section>
+
+        ${this.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
+                 <b>${h(this.flash)}</b>
+               </div>`:""}
+
+        <div id="teacher-sub-slot"></div>
+      `,e.querySelector("#tch-goto-courses")?.addEventListener("click",()=>t.onOpenCourses?.()),e.querySelector("#tch-goto-exams")?.addEventListener("click",()=>t.onOpenExams?.()),e.querySelector("#tch-goto-live")?.addEventListener("click",()=>t.onOpenLiveClassroom?.()),e.querySelectorAll("[data-t-tab]").forEach(y=>{y.addEventListener("click",()=>{this.subTab=y.dataset.tTab||"groups",this.flash=null,m()})});const v=e.querySelector("#teacher-sub-slot");v&&(this.subTab==="groups"?this.renderGroupsTab(v,i,f,t.userId,m):this.subTab==="gradebook"?this.renderGradebookTab(v,i,b,n,m):this.subTab==="homework"?this.renderHomeworkTab(v,i,b,g,o,l,c,m):this.subTab==="live_audience"?Mu(v,{onEnterLiveClassroom:()=>{t.onOpenLiveClassroom&&t.onOpenLiveClassroom()}}):this.renderMessagesTab(v,i,n,d,m))};await m()}renderGroupsTab(e,t,a,r,i){e.innerHTML=`
+      <div class="srs-top-cards">
+        <section class="card">
+          <h3 style="margin:0 0 8px">+ Создать новую учебную группу</h3>
+          <p class="small muted" style="margin:0 0 12px">
+            Система автоматически выпустит уникальный 6-значный инвайт-код, по которому ученики войдут в группу из Личного кабинета.
+          </p>
+          <form id="form-create-group">
+            <div class="field">
+              <label class="small">Название группы *</label>
+              <input name="name" required placeholder="Например: Группа 1 · Братья (вечер)" />
+            </div>
+            <div class="grid" style="margin-top:0">
+              <div class="field">
+                <label class="small">Отделение (секция)</label>
+                <select name="section" class="admin-select">
+                  <option value="male">Мужская группа (братья)</option>
+                  <option value="female">Женская группа (сёстры)</option>
+                  <option value="">Общая группа</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="small">Изучаемый уровень</label>
+                <select name="level_id" class="admin-select">
+                  <option value="">Не задан</option>
+                  ${a.map(n=>`<option value="${n.id}">${h(n.title)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn">Создать группу и получить код</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 style="margin:0 0 8px">Как работает групповое обучение</h3>
+          <ul class="small muted" style="margin:0;padding-left:18px;display:grid;gap:8px">
+            <li>Отправьте ученикам <b>6-значный код приглашения</b> вашей группы (в Telegram/WhatsApp или на уроке).</li>
+            <li>Ученик вводит код в разделе <b>«Личный кабинет»</b> и сразу попадает в ваш журнал успеваемости.</li>
+            <li>Вы видите выученные слова, золотые уроки, результаты экзаменов и можете назначать интерактивные или письменные ДЗ с загрузкой фото тетради.</li>
+          </ul>
+        </section>
+      </div>
+
+      <h3 style="margin:20px 0 10px">Ваши учебные группы (${t.length})</h3>
+      ${t.length===0?'<div class="card"><p class="small muted" style="margin:0">У вас пока нет созданных групп. Создайте первую группу в форме выше.</p></div>':`
+        <div class="grid" style="margin-top:0">
+          ${t.map(n=>{const o=a.find(c=>c.id===n.current_level_id),l=!!n.archived_at;return`
+                <article class="card" style="${l?"opacity:.68":""}">
+                  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                    <span class="badge ${l?"":"ok"}">${l?"В архиве":h(_a(n.section))}</span>
+                    <span class="small muted">${new Date(n.created_at).toLocaleDateString("ru-RU")}</span>
+                  </div>
+                  <h3 style="margin:0 0 4px">${h(n.name)}</h3>
+                  <div class="small muted" style="margin-bottom:12px">
+                    Уровень: <b>${h(o?.title||"Любой уровень")}</b>
+                  </div>
+
+                  <div style="padding:10px 12px;border-radius:12px;background:var(--bg);border:1.5px dashed var(--brand);margin-bottom:12px">
+                    <div class="small muted">Код приглашения для учеников:</div>
+                    <div class="row" style="justify-content:space-between;margin-top:4px">
+                      <code style="font-size:22px;font-weight:800;letter-spacing:2px;color:var(--brand)">${h(n.invite_code)}</code>
+                      <div class="row" style="gap:6px">
+                        <button type="button" class="btn outline sm" data-copy-code="${h(n.invite_code)}">Код</button>
+                        <button type="button" class="btn outline sm" data-copy-link="${h(n.invite_code)}" title="Скопировать ссылку-приглашение">Ссылка</button>
+                        <button type="button" class="btn outline sm" title="Сгенерировать новый код" data-regen-code="${n.id}">↻</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row" style="gap:8px">
+                    <button type="button" class="btn sm" data-open-gradebook="${n.id}">📊 Журнал</button>
+                    <button type="button" class="btn outline sm" data-open-hw="${n.id}">✍️ Задания</button>
+                    <button type="button" class="btn outline sm" data-toggle-archive="${n.id}" data-archived="${l?"1":"0"}">
+                      ${l?"Вернуть из архива":"В архив"}
+                    </button>
+                  </div>
+                </article>
+              `}).join("")}
+        </div>
+      `}
+    `,e.querySelector("#form-create-group")?.addEventListener("submit",async n=>{n.preventDefault();const o=new FormData(n.target),l=String(o.get("name")||"").trim(),c=String(o.get("section")||""),d=c==="male"||c==="female"?c:null,u=String(o.get("level_id")||""),m=u?Number(u):null;if(l)try{const p=await uu({teacherId:r,name:l,section:d,currentLevelId:m});this.selectedGroupId=p.id,this.flash=`✓ Группа «${p.name}» создана! Код приглашения для учеников: ${p.invite_code}`,await i()}catch(p){this.flash=`Ошибка создания группы: ${p.message}`,await i()}}),e.querySelectorAll("[data-copy-code]").forEach(n=>{n.addEventListener("click",async()=>{const o=n.dataset.copyCode||"";try{await navigator.clipboard.writeText(o),n.textContent="✓ Код",window.setTimeout(()=>{n.textContent="Код"},1500)}catch{this.flash=`Код приглашения: ${o}`,await i()}})}),e.querySelectorAll("[data-copy-link]").forEach(n=>{n.addEventListener("click",async()=>{const o=n.dataset.copyLink||"",l=`${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(o)}`;try{await navigator.clipboard.writeText(l),n.textContent="✓ Ссылка",window.setTimeout(()=>{n.textContent="Ссылка"},1500)}catch{this.flash=`Ссылка-приглашение: ${l}`,await i()}})}),e.querySelectorAll("[data-regen-code]").forEach(n=>{n.addEventListener("click",async()=>{const o=n.dataset.regenCode||"";if(!o)return;const l=await pu(o);this.flash=`✓ Выпущен новый код приглашения группы: ${l}`,await i()})}),e.querySelectorAll("[data-open-gradebook]").forEach(n=>{n.addEventListener("click",()=>{this.selectedGroupId=n.dataset.openGradebook||null,this.subTab="gradebook",this.flash=null,i()})}),e.querySelectorAll("[data-open-hw]").forEach(n=>{n.addEventListener("click",()=>{this.selectedGroupId=n.dataset.openHw||null,this.subTab="homework",this.flash=null,i()})}),e.querySelectorAll("[data-toggle-archive]").forEach(n=>{n.addEventListener("click",async()=>{const o=n.dataset.toggleArchive||"",l=n.dataset.archived==="1";await hu(o,{archived_at:l?null:new Date().toISOString()}),this.flash=l?"Группа возвращена из архива.":"Группа перенесена в архив.",await i()})})}renderGradebookTab(e,t,a,r,i){if(!t.length){e.innerHTML='<div class="card"><p class="small muted" style="margin:0">Сначала создайте учебную группу во вкладке «Учебные группы».</p></div>';return}const n=r.reduce((c,d)=>c+d.words_learned,0),o=r.length?Math.round(n/r.length):0,l=r.reduce((c,d)=>c+d.written_pending,0);e.innerHTML=`
+      <section class="card" style="margin-bottom:16px">
+        <div class="admin-toolbar">
+          <div class="row">
+            <label class="small muted" style="font-weight:700">Выберите группу:</label>
+            <select id="gb-group-select" class="admin-select">
+              ${t.map(c=>`<option value="${c.id}" ${c.id===a?.id?"selected":""}>${h(c.name)} · код ${h(c.invite_code)}</option>`).join("")}
+            </select>
+          </div>
+          ${a?`<span class="badge ok">Код входа: ${h(a.invite_code)} · ${h(_a(a.section))}</span>`:""}
+        </div>
+      </section>
+
+      <div class="grid" style="margin-top:0;margin-bottom:16px">
+        <div class="card">
+          <div class="small muted">Учеников в группе</div>
+          <div style="font-size:28px;font-weight:800">${r.length}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Выучено слов (в среднем)</div>
+          <div style="font-size:28px;font-weight:800;color:var(--ok)">${o}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Письменных работ ждёт проверки</div>
+          <div style="font-size:28px;font-weight:800;color:${l>0?"var(--brand)":"var(--ink)"}">${l}</div>
+        </div>
+      </div>
+
+      ${r.length===0?`<div class="card">
+               <h3 style="margin:0 0 6px">В этой группе пока нет учеников</h3>
+               <p class="small muted" style="margin:0">
+                 Передайте ученикам код приглашения <b>${h(a?.invite_code||"")}</b> — после ввода кода в Личном кабинете они появятся в этом журнале.
+               </p>
+             </div>`:`
+        <section class="card" style="overflow-x:auto">
+          <h3 style="margin:0 0 12px">Журнал успеваемости учеников</h3>
+          <table class="grammar-table" style="width:100%;min-width:780px">
+            <thead>
+              <tr>
+                <th>Ученик</th>
+                <th>Уровень</th>
+                <th>Уроки (⭐ золотых)</th>
+                <th>Слова (выуч. / в проц.)</th>
+                <th>Экзамены</th>
+                <th>ДЗ сдано</th>
+                <th>Активность и XP</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${r.map(c=>`
+                <tr>
+                  <td>
+                    <b>${h(c.full_name||"Ученик")}</b>
+                    <div class="small muted">В группе с ${new Date(c.joined_at).toLocaleDateString("ru-RU")}</div>
+                  </td>
+                  <td><span class="badge">${h(c.level_title||"Уровень 0")}</span></td>
+                  <td>
+                    <b>${c.lessons_completed}</b> (${c.golden_lessons} ⭐)
+                    ${c.avg_lesson_score>0?`<div class="small muted">ср. балл ${c.avg_lesson_score}%</div>`:""}
+                  </td>
+                  <td>
+                    <b style="color:var(--ok)">${c.words_learned}</b> / ${c.words_learning}
+                  </td>
+                  <td>
+                    <b>${c.exams_passed}</b>
+                    ${c.best_exam_score!==null?`<div class="small muted">лучший: ${c.best_exam_score}%</div>`:""}
+                  </td>
+                  <td>
+                    <b>${c.hw_submitted}</b>
+                    ${c.written_pending>0?`<span class="badge danger-badge" style="margin-left:4px">ждёт: ${c.written_pending}</span>`:""}
+                  </td>
+                  <td>
+                    <b>${c.xp} XP</b> · 🔥 ${c.streak} дн.
+                    ${c.last_active?`<div class="small muted">был(а): ${h(c.last_active)}</div>`:""}
+                  </td>
+                  <td>
+                    <div class="row" style="gap:6px">
+                      <button type="button" class="btn outline sm" data-dm-student="${c.student_id}" data-dm-name="${h(c.full_name||"Ученик")}">✉️</button>
+                      <button type="button" class="btn outline sm" title="Исключить из группы" data-kick-student="${c.student_id}" data-kick-name="${h(c.full_name||"Ученик")}">✕</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </section>
+      `}
+    `,e.querySelector("#gb-group-select")?.addEventListener("change",c=>{this.selectedGroupId=c.target.value||null,i()}),e.querySelectorAll("[data-dm-student]").forEach(c=>{c.addEventListener("click",()=>{this.dmTargetStudent={id:c.dataset.dmStudent||"",name:c.dataset.dmName||"Ученик"},this.subTab="messages",i()})}),e.querySelectorAll("[data-kick-student]").forEach(c=>{c.addEventListener("click",async()=>{if(!a)return;const d=c.dataset.kickStudent||"",u=c.dataset.kickName||"Ученик";window.confirm(`Исключить ученика «${u}» из группы «${a.name}»?`)&&(await mu(a.id,d),this.flash=`Ученик «${u}» удалён из группы.`,await i())})})}renderHomeworkTab(e,t,a,r,i,n,o,l){if(!t.length){e.innerHTML='<div class="card"><p class="small muted" style="margin:0">Сначала создайте учебную группу во вкладке «Учебные группы».</p></div>';return}const c=i.find(d=>d.id===this.selectedAssignmentId)??null;e.innerHTML=`
+      <section class="card" style="margin-bottom:16px">
+        <div class="admin-toolbar">
+          <div class="row">
+            <label class="small muted" style="font-weight:700">Группа для домашних заданий:</label>
+            <select id="hw-group-select" class="admin-select">
+              ${t.map(d=>`<option value="${d.id}" ${d.id===a?.id?"selected":""}>${h(d.name)}</option>`).join("")}
+            </select>
+          </div>
+          <span class="badge">Всего заданий группы: ${i.length}</span>
+        </div>
+
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:800;color:var(--brand)">
+            + Назначить новое домашнее задание группе «${h(a?.name||"")}»
+          </summary>
+          <form id="form-create-hw" class="admin-form-box">
+            <div class="grid" style="margin-top:0">
+              <div class="field">
+                <label class="small">Название задания *</label>
+                <input name="title" required placeholder="Например: Прописать диалог Урока 1 в тетради и прислать фото" />
+              </div>
+              <div class="field">
+                <label class="small">Формат задания *</label>
+                <select name="type" id="hw-type-select" class="admin-select">
+                  ${Object.keys(st).map(d=>`<option value="${d}">${h(st[d])}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid" style="margin-top:0">
+              <div class="field">
+                <label class="small">Привязка к уроку (необязательно)</label>
+                <select name="lesson_id" class="admin-select">
+                  <option value="">По всему уровню группы</option>
+                  ${r.map(d=>`<option value="${d.id}">${h(d.title)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label class="small">Кол-во вопросов (для теста)</label>
+                <input name="question_count" type="number" min="3" max="30" value="8" />
+              </div>
+              <div class="field">
+                <label class="small">Срок сдачи (необязательно)</label>
+                <input name="due_date" type="date" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="small">Инструкция для учеников</label>
+              <textarea name="instructions" rows="2" class="admin-textarea" placeholder="Опишите, что нужно сделать (например: перепишите слова с огласовками 3 раза и составьте 3 именных предложения)..."></textarea>
+            </div>
+
+            <div class="field">
+              <label class="small">Эталонный ответ / ключ самопроверки (откроется ученику только после сдачи письменной работы)</label>
+              <textarea name="ref_body" rows="2" class="admin-textarea" placeholder="Необязательно: правильный образец текста для сверки после отправки..."></textarea>
+            </div>
+
+            <label class="row small" style="margin-bottom:12px;cursor:pointer">
+              <input type="checkbox" name="notify" checked />
+              <span>Сразу отправить уведомление (в колокольчик) всем ученикам группы</span>
+            </label>
+
+            <button type="submit" class="btn sm">Опубликовать домашнее задание</button>
+          </form>
+        </details>
+      </section>
+
+      ${i.length===0?'<div class="card"><p class="small muted" style="margin:0">Для этой группы пока не назначено ни одного домашнего задания. Нажмите «+ Назначить новое домашнее задание» выше.</p></div>':`
+        <div class="srs-top-cards">
+          <!-- Левая колонка: список заданий -->
+          <section class="card">
+            <h3 style="margin:0 0 10px">Задания группы</h3>
+            <div class="list-stack">
+              ${i.map(d=>{const u=d.id===c?.id,m=r.find(p=>p.id===d.lesson_id);return`
+                    <div class="admin-item-row" style="cursor:pointer;border-color:${u?"var(--brand)":"var(--border)"};background:${u?"var(--brand-soft)":"var(--bg)"}" data-pick-asg="${d.id}">
+                      <div>
+                        <div class="row" style="gap:6px;margin-bottom:4px">
+                          <span class="badge">${h(st[d.type]||d.type)}</span>
+                          ${d.due_date?`<span class="small muted">до ${h(d.due_date)}</span>`:""}
+                        </div>
+                        <b>${h(d.title)}</b>
+                        ${m?`<div class="small muted">Урок: ${h(m.title)}</div>`:""}
+                      </div>
+                      <button type="button" class="btn outline sm" title="Удалить задание" data-del-asg="${d.id}">🗑</button>
+                    </div>
+                  `}).join("")}
+            </div>
+          </section>
+
+          <!-- Правая колонка: работы учеников по выбранному заданию -->
+          <section class="card">
+            ${c?`
+              <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                <span class="badge ok">${h(st[c.type])}</span>
+                ${c.due_date?`<span class="small muted">Срок: <b>${h(c.due_date)}</b></span>`:""}
+              </div>
+              <h3 style="margin:0 0 6px">${h(c.title)}</h3>
+              ${c.instructions?`<p class="small muted" style="margin:0 0 14px">${h(c.instructions)}</p>`:""}
+
+              ${c.type==="written"?this.renderWrittenSubmissionsReview(n.written,o):this.renderQuizSubmissionsReview(n.quiz)}
+            `:'<p class="small muted" style="margin:0">Выберите задание слева для просмотра и проверки работ учеников.</p>'}
+          </section>
+        </div>
+      `}
+    `,e.querySelector("#hw-group-select")?.addEventListener("change",d=>{this.selectedGroupId=d.target.value||null,this.selectedAssignmentId=null,l()}),e.querySelector("#form-create-hw")?.addEventListener("submit",async d=>{if(d.preventDefault(),!a)return;const u=new FormData(d.target),m=String(u.get("title")||"").trim(),p=String(u.get("type")||"written")||"written",f=String(u.get("lesson_id")||""),g=f?Number(f):null,b=Number(u.get("question_count")||8),v=String(u.get("due_date")||"").trim()||null,y=String(u.get("instructions")||"").trim(),k=String(u.get("ref_body")||"").trim(),$=u.get("notify")!==null;if(!m)return;const x=await gu({groupId:a.id,lessonId:g,title:m,type:p,questionCount:b,instructions:y,dueDate:v,refBody:k,notify:$});this.selectedAssignmentId=x.id,this.flash=`✓ Домашнее задание «${x.title}» опубликовано${$?" и отправлено ученикам в уведомления":""}!`,await l()}),e.querySelectorAll("[data-pick-asg]").forEach(d=>{d.addEventListener("click",u=>{u.target.closest("[data-del-asg]")||(this.selectedAssignmentId=d.dataset.pickAsg||null,l())})}),e.querySelectorAll("[data-del-asg]").forEach(d=>{d.addEventListener("click",async u=>{u.stopPropagation();const m=d.dataset.delAsg||"";window.confirm("Удалить это домашнее задание и все ответы по нему?")&&(await _u(m),this.selectedAssignmentId===m&&(this.selectedAssignmentId=null),this.flash="Домашнее задание удалено.",await l())})}),e.querySelectorAll("[data-review-ws]").forEach(d=>{d.addEventListener("click",async()=>{const u=d.dataset.reviewWs||"",m=d.dataset.status||"checked",f=e.querySelector(`#ws-comment-${u}`)?.value||"";await bu({submissionId:u,status:m,comment:f}),this.flash=m==="checked"?"✓ Работа проверена и зачтена! Ученику отправлено уведомление.":"↻ Работа отправлена на доработку с вашим комментарием.",await l()})}),e.querySelectorAll("[data-save-qcomment]").forEach(d=>{d.addEventListener("click",async()=>{const u=d.dataset.saveQcomment||"",m=e.querySelector(`#qz-comment-${u}`);await yu(u,m?.value||""),this.flash="✓ Комментарий к тесту сохранён.",await l()})})}renderWrittenSubmissionsReview(e,t){return e.length?`
+      <div class="list-stack">
+        ${e.map(a=>{const r=t[a.id]??[],i=a.status==="checked"?'<span class="badge ok">✓ Зачтено</span>':a.status==="redo"?'<span class="badge danger-badge">↻ На доработку</span>':'<span class="badge">⏳ Ждёт проверки</span>';return`
+              <div style="padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--bg)">
+                <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                  <b>${h(a.profiles?.full_name||"Ученик")}</b>
+                  <div class="row" style="gap:6px">
+                    ${a.late?'<span class="badge danger-badge">Сдано после срока</span>':""}
+                    ${i}
+                  </div>
+                </div>
+                <div class="small muted" style="margin-bottom:8px">
+                  Отправлено: ${new Date(a.updated_at).toLocaleString("ru-RU")}
+                </div>
+                ${a.note?`<div style="padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px;white-space:pre-wrap">${h(a.note)}</div>`:""}
+                ${r.length?`<div class="small muted" style="margin-bottom:6px">Прикреплённые фото тетради / файлы (${r.length}):</div>
+                       <div class="row" style="gap:10px;margin-bottom:10px">
+                         ${r.map(n=>n.name.toLowerCase().endsWith(".pdf")?`<a href="${h(n.url)}" target="_blank" rel="noopener" class="btn outline sm">📄 ${h(n.name)}</a>`:`<a href="${h(n.url)}" target="_blank" rel="noopener" title="Открыть фото в полном размере">
+                                    <img src="${h(n.url)}" alt="${h(n.name)}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border)" />
+                                  </a>`).join("")}
+                       </div>`:""}
+                <div class="field" style="margin-bottom:8px">
+                  <input
+                    id="ws-comment-${a.id}"
+                    value="${h(a.teacher_comment||"")}"
+                    placeholder="Комментарий наставника (замечания по почерку, огласовкам, грамматике)..."
+                  />
+                </div>
+                <div class="row" style="gap:8px">
+                  <button type="button" class="btn sm" data-review-ws="${a.id}" data-status="checked">✓ Зачесть работу</button>
+                  <button type="button" class="btn outline sm" data-review-ws="${a.id}" data-status="redo">↻ Отправить на доработку</button>
+                </div>
+              </div>
+            `}).join("")}
+      </div>
+    `:'<p class="small muted" style="margin:0">Пока никто из учеников не прислал письменную работу по этому заданию.</p>'}renderQuizSubmissionsReview(e){return e.length?`
+      <div class="list-stack">
+        ${e.map(t=>`
+          <div style="padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--bg)">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <b>${h(t.profiles?.full_name||"Ученик")}</b>
+              <span class="badge ${t.score>=75?"ok":"danger-badge"}">Результат: ${t.score}%</span>
+            </div>
+            <div class="small muted" style="margin-bottom:8px">
+              Сдано: ${new Date(t.submitted_at).toLocaleString("ru-RU")}
+            </div>
+            <div class="row" style="gap:8px">
+              <input
+                id="qz-comment-${t.id}"
+                value="${h(t.teacher_comment||"")}"
+                placeholder="Комментарий преподавателя..."
+                style="flex:1;padding:8px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface)"
+              />
+              <button type="button" class="btn outline sm" data-save-qcomment="${t.id}">Сохранить</button>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `:'<p class="small muted" style="margin:0">Пока никто из учеников не прошёл этот тест.</p>'}renderMessagesTab(e,t,a,r,i){const n=this.dmTargetStudent;e.innerHTML=`
+      <div class="srs-top-cards">
+        <section class="card">
+          <h3 style="margin:0 0 8px">🔔 Отправить объявление или личное уведомление</h3>
+          <p class="small muted" style="margin:0 0 12px">
+            Сообщение мгновенно появится у выбранных учеников под иконкой колокольчика в верхней панели.
+          </p>
+          <form id="form-send-msg">
+            <div class="field">
+              <label class="small">Получатели</label>
+              <select name="audience_combo" id="msg-audience-select" class="admin-select">
+                ${n?`<option value="student:${h(n.id)}" selected>Лично ученику: ${h(n.name)}</option>`:""}
+                ${t.filter(o=>!o.archived_at).map(o=>`<option value="group:${o.id}">Группа: ${h(o.name)}</option>`).join("")}
+                <option value="section:male">Все мужские группы (братья)</option>
+                <option value="section:female">Все женские группы (сёстры)</option>
+                <option value="all:">Все ученики моих групп</option>
+                ${a.filter(o=>!n||o.student_id!==n.id).map(o=>`<option value="student:${o.student_id}">Лично: ${h(o.full_name||"Ученик")}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label class="small">Заголовок *</label>
+              <input name="title" required maxlength="120" placeholder="Например: Напоминание о живом уроке в четверг в 19:00" />
+            </div>
+            <div class="field">
+              <label class="small">Текст сообщения</label>
+              <textarea name="body" rows="3" class="admin-textarea" placeholder="Подробности объявления, ссылка на занятие или пожелание ученикам..."></textarea>
+            </div>
+            <button type="submit" class="btn">Отправить уведомление</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 style="margin:0 0 10px">История отправленных уведомлений (${r.length})</h3>
+          ${r.length===0?'<p class="small muted" style="margin:0">Вы ещё не отправляли объявлений ученикам.</p>':`
+            <div class="list-stack" style="max-height:420px;overflow-y:auto">
+              ${r.map(o=>`
+                <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg)">
+                  <div class="row" style="justify-content:space-between;margin-bottom:4px">
+                    <span class="badge">${h(o.audience_label||o.audience)}</span>
+                    <span class="small muted">${new Date(o.created_at).toLocaleString("ru-RU")}</span>
+                  </div>
+                  <b>${h(o.title)}</b>
+                  ${o.body?`<div class="small muted" style="margin-top:4px;white-space:pre-wrap">${h(o.body)}</div>`:""}
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </section>
+      </div>
+    `,e.querySelector("#form-send-msg")?.addEventListener("submit",async o=>{o.preventDefault();const l=new FormData(o.target),c=String(l.get("audience_combo")||"all:"),[d,u]=c.split(":"),m=d||"all",p=u||null,f=String(l.get("title")||"").trim(),g=String(l.get("body")||"").trim();if(!f)return;const b=await wu({title:f,body:g,audience:m,audienceRef:p});this.dmTargetStudent=null,this.flash=`✓ Уведомление «${f}» отправлено (получателей: ${b}).`,await i()})}}const Du=new Nd,Bu=new cu,zu=new Yd,di=new Uu,vt=new ou,ui=window.location.hash.includes("type=recovery")||new URLSearchParams(window.location.search).get("type")==="recovery";function cn(s){switch(s.replace(/^#\/?/,"").split("?")[0].trim().toLowerCase()){case"home":return{tab:"home"};case"study":case"program":return{tab:"study"};case"practice":return{tab:"practice"};case"words":return{tab:"practice",practiceSub:"words"};case"skills":return{tab:"practice",practiceSub:"skills"};case"exams":case"exam":return{tab:"exams"};case"profile":case"cabinet":return{tab:"profile"};case"live":return{tab:"live"};case"teacher":return{tab:"teacher"};case"admin":return{tab:"admin"};default:return{tab:"home"}}}function dn(s){if(window.location.hash.includes("type=recovery"))return;const e=s==="home"?"":`#${s}`;e===""&&window.location.hash?history.replaceState(null,"",window.location.pathname+window.location.search):e&&window.location.hash!==e&&history.replaceState(null,"",e)}const hi=cn(window.location.hash),_={loading:!0,tab:ui?"profile":hi.tab,practiceSubTab:hi.practiceSub??"words",overview:null,progression:null,focusExamId:null,selectedLevelId:null,activeModuleId:null,activeLesson:null,activeLessonReturnTab:"study",activeSkill:null,skillExercises:[],userId:null,userEmail:null,profile:null,unreadNotifications:0,authMode:"signin",passwordRecoveryMode:ui,flash:null};function Fu(s,e){return s==="admin"?C(e,"role_admin"):s==="teacher"?C(e,"role_teacher"):C(e,"role_student")}function V(s,e){G.stop(),_.tab==="live"&&s!=="live"&&vt.unmount(),e?.practiceSub&&(_.practiceSubTab=e.practiceSub),(e?.resetModule||s==="study"&&_.tab==="study")&&(_.activeModuleId=null),_.activeLesson=null,_.activeSkill=null,_.tab=s,dn(s),J(),window.scrollTo(0,0)}async function _t(){if(_.userId){const{data:s}=await w.from("profiles").select("*").eq("id",_.userId).maybeSingle();s&&(_.profile=s)}_.progression=await Is(_.overview,_.userId,_.profile)}function Ts(){Y.openModal({userId:_.userId,userEmail:_.userEmail,profile:_.profile,onProfileNameUpdated:s=>{_.profile&&(_.profile.full_name=s),J()},onLanguageChanged:async s=>{if(_.profile&&(_.profile.lang=s),_.overview=await $a(s),_.progression=await Is(_.overview,_.userId,_.profile),_.activeLesson){const e=_.overview.lessons.find(t=>t.id===_.activeLesson.lesson.id)??_.activeLesson.lesson;_.activeLesson=await xa(e,!0,s)}J()},onAccountDeleted:async()=>{_.userId=null,_.userEmail=null,_.profile=null,_.overview=null,_.progression=null,_.activeLesson=null,_.activeSkill=null,_.unreadNotifications=0,_.flash="Ваш аккаунт и связанные данные безвозвратно удалены.",V("home")}})}const Os="arabic_room_pending_invite_v1";function Hu(){try{const s=new URLSearchParams(window.location.search),e=(s.get("invite")||"").trim().toUpperCase();if(e&&e.length>=4){localStorage.setItem(Os,e),s.delete("invite");const t=s.toString();history.replaceState(null,"",`${window.location.pathname}${t?`?${t}`:""}${window.location.hash}`)}}catch{}}function un(){try{return(localStorage.getItem(Os)||"").trim().toUpperCase()}catch{return""}}function pi(){try{localStorage.removeItem(Os)}catch{}}let Ve=0;async function at(){const s=++Ve;Hu(),rd({onOAuthCompleted:()=>{at()},onInviteCodeReceived:e=>{try{localStorage.setItem(Os,e)}catch{}at()}}),Y.init(),_.loading=!0,J();try{const{data:e}=await w.auth.getSession(),t=e.session?.user??null;if(_.userId=t?.id??null,_.userEmail=t?.email??null,!t){_.profile=null,_.overview=null,_.progression=null,_.activeLesson=null,_.activeSkill=null,_.unreadNotifications=0;const o=new URLSearchParams(window.location.search),l=o.get("error_description")||o.get("error");l&&(_.flash=`Ошибка входа через Google: ${l}`,history.replaceState(null,"",`${window.location.pathname}${window.location.hash}`));return}const a=await w.from("profiles").select("*").eq("id",t.id).maybeSingle();if(s!==Ve)return;_.profile=a.data??null;try{const o=localStorage.getItem("arabic_room_preauth_lang");if(o&&tt.some(l=>l.code===o)&&(Y.prefs.lang=o,_.profile))if(_.profile.lang!==o){_.profile.lang=o;const{error:l}=await w.from("profiles").update({lang:o}).eq("id",t.id);l||localStorage.removeItem("arabic_room_preauth_lang")}else localStorage.removeItem("arabic_room_preauth_lang")}catch{}if(s!==Ve)return;Y.syncFromProfile(_.profile);const r=Y.prefs.lang,[i,n]=await Promise.all([$a(r),w.from("message_recipients").select("message_id",{count:"exact",head:!0}).eq("student_id",t.id).is("read_at",null)]);if(s!==Ve||(_.overview=i,_.progression=await Is(i,_.userId,_.profile),s!==Ve))return;_.unreadNotifications=n.count??0,id(t.id)}catch(e){if(s!==Ve)return;_.flash=`Ошибка загрузки данных: ${e.message}`}finally{s===Ve&&(_.loading=!1,J())}}async function va(s,e){if(_.progression&&!_.progression.bypassLocks){const t=_.progression.lessons.get(s.id);if(t&&!t.unlocked){_.flash=t.lockReason||"Этот урок откроется после прохождения предыдущего этапа.",J();return}}if(Xd(s.id),_.activeLessonReturnTab=e??(_.tab==="home"?"home":"study"),_.overview){const t=_.overview.chapters.find(a=>a.id===s.chapter_id);if(t){_.activeModuleId=t.module_id;const a=_.overview.modules.find(r=>r.id===t.module_id);a&&(_.selectedLevelId=a.level_id)}}_.loading=!0,J();try{_.activeLesson=await xa(s,!1,Y.prefs.lang)}catch(t){_.flash=`Не удалось открыть урок: ${t.message}`}finally{_.loading=!1,J(),window.scrollTo(0,0)}}async function Wu(s){_.loading=!0,J();try{const e=(_.overview?.lessons??[]).map(o=>o.id),t=_.progression&&!_.progression.bypassLocks?e.filter(o=>_.progression.unlockedLessonIds.has(o)):e;let a=w.from("exercises").select("*").eq("skill",s).eq("status","published").eq("is_exam_pool",!1);t.length>0&&(a=a.in("lesson_id",t));const{data:r,error:i}=await a.order("sort").limit(48);if(i)throw i;const n=[...r??[]];for(let o=n.length-1;o>0;o--){const l=Math.floor(Math.random()*(o+1));[n[o],n[l]]=[n[l],n[o]]}n.length===0?(_.flash="В открытых вами уроках пока нет упражнений этого типа — откройте следующий урок в разделе «Обучение».",_.activeSkill=null,_.skillExercises=[]):(_.flash=null,_.activeSkill=s,_.skillExercises=n.slice(0,12))}catch(e){_.flash=`Не удалось загрузить тренировку: ${e.message}`}finally{_.loading=!1,J()}}function J(){const s=document.getElementById("app");if(!s)return;const e=_.profile,t=Y.prefs.lang,a=e?.role==="teacher"||e?.role==="admin",r=e?.role==="admin",i=a||e?.study_mode==="group",n=!_.userId||_.passwordRecoveryMode,o=!!(!n&&_.profile&&_.profile.role==="student"&&(!_.profile.onboarding_completed_at||un())),l=n||o,c=_.tab==="teacher"||_.tab==="admin"?"profile":_.tab;s.innerHTML=`
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brand-home">
+          <span class="brand-mark">ض</span>
+          <span class="brand-title">Arabic Room</span>
+        </div>
+
+        ${l||!i?"":`<button
+                 type="button"
+                 class="topbar-live-pill ${_.tab==="live"?"active":""}"
+                 data-goto-tab="live"
+                 title="${h(a?C(t,"nav_live_teacher"):C(t,"nav_live_student"))}"
+               >
+                 ${Ia}
+                 <span>${h(a?C(t,"nav_live_teacher"):C(t,"nav_live_student"))}</span>
+               </button>`}
+
+        ${_.userEmail&&!l?`<span class="topbar-user-meta small muted">${h(e?.full_name||_.userEmail)} · <b>${h(Fu(e?.role,t))}</b></span>`:""}
+
+        ${_.userId&&!l&&i?`<button type="button" class="bell-btn" id="notif-bell-btn" title="${h(C(t,"notifications"))}" aria-label="${h(C(t,"notifications"))}">
+                 ${ci}
+                 ${_.unreadNotifications>0?`<span class="bell-badge">${_.unreadNotifications>9?"9+":_.unreadNotifications}</span>`:""}
+               </button>`:""}
+
+        <button type="button" class="gear-btn" id="settings-btn" title="${h(C(t,"settings"))}" aria-label="${h(C(t,"settings"))}">
+          ${Yi}
+        </button>
+      </div>
+
+      ${_.activeLesson||l?"":`
+        <!-- Десктопная и планшетная верхняя навигация (5 основных разделов + ролевые вкладки только для teacher/admin) -->
+        <nav class="main-nav" aria-label="Основная навигация">
+          <button type="button" class="nav-tab ${_.tab==="home"?"active":""}" data-goto-tab="home">
+            ${Xr}<span>${h(C(t,"nav_home"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${_.tab==="study"?"active":""}" data-goto-tab="study">
+            ${Zr}<span>${h(C(t,"nav_study"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${_.tab==="practice"?"active":""}" data-goto-tab="practice">
+            ${ei}<span>${h(C(t,"nav_practice"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${_.tab==="exams"?"active":""}" data-goto-tab="exams">
+            ${ti}<span>${h(C(t,"nav_exams"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${_.tab==="profile"?"active":""}" data-goto-tab="profile">
+            ${si}<span>${h(C(t,"nav_profile"))}</span>
+          </button>
+          ${a?`<button type="button" class="nav-tab ${_.tab==="teacher"?"active":""}" data-goto-tab="teacher">
+                   ${rn}<span>${h(C(t,"nav_teacher"))}</span>
+                 </button>`:""}
+          ${r?`<button type="button" class="nav-tab ${_.tab==="admin"?"active":""}" data-goto-tab="admin">
+                   ${nn}<span>${h(C(t,"nav_admin"))}</span>
+                 </button>`:""}
+        </nav>
+      `}
+    </header>
+
+    <main class="container ${_.activeLesson?"container-lesson":""} ${l?"container-auth-gate":""}" id="main-slot"></main>
+
+    ${_.activeLesson||l?"":`
+      <!-- Фиксированная нижняя мобильная навигация для смартфонов и iPhone (п. 4 ТЗ) -->
+      <nav class="bottom-nav" aria-label="Мобильная навигация">
+        <button type="button" class="bottom-nav-btn ${c==="home"?"active":""}" data-goto-tab="home">
+          ${Xr}
+          <span>${h(C(t,"nav_home"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${c==="study"?"active":""}" data-goto-tab="study">
+          ${Zr}
+          <span>${h(C(t,"nav_study_mobile"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${c==="practice"?"active":""}" data-goto-tab="practice">
+          ${ei}
+          <span>${h(C(t,"nav_practice"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${c==="exams"?"active":""}" data-goto-tab="exams">
+          ${ti}
+          <span>${h(C(t,"nav_exams_mobile"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${c==="profile"?"active":""}" data-goto-tab="profile">
+          ${si}
+          <span>${h(C(t,"nav_profile"))}</span>
+        </button>
+      </nav>
+    `}
+  `,s.querySelector("#brand-home")?.addEventListener("click",()=>{V("home",{resetModule:!0})}),s.querySelector("#notif-bell-btn")?.addEventListener("click",()=>{_.userId&&qu({studentId:_.userId,onUnreadChanged:p=>{_.unreadNotifications=p;const f=document.getElementById("notif-bell-btn");f&&(f.innerHTML=`${ci}${p>0?`<span class="bell-badge">${p>9?"9+":p}</span>`:""}`)},onOpenHomework:()=>{V("profile")},onOpenLive:()=>{V("live")}})}),s.querySelector("#settings-btn")?.addEventListener("click",Ts),s.querySelectorAll("[data-goto-tab]").forEach(p=>{p.addEventListener("click",()=>{const f=p.dataset.gotoTab||"home";V(f)})});const d=s.querySelector("#main-slot");if(!d)return;if(_.loading){d.innerHTML=`<div class="card"><p class="muted" style="margin:0">${h(C(t,"loading"))}</p></div>`;return}if(n){fs(d);return}if(o){Ku(d);return}if(_.activeLesson&&_.overview){const p=_.activeLesson;new ju().mount(d,{bundle:p,characters:_.overview.characters,studentId:_.userId,initialHarakat:_.profile?.harakat_mode||"full",practicedWordIds:_.progression?.practicedWordIds,onPracticeLessonWords:()=>{const f=p.words.map(g=>g.id);Jr({title:`Слова урока: ${p.lesson.title}`,targetWordIds:f,fallbackAllWordIds:[..._.progression?.unlockedWordIds??f],harakatMode:_.profile?.harakat_mode||"full",studentSignedIn:!!_.userId,onFinished:async()=>{await _t(),J()}})},onBack:()=>{_.activeLesson=null,_.tab=_.activeLessonReturnTab,dn(_.tab),J()},onProgressUpdated:async()=>{await _t()}});return}const u=(p,f,g)=>{Jr({title:`Слова главы: ${p}`,targetWordIds:f,fallbackAllWordIds:g,harakatMode:_.profile?.harakat_mode||"full",studentSignedIn:!!_.userId,onFinished:async()=>{await _t(),J()}})},m=p=>{_.focusExamId=p,V("exams")};if(_.tab==="home")eu(d,{userId:_.userId,profile:_.profile,overview:_.overview,progression:_.progression,flash:_.flash,onOpenLesson:p=>va(p,"home"),onOpenModuleInStudy:(p,f)=>{_.progression&&!_.progression.bypassLocks&&_.progression.modules.get(f)?.unlocked===!1||(_.selectedLevelId=p,_.activeModuleId=f,V("study"))},onOpenStudyAll:()=>V("study",{resetModule:!0}),onOpenDailyNorm:()=>V("practice",{practiceSub:"words"}),onOpenPlacement:()=>V("exams"),onOpenExams:()=>V("exams"),onOpenExamId:m,onPracticeChapterWords:u,onOpenLive:()=>V("live"),onOpenTeacher:()=>V("teacher"),onOpenAdmin:()=>V("admin")});else if(_.tab==="study")Nu(d,{overview:_.overview,profile:_.profile,progression:_.progression,selectedLevelId:_.selectedLevelId,activeModuleId:_.activeModuleId,flash:_.flash,onSelectLevel:p=>{_.selectedLevelId=p,_.activeModuleId=null,J()},onSelectModule:p=>{p!==null&&_.progression&&!_.progression.bypassLocks&&_.progression.modules.get(p)?.unlocked===!1||(_.activeModuleId=p,J())},onOpenLesson:p=>va(p,"study"),onPracticeChapterWords:u,onOpenExam:m});else if(_.tab==="practice"){const p=!!(_.progression&&!_.progression.bypassLocks);lu(d,{subTab:_.practiceSubTab,activeSkill:_.activeSkill,skillExercises:_.skillExercises,studentId:_.userId,profile:_.profile,harakatMode:_.profile?.harakat_mode||"full",unlockedWordIds:p?_.progression.unlockedWordIds:null,unlockedLessonsCount:p?_.progression.unlockedLessonIds.size:void 0,totalLessonsCount:_.overview?.lessons.length,wordsSrsView:Bu,onChangeSubTab:f=>{_.practiceSubTab=f,_.activeSkill=null,J()},onStartSkill:f=>Wu(f),onClearActiveSkill:()=>{_.activeSkill=null,J()},onRequireSignIn:()=>V("profile"),onProfileUpdated:async()=>{await _t()}})}else if(_.tab==="exams")zu.mount(d,{studentId:_.userId,profile:_.profile,overview:_.overview,progression:_.progression,focusExamId:_.focusExamId,onClearFocusExam:()=>{_.focusExamId=null},harakatMode:_.profile?.harakat_mode||"full",onRequireSignIn:()=>V("profile"),onProfileUpdated:async()=>{await _t()}});else if(_.tab==="live"){if(!i){d.innerHTML=`
+        <section class="card" style="max-width:560px;margin:0 auto;text-align:center;padding:28px 22px">
+          <h2 style="margin:0 0 8px">Прямые эфиры с преподавателем</h2>
+          <p class="small muted" style="margin:0 0 18px">
+            Онлайн-эфиры доступны ученикам, которые занимаются в учебной группе с устазом. Если у вас появился код приглашения, введите его в разделе «Профиль».
+          </p>
+          <div class="row" style="justify-content:center;gap:10px">
+            <button type="button" class="btn" id="solo-live-goto-profile">Ввести код в Профиле</button>
+            <button type="button" class="btn outline" id="solo-live-goto-home">На главную</button>
+          </div>
+        </section>
+      `,d.querySelector("#solo-live-goto-profile")?.addEventListener("click",()=>V("profile")),d.querySelector("#solo-live-goto-home")?.addEventListener("click",()=>V("home"));return}vt.mount(d,{userId:_.userId,profile:_.profile,onRequireSignIn:()=>{vt.unmount(),V("profile")},onOpenJoinGroup:()=>{vt.unmount(),V("profile")},onOpenAudienceSettings:()=>{vt.unmount(),di.selectSubTab("live_audience"),V("teacher")}})}else _.tab==="teacher"?_.userId?a?di.mount(d,{userId:_.userId,profile:_.profile,overview:_.overview,onOpenLiveClassroom:()=>V("live"),onOpenCourses:()=>V("study",{resetModule:!0}),onOpenExams:()=>V("exams")}):hn(d,"Кабинет преподавателя доступен только пользователям с ролью «Преподаватель» или «Администратор»."):fs(d):_.tab==="admin"?Vu(d):fs(d)}function hn(s,e){s.innerHTML=`
+    <section class="card" style="max-width:540px;margin:0 auto">
+      <span class="badge">Ограничение доступа</span>
+      <h3 style="margin:10px 0 6px">Раздел недоступен для вашей роли</h3>
+      <p class="small muted" style="margin:0 0 14px">${h(e)}</p>
+      <button type="button" class="btn sm" id="denied-go-home">Вернуться на Главную</button>
+    </section>
+  `,s.querySelector("#denied-go-home")?.addEventListener("click",()=>V("home"))}function Ku(s){const e=Y.prefs.lang,t=un();s.innerHTML=`
+    ${_.flash?`<div class="card" style="margin:0 auto 16px;max-width:720px;border-color:var(--brand)">${h(_.flash)}</div>`:""}
+    <div class="onboarding-wrap">
+      <div class="auth-gate-hero">
+        <div class="auth-gate-emblem">ض</div>
+        <h1 class="auth-gate-title">${h(C(e,"ob_title"))}</h1>
+        <p class="auth-gate-subtitle">${h(C(e,"ob_subtitle"))}</p>
+      </div>
+
+      ${t?`<div class="card" style="border-color:var(--brand);text-align:center;padding:12px 16px">
+               <b>${h(C(e,"ob_invite_detected"))}</b>
+             </div>`:""}
+
+      <div class="onboarding-grid">
+        <section class="card onboarding-card ${t?"":"onboarding-card-featured"}">
+          <div class="onboarding-icon">🧭</div>
+          <h3 style="margin:0 0 8px">${h(C(e,"ob_solo_title"))}</h3>
+          <p class="small muted" style="margin:0 0 18px;flex:1">${h(C(e,"ob_solo_desc"))}</p>
+          <button type="button" class="btn ${t?"outline":""}" id="ob-choose-solo" style="width:100%">
+            ${h(C(e,"ob_solo_cta"))}
+          </button>
+        </section>
+
+        <section class="card onboarding-card ${t?"onboarding-card-featured":""}">
+          <div class="onboarding-icon">🎓</div>
+          <h3 style="margin:0 0 8px">${h(C(e,"ob_group_title"))}</h3>
+          <p class="small muted" style="margin:0 0 14px;flex:1">${h(C(e,"ob_group_desc"))}</p>
+          <form id="ob-group-form" style="display:flex;flex-direction:column;gap:10px">
+            <input
+              name="invite_code"
+              value="${h(t)}"
+              maxlength="12"
+              required
+              autocomplete="off"
+              style="text-transform:uppercase;letter-spacing:2px;font-weight:700;text-align:center"
+              placeholder="${h(C(e,"ob_code_placeholder"))}"
+            />
+            <button type="submit" class="btn ${t?"":"outline"}" style="width:100%">
+              ${h(C(e,"ob_code_submit"))}
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <p class="small muted" style="text-align:center;margin:0">${h(C(e,"ob_footer_note"))}</p>
+    </div>
+  `,s.querySelector("#ob-choose-solo")?.addEventListener("click",async a=>{const r=a.currentTarget;r.disabled=!0,pi();const i=new Date().toISOString();_.userId&&(await w.from("profiles").update({study_mode:"solo",onboarding_completed_at:i}).eq("id",_.userId),_.profile&&(_.profile.study_mode="solo",_.profile.onboarding_completed_at=i)),_.flash=null,V("home")}),s.querySelector("#ob-group-form")?.addEventListener("submit",async a=>{a.preventDefault();const r=a.currentTarget,i=r.querySelector('button[type="submit"]'),n=new FormData(r),o=String(n.get("invite_code")||"").trim().toUpperCase();if(!o)return;i&&(i.disabled=!0);const{error:l}=await w.rpc("join_group",{p_code:o});if(l){i&&(i.disabled=!1),_.flash=`Не удалось присоединиться к группе: ${l.message}`,J();return}pi();const c=new Date().toISOString();_.userId&&(await w.from("profiles").update({study_mode:"group",onboarding_completed_at:c}).eq("id",_.userId),_.profile&&(_.profile.study_mode="group",_.profile.onboarding_completed_at=c)),_.flash="✓ Вы успешно присоединились к учебной группе преподавателя!",V("home")})}function fs(s){if(_.passwordRecoveryMode){s.innerHTML=`
+      ${_.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${h(_.flash)}</div>`:""}
+      <section class="card" style="max-width:520px;margin:0 auto">
+        <h3 style="margin:0 0 8px">Установка нового пароля</h3>
+        <p class="small muted" style="margin:0 0 14px">
+          Придумайте новый надёжный пароль для вашего аккаунта Arabic Room (не менее 6 символов).
+        </p>
+        <form id="new-password-form">
+          <div class="field">
+            <label class="small">Новый пароль</label>
+            <input name="new_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Не менее 6 символов" />
+          </div>
+          <div class="field">
+            <label class="small">Повторите новый пароль</label>
+            <input name="confirm_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Повторите пароль" />
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn" type="submit" style="flex:1">Сохранить новый пароль</button>
+            <button class="btn outline" type="button" id="cancel-recovery">Отмена</button>
+          </div>
+        </form>
+      </section>
+    `,s.querySelector("#cancel-recovery")?.addEventListener("click",()=>{_.passwordRecoveryMode=!1,_.flash=null,window.location.hash.includes("type=recovery")&&history.replaceState(null,"",window.location.pathname),J()});return}if(!_.userEmail||!_.userId){const e=_.authMode==="signup",t=_.authMode==="forgot",a=Y.prefs.lang;s.innerHTML=`
+      ${_.flash?`<div class="auth-flash">${h(_.flash)}</div>`:""}
+      <div class="auth-gate-wrap">
+        <div class="auth-gate-left">
+          <div class="auth-gate-hero">
+            <div class="auth-gate-emblem">ض</div>
+            <h1 class="auth-gate-title">Arabic Room</h1>
+            <p class="auth-gate-subtitle">${h(C(a,"auth_subtitle"))}</p>
+            <div class="auth-gate-pills">
+              <span class="auth-feature-pill">✦ ${h(C(a,"auth_pill_1"))}</span>
+              <span class="auth-feature-pill">✦ ${h(C(a,"auth_pill_2"))}</span>
+              <span class="auth-feature-pill">✦ ${h(C(a,"auth_pill_3"))}</span>
+            </div>
+          </div>
+
+          <div class="auth-lang-box">
+            <div class="auth-lang-label">${h(C(a,"auth_choose_lang"))}</div>
+            <div class="auth-lang-bar" role="group" aria-label="${h(C(a,"auth_choose_lang"))}">
+              ${tt.map(r=>`<button type="button" class="auth-lang-pill ${a===r.code?"active":""}" data-auth-lang="${r.code}">${h(r.native)}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <section class="card auth-gate-card">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">
+              ${h(t?C(a,"auth_title_forgot"):e?C(a,"auth_title_signup"):C(a,"auth_title_signin"))}
+            </h3>
+            ${t?`<button class="btn outline sm" type="button" id="back-to-signin">${h(C(a,"auth_back_signin"))}</button>`:`<button class="btn outline sm" type="button" id="toggle-auth">
+                     ${h(e?C(a,"auth_toggle_signin"):C(a,"auth_toggle_signup"))}
+                   </button>`}
+          </div>
+          <p class="small muted" style="margin:0 0 14px">
+            ${h(t?C(a,"auth_desc_forgot"):C(a,"auth_desc_signin"))}
+          </p>
+          ${t?"":`<button class="btn-google" type="button" id="google-auth-btn">
+                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                     <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                     <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                   </svg>
+                   <span>${h(C(a,"auth_btn_google"))}</span>
+                 </button>
+                 ${Ki()==="ios"?`<button class="btn-apple" type="button" id="apple-auth-btn" style="margin-top:8px">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                          </svg>
+                          <span>Sign in with Apple</span>
+                        </button>`:""}
+                 <div class="auth-divider"><span>${h(C(a,"auth_or_email"))}</span></div>`}
+          <form id="auth-form">
+            ${e?`<div class="field"><label class="small">${h(C(a,"auth_label_name"))}</label><input name="full_name" required minlength="2" placeholder="Ясир Ахмадов" /></div>`:""}
+            <div class="field"><label class="small">${h(C(a,"auth_label_email"))}</label><input name="email" type="email" required placeholder="name@example.com" /></div>
+            ${t?"":`<div class="field"><label class="small">${h(C(a,"auth_label_pass"))}</label><input name="password" type="password" required minlength="6" placeholder="••••••••" /></div>`}
+            <button class="btn" type="submit" style="width:100%">
+              ${h(t?C(a,"auth_btn_forgot"):e?C(a,"auth_btn_signup"):C(a,"auth_btn_signin"))}
+            </button>
+            ${!e&&!t?`<div class="row" style="justify-content:space-between;margin-top:12px">
+                     <button type="button" class="btn outline sm" id="goto-forgot">${h(C(a,"auth_forgot_link"))}</button>
+                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">${h(C(a,"auth_privacy"))}</a>
+                   </div>`:`<div style="text-align:center;margin-top:12px">
+                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">${h(C(a,"auth_privacy"))}</a>
+                   </div>`}
+          </form>
+        </section>
+      </div>
+    `,s.querySelectorAll("[data-auth-lang]").forEach(r=>{r.addEventListener("click",()=>{const i=r.dataset.authLang;if(i){Y.prefs.lang=i;try{localStorage.setItem("arabic_room_prefs_v1",JSON.stringify(Y.prefs)),localStorage.setItem("arabic_room_preauth_lang",i)}catch{}document.documentElement.lang=i,J()}})}),s.querySelector("#google-auth-btn")?.addEventListener("click",async r=>{const i=r.currentTarget;i.disabled=!0;try{localStorage.setItem("arabic_room_preauth_lang",Y.prefs.lang)}catch{}const{error:n}=await Mr("google");n&&(i.disabled=!1,_.flash=`Не удалось войти через Google: ${n}`,J())}),s.querySelector("#apple-auth-btn")?.addEventListener("click",async r=>{const i=r.currentTarget;i.disabled=!0;try{localStorage.setItem("arabic_room_preauth_lang",Y.prefs.lang)}catch{}const{error:n}=await Mr("apple");n&&(i.disabled=!1,_.flash=`Не удалось войти через Apple: ${n}`,J())}),s.querySelector("#toggle-auth")?.addEventListener("click",()=>{_.authMode=_.authMode==="signin"?"signup":"signin",_.flash=null,J()}),s.querySelector("#goto-forgot")?.addEventListener("click",()=>{_.authMode="forgot",_.flash=null,J()}),s.querySelector("#back-to-signin")?.addEventListener("click",()=>{_.authMode="signin",_.flash=null,J()}),s.querySelector("#guest-open-settings")?.addEventListener("click",Ts),s.querySelector("#guest-open-live")?.addEventListener("click",()=>V("live"));return}s.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка профиля…</p></div>',Cu(s,{userId:_.userId,userEmail:_.userEmail,profile:_.profile,overview:_.overview,progression:_.progression,flash:_.flash,onSignOut:async()=>{await w.auth.signOut(),_.userId=null,_.userEmail=null,_.profile=null,_.overview=null,_.progression=null,_.activeLesson=null,_.activeSkill=null,_.unreadNotifications=0,_.flash="Вы вышли из аккаунта.",J()},onOpenSettings:Ts,onOpenLive:()=>V("live"),onOpenTeacher:()=>V("teacher"),onOpenAdmin:()=>V("admin"),onOpenTab:e=>{_.flash=null,V(e)},onOpenLesson:e=>{_.flash=null,va(e,"profile")},onProfileRefresh:async()=>{await _t()}})}function Vu(s){if(_.profile?.role==="admin"){Du.mount(s,{profile:_.profile,onCurriculumChanged:async()=>{_.overview=await $a(Y.prefs.lang),_.progression=await Is(_.overview,_.userId,_.profile)},onOpenExamsManager:()=>V("exams"),onOpenLiveConfig:()=>V("live"),onOpenPlatformSettings:Ts});return}if(!_.userId){fs(s);return}hn(s,"Административная панель и Аудиостудия доступны только администраторам и преподавателям платформы.")}document.addEventListener("submit",async s=>{const e=s.target;if(e.id==="auth-form"){s.preventDefault();const t=new FormData(e),a=String(t.get("email")||"").trim(),r=String(t.get("password")||""),i=String(t.get("full_name")||"").trim();if(_.authMode==="forgot"){const n=`${window.location.origin}${window.location.pathname}`,{error:o}=await w.auth.resetPasswordForEmail(a,{redirectTo:n});_.flash=o?`Не удалось отправить письмо: ${o.message}`:"✓ Ссылка для сброса пароля отправлена на вашу почту! Проверьте входящие (и папку «Спам»).",_.authMode="signin",J();return}if(_.authMode==="signup"){const{error:n}=await w.auth.signUp({email:a,password:r,options:{data:{full_name:i,lang:Y.prefs.lang}}});_.flash=n?`Ошибка регистрации: ${n.message}`:"Аккаунт создан! Если включено подтверждение почты — проверьте письмо, иначе вы уже вошли."}else{const{error:n}=await w.auth.signInWithPassword({email:a,password:r});_.flash=n?`Ошибка входа: ${n.message}`:null}await at()}else if(e.id==="new-password-form"){s.preventDefault();const t=new FormData(e),a=String(t.get("new_password")||""),r=String(t.get("confirm_password")||"");if(a.length<6){_.flash="Пароль должен содержать не менее 6 символов.",J();return}if(a!==r){_.flash="Введённые пароли не совпадают.",J();return}const{error:i}=await w.auth.updateUser({password:a});if(i){_.flash=`Ошибка обновления пароля: ${i.message}`,J();return}_.passwordRecoveryMode=!1,_.flash="✓ Новый пароль успешно сохранён!",window.location.hash.includes("type=recovery")&&history.replaceState(null,"",window.location.pathname),await at()}else if(e.id==="join-group-form"){s.preventDefault();const t=new FormData(e),a=String(t.get("code")||"").trim();if(!a)return;const{error:r}=await w.rpc("join_group",{p_code:a});_.flash=r?`Ошибка: ${r.message}`:"Вы успешно присоединились к учебной группе!",await at()}});"serviceWorker"in navigator&&location.protocol.startsWith("http")&&window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});window.addEventListener("hashchange",()=>{if(window.location.hash.includes("type=recovery"))return;const s=cn(window.location.hash);s.practiceSub&&(_.practiceSubTab=s.practiceSub),_.tab!==s.tab&&(_.tab==="live"&&s.tab!=="live"&&vt.unmount(),_.activeLesson=null,_.activeSkill=null,_.tab=s.tab,J())});w.auth.onAuthStateChange((s,e)=>{if(s==="PASSWORD_RECOVERY"){_.passwordRecoveryMode=!0,_.activeLesson=null,_.activeSkill=null,_.tab="profile",J();return}s==="SIGNED_IN"&&e?.user&&(window.location.search.includes("code=")&&history.replaceState(null,"",`${window.location.pathname}${window.location.hash}`),_.userId!==e.user.id&&at())});at();export{Sa as W};

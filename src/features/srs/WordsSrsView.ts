@@ -188,7 +188,19 @@ export class WordsSrsView {
       `;
     }
 
-    const tierInfo = DAILY_GOALS.find((x) => x.goal === curGoal) || DAILY_GOALS[0];
+    const lg = settingsManager.prefs.lang;
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+    const tierTitle = (g: DailyGoalTier): string =>
+      g === 3 ? t('srs_tier_3') : g === 5 ? t('srs_tier_5') : g === 7 ? t('srs_tier_7') : t('srs_tier_10');
+    const stepLabel = (k: string): string => {
+      if (k === 'intro') return t('srs_step_intro');
+      if (k === 'speak') return t('srs_step_speak');
+      if (k === 'practice') return t('srs_step_practice');
+      if (k === 'review') return t('srs_step_review');
+      if (k === 'final') return t('srs_step_final');
+      return STEP_LABELS[k as keyof typeof STEP_LABELS] || k;
+    };
+
     const learnedCount = data.words.filter((w) => isWordLearned(data.progressMap.get(w.id))).length;
     const confirmedCount = data.words.filter((w) => isWordConfirmed(data.progressMap.get(w.id))).length;
     const dueAll = getDueReviewWords(data.words, data.progressMap, data.todayStr, 999).length;
@@ -196,27 +208,27 @@ export class WordsSrsView {
 
     const headerHtml = `
       <div class="row" style="justify-content:space-between">
-        <span class="badge warn">${esc(tierInfo.title)} · ${curGoal} ${pluralRu(curGoal, ['слово', 'слова', 'слов'])} в день</span>
-        <button type="button" class="settings-pill" id="srs-change-goal" style="padding:5px 14px;font-size:13.5px">Изменить уровень</button>
+        <span class="badge warn">${esc(tierTitle(curGoal))} · ${curGoal} ${esc(t('home_unit_words_day'))}</span>
+        <button type="button" class="settings-pill" id="srs-change-goal" style="padding:5px 14px;font-size:13.5px">${esc(t('srs_change_goal'))}</button>
       </div>
     `;
 
     const statsInfoHtml = `
       <p class="muted small" style="margin:12px 0 0">
-        Всего выучено: <b style="color:var(--ink)">${learnedCount}</b> из ${data.words.length} · на повторение сегодня: <b style="color:var(--ink)">${dueAll}</b><br />
-        закреплено повторением: <b style="color:var(--ink)">${confirmedCount}</b>
+        ${esc(t('srs_total_learned'))}: <b style="color:var(--ink)">${learnedCount}</b> / ${data.words.length} · ${esc(t('srs_due_today'))}: <b style="color:var(--ink)">${dueAll}</b><br />
+        ${esc(t('srs_confirmed'))}: <b style="color:var(--ink)">${confirmedCount}</b>
       </p>
       <div style="margin-top:8px">
         ${
           dueAll > 0
-            ? `<span class="badge ${dueAll > DEBT_THRESHOLD ? 'danger-badge' : 'warn'}">Ждут повторения: <b>${dueAll}</b></span>`
-            : `<span class="badge ok">Повторений нет, всё вовремя ✓</span>`
+            ? `<span class="badge ${dueAll > DEBT_THRESHOLD ? 'danger-badge' : 'warn'}">${esc(t('srs_waiting_review'))}: <b>${dueAll}</b></span>`
+            : `<span class="badge ok">${esc(t('srs_no_reviews'))}</span>`
         }
       </div>
       ${
         dueAll > DEBT_THRESHOLD
           ? `<p class="muted small" style="margin:8px 0 0">
-               Много слов ждут повторения, поэтому новых слов сегодня меньше. Так слова быстрее дойдут до «выучено».
+               ${esc(t('srs_waiting_review'))}: ${dueAll}
              </p>`
           : ''
       }
@@ -229,18 +241,18 @@ export class WordsSrsView {
         <section class="card srs-norm-card">
           ${headerHtml}
           <div style="margin-top:12px">
-            <span class="badge ok">Норма на сегодня выполнена</span>
+            <span class="badge ok">${esc(t('srs_norm_done_badge'))}</span>
           </div>
           <h3 style="margin:10px 0 2px;font-size:21px">
-            Новых слов: ${todayLog.new_ids.length} · повторено: ${todayLog.review_ids.length}${
-              todayLog.accuracy != null ? ` · точность ${todayLog.accuracy}%` : ''
+            ${todayLog.new_ids.length} / ${todayLog.review_ids.length}${
+              todayLog.accuracy != null ? ` · ${todayLog.accuracy}%` : ''
             }
           </h3>
           ${statsInfoHtml}
           ${
             canTakeExtra
               ? `<div style="margin-top:14px">
-                   <button type="button" class="btn outline sm" id="srs-start-extra">Ещё 3 слова</button>
+                   <button type="button" class="btn outline sm" id="srs-start-extra">${esc(t('srs_extra_3'))}</button>
                  </div>`
               : ''
           }
@@ -257,7 +269,7 @@ export class WordsSrsView {
       nNew = todayLog.new_ids.length;
       nRev = todayLog.review_ids.length;
       stepPairs = getDailyStepsList(todayLog.new_ids, todayLog.review_ids).map((k) => [
-        STEP_LABELS[k],
+        stepLabel(k),
         Boolean(todayLog.steps[k])
       ]);
     } else {
@@ -266,7 +278,7 @@ export class WordsSrsView {
       stepPairs = getDailyStepsList(
         Array.from({ length: nNew }, (_, i) => i),
         Array.from({ length: nRev }, (_, i) => i)
-      ).map((k) => [STEP_LABELS[k], false]);
+      ).map((k) => [stepLabel(k), false]);
     }
 
     if (nNew === 0 && nRev === 0) {
@@ -317,11 +329,13 @@ export class WordsSrsView {
           </div>
           <div>
             <h3 style="margin:0 0 4px;font-size:20px">
-              Сегодня: ${nNew} ${pluralRu(nNew, ['новое слово', 'новых слова', 'новых слов'])}${
-                nRev > 0 ? ` и ${nRev} на повторение` : ''
-              }
+              ${esc(
+                nRev > 0
+                  ? t('srs_today_plan_rev').replace('{n}', String(nNew)).replace('{r}', String(nRev))
+                  : t('srs_today_plan').replace('{n}', String(nNew))
+              )}
             </h3>
-            <p class="muted small" style="margin:0">Пройдите все шаги, чтобы закрыть дневную норму и получить +50 очков.</p>
+            <p class="muted small" style="margin:0">${esc(t('srs_pass_steps_hint'))}</p>
           </div>
         </div>
 
@@ -338,7 +352,7 @@ export class WordsSrsView {
         </div>
 
         <button type="button" class="btn" id="srs-start-norm" style="width:100%;margin-top:12px">
-          ${doneSteps > 0 ? 'Продолжить норму →' : 'Начать ежедневную норму'}
+          ${esc(doneSteps > 0 ? t('srs_continue_norm') : t('srs_start_norm'))}
         </button>
 
         ${statsInfoHtml}
@@ -350,6 +364,7 @@ export class WordsSrsView {
   // 2. КАРТОЧКА «ТРЕНИРОВКА ДНЯ» (+10 очков за свежие и трудные слова)
   // ==========================================================================
   private renderTrainingOfDayCard(data: SrsDashboardData, opts: WordsSrsViewOptions): string {
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     const trainWords = pickTrainingOfDayWords(data);
     const doneToday = Boolean(data.todayTraining);
     const count = trainWords.length;
@@ -357,33 +372,31 @@ export class WordsSrsView {
     return `
       <section class="card srs-train-card">
         <div class="row" style="justify-content:space-between">
-          <span class="badge warn">Тренировка дня</span>
-          ${doneToday ? `<span class="badge ok">✓ Выполнена сегодня</span>` : ''}
+          <span class="badge warn">${esc(t('srs_train_badge'))}</span>
+          ${doneToday ? `<span class="badge ok">${esc(t('srs_train_done'))}</span>` : ''}
         </div>
 
         ${
           !opts.studentId
             ? `<p class="muted small" style="margin:12px 0 14px">
-                 Войдите в аккаунт и выберите уровень ежедневной нормы, чтобы система автоматически подбирала свежие и сложные слова для закрепления (+10 очков).
+                 ${esc(t('auth_desc_signin'))}
                </p>
-               <button type="button" class="btn outline sm" id="srs-goto-signin">Войти в аккаунт</button>`
+               <button type="button" class="btn outline sm" id="srs-goto-signin">${esc(t('sign_in'))}</button>`
             : count === 0 && !doneToday
             ? `<p class="muted small" style="margin:12px 0 0">
-                 Пока тренировать нечего. Сначала выполните сегодняшнюю Ежедневную норму — выученные слова и те, что давались трудно, появятся здесь для закрепления.
+                 ${esc(t('srs_empty_cat'))}
                </p>`
             : `<p class="muted small" style="margin:12px 0 16px">
                  ${
                    count > 0
-                     ? `${count} ${pluralRu(count, ['слово', 'слова', 'слов'])}: свежие слова и те, что давались трудно. ${
-                         doneToday ? 'Можно пройти ещё раз (очки за сегодня уже получены).' : 'За тренировку +10 очков.'
-                       }`
-                     : 'На сегодня все свежие и сложные слова повторены!'
+                     ? esc(t('srs_train_desc').replace('{n}', String(count)))
+                     : esc(t('srs_no_reviews'))
                  }
                </p>
                ${
                  count > 0
                    ? `<button type="button" class="btn ${doneToday ? 'outline' : ''}" id="srs-start-training">
-                        ${doneToday ? 'Пройти ещё раз' : 'Начать тренировку'}
+                        ${esc(doneToday ? t('srs_train_again') : t('srs_train_btn'))}
                       </button>`
                    : ''
                }`
@@ -428,31 +441,32 @@ export class WordsSrsView {
         )
       : baseList;
 
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     return `
       <div class="card" style="margin-bottom:14px">
         <div class="row" style="justify-content:space-between;gap:12px">
           <div class="row" style="gap:6px">
             <button type="button" class="seg-btn ${this.filter === 'all' ? 'active' : ''}" data-dict-filter="all">
-              Все слова (${data.words.length})
+              ${esc(t('srs_filter_all'))} (${data.words.length})
             </button>
             <button type="button" class="seg-btn ${this.filter === 'favorites' ? 'active' : ''}" data-dict-filter="favorites">
-              ⭐ Избранные (${buckets.favWords.length})
+              ${esc(t('srs_filter_fav'))} (${buckets.favWords.length})
             </button>
             <button type="button" class="seg-btn ${this.filter === 'difficult' ? 'active' : ''}" data-dict-filter="difficult">
-              🔥 Сложные (${buckets.difficultWords.length})
+              ${esc(t('srs_filter_hard'))} (${buckets.difficultWords.length})
             </button>
             <button type="button" class="seg-btn ${this.filter === 'learning' ? 'active' : ''}" data-dict-filter="learning">
-              🌱 На изучении (${buckets.learningWords.length})
+              ${esc(t('srs_filter_learning'))} (${buckets.learningWords.length})
             </button>
             <button type="button" class="seg-btn ${this.filter === 'learned' ? 'active' : ''}" data-dict-filter="learned">
-              ✓ Выучено (${buckets.learnedWords.length})
+              ${esc(t('srs_filter_learned'))} (${buckets.learnedWords.length})
             </button>
           </div>
 
           ${
             filtered.length >= 2
               ? `<button type="button" class="btn gold sm" id="srs-custom-drill">
-                   🎯 Тренировать список (${Math.min(12, filtered.length)})
+                   ${esc(t('srs_drill_list'))} (${Math.min(12, filtered.length)})
                  </button>`
               : ''
           }
@@ -463,7 +477,7 @@ export class WordsSrsView {
             type="search"
             id="srs-dict-search"
             class="admin-select"
-            placeholder="Поиск по русскому переводу, арабскому слову, транскрипции или корню…"
+            placeholder="${esc(t('srs_search_ph'))}"
             value="${esc(this.searchQuery)}"
           />
         </div>
@@ -471,7 +485,7 @@ export class WordsSrsView {
 
       ${
         filtered.length === 0
-          ? `<div class="card"><p class="muted" style="margin:0">В этой категории пока нет слов.</p></div>`
+          ? `<div class="card"><p class="muted" style="margin:0">${esc(t('srs_empty_cat'))}</p></div>`
           : `
         <div class="vocab-grid">
           ${filtered
@@ -493,17 +507,18 @@ export class WordsSrsView {
     isFav: boolean,
     harakat: HarakatMode
   ): string {
-    let statusBadge = `<span class="badge">Новое</span>`;
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
+    let statusBadge = `<span class="badge">${esc(t('srs_badge_new'))}</span>`;
     if (p?.known || (p && p.stage >= 3)) {
-      statusBadge = `<span class="badge ok">✓ Выучено${p.interval_days ? ` · ${p.interval_days} дн.` : ''}</span>`;
+      statusBadge = `<span class="badge ok">${esc(t('srs_badge_learned'))}${p.interval_days ? ` · ${p.interval_days} ${esc(t('home_unit_days'))}` : ''}</span>`;
     } else if (p && p.stage > 0) {
-      statusBadge = `<span class="badge warn">Этап ${p.stage}/5${
-        p.next_review ? ` · повт. ${p.next_review.slice(5)}` : ''
+      statusBadge = `<span class="badge warn">${esc(t('srs_badge_stage'))} ${p.stage}/5${
+        p.next_review ? ` · ${esc(t('srs_badge_rev'))} ${p.next_review.slice(5)}` : ''
       }</span>`;
     }
 
     const hardBadge = isWordDifficult(p)
-      ? `<span class="badge danger-badge" title="Ошибок: ${p?.mistakes ?? 0}">🔥 Сложное</span>`
+      ? `<span class="badge danger-badge">${esc(t('srs_badge_hard'))}</span>`
       : '';
 
     return `
@@ -532,10 +547,10 @@ export class WordsSrsView {
 
         <div class="vocab-meta">
           ${w.part_of_speech ? `<span>${esc(posLabel(w.part_of_speech))}</span>` : ''}
-          ${w.root ? `<span>Корень: <b class="ar">${esc(w.root)}</b></span>` : ''}
+          ${w.root ? `<span>${esc(t('srs_root'))}: <b class="ar">${esc(w.root)}</b></span>` : ''}
           ${
             w.plural_ar
-              ? `<span>Мн. ч.: <b class="ar">${esc(formatArabic(w.plural_ar, harakat))}</b></span>`
+              ? `<span>${esc(t('srs_plural'))}: <b class="ar">${esc(formatArabic(w.plural_ar, harakat))}</b></span>`
               : ''
           }
         </div>

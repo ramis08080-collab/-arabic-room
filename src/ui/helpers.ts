@@ -18,17 +18,65 @@ export function renderMarkdownLite(md: string): string {
 }
 
 export function posLabel(pos: string | null): string {
-  const map: Record<string, string> = {
-    noun: 'сущ.',
-    verb: 'глагол',
-    adj: 'прил.',
-    pronoun: 'мест.',
-    preposition: 'предлог',
-    particle: 'частица',
-    numeral: 'числ.',
-    phrase: 'выражение',
-    letter: 'буква'
+  const lang = (document.documentElement.lang || 'ru') as string;
+  const maps: Record<string, Record<string, string>> = {
+    ru: {
+      noun: 'сущ.',
+      verb: 'глагол',
+      adj: 'прил.',
+      pronoun: 'мест.',
+      preposition: 'предлог',
+      particle: 'частица',
+      numeral: 'числ.',
+      phrase: 'выражение',
+      letter: 'буква'
+    },
+    uz: {
+      noun: 'ot',
+      verb: 'feʼl',
+      adj: 'sifat',
+      pronoun: 'olmosh',
+      preposition: 'koʻmakchi',
+      particle: 'yuklama',
+      numeral: 'son',
+      phrase: 'ibora',
+      letter: 'harf'
+    },
+    'uz-Cyrl': {
+      noun: 'от',
+      verb: 'феъл',
+      adj: 'сифат',
+      pronoun: 'олмош',
+      preposition: 'кўмакчи',
+      particle: 'юклама',
+      numeral: 'сон',
+      phrase: 'ибора',
+      letter: 'ҳарф'
+    },
+    tt: {
+      noun: 'исем',
+      verb: 'фигыль',
+      adj: 'сыйфат',
+      pronoun: 'алмашлык',
+      preposition: 'бәйлек',
+      particle: 'кисәкчә',
+      numeral: 'сан',
+      phrase: 'гыйбарә',
+      letter: 'хәреф'
+    },
+    tg: {
+      noun: 'исм',
+      verb: 'феъл',
+      adj: 'сифат',
+      pronoun: 'ҷонишин',
+      preposition: 'пешоянд',
+      particle: 'ҳиссача',
+      numeral: 'шумора',
+      phrase: 'ибора',
+      letter: 'ҳарф'
+    }
   };
+  const map = maps[lang] || maps.ru;
   return pos ? map[pos] || pos : '';
 }
 
