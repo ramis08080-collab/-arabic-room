@@ -142,6 +142,7 @@ class SettingsManager {
     const effectiveDark = this.prefs.mode === 'dark' || (this.prefs.mode === 'auto' && prefersDark);
 
     html.lang = this.prefs.lang;
+    document.title = uiText(this.prefs.lang, 'page_title');
     html.setAttribute('data-palette', this.prefs.color);
     if (effectiveDark) {
       html.setAttribute('data-theme', 'dark');
@@ -221,16 +222,17 @@ class SettingsManager {
     let statusFlash = '';
 
     const getNotificationStatusText = (): string => {
+      const lg = this.prefs.lang;
       if (!('Notification' in window)) {
-        return 'Не поддерживаются в этом браузере';
+        return uiText(lg, 'set_notif_status_unsup');
       }
       if (Notification.permission === 'denied') {
-        return 'Заблокированы в настройках браузера';
+        return uiText(lg, 'set_notif_status_denied');
       }
       if (Notification.permission === 'granted' && this.prefs.notificationsOn) {
-        return 'Включены на этом устройстве';
+        return uiText(lg, 'set_notif_status_on');
       }
-      return 'Выключены на этом устройстве';
+      return uiText(lg, 'set_notif_status_off');
     };
 
     const draw = (): void => {
@@ -239,6 +241,22 @@ class SettingsManager {
       const notifActive =
         'Notification' in window && Notification.permission === 'granted' && this.prefs.notificationsOn;
 
+      const colorLabel = (id: ThemeColor): string =>
+        id === 'indigo'
+          ? t('set_c_indigo')
+          : id === 'emerald'
+            ? t('set_c_emerald')
+            : id === 'sand'
+              ? t('set_c_sand')
+              : id === 'sea'
+                ? t('set_c_sea')
+                : id === 'garnet'
+                  ? t('set_c_garnet')
+                  : t('set_c_night');
+      const fontTitle = (id: LessonUiFont): string =>
+        id === 'manrope' ? t('set_f_normal') : id === 'literata' ? t('set_f_book') : id === 'ptserif' ? t('set_f_acad') : t('set_f_calm');
+      const fontSub = (f: { id: LessonUiFont; sub: string }): string =>
+        f.id === 'manrope' ? `Manrope · ${t('set_f_default')}` : f.sub;
       const modeLabel = (id: ThemeMode): string =>
         id === 'auto' ? t('set_mode_auto') : id === 'light' ? t('set_mode_light') : t('set_mode_dark');
       const scaleLabel = (id: LessonTextScale): string =>
@@ -259,7 +277,7 @@ class SettingsManager {
                 aria-pressed="${this.prefs.color === c.id}"
               >
                 <i class="settings-swatch" style="background:linear-gradient(135deg, ${c.c1} 0 52%, ${c.c2} 52% 100%)"></i>
-                <span>${esc(c.label)}</span>
+                <span>${esc(colorLabel(c.id))}</span>
               </button>
             `
             ).join('')}
@@ -288,8 +306,8 @@ class SettingsManager {
                 style="font-family:${f.cssFont}"
                 data-set-uifont="${f.id}"
               >
-                <b>${esc(f.title)}</b>
-                <span class="small muted">${esc(f.sub)}</span>
+                <b>${esc(fontTitle(f.id))}</b>
+                <span class="small muted">${esc(fontSub(f))}</span>
               </button>
             `
             ).join('')}

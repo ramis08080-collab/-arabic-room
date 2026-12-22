@@ -94,6 +94,22 @@ export type UiKey =
   | 'set_delete_account'
   | 'set_lang_changed'
   | 'set_name_saved'
+  | 'set_c_indigo'
+  | 'set_c_emerald'
+  | 'set_c_sand'
+  | 'set_c_sea'
+  | 'set_c_garnet'
+  | 'set_c_night'
+  | 'set_f_normal'
+  | 'set_f_book'
+  | 'set_f_acad'
+  | 'set_f_calm'
+  | 'set_f_default'
+  | 'set_notif_status_on'
+  | 'set_notif_status_off'
+  | 'set_notif_status_denied'
+  | 'set_notif_status_unsup'
+  | 'page_title'
   // Home
   | 'home_badge'
   | 'home_cur_level'
@@ -462,6 +478,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     set_delete_account: 'Удалить аккаунт',
     set_lang_changed: 'Язык изменён',
     set_name_saved: 'Имя сохранено!',
+    set_c_indigo: 'Индиго',
+    set_c_emerald: 'Изумруд',
+    set_c_sand: 'Песок',
+    set_c_sea: 'Синева',
+    set_c_garnet: 'Гранат',
+    set_c_night: 'Ночь и золото',
+    set_f_normal: 'Обычный',
+    set_f_book: 'Книжный',
+    set_f_acad: 'Академический',
+    set_f_calm: 'Спокойный',
+    set_f_default: 'по умолчанию',
+    set_notif_status_on: 'Включены на этом устройстве',
+    set_notif_status_off: 'Выключены на этом устройстве',
+    set_notif_status_denied: 'Заблокированы в настройках браузера',
+    set_notif_status_unsup: 'Не поддерживаются в этом браузере',
+    page_title: 'Arabic Room — образовательная платформа арабского языка',
     home_badge: 'Arabic Room · Образовательная программа',
     home_cur_level: 'Текущий уровень',
     home_hero_title: 'Системный путь от первой буквы до первоисточников',
@@ -823,6 +855,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     set_delete_account: 'Akkauntni oʻchirish',
     set_lang_changed: 'Til oʻzgartirildi',
     set_name_saved: 'Ism saqlandi!',
+    set_c_indigo: 'Indigo',
+    set_c_emerald: 'Zumrad',
+    set_c_sand: 'Qum',
+    set_c_sea: 'Dengiz',
+    set_c_garnet: 'Anor',
+    set_c_night: 'Tun va oltin',
+    set_f_normal: 'Odatiy',
+    set_f_book: 'Kitobiy',
+    set_f_acad: 'Akademik',
+    set_f_calm: 'Sokin',
+    set_f_default: 'standart',
+    set_notif_status_on: 'Ushbu qurilmada yoqilgan',
+    set_notif_status_off: 'Ushbu qurilmada oʻchirilgan',
+    set_notif_status_denied: 'Brauzer sozlamalarida bloklangan',
+    set_notif_status_unsup: 'Ushbu brauzerda qoʻllab-quvvatlanmaydi',
+    page_title: 'Arabic Room — arab tili taʼlim platformasi',
     home_badge: 'Arabic Room · Taʼlim dasturi',
     home_cur_level: 'Joriy daraja',
     home_hero_title: 'Ilk harfdan asl manbalargacha tizimli yoʻl',
@@ -1184,6 +1232,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     set_delete_account: 'Аккаунтни ўчириш',
     set_lang_changed: 'Тил ўзгартирилди',
     set_name_saved: 'Исм сақланди!',
+    set_c_indigo: 'Индиго',
+    set_c_emerald: 'Зумрад',
+    set_c_sand: 'Қум',
+    set_c_sea: 'Денгиз',
+    set_c_garnet: 'Анор',
+    set_c_night: 'Тун ва олтин',
+    set_f_normal: 'Одатий',
+    set_f_book: 'Китобий',
+    set_f_acad: 'Академик',
+    set_f_calm: 'Сокин',
+    set_f_default: 'стандарт',
+    set_notif_status_on: 'Ушбу қурилмада ёқилган',
+    set_notif_status_off: 'Ушбу қурилмада ўчирилган',
+    set_notif_status_denied: 'Браузер созламаларида блокланган',
+    set_notif_status_unsup: 'Ушбу браузерда қўллаб-қувватланмайди',
+    page_title: 'Arabic Room — араб тили таълим платформаси',
     home_badge: 'Arabic Room · Таълим дастури',
     home_cur_level: 'Жорий даража',
     home_hero_title: 'Илк ҳарфдан асл манбаларгача тизимли йўл',
@@ -1545,6 +1609,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     set_delete_account: 'Аккаунтны бетерү',
     set_lang_changed: 'Тел үзгәртелде',
     set_name_saved: 'Исем сакланды!',
+    set_c_indigo: 'Индиго',
+    set_c_emerald: 'Зөбәрҗәт',
+    set_c_sand: 'Ком',
+    set_c_sea: 'Диңгез',
+    set_c_garnet: 'Анар',
+    set_c_night: 'Төн һәм алтын',
+    set_f_normal: 'Гадәти',
+    set_f_book: 'Китапча',
+    set_f_acad: 'Академик',
+    set_f_calm: 'Тыныч',
+    set_f_default: 'төп',
+    set_notif_status_on: 'Бу җайланмада кабызылган',
+    set_notif_status_off: 'Бу җайланмада сүндерелгән',
+    set_notif_status_denied: 'Браузер көйләүләрендә тыелган',
+    set_notif_status_unsup: 'Бу браузерда хупланмый',
+    page_title: 'Arabic Room — гарәп теле белем бирү платформасы',
     home_badge: 'Arabic Room · Уку программасы',
     home_cur_level: 'Хәзерге дәрәҗә',
     home_hero_title: 'Беренче хәрефтән беренчел чыганакларга кадәр эзлекле юл',
@@ -1906,6 +1986,22 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     set_delete_account: 'Нест кардани аккаунт',
     set_lang_changed: 'Забон иваз карда шуд',
     set_name_saved: 'Ном захира шуд!',
+    set_c_indigo: 'Индиго',
+    set_c_emerald: 'Зумуррад',
+    set_c_sand: 'Рег',
+    set_c_sea: 'Баҳр',
+    set_c_garnet: 'Анор',
+    set_c_night: 'Шаб ва тилло',
+    set_f_normal: 'Муқаррарӣ',
+    set_f_book: 'Китобӣ',
+    set_f_acad: 'Академӣ',
+    set_f_calm: 'Ором',
+    set_f_default: 'пешфарз',
+    set_notif_status_on: 'Дар ин дастгоҳ фаъол аст',
+    set_notif_status_off: 'Дар ин дастгоҳ хомӯш аст',
+    set_notif_status_denied: 'Дар танзимоти браузер манъ шудааст',
+    set_notif_status_unsup: 'Дар ин браузер дастгирӣ намешавад',
+    page_title: 'Arabic Room — платформаи таълимии забони арабӣ',
     home_badge: 'Arabic Room · Барномаи таълимӣ',
     home_cur_level: 'Сатҳи ҷорӣ',
     home_hero_title: 'Роҳи низомманд аз нахустин ҳарф то сарчашмаҳои аслӣ',
