@@ -75,6 +75,7 @@ export function initNativeBridge(opts: {
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
 
   PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+    PushNotifications.removeAllDeliveredNotifications().catch(() => {});
     const raw = (action?.notification?.data ?? {}) as Record<string, unknown>;
     const rawTarget = typeof raw.target === 'string' ? raw.target.trim().toLowerCase() : '';
     const allowedTargets = new Set(['live', 'exams', 'homework', 'study', 'practice', 'profile', 'notifications']);

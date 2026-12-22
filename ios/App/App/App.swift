@@ -1,9 +1,11 @@
 import SwiftUI
 import Capacitor
+import UserNotifications
 
 @main
 struct CapacitorApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +16,15 @@ struct CapacitorApp: App {
                 }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     SceneDelegateProxy.shared.handle(userActivity: activity)
+                }
+                .onChange(of: scenePhase) { newPhase in
+                    if newPhase == .active {
+                        if #available(iOS 16.0, *) {
+                            UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
+                        } else {
+                            UIApplication.shared.applicationIconBadgeNumber = 0
+                        }
+                    }
                 }
         }
     }
