@@ -241,7 +241,10 @@ function clearPendingInviteCode(): void {
   }
 }
 
+let activeBootstrapSeq = 0;
+
 async function bootstrap(): Promise<void> {
+  const mySeq = ++activeBootstrapSeq;
   capturePendingInviteFromUrl();
   initNativeBridge({
     onOAuthCompleted: () => {
@@ -283,22 +286,31 @@ async function bootstrap(): Promise<void> {
     }
 
     const profRes = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (mySeq !== activeBootstrapSeq) return;
     state.profile = (profRes.data as Profile | null) ?? null;
 
-    // Если ученик выбрал язык на стартовом экране до входа (в т.ч. через Google), сохраняем его в профиль
+    // Если ученик выбрал язык на стартовом экране до входа (в т.ч. через Google/Apple), сохраняем его в профиль
     try {
       const preAuthLang = localStorage.getItem('arabic_room_preauth_lang') as AppLang | null;
       if (preAuthLang && APP_LANGUAGES.some((x) => x.code === preAuthLang)) {
-        localStorage.removeItem('arabic_room_preauth_lang');
-        if (state.profile && state.profile.lang !== preAuthLang) {
-          state.profile.lang = preAuthLang;
-          await sb.from('profiles').update({ lang: preAuthLang }).eq('id', user.id);
+        settingsManager.prefs.lang = preAuthLang;
+        if (state.profile) {
+          if (state.profile.lang !== preAuthLang) {
+            state.profile.lang = preAuthLang;
+            const { error: langUpdErr } = await sb.from('profiles').update({ lang: preAuthLang }).eq('id', user.id);
+            if (!langUpdErr) {
+              localStorage.removeItem('arabic_room_preauth_lang');
+            }
+          } else {
+            localStorage.removeItem('arabic_room_preauth_lang');
+          }
         }
       }
     } catch {
       // ignore
     }
 
+    if (mySeq !== activeBootstrapSeq) return;
     settingsManager.syncFromProfile(state.profile);
     const activeLang = settingsManager.prefs.lang;
 
@@ -311,15 +323,20 @@ async function bootstrap(): Promise<void> {
         .is('read_at', null)
     ]);
 
+    if (mySeq !== activeBootstrapSeq) return;
     state.overview = overview;
     state.progression = await fetchProgressionState(overview, state.userId, state.profile);
+    if (mySeq !== activeBootstrapSeq) return;
     state.unreadNotifications = unreadRes.count ?? 0;
     void registerNativePush(user.id);
   } catch (err) {
+    if (mySeq !== activeBootstrapSeq) return;
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;
   } finally {
-    state.loading = false;
-    render();
+    if (mySeq === activeBootstrapSeq) {
+      state.loading = false;
+      render();
+    }
   }
 }
 
@@ -1070,7 +1087,7 @@ function renderProfileTab(slot: HTMLElement): void {
     slot.querySelectorAll<HTMLElement>('[data-auth-lang]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextLang = btn.dataset.authLang as AppLang;
-        if (!nextLang || nextLang === settingsManager.prefs.lang) return;
+        if (!nextLang) return;
         settingsManager.prefs.lang = nextLang;
         try {
           localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
@@ -1086,6 +1103,11 @@ function renderProfileTab(slot: HTMLElement): void {
     slot.querySelector('#google-auth-btn')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget as HTMLButtonElement;
       btn.disabled = true;
+      try {
+        localStorage.setItem('arabic_room_preauth_lang', settingsManager.prefs.lang);
+      } catch {
+        // ignore
+      }
       const { error } = await startOAuthSignIn('google');
       if (error) {
         btn.disabled = false;
@@ -1096,6 +1118,11 @@ function renderProfileTab(slot: HTMLElement): void {
     slot.querySelector('#apple-auth-btn')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget as HTMLButtonElement;
       btn.disabled = true;
+      try {
+        localStorage.setItem('arabic_room_preauth_lang', settingsManager.prefs.lang);
+      } catch {
+        // ignore
+      }
       const { error } = await startOAuthSignIn('apple');
       if (error) {
         btn.disabled = false;
