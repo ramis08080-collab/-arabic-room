@@ -1,10 +1,12 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
 import { formatArabic, toArabicDigits } from '../../core/arabic';
+import { uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
 import { ICON_CHECK_SM, ICON_LOCK, ICON_NAV_LIVE } from '../../ui/navIcons';
+import { settingsManager } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 
 const LAST_LESSON_STORAGE_KEY = 'ar_last_lesson_id';
@@ -285,6 +287,14 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
 
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
+  const lg = settingsManager.prefs.lang;
+  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+
+  achievements[0].label = t('home_lessons_passed');
+  achievements[1].label = t('home_words_and_exams');
+  achievements[2].label = t('home_streak_and_xp');
+  if (recLabel === 'Следующий шаг') recLabel = t('home_next_step');
+  if (recCta === 'Продолжить урок →') recCta = t('home_continue_lesson');
 
   slot.innerHTML = `
     ${opts.flash ? `<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${esc(opts.flash)}</div>` : ''}
@@ -293,24 +303,24 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
     <section class="hero home-program-hero">
       <div class="home-hero-content">
         <div class="row" style="gap:8px;margin-bottom:6px">
-          <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">Arabic Room · Образовательная программа</span>
+          <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">${esc(t('home_badge'))}</span>
           ${
             currentLevel
               ? `<span class="badge" style="background:rgba(228,173,59,.24);color:#ffe49c">
-                   Текущий уровень: ${esc(currentLevel.code)} · ${esc(currentLevel.title.replace(/^Уровень\s*\d+\s*·\s*/i, ''))}
+                   ${esc(t('home_cur_level'))}: ${esc(currentLevel.code)} · ${esc(currentLevel.title.replace(/^Уровень\s*\d+\s*·\s*/i, ''))}
                  </span>`
               : ''
           }
         </div>
-        <h1>Системный путь от первой буквы до первоисточников</h1>
+        <h1>${esc(t('home_hero_title'))}</h1>
         <p class="hero-sub">
-          Последовательное освоение арабского языка: живые диалоги, связные книжные тексты, грамматика, интервальное повторение слов и проверенные исламские источники.
+          ${esc(t('home_hero_sub'))}
         </p>
 
         <div class="home-hero-progress">
           <div class="row" style="justify-content:space-between;font-size:13.5px;margin-bottom:6px">
-            <span>Прогресс текущего уровня (${esc(currentLevel?.code || 'L1')})</span>
-            <b>${curLevelDone} из ${curLevelLessons.length} уроков · ${curLevelPct}%</b>
+            <span>${esc(t('home_progress_level'))} (${esc(currentLevel?.code || 'L1')})</span>
+            <b>${curLevelDone} ${esc(t('home_lessons_of'))} ${curLevelLessons.length} · ${curLevelPct}%</b>
           </div>
           <div class="home-hero-track">
             <div class="home-hero-fill" style="width:${curLevelPct}%"></div>
@@ -321,21 +331,21 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
           ${
             continueLesson
               ? `<button type="button" class="btn gold" id="home-btn-continue" title="${esc(continueLesson.title)}">
-                   Продолжить обучение
+                   ${esc(t('home_continue'))}
                  </button>`
-              : `<button type="button" class="btn gold" id="home-btn-study">Перейти к обучению</button>`
+              : `<button type="button" class="btn gold" id="home-btn-study">${esc(t('home_goto_study'))}</button>`
           }
-          <button type="button" class="btn hero-ghost-btn" id="home-btn-norm">Норма дня</button>
+          <button type="button" class="btn hero-ghost-btn" id="home-btn-norm">${esc(t('home_daily_norm'))}</button>
           ${
             showPlacementBtn
-              ? `<button type="button" class="btn hero-ghost-btn" id="home-btn-placement">Определить уровень</button>`
+              ? `<button type="button" class="btn hero-ghost-btn" id="home-btn-placement">${esc(t('home_placement'))}</button>`
               : ''
           }
         </div>
         ${
           continueLesson
             ? `<div class="small" style="margin-top:10px;opacity:0.88">
-                 Текущий урок: <b>${esc(continueLesson.title)}</b>
+                 ${esc(t('home_cur_lesson'))}: <b>${esc(continueLesson.title)}</b>
                </div>`
             : ''
         }
@@ -347,18 +357,14 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
     <div class="home-widgets-grid">
       <article class="card home-widget-card">
         <div class="row" style="justify-content:space-between">
-          <span class="badge ${normDoneToday ? 'ok' : ''}">${normDoneToday ? 'Норма дня выполнена' : 'Норма дня'}</span>
-          <span class="small muted">${p?.daily_goal ? `${p.daily_goal} сл./день` : 'Темп не выбран'}</span>
+          <span class="badge ${normDoneToday ? 'ok' : ''}">${esc(normDoneToday ? t('home_daily_norm_done') : t('home_daily_norm'))}</span>
+          <span class="small muted">${p?.daily_goal ? `${p.daily_goal} / day` : ''}</span>
         </div>
-        <h3 style="margin:10px 0 4px">${normDoneToday ? 'Отличная регулярность!' : 'Слова дня и повторение'}</h3>
+        <h3 style="margin:10px 0 4px">${esc(normDoneToday ? t('home_great_streak') : t('home_words_of_day'))}</h3>
         <p class="small muted" style="margin:0 0 12px">
-          ${
-            normDoneToday
-              ? 'Сегодняшний план закрыт. Можете пройти дополнительную тренировку дня или повторить сложные слова.'
-              : 'Закрепите новые арабские слова и повторите карточки по расписанию интервальной памяти.'
-          }
+          ${esc(t('prac_sub'))}
         </p>
-        <button type="button" class="btn outline sm" id="widget-open-norm">Открыть практику слов →</button>
+        <button type="button" class="btn outline sm" id="widget-open-norm">${esc(t('home_open_words_practice'))}</button>
       </article>
 
       <article class="card home-widget-card home-widget-accent">
@@ -369,7 +375,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       </article>
 
       <article class="card home-widget-card">
-        <span class="badge">Последние достижения</span>
+        <span class="badge">${esc(t('home_achievements'))}</span>
         <div class="home-ach-list">
           ${achievements
             .map(
@@ -384,21 +390,19 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
         </div>
       </article>
 
+      ${
+        isTeacherOrAdmin || p?.study_mode === 'group'
+          ? `
       <article class="card home-widget-card">
         <div class="row" style="justify-content:space-between">
-          <span class="badge">${ICON_NAV_LIVE} <span>Прямой эфир</span></span>
-          <span class="small muted">${isTeacherOrAdmin ? 'Видеокласс устаза' : 'Онлайн-уроки'}</span>
+          <span class="badge">${ICON_NAV_LIVE} <span>${esc(t('home_live_badge'))}</span></span>
         </div>
-        <h3 style="margin:10px 0 4px">${isTeacherOrAdmin ? 'Проведение эфира' : 'Эфир и живые занятия'}</h3>
-        <p class="small muted" style="margin:0 0 12px">
-          ${
-            isTeacherOrAdmin
-              ? 'Запустите онлайн-трансляцию урока и управляйте доступом учебных групп.'
-              : 'Подключайтесь к живым онлайн-урокам и аудиоэфирам вашего преподавателя.'
-          }
-        </p>
-        <button type="button" class="btn outline sm" id="widget-open-live">Перейти в Эфир →</button>
+        <h3 style="margin:10px 0 4px">${esc(t('home_live_title'))}</h3>
+        <button type="button" class="btn outline sm" id="widget-open-live" style="margin-top:10px">${esc(t('home_live_btn'))}</button>
       </article>
+      `
+          : ''
+      }
     </div>
 
     ${
@@ -434,7 +438,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
           </div>
           <h2 style="margin:0;font-size:clamp(19px,2.4vw,24px)">${esc(currentLevel.title)}</h2>
         </div>
-        <button type="button" class="btn outline sm" id="home-all-levels">Все уровни →</button>
+        <button type="button" class="btn outline sm" id="home-all-levels">${esc(t('home_all_levels'))}</button>
       </div>
 
       <div class="modules-grid">
@@ -457,9 +461,9 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
                   <span class="badge">${modChaps.length} гл. · ${modLessons.length} ур.</span>
                   ${
                     !modUnlocked
-                      ? `<span class="badge lock-badge">${ICON_LOCK} <span>По очереди</span></span>`
+                      ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
                       : modGate?.completed
-                        ? `<span class="badge ok">${ICON_CHECK_SM} <span>Завершён</span></span>`
+                        ? `<span class="badge ok">${ICON_CHECK_SM} <span>${esc(t('home_completed'))}</span></span>`
                         : `<span class="badge ${doneCnt > 0 ? 'ok' : ''}">${pct}%</span>`
                   }
                 </div>
@@ -476,8 +480,8 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
                     <div class="mod-progress-fill" style="width:${pct}%"></div>
                   </div>
                   <div class="row" style="justify-content:space-between;margin-top:8px">
-                    <span class="small muted">Пройдено: <b>${doneCnt}</b> из ${modLessons.length}</span>
-                    <span class="module-card-cta">${modUnlocked ? 'Открыть модуль →' : 'Закрыт'}</span>
+                    <span class="small muted">${esc(t('home_passed_of'))}: <b>${doneCnt}</b> / ${modLessons.length}</span>
+                    <span class="module-card-cta">${esc(modUnlocked ? t('home_open_module') : t('home_locked'))}</span>
                   </div>
                 </div>
               </button>
@@ -495,8 +499,8 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
         ? `
       <div class="home-section-head" style="margin-top:24px">
         <div>
-          <h2 style="margin:0;font-size:clamp(18px,2.2vw,22px)">Следующие доступные уроки</h2>
-          <p class="small muted" style="margin:2px 0 0">Продолжите с ближайшего урока вашей текущей программы</p>
+          <h2 style="margin:0;font-size:clamp(18px,2.2vw,22px)">${esc(t('home_upcoming_title'))}</h2>
+          <p class="small muted" style="margin:2px 0 0">${esc(t('home_upcoming_sub'))}</p>
         </div>
       </div>
       <div class="list-stack">

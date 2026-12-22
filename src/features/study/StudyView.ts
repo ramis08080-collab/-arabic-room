@@ -1,9 +1,11 @@
 import { type CurriculumOverview } from '../../core/api';
 import { toArabicDigits } from '../../core/arabic';
+import { uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
 import { ICON_CHECK_SM, ICON_LOCK } from '../../ui/navIcons';
+import { settingsManager } from '../settings/SettingsManager';
 
 export interface StudyViewOptions {
   overview: CurriculumOverview | null;
@@ -20,6 +22,8 @@ export interface StudyViewOptions {
 }
 
 export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void {
+  const lg = settingsManager.prefs.lang;
+  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
   const ov = opts.overview;
   const prog = opts.progression;
   const lessons = ov?.lessons ?? [];
@@ -58,10 +62,10 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
       ${opts.flash ? `<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${esc(opts.flash)}</div>` : ''}
 
       <div class="module-topbar">
-        <button type="button" class="btn outline sm" id="study-back-to-modules">← Все модули</button>
+        <button type="button" class="btn outline sm" id="study-back-to-modules">${esc(t('study_all_modules'))}</button>
         <div class="row" style="gap:8px">
           ${parentLv ? `<span class="badge">${esc(parentLv.code)} · ${esc(parentLv.title)}</span>` : ''}
-          <span class="badge ok">Зачтено: ${doneCount} из ${modLessons.length} (${pct}%)</span>
+          <span class="badge ok">${esc(t('study_credited'))}: ${doneCount}/${modLessons.length} (${pct}%)</span>
         </div>
       </div>
 
@@ -102,9 +106,9 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                       <div class="chapter-group-title">${esc(ch.title)}</div>
                       ${
                         !chUnlocked
-                          ? `<span class="badge lock-badge">${ICON_LOCK} <span>По очереди</span></span>`
+                          ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
                           : chGate?.completed
-                            ? `<span class="badge ok">${ICON_CHECK_SM} <span>Глава завершена</span></span>`
+                            ? `<span class="badge ok">${ICON_CHECK_SM} <span>${esc(t('study_chapter_done'))}</span></span>`
                             : ''
                       }
                     </div>
@@ -128,10 +132,10 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                       const lesUnlocked = !lg || lg.unlocked;
                       const typeBadge =
                         les.lesson_type === 'alphabet'
-                          ? 'Пропись'
+                          ? t('study_lesson_alphabet')
                           : les.lesson_type === 'reading'
-                            ? 'Текст'
-                            : 'Диалог';
+                            ? t('study_lesson_reading')
+                            : t('study_lesson_dialog');
                       return `
                         <button
                           type="button"
@@ -141,17 +145,17 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                         >
                           <div class="lesson-row-main">
                             <div class="row" style="gap:6px;margin-bottom:3px">
-                              <span class="lesson-kind-pill">${typeBadge}</span>
-                              <span class="small muted">~${les.estimated_min} мин</span>
+                              <span class="lesson-kind-pill">${esc(typeBadge)}</span>
+                              <span class="small muted">~${les.estimated_min} ${esc(t('study_min'))}</span>
                               ${
                                 lg && lg.bestScore > 0
                                   ? lg.golden
-                                    ? `<span class="badge ok">Золотой · ${lg.bestScore}%</span>`
+                                    ? `<span class="badge ok">${esc(t('study_golden'))} · ${lg.bestScore}%</span>`
                                     : lg.passed
-                                      ? `<span class="badge ok">Зачтён · ${lg.bestScore}%</span>`
-                                      : `<span class="badge warn">${lg.bestScore}% (нужно ${LESSON_PASS_PCT}%)</span>`
+                                      ? `<span class="badge ok">${esc(t('study_passed'))} · ${lg.bestScore}%</span>`
+                                      : `<span class="badge warn">${lg.bestScore}% (≥ ${LESSON_PASS_PCT}%)</span>`
                                   : !lesUnlocked
-                                    ? `<span class="badge lock-badge">${ICON_LOCK} <span>Закрыт</span></span>`
+                                    ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_locked'))}</span></span>`
                                     : ''
                               }
                             </div>
@@ -318,8 +322,8 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
 
     <div class="section-page-head">
       <div>
-        <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">Обучение и учебная программа</h1>
-        <p class="small muted" style="margin:0">Поэтапное обучение: каждый следующий урок, глава и модуль открываются по мере освоения материала и слов.</p>
+        <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">${esc(t('study_title'))}</h1>
+        <p class="small muted" style="margin:0">${esc(t('study_sub'))}</p>
       </div>
     </div>
 
@@ -407,14 +411,14 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                     <span class="badge">${modChaps.length} гл. · ${modLessons.length} ур.</span>
                     ${
                       !modUnlocked
-                        ? `<span class="badge lock-badge">${ICON_LOCK} <span>По очереди</span></span>`
+                        ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
                         : modGate?.completed
-                          ? `<span class="badge ok">${ICON_CHECK_SM} <span>Завершён</span></span>`
+                          ? `<span class="badge ok">${ICON_CHECK_SM} <span>${esc(t('home_completed'))}</span></span>`
                           : goldenCount > 0
-                            ? `<span class="badge ok">Золотых: ${goldenCount}</span>`
+                            ? `<span class="badge ok">${esc(t('study_golden'))}: ${goldenCount}</span>`
                             : doneCount > 0
                               ? `<span class="badge ok">${pct}%</span>`
-                              : `<span class="small muted">Модуль ${mod.number}</span>`
+                              : `<span class="small muted">${esc(t('study_module_word'))} ${mod.number}</span>`
                     }
                   </div>
                   <div class="module-card-title">${esc(mod.title)}</div>
@@ -431,8 +435,8 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                       <div class="mod-progress-fill" style="width:${pct}%"></div>
                     </div>
                     <div class="row" style="justify-content:space-between;margin-top:8px">
-                      <span class="small muted">Пройдено: <b>${doneCount}</b> из ${modLessons.length}</span>
-                      <span class="module-card-cta">${modUnlocked ? 'Открыть уроки →' : 'Закрыт'}</span>
+                      <span class="small muted">${esc(t('home_passed_of'))}: <b>${doneCount}</b> / ${modLessons.length}</span>
+                      <span class="module-card-cta">${esc(modUnlocked ? t('study_open_lessons') : t('home_locked'))}</span>
                     </div>
                   </div>
                 </button>

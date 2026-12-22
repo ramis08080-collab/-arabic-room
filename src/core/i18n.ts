@@ -9,6 +9,7 @@ export const APP_LANGUAGES: Array<{ code: AppLang; label: string; native: string
 ];
 
 export type UiKey =
+  // Navigation & Roles
   | 'nav_home'
   | 'nav_study'
   | 'nav_study_mobile'
@@ -26,6 +27,12 @@ export type UiKey =
   | 'nav_admin'
   | 'sign_in'
   | 'settings'
+  | 'loading'
+  | 'role_student'
+  | 'role_teacher'
+  | 'role_admin'
+  | 'notifications'
+  // Auth
   | 'auth_subtitle'
   | 'auth_pill_1'
   | 'auth_pill_2'
@@ -49,6 +56,7 @@ export type UiKey =
   | 'auth_back_signin'
   | 'auth_forgot_link'
   | 'auth_privacy'
+  // Onboarding
   | 'ob_title'
   | 'ob_subtitle'
   | 'ob_solo_title'
@@ -59,7 +67,157 @@ export type UiKey =
   | 'ob_code_placeholder'
   | 'ob_code_submit'
   | 'ob_footer_note'
-  | 'ob_invite_detected';
+  | 'ob_invite_detected'
+  // Settings modal
+  | 'set_color'
+  | 'set_mode'
+  | 'set_mode_auto'
+  | 'set_mode_light'
+  | 'set_mode_dark'
+  | 'set_lesson_font'
+  | 'set_ar_font'
+  | 'set_text_scale'
+  | 'set_scale_normal'
+  | 'set_scale_large'
+  | 'set_scale_xlarge'
+  | 'set_lang_label'
+  | 'set_name'
+  | 'set_name_placeholder'
+  | 'set_save'
+  | 'set_group'
+  | 'set_solo'
+  | 'set_study_group'
+  | 'set_notif_on'
+  | 'set_notif_off'
+  | 'set_notif_hint'
+  | 'set_done'
+  | 'set_delete_account'
+  | 'set_lang_changed'
+  | 'set_name_saved'
+  // Home
+  | 'home_badge'
+  | 'home_cur_level'
+  | 'home_hero_title'
+  | 'home_hero_sub'
+  | 'home_progress_level'
+  | 'home_lessons_of'
+  | 'home_continue'
+  | 'home_goto_study'
+  | 'home_daily_norm'
+  | 'home_daily_norm_done'
+  | 'home_placement'
+  | 'home_cur_lesson'
+  | 'home_words_of_day'
+  | 'home_great_streak'
+  | 'home_open_words_practice'
+  | 'home_next_step'
+  | 'home_continue_lesson'
+  | 'home_achievements'
+  | 'home_lessons_passed'
+  | 'home_words_and_exams'
+  | 'home_streak_and_xp'
+  | 'home_live_badge'
+  | 'home_live_title'
+  | 'home_live_btn'
+  | 'home_all_levels'
+  | 'home_open_module'
+  | 'home_locked'
+  | 'home_in_order'
+  | 'home_completed'
+  | 'home_passed_of'
+  | 'home_upcoming_title'
+  | 'home_upcoming_sub'
+  // Study
+  | 'study_title'
+  | 'study_sub'
+  | 'study_all_modules'
+  | 'study_credited'
+  | 'study_objectives'
+  | 'study_open_lessons'
+  | 'study_chapter_done'
+  | 'study_lesson_dialog'
+  | 'study_lesson_reading'
+  | 'study_lesson_alphabet'
+  | 'study_min'
+  | 'study_golden'
+  | 'study_passed'
+  | 'study_chapter_gate'
+  | 'study_practice_ch_words'
+  | 'study_repeat_ch_words'
+  | 'study_take_ch_exam'
+  | 'study_retake_ch_exam'
+  | 'study_module_exam_btn'
+  | 'study_lessons_in_prog'
+  | 'study_module_word'
+  // Lesson
+  | 'les_back'
+  | 'les_harakat_full'
+  | 'les_harakat_endings'
+  | 'les_harakat_plain'
+  | 'les_tr_on'
+  | 'les_tr_off'
+  | 'les_tab_dialog'
+  | 'les_tab_reading'
+  | 'les_tab_dialog_text'
+  | 'les_tab_alphabet'
+  | 'les_tab_vocab'
+  | 'les_tab_grammar'
+  | 'les_tab_exercises'
+  | 'les_tab_final'
+  | 'les_main_course'
+  | 'les_source_verified'
+  | 'les_reciter_husary'
+  | 'les_listen'
+  | 'les_stop'
+  | 'les_play_all_dialog'
+  | 'les_play_all_text'
+  | 'les_tr_paragraph'
+  | 'les_tr_sentences'
+  | 'les_tr_divider'
+  | 'les_dialog_hint'
+  | 'les_reading_hint'
+  // Practice & SRS
+  | 'prac_title'
+  | 'prac_sub'
+  | 'prac_sub_words'
+  | 'prac_sub_skills'
+  | 'prac_back_all'
+  | 'prac_start_ex'
+  | 'skill_listening'
+  | 'skill_listening_desc'
+  | 'skill_speaking'
+  | 'skill_speaking_desc'
+  | 'skill_reading'
+  | 'skill_reading_desc'
+  | 'skill_writing'
+  | 'skill_writing_desc'
+  | 'skill_grammar'
+  | 'skill_grammar_desc'
+  | 'srs_dict_tab'
+  | 'srs_stats_tab'
+  | 'srs_how_many_words'
+  | 'srs_pick_tier_sub'
+  | 'srs_cancel'
+  | 'srs_loading'
+  // Exams
+  | 'ex_loading'
+  | 'ex_abort'
+  | 'ex_pass_pct'
+  | 'ex_placement_badge'
+  | 'ex_placement_title'
+  | 'ex_placement_btn'
+  | 'ex_placement_retake'
+  | 'ex_filter_all'
+  | 'ex_filter_chapter'
+  | 'ex_filter_module'
+  | 'ex_filter_level'
+  | 'ex_filter_custom'
+  | 'ex_start_now'
+  // Profile
+  | 'prof_sign_out'
+  | 'prof_settings'
+  | 'prof_achievements'
+  | 'prof_rec';
 
 const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
   ru: {
@@ -80,6 +238,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     nav_admin: 'Администрирование',
     sign_in: 'Войти',
     settings: 'Настройки',
+    loading: 'Загрузка…',
+    role_student: 'Ученик',
+    role_teacher: 'Преподаватель',
+    role_admin: 'Администратор',
+    notifications: 'Уведомления',
     auth_subtitle: 'Системный путь к пониманию арабского языка — от первых диалогов до первоисточников',
     auth_pill_1: 'Уровни и живые диалоги',
     auth_pill_2: 'Студийная озвучка и Коран',
@@ -113,7 +276,150 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ob_code_placeholder: 'Код группы (например: A1B2C3)',
     ob_code_submit: 'Присоединиться к группе',
     ob_footer_note: 'Формат всегда можно изменить позже в разделе «Профиль».',
-    ob_invite_detected: 'Обнаружен код приглашения от преподавателя — просто нажмите кнопку ниже!'
+    ob_invite_detected: 'Обнаружен код приглашения от преподавателя — просто нажмите кнопку ниже!',
+    set_color: 'Цвет',
+    set_mode: 'Режим',
+    set_mode_auto: 'Как в системе',
+    set_mode_light: 'Светлая',
+    set_mode_dark: 'Тёмная',
+    set_lesson_font: 'Шрифт текста уроков',
+    set_ar_font: 'Арабский шрифт',
+    set_text_scale: 'Размер текста в уроках',
+    set_scale_normal: 'Обычный',
+    set_scale_large: 'Крупнее',
+    set_scale_xlarge: 'Большой',
+    set_lang_label: 'Язык интерфейса и переводов',
+    set_name: 'Имя',
+    set_name_placeholder: 'Ваше имя',
+    set_save: 'Сохранить',
+    set_group: 'Группа',
+    set_solo: 'Самостоятельно',
+    set_study_group: 'Учебная группа',
+    set_notif_on: 'Включить',
+    set_notif_off: 'Выключить',
+    set_notif_hint: 'Сообщения учителя, новые задания и напоминание за день до срока.',
+    set_done: 'Готово',
+    set_delete_account: 'Удалить аккаунт',
+    set_lang_changed: 'Язык изменён',
+    set_name_saved: 'Имя сохранено!',
+    home_badge: 'Arabic Room · Образовательная программа',
+    home_cur_level: 'Текущий уровень',
+    home_hero_title: 'Системный путь от первой буквы до первоисточников',
+    home_hero_sub: 'Последовательное освоение арабского языка: живые диалоги, связные книжные тексты, грамматика, интервальное повторение слов и проверенные исламские источники.',
+    home_progress_level: 'Прогресс текущего уровня',
+    home_lessons_of: 'из',
+    home_continue: 'Продолжить обучение',
+    home_goto_study: 'Перейти к обучению',
+    home_daily_norm: 'Норма дня',
+    home_daily_norm_done: 'Норма дня выполнена',
+    home_placement: 'Определить уровень',
+    home_cur_lesson: 'Текущий урок',
+    home_words_of_day: 'Слова дня и повторение',
+    home_great_streak: 'Отличная регулярность!',
+    home_open_words_practice: 'Открыть практику слов →',
+    home_next_step: 'Следующий шаг',
+    home_continue_lesson: 'Продолжить урок →',
+    home_achievements: 'Последние достижения',
+    home_lessons_passed: 'Пройдено уроков',
+    home_words_and_exams: 'Слова и экзамены',
+    home_streak_and_xp: 'Серия и опыт',
+    home_live_badge: 'Прямой эфир',
+    home_live_title: 'Эфир и живые занятия',
+    home_live_btn: 'Перейти в Эфир →',
+    home_all_levels: 'Все уровни →',
+    home_open_module: 'Открыть модуль →',
+    home_locked: 'Закрыт',
+    home_in_order: 'По очереди',
+    home_completed: 'Завершён',
+    home_passed_of: 'Пройдено',
+    home_upcoming_title: 'Следующие доступные уроки',
+    home_upcoming_sub: 'Продолжите с ближайшего урока вашей текущей программы',
+    study_title: 'Обучение и учебная программа',
+    study_sub: 'Поэтапное обучение: каждый следующий урок, глава и модуль открываются по мере освоения материала и слов.',
+    study_all_modules: '← Все модули',
+    study_credited: 'Зачтено',
+    study_objectives: 'Цели обучения модуля',
+    study_open_lessons: 'Открыть уроки →',
+    study_chapter_done: 'Глава завершена',
+    study_lesson_dialog: 'Диалог',
+    study_lesson_reading: 'Текст',
+    study_lesson_alphabet: 'Пропись',
+    study_min: 'мин',
+    study_golden: 'Золотой',
+    study_passed: 'Зачтён',
+    study_chapter_gate: 'Рубеж главы (для перехода к следующей главе):',
+    study_practice_ch_words: 'Закрепить слова главы →',
+    study_repeat_ch_words: 'Повторить слова главы',
+    study_take_ch_exam: 'Сдать экзамен главы →',
+    study_retake_ch_exam: 'Пересдать экзамен главы',
+    study_module_exam_btn: 'Сдать экзамен модуля →',
+    study_lessons_in_prog: 'уроков в программе',
+    study_module_word: 'Модуль',
+    les_back: '← К урокам модуля',
+    les_harakat_full: 'Огласовки: все',
+    les_harakat_endings: 'Окончания',
+    les_harakat_plain: 'Без огласовок',
+    les_tr_on: 'Перевод: ВКЛ',
+    les_tr_off: 'Перевод: СКРЫТ',
+    les_tab_dialog: '📖 Диалог',
+    les_tab_reading: '📜 Текст для чтения',
+    les_tab_dialog_text: '📖 Диалог и текст',
+    les_tab_alphabet: '✍️ Буквы и пропись',
+    les_tab_vocab: '🔤 Словарь',
+    les_tab_grammar: '📐 Грамматика',
+    les_tab_exercises: '🧩 Упражнения',
+    les_tab_final: '⭐ Итоговая проверка',
+    les_main_course: 'Основной курс',
+    les_source_verified: '✓ Источник проверен · Акыда ахлю-с-Сунна',
+    les_reciter_husary: '🎙 Чтец: шейх аль-Хусари',
+    les_listen: 'Слушать',
+    les_stop: 'Остановить',
+    les_play_all_dialog: 'Прослушать весь диалог',
+    les_play_all_text: 'Прослушать весь текст',
+    les_tr_paragraph: 'Абзацем',
+    les_tr_sentences: 'По предложениям',
+    les_tr_divider: '✦ Перевод текста ✦',
+    les_dialog_hint: 'Нажмите на любую реплику или предложение, чтобы услышать их отдельно, или включите последовательное прослушивание с подсветкой.',
+    les_reading_hint: 'Читайте связный арабский абзац справа налево как страницу книги: нажмите на любое предложение для его озвучки или включите чтение всего текста.',
+    prac_title: 'Практика и повторение',
+    prac_sub: 'Ежедневная норма слов, интервальное повторение и тренировки 5 навыков строго по открытым вами урокам.',
+    prac_sub_words: 'Норма дня и повторение слов',
+    prac_sub_skills: '5 навыков и упражнения',
+    prac_back_all: '← Все направления практики',
+    prac_start_ex: 'Начать упражнения →',
+    skill_listening: 'Аудирование',
+    skill_listening_desc: 'Восприятие живой арабской речи, диалогов, связных текстов и аудиодиктантов на слух.',
+    skill_speaking: 'Говорение',
+    skill_speaking_desc: 'Произношение звуков (махрадж), повторение за диктором и построение фраз по ситуации.',
+    skill_reading: 'Чтение',
+    skill_reading_desc: 'От букв, соединений и огласовок — к осмысленному пониманию диалогов и книжных текстов.',
+    skill_writing: 'Письмо',
+    skill_writing_desc: 'Сборка предложений, перевод на арабский язык и самостоятельная письменная практика.',
+    skill_grammar: 'Грамматика и словарь',
+    skill_grammar_desc: 'Закрепление лексики, арабских корней, падежей, идафы и грамматических моделей.',
+    srs_dict_tab: '📖 Личный словарь',
+    srs_stats_tab: '📊 Статистика запоминания и история',
+    srs_how_many_words: 'Сколько новых слов в день?',
+    srs_pick_tier_sub: 'Выберите уровень, который вам по силам. Его можно сменить в любое время.',
+    srs_cancel: 'Отмена',
+    srs_loading: 'Загрузка словаря и системы повторения…',
+    ex_loading: 'Загрузка экзаменов и вступительного теста…',
+    ex_abort: '← Выйти из экзамена',
+    ex_pass_pct: 'Проходной балл',
+    ex_placement_badge: 'Вступительное тестирование',
+    ex_placement_title: 'Не начинайте с самого начала, если уже знаете базу',
+    ex_placement_btn: 'Определить мой уровень',
+    ex_placement_retake: 'Пройти диагностику повторно',
+    ex_filter_all: 'Все экзамены',
+    ex_filter_chapter: 'После главы',
+    ex_filter_module: 'После модуля',
+    ex_filter_level: 'После уровня',
+    ex_filter_custom: 'Экзамены преподавателя',
+    ex_start_now: 'Начать экзамен сейчас →',
+    prof_sign_out: 'Выйти',
+    prof_settings: 'Настройки',
+    prof_achievements: 'Достижения',
+    prof_rec: 'Рекомендация'
   },
   uz: {
     nav_home: 'Asosiy',
@@ -133,6 +439,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     nav_admin: 'Boshqaruv',
     sign_in: 'Kirish',
     settings: 'Sozlamalar',
+    loading: 'Yuklanmoqda…',
+    role_student: 'Oʻquvchi',
+    role_teacher: 'Ustoz',
+    role_admin: 'Administrator',
+    notifications: 'Bildirishnomalar',
     auth_subtitle: 'Arab tilini tizimli oʻrganish yoʻli — ilk suhbatlardan asl manbalargacha',
     auth_pill_1: 'Darajalar va jonli dialoglar',
     auth_pill_2: 'Studiyaviy ovoz va Qurʼon',
@@ -166,7 +477,150 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ob_code_placeholder: 'Guruh kodi (masalan: A1B2C3)',
     ob_code_submit: 'Guruhga qoʻshilish',
     ob_footer_note: 'Formatni istalgan vaqtda «Profil» boʻlimida oʻzgartirishingiz mumkin.',
-    ob_invite_detected: 'Ustozning taklif kodi topildi — quyidagi tugmani bosing!'
+    ob_invite_detected: 'Ustozning taklif kodi topildi — quyidagi tugmani bosing!',
+    set_color: 'Rang',
+    set_mode: 'Mavzu rejimi',
+    set_mode_auto: 'Tizim kabi',
+    set_mode_light: 'Yorugʻ',
+    set_mode_dark: 'Qorongʻi',
+    set_lesson_font: 'Dars matni shrifti',
+    set_ar_font: 'Arabcha shrift',
+    set_text_scale: 'Dars matni oʻlchami',
+    set_scale_normal: 'Odatiy',
+    set_scale_large: 'Kattaroq',
+    set_scale_xlarge: 'Katta',
+    set_lang_label: 'Interfeys va tarjima tili',
+    set_name: 'Ism',
+    set_name_placeholder: 'Ismingiz',
+    set_save: 'Saqlash',
+    set_group: 'Guruh',
+    set_solo: 'Mustaqil',
+    set_study_group: 'Oʻquv guruhi',
+    set_notif_on: 'Yoqish',
+    set_notif_off: 'Oʻchirish',
+    set_notif_hint: 'Ustoz xabarlari, yangi vazifalar va muddat eslatmalari.',
+    set_done: 'Tayyor',
+    set_delete_account: 'Akkauntni oʻchirish',
+    set_lang_changed: 'Til oʻzgartirildi',
+    set_name_saved: 'Ism saqlandi!',
+    home_badge: 'Arabic Room · Taʼlim dasturi',
+    home_cur_level: 'Joriy daraja',
+    home_hero_title: 'Ilk harfdan asl manbalargacha tizimli yoʻl',
+    home_hero_sub: 'Arab tilini bosqichma-bosqich oʻzlashtirish: jonli dialoglar, bogʻlanishli matnlar, grammatika, soʻzlarni takrorlash va sahih islomiy manbalar.',
+    home_progress_level: 'Joriy daraja natijasi',
+    home_lessons_of: 'dan',
+    home_continue: 'Taʼlimni davom ettirish',
+    home_goto_study: 'Taʼlimga oʻtish',
+    home_daily_norm: 'Kunlik meʼyor',
+    home_daily_norm_done: 'Kunlik meʼyor bajarildi',
+    home_placement: 'Darajani aniqlash',
+    home_cur_lesson: 'Joriy dars',
+    home_words_of_day: 'Kun soʻzlari va takrorlash',
+    home_great_streak: 'Ajoyib muntazamlik!',
+    home_open_words_practice: 'Soʻzlar mashqini ochish →',
+    home_next_step: 'Keyingi qadam',
+    home_continue_lesson: 'Darsni davom ettirish →',
+    home_achievements: 'Soʻnggi yutuqlar',
+    home_lessons_passed: 'Oʻtilgan darslar',
+    home_words_and_exams: 'Soʻzlar va imtihonlar',
+    home_streak_and_xp: 'Seriya va tajriba',
+    home_live_badge: 'Jonli efir',
+    home_live_title: 'Efir va jonli darslar',
+    home_live_btn: 'Efirga oʻtish →',
+    home_all_levels: 'Barcha darajalar →',
+    home_open_module: 'Modulni ochish →',
+    home_locked: 'Yopiq',
+    home_in_order: 'Navbat bilan',
+    home_completed: 'Yakunlangan',
+    home_passed_of: 'Oʻtildi',
+    home_upcoming_title: 'Keyingi ochiq darslar',
+    home_upcoming_sub: 'Joriy dasturingizning eng yaqin darsidan davom eting',
+    study_title: 'Taʼlim va oʻquv dasturi',
+    study_sub: 'Bosqichma-bosqich taʼlim: har bir keyingi dars, bob va modul material oʻzlashtirilgan sari ochiladi.',
+    study_all_modules: '← Barcha modullar',
+    study_credited: 'Topshirildi',
+    study_objectives: 'Modulning oʻquv maqsadlari',
+    study_open_lessons: 'Darslarni ochish →',
+    study_chapter_done: 'Bob yakunlandi',
+    study_lesson_dialog: 'Dialog',
+    study_lesson_reading: 'Matn',
+    study_lesson_alphabet: 'Yozuv',
+    study_min: 'daq',
+    study_golden: 'Oltin',
+    study_passed: 'Topshirildi',
+    study_chapter_gate: 'Bob bosqichi (keyingi bobga oʻtish uchun):',
+    study_practice_ch_words: 'Bob soʻzlarini mustahkamlash →',
+    study_repeat_ch_words: 'Bob soʻzlarini takrorlash',
+    study_take_ch_exam: 'Bob imtihonini topshirish →',
+    study_retake_ch_exam: 'Bob imtihonini qayta topshirish',
+    study_module_exam_btn: 'Modul imtihonini topshirish →',
+    study_lessons_in_prog: 'ta dars dasturda',
+    study_module_word: 'Modul',
+    les_back: '← Modul darslariga',
+    les_harakat_full: 'Harakatlar: barchasi',
+    les_harakat_endings: 'Oxirgilari',
+    les_harakat_plain: 'Harakatsiz',
+    les_tr_on: 'Tarjima: YOQ',
+    les_tr_off: 'Tarjima: YASHIRIN',
+    les_tab_dialog: '📖 Dialog',
+    les_tab_reading: '📜 Oʻqish matni',
+    les_tab_dialog_text: '📖 Dialog va matn',
+    les_tab_alphabet: '✍️ Harflar va yozuv',
+    les_tab_vocab: '🔤 Lugʻat',
+    les_tab_grammar: '📐 Grammatika',
+    les_tab_exercises: '🧩 Mashqlar',
+    les_tab_final: '⭐ Yakuniy tekshiruv',
+    les_main_course: 'Asosiy kurs',
+    les_source_verified: '✓ Manba tekshirilgan · Ahli Sunna aqidasi',
+    les_reciter_husary: '🎙 Qori: shayx al-Husariy',
+    les_listen: 'Tinglash',
+    les_stop: 'Toʻxtatish',
+    les_play_all_dialog: 'Butun dialogni tinglash',
+    les_play_all_text: 'Butun matnni tinglash',
+    les_tr_paragraph: 'Abzats bilan',
+    les_tr_sentences: 'Gapma-gap',
+    les_tr_divider: '✦ Matn tarjimasi ✦',
+    les_dialog_hint: 'Alohida tinglash uchun istalgan jumlani bosing yoki ketma-ket tinglashni yoqing.',
+    les_reading_hint: 'Arabcha matnni oʻngdan chapga kitob sahifasi kabi oʻqing: istalgan gapni bosib tinglang.',
+    prac_title: 'Mashq va takrorlash',
+    prac_sub: 'Kunlik soʻz meʼyori, intervalli takrorlash va ochiq darslar boʻyicha 5 koʻnikma mashqlari.',
+    prac_sub_words: 'Kunlik meʼyor va soʻzlar',
+    prac_sub_skills: '5 koʻnikma va mashqlar',
+    prac_back_all: '← Barcha mashq yoʻnalishlari',
+    prac_start_ex: 'Mashqlarni boshlash →',
+    skill_listening: 'Tinglab tushunish',
+    skill_listening_desc: 'Jonli arab nutqi, dialoglar, matnlar va audiodiktantlarni eshitib tushunish.',
+    skill_speaking: 'Gapirish',
+    skill_speaking_desc: 'Tovushlar talaffuzi (maxraj), suxandon ortidan qaytarish va iboralar tuzish.',
+    skill_reading: 'Oʻqish',
+    skill_reading_desc: 'Harflar va harakatlardan tortib dialog va kitobiy matnlarni tushunishgacha.',
+    skill_writing: 'Yozish',
+    skill_writing_desc: 'Gap tuzish, arab tiliga tarjima qilish va mustaqil yozma mashq.',
+    skill_grammar: 'Grammatika va lugʻat',
+    skill_grammar_desc: 'Soʻz boyligi, arab oʻzaklari, kelishiklar, izofa va grammatik qolip mashqlari.',
+    srs_dict_tab: '📖 Shaxsiy lugʻat',
+    srs_stats_tab: '📊 Yodlash statistikasi va tarix',
+    srs_how_many_words: 'Kuniga nechta yangi soʻz?',
+    srs_pick_tier_sub: 'Oʻzingizga qulay surʼatni tanlang. Uni istalgan vaqtda oʻzgartirish mumkin.',
+    srs_cancel: 'Bekor qilish',
+    srs_loading: 'Lugʻat va takrorlash tizimi yuklanmoqda…',
+    ex_loading: 'Imtihonlar va kirish testi yuklanmoqda…',
+    ex_abort: '← Imtihondan chiqish',
+    ex_pass_pct: 'Oʻtish bali',
+    ex_placement_badge: 'Kirish diagnostikasi',
+    ex_placement_title: 'Asosni bilsangiz, boshidan boshlamang',
+    ex_placement_btn: 'Darajamni aniqlash',
+    ex_placement_retake: 'Diagnostikani qayta topshirish',
+    ex_filter_all: 'Barcha imtihonlar',
+    ex_filter_chapter: 'Bobdan keyin',
+    ex_filter_module: 'Moduldan keyin',
+    ex_filter_level: 'Darajadan keyin',
+    ex_filter_custom: 'Ustoz imtihonlari',
+    ex_start_now: 'Imtihonni boshlash →',
+    prof_sign_out: 'Chiqish',
+    prof_settings: 'Sozlamalar',
+    prof_achievements: 'Yutuqlar',
+    prof_rec: 'Tavsiya'
   },
   'uz-Cyrl': {
     nav_home: 'Асосий',
@@ -186,6 +640,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     nav_admin: 'Бошқарув',
     sign_in: 'Кириш',
     settings: 'Созламалар',
+    loading: 'Юкланмоқда…',
+    role_student: 'Ўқувчи',
+    role_teacher: 'Устоз',
+    role_admin: 'Администратор',
+    notifications: 'Билдиришномалар',
     auth_subtitle: 'Араб тилини тизимли ўрганиш йўли — илк суҳбатлардан асл манбаларгача',
     auth_pill_1: 'Даражалар ва жонли диалоглар',
     auth_pill_2: 'Студиявий овоз ва Қуръон',
@@ -219,7 +678,150 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ob_code_placeholder: 'Гуруҳ коди (масалан: A1B2C3)',
     ob_code_submit: 'Гуруҳга қўшилиш',
     ob_footer_note: 'Форматни исталган вақтда «Профил» бўлимида ўзгартиришингиз мумкин.',
-    ob_invite_detected: 'Устознинг таклиф коди топилди — қуйидаги тугмани босинг!'
+    ob_invite_detected: 'Устознинг таклиф коди топилди — қуйидаги тугмани босинг!',
+    set_color: 'Ранг',
+    set_mode: 'Мавзу режими',
+    set_mode_auto: 'Тизим каби',
+    set_mode_light: 'Ёруғ',
+    set_mode_dark: 'Қоронғи',
+    set_lesson_font: 'Дарс матни шрифти',
+    set_ar_font: 'Арабча шрифт',
+    set_text_scale: 'Дарс матни ўлчами',
+    set_scale_normal: 'Одатий',
+    set_scale_large: 'Каттароқ',
+    set_scale_xlarge: 'Катта',
+    set_lang_label: 'Интерфейс ва таржима тили',
+    set_name: 'Исм',
+    set_name_placeholder: 'Исмингиз',
+    set_save: 'Сақлаш',
+    set_group: 'Гуруҳ',
+    set_solo: 'Мустақил',
+    set_study_group: 'Ўқув гуруҳи',
+    set_notif_on: 'Ёқиш',
+    set_notif_off: 'Ўчириш',
+    set_notif_hint: 'Устоз хабарлари, янги вазифалар ва муддат эслатмалари.',
+    set_done: 'Тайёр',
+    set_delete_account: 'Аккаунтни ўчириш',
+    set_lang_changed: 'Тил ўзгартирилди',
+    set_name_saved: 'Исм сақланди!',
+    home_badge: 'Arabic Room · Таълим дастури',
+    home_cur_level: 'Жорий даража',
+    home_hero_title: 'Илк ҳарфдан асл манбаларгача тизимли йўл',
+    home_hero_sub: 'Араб тилини босқичма-босқич ўзлаштириш: жонли диалоглар, боғланишли матнлар, грамматика, сўзларни такрорлаш ва саҳиҳ исломий манбалар.',
+    home_progress_level: 'Жорий даража натижаси',
+    home_lessons_of: 'дан',
+    home_continue: 'Таълимни давом эттириш',
+    home_goto_study: 'Таълимга ўтиш',
+    home_daily_norm: 'Кунлик меъёр',
+    home_daily_norm_done: 'Кунлик меъёр бажарилди',
+    home_placement: 'Даражани аниқлаш',
+    home_cur_lesson: 'Жорий дарс',
+    home_words_of_day: 'Кун сўзлари ва такрорлаш',
+    home_great_streak: 'Ажойиб мунтазамлик!',
+    home_open_words_practice: 'Сўзлар машқини очиш →',
+    home_next_step: 'Кейинги қадам',
+    home_continue_lesson: 'Дарсни давом эттириш →',
+    home_achievements: 'Сўнгги ютуқлар',
+    home_lessons_passed: 'Ўтилган дарслар',
+    home_words_and_exams: 'Сўзлар ва имтиҳонлар',
+    home_streak_and_xp: 'Серия ва тажриба',
+    home_live_badge: 'Жонли эфир',
+    home_live_title: 'Эфир ва жонли дарслар',
+    home_live_btn: 'Эфирга ўтиш →',
+    home_all_levels: 'Барча даражалар →',
+    home_open_module: 'Модулни очиш →',
+    home_locked: 'Ёпиқ',
+    home_in_order: 'Навбат билан',
+    home_completed: 'Якунланган',
+    home_passed_of: 'Ўтилди',
+    home_upcoming_title: 'Кейинги очиқ дарслар',
+    home_upcoming_sub: 'Жорий дастурингизнинг энг яқин дарсидан давом этинг',
+    study_title: 'Таълим ва ўқув дастури',
+    study_sub: 'Босқичма-босқич таълим: ҳар бир кейинги дарс, боб ва модул материал ўзлаштирилган сари очилади.',
+    study_all_modules: '← Барча модуллар',
+    study_credited: 'Топширилди',
+    study_objectives: 'Модулнинг ўқув мақсадлари',
+    study_open_lessons: 'Дарсларни очиш →',
+    study_chapter_done: 'Боб якунланди',
+    study_lesson_dialog: 'Диалог',
+    study_lesson_reading: 'Матн',
+    study_lesson_alphabet: 'Ёзув',
+    study_min: 'дақ',
+    study_golden: 'Олтин',
+    study_passed: 'Топширилди',
+    study_chapter_gate: 'Боб босқичи (кейинги бобга ўтиш учун):',
+    study_practice_ch_words: 'Боб сўзларини мустаҳкамлаш →',
+    study_repeat_ch_words: 'Боб сўзларини такрорлаш',
+    study_take_ch_exam: 'Боб имтиҳонини топшириш →',
+    study_retake_ch_exam: 'Боб имтиҳонини қайта топшириш',
+    study_module_exam_btn: 'Модул имтиҳонини топшириш →',
+    study_lessons_in_prog: 'та дарс дастурда',
+    study_module_word: 'Модул',
+    les_back: '← Модул дарсларига',
+    les_harakat_full: 'Ҳаракатлар: барчаси',
+    les_harakat_endings: 'Охиргилари',
+    les_harakat_plain: 'Ҳаракатсиз',
+    les_tr_on: 'Таржима: ЁҚ',
+    les_tr_off: 'Таржима: ЯШИРИН',
+    les_tab_dialog: '📖 Диалог',
+    les_tab_reading: '📜 Ўқиш матни',
+    les_tab_dialog_text: '📖 Диалог ва матн',
+    les_tab_alphabet: '✍️ Ҳарфлар ва ёзув',
+    les_tab_vocab: '🔤 Луғат',
+    les_tab_grammar: '📐 Грамматика',
+    les_tab_exercises: '🧩 Машқлар',
+    les_tab_final: '⭐ Якуний текширув',
+    les_main_course: 'Асосий курс',
+    les_source_verified: '✓ Манба текширилган · Аҳли Сунна ақидаси',
+    les_reciter_husary: '🎙 Қори: шайх ал-Ҳусарий',
+    les_listen: 'Тинглаш',
+    les_stop: 'Тўхтатиш',
+    les_play_all_dialog: 'Бутун диалогни тинглаш',
+    les_play_all_text: 'Бутун матнни тинглаш',
+    les_tr_paragraph: 'Абзац билан',
+    les_tr_sentences: 'Гапма-гап',
+    les_tr_divider: '✦ Матн таржимаси ✦',
+    les_dialog_hint: 'Алоҳида тинглаш учун исталган жумлани босинг ёки кетма-кет тинглашни ёқинг.',
+    les_reading_hint: 'Арабча матнни ўнгдан чапга китоб саҳифаси каби ўқинг: исталган гапни босиб тингланг.',
+    prac_title: 'Машқ ва такрорлаш',
+    prac_sub: 'Кунлик сўз меъёри, интервалли такрорлаш ва очиқ дарслар бўйича 5 кўникма машқлари.',
+    prac_sub_words: 'Кунлик меъёр ва сўзлар',
+    prac_sub_skills: '5 кўникма ва машқлар',
+    prac_back_all: '← Барча машқ йўналишлари',
+    prac_start_ex: 'Машқларни бошлаш →',
+    skill_listening: 'Тинглаб тушуниш',
+    skill_listening_desc: 'Жонли араб нутқи, диалоглар, матнлар ва аудиодиктантларни эшитиб тушуниш.',
+    skill_speaking: 'Гапириш',
+    skill_speaking_desc: 'Товушлар талаффузи (махраж), сухандон ортидан қайтариш ва иборалар тузиш.',
+    skill_reading: 'Ўқиш',
+    skill_reading_desc: 'Ҳарфлар ва ҳаракатлардан тортиб диалог ва китобий матнларни тушунишгача.',
+    skill_writing: 'Ёзиш',
+    skill_writing_desc: 'Гап тузиш, араб тилига таржима қилиш ва мустақил ёзма машқ.',
+    skill_grammar: 'Грамматика ва луғат',
+    skill_grammar_desc: 'Сўз бойлиги, араб ўзаклари, келишиклар, изофа ва грамматик қолип машқлари.',
+    srs_dict_tab: '📖 Шахсий луғат',
+    srs_stats_tab: '📊 Ёдлаш статистикаси ва тарих',
+    srs_how_many_words: 'Кунига нечта янги сўз?',
+    srs_pick_tier_sub: 'Ўзингизга қулай суръатни танланг. Уни исталган вақтда ўзгартириш мумкин.',
+    srs_cancel: 'Бекор қилиш',
+    srs_loading: 'Луғат ва такрорлаш тизими юкланмоқда…',
+    ex_loading: 'Имтиҳонлар ва кириш тести юкланмоқда…',
+    ex_abort: '← Имтиҳондан чиқиш',
+    ex_pass_pct: 'Ўтиш бали',
+    ex_placement_badge: 'Кириш диагностикаси',
+    ex_placement_title: 'Асосни билсангиз, бошидан бошламанг',
+    ex_placement_btn: 'Даражамни аниқлаш',
+    ex_placement_retake: 'Диагностикани қайта топшириш',
+    ex_filter_all: 'Барча имтиҳонлар',
+    ex_filter_chapter: 'Бобдан кейин',
+    ex_filter_module: 'Модулдан кейин',
+    ex_filter_level: 'Даражадан кейин',
+    ex_filter_custom: 'Устоз имтиҳонлари',
+    ex_start_now: 'Имтиҳонни бошлаш →',
+    prof_sign_out: 'Чиқиш',
+    prof_settings: 'Созламалар',
+    prof_achievements: 'Ютуқлар',
+    prof_rec: 'Тавсия'
   },
   tt: {
     nav_home: 'Баш бит',
@@ -239,6 +841,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     nav_admin: 'Идарә',
     sign_in: 'Керү',
     settings: 'Көйләүләр',
+    loading: 'Йөкләнә…',
+    role_student: 'Укучы',
+    role_teacher: 'Укытучы',
+    role_admin: 'Администратор',
+    notifications: 'Хәбәрләр',
     auth_subtitle: 'Гарәп телен эзлекле өйрәнү юлы — беренче диалоглардан алып беренчел чыганакларга кадәр',
     auth_pill_1: 'Дәрәҗәләр һәм җанлы диалоглар',
     auth_pill_2: 'Студия тавышы һәм Коръән',
@@ -272,7 +879,150 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ob_code_placeholder: 'Төркем коды (мәсәлән: A1B2C3)',
     ob_code_submit: 'Төркемгә кушылу',
     ob_footer_note: 'Форматны теләсә кайсы вакытта «Профиль» бүлегендә үзгәртеп була.',
-    ob_invite_detected: 'Укытучыдан чакыру коды табылды — түбәндәге төймәгә басыгыз!'
+    ob_invite_detected: 'Укытучыдан чакыру коды табылды — түбәндәге төймәгә басыгыз!',
+    set_color: 'Төс',
+    set_mode: 'Тема режимы',
+    set_mode_auto: 'Системадагыча',
+    set_mode_light: 'Якты',
+    set_mode_dark: 'Караңгы',
+    set_lesson_font: 'Дәрес тексты шрифты',
+    set_ar_font: 'Гарәп шрифты',
+    set_text_scale: 'Дәрестә текст зурлыгы',
+    set_scale_normal: 'Гадәти',
+    set_scale_large: 'Эрерәк',
+    set_scale_xlarge: 'Зур',
+    set_lang_label: 'Интерфейс һәм тәрҗемә теле',
+    set_name: 'Исем',
+    set_name_placeholder: 'Исемегез',
+    set_save: 'Саклау',
+    set_group: 'Төркем',
+    set_solo: 'Мөстәкыйль',
+    set_study_group: 'Уку төркеме',
+    set_notif_on: 'Кабызу',
+    set_notif_off: 'Сүндерү',
+    set_notif_hint: 'Укытучы хәбәрләре, яңа биремнәр һәм вакыт искәртүләре.',
+    set_done: 'Әзер',
+    set_delete_account: 'Аккаунтны бетерү',
+    set_lang_changed: 'Тел үзгәртелде',
+    set_name_saved: 'Исем сакланды!',
+    home_badge: 'Arabic Room · Уку программасы',
+    home_cur_level: 'Хәзерге дәрәҗә',
+    home_hero_title: 'Беренче хәрефтән беренчел чыганакларга кадәр эзлекле юл',
+    home_hero_sub: 'Гарәп телен эзлекле үзләштерү: җанлы диалоглар, бәйләнешле китап текстлары, грамматика, сүзләрне кабатлау һәм тикшерелгән ислам чыганаклары.',
+    home_progress_level: 'Хәзерге дәрәҗә нәтиҗәсе',
+    home_lessons_of: 'дәрестән',
+    home_continue: 'Укуны дәвам итү',
+    home_goto_study: 'Укуга күчү',
+    home_daily_norm: 'Көнлек норма',
+    home_daily_norm_done: 'Көнлек норма үтәлде',
+    home_placement: 'Дәрәҗәне билгеләү',
+    home_cur_lesson: 'Хәзерге дәрес',
+    home_words_of_day: 'Көн сүзләре һәм кабатлау',
+    home_great_streak: 'Шәп даимилек!',
+    home_open_words_practice: 'Сүзләр күнекмәсен ачу →',
+    home_next_step: 'Киләсе адым',
+    home_continue_lesson: 'Дәресне дәвам итү →',
+    home_achievements: 'Соңгы казанышлар',
+    home_lessons_passed: 'Үтелгән дәресләр',
+    home_words_and_exams: 'Сүзләр һәм имтиханнар',
+    home_streak_and_xp: 'Серия һәм тәҗрибә',
+    home_live_badge: 'Туры эфир',
+    home_live_title: 'Эфир һәм җанлы дәресләр',
+    home_live_btn: 'Эфирга күчү →',
+    home_all_levels: 'Барлык дәрәҗәләр →',
+    home_open_module: 'Модульне ачу →',
+    home_locked: 'Ябык',
+    home_in_order: 'Чират белән',
+    home_completed: 'Тәмамланган',
+    home_passed_of: 'Үтелде',
+    home_upcoming_title: 'Киләсе ачык дәресләр',
+    home_upcoming_sub: 'Хәзерге программагызның иң якын дәресеннән дәвам итегез',
+    study_title: 'Уку һәм уку программасы',
+    study_sub: 'Эзлекле уку: һәр киләсе дәрес, бүлек һәм модуль материал үзләштерелгән саен ачыла.',
+    study_all_modules: '← Барлык модульләр',
+    study_credited: 'Үтәлде',
+    study_objectives: 'Модульнең уку максатлары',
+    study_open_lessons: 'Дәресләрне ачу →',
+    study_chapter_done: 'Бүлек тәмамланды',
+    study_lesson_dialog: 'Диалог',
+    study_lesson_reading: 'Текст',
+    study_lesson_alphabet: 'Язу',
+    study_min: 'мин',
+    study_golden: 'Алтын',
+    study_passed: 'Үтәлде',
+    study_chapter_gate: 'Бүлек чиге (киләсе бүлеккә күчү өчен):',
+    study_practice_ch_words: 'Бүлек сүзләрен ныгыту →',
+    study_repeat_ch_words: 'Бүлек сүзләрен кабатлау',
+    study_take_ch_exam: 'Бүлек имтиханын тапшыру →',
+    study_retake_ch_exam: 'Бүлек имтиханын яңадан тапшыру',
+    study_module_exam_btn: 'Модуль имтиханын тапшыру →',
+    study_lessons_in_prog: 'дәрес программада',
+    study_module_word: 'Модуль',
+    les_back: '← Модуль дәресләренә',
+    les_harakat_full: 'Хәрәкәләр: барысы',
+    les_harakat_endings: 'Ахыргылары',
+    les_harakat_plain: 'Хәрәкәсез',
+    les_tr_on: 'Тәрҗемә: КАБЫЗ',
+    les_tr_off: 'Тәрҗемә: ЯШЕРЕН',
+    les_tab_dialog: '📖 Диалог',
+    les_tab_reading: '📜 Уку тексты',
+    les_tab_dialog_text: '📖 Диалог һәм текст',
+    les_tab_alphabet: '✍️ Хәрефләр һәм язу',
+    les_tab_vocab: '🔤 Сүзлек',
+    les_tab_grammar: '📐 Грамматика',
+    les_tab_exercises: '🧩 Күнегүләр',
+    les_tab_final: '⭐ Йомгаклау тикшерүе',
+    les_main_course: 'Төп курс',
+    les_source_verified: '✓ Чыганак тикшерелгән · Әһле Сөннәт гакыйдәсе',
+    les_reciter_husary: '🎙 Коръән укучы: шәех әл-Хөсари',
+    les_listen: 'Тыңлау',
+    les_stop: 'Туктату',
+    les_play_all_dialog: 'Бөтен диалогны тыңлау',
+    les_play_all_text: 'Бөтен текстны тыңлау',
+    les_tr_paragraph: 'Абзац белән',
+    les_tr_sentences: 'Җөмләләп',
+    les_tr_divider: '✦ Текст тәрҗемәсе ✦',
+    les_dialog_hint: 'Аерым тыңлау өчен теләсә кайсы җөмләгә басыгыз яки эзлекле тыңлауны кабызыгыз.',
+    les_reading_hint: 'Гарәп текстын уңнан сулга китап бите кебек укыгыз: тыңлау өчен теләсә кайсы җөмләгә басыгыз.',
+    prac_title: 'Күнекмә һәм кабатлау',
+    prac_sub: 'Көнлек сүз нормасы, интерваллы кабатлау һәм ачык дәресләр буенча 5 күнекмә.',
+    prac_sub_words: 'Көнлек норма һәм сүзләр',
+    prac_sub_skills: '5 күнекмә һәм биремнәр',
+    prac_back_all: '← Барлык күнекмә юнәлешләре',
+    prac_start_ex: 'Күнегүләрне башлау →',
+    skill_listening: 'Тыңлап аңлау',
+    skill_listening_desc: 'Җанлы гарәп сөйләмен, диалогларны, текстларны һәм аудиодиктантларны тыңлап аңлау.',
+    skill_speaking: 'Сөйләү',
+    skill_speaking_desc: 'Авазлар әйтелеше (мәхрәҗ), диктор артыннан кабатлау һәм җөмлә төзү.',
+    skill_reading: 'Уку',
+    skill_reading_desc: 'Хәрефләрдән һәм хәрәкәләрдән алып диалог һәм китап текстларын аңлап укуга кадәр.',
+    skill_writing: 'Язу',
+    skill_writing_desc: 'Җөмлә җыю, гарәп теленә тәрҗемә итү һәм мөстәкыйль язма күнегү.',
+    skill_grammar: 'Грамматика һәм сүзлек',
+    skill_grammar_desc: 'Сүз байлыгы, гарәп тамырлары, килешләр, изафә һәм грамматик калыплар.',
+    srs_dict_tab: '📖 Шәхси сүзлек',
+    srs_stats_tab: '📊 Истә калдыру статистикасы',
+    srs_how_many_words: 'Көнгә ничә яңа сүз?',
+    srs_pick_tier_sub: 'Үзегезгә уңайлы темпны сайлагыз. Аны теләсә кайсы вакытта үзгәртеп була.',
+    srs_cancel: 'Кире кагу',
+    srs_loading: 'Сүзлек һәм кабатлау системасы йөкләнә…',
+    ex_loading: 'Имтиханнар һәм кереш тесты йөкләнә…',
+    ex_abort: '← Имтиханнан чыгу',
+    ex_pass_pct: 'Үтү балы',
+    ex_placement_badge: 'Кереш диагностикасы',
+    ex_placement_title: 'Нигезне белсәгез, иң баштан башламагыз',
+    ex_placement_btn: 'Дәрәҗәмне билгеләү',
+    ex_placement_retake: 'Диагностиканы яңадан узу',
+    ex_filter_all: 'Барлык имтиханнар',
+    ex_filter_chapter: 'Бүлектән соң',
+    ex_filter_module: 'Модульдән соң',
+    ex_filter_level: 'Дәрәҗәдән соң',
+    ex_filter_custom: 'Укытучы имтиханнары',
+    ex_start_now: 'Имтиханны башлау →',
+    prof_sign_out: 'Чыгу',
+    prof_settings: 'Көйләүләр',
+    prof_achievements: 'Казанышлар',
+    prof_rec: 'Киңәш'
   },
   tg: {
     nav_home: 'Асосӣ',
@@ -292,6 +1042,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     nav_admin: 'Идоракунӣ',
     sign_in: 'Воридшавӣ',
     settings: 'Танзимот',
+    loading: 'Боргирӣ…',
+    role_student: 'Донишҷӯ',
+    role_teacher: 'Омӯзгор',
+    role_admin: 'Маъмур',
+    notifications: 'Огоҳиномаҳо',
     auth_subtitle: 'Роҳи низомманди омӯзиши забони арабӣ — аз нахустин муколамаҳо то сарчашмаҳои аслӣ',
     auth_pill_1: 'Сатҳҳо ва муколамаҳои зинда',
     auth_pill_2: 'Садогузории студиявӣ ва Қуръон',
@@ -325,7 +1080,150 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ob_code_placeholder: 'Рамзи гурӯҳ (масалан: A1B2C3)',
     ob_code_submit: 'Пайваст шудан ба гурӯҳ',
     ob_footer_note: 'Форматро ҳар вақт дар бахши «Профил» иваз кардан мумкин аст.',
-    ob_invite_detected: 'Рамзи даъвати устоз ёфт шуд — тугмаи зерро пахш кунед!'
+    ob_invite_detected: 'Рамзи даъвати устоз ёфт шуд — тугмаи зерро пахш кунед!',
+    set_color: 'Ранг',
+    set_mode: 'Реҷаи мавзӯъ',
+    set_mode_auto: 'Мисли система',
+    set_mode_light: 'Равшан',
+    set_mode_dark: 'Торик',
+    set_lesson_font: 'Ҳуруфи матни дарсҳо',
+    set_ar_font: 'Ҳуруфи арабӣ',
+    set_text_scale: 'Андозаи матни дарсҳо',
+    set_scale_normal: 'Муқаррарӣ',
+    set_scale_large: 'Калонтар',
+    set_scale_xlarge: 'Калон',
+    set_lang_label: 'Забони интерфейс ва тарҷумаҳо',
+    set_name: 'Ном',
+    set_name_placeholder: 'Номи шумо',
+    set_save: 'Захира кардан',
+    set_group: 'Гурӯҳ',
+    set_solo: 'Мустақилона',
+    set_study_group: 'Гурӯҳи таълимӣ',
+    set_notif_on: 'Фаъол кардан',
+    set_notif_off: 'Хомӯш кардан',
+    set_notif_hint: 'Паёмҳои омӯзгор, вазифаҳои нав ва ёдоварии муҳлат.',
+    set_done: 'Тайёр',
+    set_delete_account: 'Нест кардани аккаунт',
+    set_lang_changed: 'Забон иваз карда шуд',
+    set_name_saved: 'Ном захира шуд!',
+    home_badge: 'Arabic Room · Барномаи таълимӣ',
+    home_cur_level: 'Сатҳи ҷорӣ',
+    home_hero_title: 'Роҳи низомманд аз нахустин ҳарф то сарчашмаҳои аслӣ',
+    home_hero_sub: 'Омӯзиши марҳилавии забони арабӣ: муколамаҳои зинда, матнҳои китобӣ, грамматика, такрори калимаҳо ва сарчашмаҳои саҳеҳи исломӣ.',
+    home_progress_level: 'Пешрафти сатҳи ҷорӣ',
+    home_lessons_of: 'аз',
+    home_continue: 'Идома додани омӯзиш',
+    home_goto_study: 'Гузаштан ба омӯзиш',
+    home_daily_norm: 'Меъёри рӯз',
+    home_daily_norm_done: 'Меъёри рӯз иҷро шуд',
+    home_placement: 'Муайян кардани сатҳ',
+    home_cur_lesson: 'Дарси ҷорӣ',
+    home_words_of_day: 'Калимаҳои рӯз ва такрор',
+    home_great_streak: 'Мунтазамии олӣ!',
+    home_open_words_practice: 'Кушодани машқи калимаҳо →',
+    home_next_step: 'Қадами навбатӣ',
+    home_continue_lesson: 'Идомаи дарс →',
+    home_achievements: 'Дастовардҳои охирин',
+    home_lessons_passed: 'Дарсҳои гузашта',
+    home_words_and_exams: 'Калимаҳо ва имтиҳонҳо',
+    home_streak_and_xp: 'Силсила ва таҷриба',
+    home_live_badge: 'Эфири мустақим',
+    home_live_title: 'Эфир ва дарсҳои зинда',
+    home_live_btn: 'Гузаштан ба Эфир →',
+    home_all_levels: 'Ҳамаи сатҳҳо →',
+    home_open_module: 'Кушодани модул →',
+    home_locked: 'Пӯшида',
+    home_in_order: 'Бо навбат',
+    home_completed: 'Анҷом ёфт',
+    home_passed_of: 'Гузашта',
+    home_upcoming_title: 'Дарсҳои дастраси навбатӣ',
+    home_upcoming_sub: 'Аз наздиктарин дарси барномаи ҷории худ идома диҳед',
+    study_title: 'Омӯзиш ва барномаи таълимӣ',
+    study_sub: 'Омӯзиши марҳилавӣ: ҳар дарс, боб ва модули навбатӣ пас аз азхудкунии мавод кушода мешавад.',
+    study_all_modules: '← Ҳамаи модулҳо',
+    study_credited: 'Қабул шуд',
+    study_objectives: 'Ҳадафҳои таълимии модул',
+    study_open_lessons: 'Кушодани дарсҳо →',
+    study_chapter_done: 'Боб анҷом ёфт',
+    study_lesson_dialog: 'Муколама',
+    study_lesson_reading: 'Матн',
+    study_lesson_alphabet: 'Хат',
+    study_min: 'дақ',
+    study_golden: 'Тиллоӣ',
+    study_passed: 'Қабул шуд',
+    study_chapter_gate: 'Марҳилаи боб (барои гузаштан ба боби навбатӣ):',
+    study_practice_ch_words: 'Мустаҳкам кардани калимаҳои боб →',
+    study_repeat_ch_words: 'Такрори калимаҳои боб',
+    study_take_ch_exam: 'Супоридани имтиҳони боб →',
+    study_retake_ch_exam: 'Бозсупории имтиҳони боб',
+    study_module_exam_btn: 'Супоридани имтиҳони модул →',
+    study_lessons_in_prog: 'дарс дар барнома',
+    study_module_word: 'Модул',
+    les_back: '← Ба дарсҳои модул',
+    les_harakat_full: 'Ҳаракатҳо: ҳама',
+    les_harakat_endings: 'Анҷомаҳо',
+    les_harakat_plain: 'Бе ҳаракат',
+    les_tr_on: 'Тарҷума: ФАЪОЛ',
+    les_tr_off: 'Тарҷума: ПИНҲОН',
+    les_tab_dialog: '📖 Муколама',
+    les_tab_reading: '📜 Матни хониш',
+    les_tab_dialog_text: '📖 Муколама ва матн',
+    les_tab_alphabet: '✍️ Ҳарфҳо ва хат',
+    les_tab_vocab: '🔤 Луғат',
+    les_tab_grammar: '📐 Грамматика',
+    les_tab_exercises: '🧩 Машқҳо',
+    les_tab_final: '⭐ Санҷиши ниҳоӣ',
+    les_main_course: 'Курси асосӣ',
+    les_source_verified: '✓ Сарчашма санҷида шуд · Ақидаи Аҳли Суннат',
+    les_reciter_husary: '🎙 Қорӣ: шайх ал-Ҳусарӣ',
+    les_listen: 'Шунидан',
+    les_stop: 'Истодан',
+    les_play_all_dialog: 'Шунидани тамоми муколама',
+    les_play_all_text: 'Шунидани тамоми матн',
+    les_tr_paragraph: 'Ба шакли банд',
+    les_tr_sentences: 'Ҷумла ба ҷумла',
+    les_tr_divider: '✦ Тарҷумаи матн ✦',
+    les_dialog_hint: 'Барои шунидани алоҳида ба ҳар ҷумла пахш кунед ё шунидани пайдарпайро фаъол намоед.',
+    les_reading_hint: 'Матни арабиро аз рост ба чап мисли саҳифаи китоб хонед: барои шунидан ба ҳар ҷумла пахш кунед.',
+    prac_title: 'Машқ ва такрор',
+    prac_sub: 'Меъёри рӯзонаи калимаҳо, такрори фосилавӣ ва машқи 5 малака аз рӯи дарсҳои кушодаи шумо.',
+    prac_sub_words: 'Меъёри рӯз ва калимаҳо',
+    prac_sub_skills: '5 малака ва машқҳо',
+    prac_back_all: '← Ҳамаи самтҳои машқ',
+    prac_start_ex: 'Оғози машқҳо →',
+    skill_listening: 'Шунидан',
+    skill_listening_desc: 'Дарки нутқи зиндаи арабӣ, муколамаҳо, матнҳо ва диктантҳои садоӣ.',
+    skill_speaking: 'Гуфтор',
+    skill_speaking_desc: 'Талаффузи овозҳо (махраҷ), такрор пас аз гӯянда ва сохтани ибораҳо.',
+    skill_reading: 'Хониш',
+    skill_reading_desc: 'Аз ҳарфҳо ва ҳаракатҳо то фаҳмиши пурраи муколамаҳо ва матнҳои китобӣ.',
+    skill_writing: 'Навиштор',
+    skill_writing_desc: 'Сохтани ҷумлаҳо, тарҷума ба забони арабӣ ва машқи мустақилонаи хаттӣ.',
+    skill_grammar: 'Грамматика ва луғат',
+    skill_grammar_desc: 'Мустаҳкам кардани луғат, решаҳои арабӣ, падежҳо, изофа ва қолабҳои грамматикӣ.',
+    srs_dict_tab: '📖 Луғати шахсӣ',
+    srs_stats_tab: '📊 Омори ёдгирӣ ва таърих',
+    srs_how_many_words: 'Рӯзе чанд калимаи нав?',
+    srs_pick_tier_sub: 'Суръати бароҳатро интихоб кунед. Онро ҳар вақт иваз кардан мумкин аст.',
+    srs_cancel: 'Бекор кардан',
+    srs_loading: 'Боргирии луғат ва низоми такрор…',
+    ex_loading: 'Боргирии имтиҳонҳо ва санҷиши воридшавӣ…',
+    ex_abort: '← Хуруҷ аз имтиҳон',
+    ex_pass_pct: 'Холи гузариш',
+    ex_placement_badge: 'Санҷиши воридшавӣ',
+    ex_placement_title: 'Агар асосро донед, аз сифр оғоз накунед',
+    ex_placement_btn: 'Муайян кардани сатҳам',
+    ex_placement_retake: 'Такроран гузаштани санҷиш',
+    ex_filter_all: 'Ҳамаи имтиҳонҳо',
+    ex_filter_chapter: 'Пас аз боб',
+    ex_filter_module: 'Пас аз модул',
+    ex_filter_level: 'Пас аз сатҳ',
+    ex_filter_custom: 'Имтиҳонҳои омӯзгор',
+    ex_start_now: 'Оғози имтиҳон →',
+    prof_sign_out: 'Баромадан',
+    prof_settings: 'Танзимот',
+    prof_achievements: 'Дастовардҳо',
+    prof_rec: 'Тавсия'
   }
 };
 

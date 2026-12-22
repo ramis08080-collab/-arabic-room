@@ -1,5 +1,6 @@
 import type { CurriculumOverview } from '../../core/api';
 import { audioPlayer } from '../../core/audio';
+import { uiText } from '../../core/i18n';
 import {
   recordLocalPassedExam,
   recordLocalPlacementLevelNumber,
@@ -10,6 +11,7 @@ import type { Exercise, HarakatMode, Profile } from '../../domain/types';
 import { ExerciseRunner, type MistakeRecord } from '../../engine/ExerciseRunner';
 import { esc } from '../../ui/helpers';
 import { ICON_LOCK } from '../../ui/navIcons';
+import { settingsManager } from '../settings/SettingsManager';
 import {
   applyRecommendedLevel,
   createCustomExam,
@@ -45,7 +47,8 @@ export class ExamsView {
 
   async mount(container: HTMLElement, opts: ExamsViewOptions): Promise<void> {
     this.stopTimer();
-    container.innerHTML = `<div class="card"><p class="muted" style="margin:0">Загрузка экзаменов и вступительного теста…</p></div>`;
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
+    container.innerHTML = `<div class="card"><p class="muted" style="margin:0">${esc(t('ex_loading'))}</p></div>`;
 
     try {
       let { exams, attempts, levels } = await fetchExamsAndAttempts(opts.studentId);
@@ -103,13 +106,13 @@ export class ExamsView {
 
         container.innerHTML = `
           <div class="lesson-topbar">
-            <button type="button" class="btn outline sm" id="exam-abort">← Выйти из экзамена</button>
+            <button type="button" class="btn outline sm" id="exam-abort">${esc(t('ex_abort'))}</button>
             <div class="row" style="gap:10px">
               <span class="badge">${esc(scopeLabel(exam.scope))}</span>
               ${
                 exam.scope !== 'placement'
-                  ? `<span class="badge warn">Проходной балл: ${exam.pass_pct}%</span>`
-                  : `<span class="badge ok">Диагностика Уровней ${hasLevel0Active ? '0' : '1'}–5</span>`
+                  ? `<span class="badge warn">${esc(t('ex_pass_pct'))}: ${exam.pass_pct}%</span>`
+                  : `<span class="badge ok">${esc(t('ex_placement_badge'))} (${hasLevel0Active ? '0' : '1'}–5)</span>`
               }
               <span class="badge ok" id="exam-timer-badge" style="font-size:14px">⏱ ${fmtClock(this.remainingSec)}</span>
             </div>
@@ -375,17 +378,17 @@ export class ExamsView {
             <section class="hero" style="margin-bottom:22px">
               <div>
                 <span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
-                  Вступительное тестирование · Уровни ${minLvNum}–5
+                  ${esc(t('ex_placement_badge'))} · ${minLvNum}–5
                 </span>
                 <h1 style="margin:8px 0 8px;font-size:clamp(22px,3vw,32px)">
-                  Не начинайте с самого начала, если уже знаете базу
+                  ${esc(t('ex_placement_title'))}
                 </h1>
                 <p style="margin:0 0 14px">
                   Пройдите диагностический тест (${hasLevel0 ? 'от алфавита и огласовок' : 'от базовых приветствий и именного предложения'} до глаголов, идафы, частиц إِنَّ / كَانَ и чтения текста). Система определит ваш уровень и настроит программу под вас.
                 </p>
                 <div class="row">
                   <button type="button" class="btn gold" id="btn-start-placement">
-                    🧭 ${opts.profile?.placement_completed_at ? 'Пройти диагностику повторно' : 'Определить мой уровень'}
+                    🧭 ${esc(opts.profile?.placement_completed_at ? t('ex_placement_retake') : t('ex_placement_btn'))}
                   </button>
                   ${
                     currentLv
@@ -406,19 +409,19 @@ export class ExamsView {
           <div class="row" style="justify-content:space-between;margin-bottom:14px">
             <div class="row" style="gap:6px">
               <button type="button" class="seg-btn ${this.scopeFilter === 'all' ? 'active' : ''}" data-ex-filter="all">
-                Все экзамены (${regularExams.length})
+                ${esc(t('ex_filter_all'))} (${regularExams.length})
               </button>
               <button type="button" class="seg-btn ${this.scopeFilter === 'chapter' ? 'active' : ''}" data-ex-filter="chapter">
-                После главы
+                ${esc(t('ex_filter_chapter'))}
               </button>
               <button type="button" class="seg-btn ${this.scopeFilter === 'module' ? 'active' : ''}" data-ex-filter="module">
-                После модуля
+                ${esc(t('ex_filter_module'))}
               </button>
               <button type="button" class="seg-btn ${this.scopeFilter === 'level' ? 'active' : ''}" data-ex-filter="level">
-                После уровня
+                ${esc(t('ex_filter_level'))}
               </button>
               <button type="button" class="seg-btn ${this.scopeFilter === 'group_custom' ? 'active' : ''}" data-ex-filter="group_custom">
-                Экзамены преподавателя
+                ${esc(t('ex_filter_custom'))}
               </button>
             </div>
           </div>

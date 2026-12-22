@@ -138,10 +138,10 @@ const state: AppState = {
   flash: null
 };
 
-function roleLabel(role?: string): string {
-  if (role === 'admin') return 'Администратор';
-  if (role === 'teacher') return 'Преподаватель';
-  return 'Ученик';
+function roleLabel(role?: string, lang?: string): string {
+  if (role === 'admin') return uiText(lang, 'role_admin');
+  if (role === 'teacher') return uiText(lang, 'role_teacher');
+  return uiText(lang, 'role_student');
 }
 
 function navigateToTab(nextTab: MainTab, opts?: { practiceSub?: PracticeSubTab; resetModule?: boolean }): void {
@@ -187,7 +187,9 @@ function openSettingsModal(): void {
       state.overview = await fetchCurriculumOverview(newLang);
       state.progression = await fetchProgressionState(state.overview, state.userId, state.profile);
       if (state.activeLesson) {
-        state.activeLesson = await fetchLessonBundle(state.activeLesson.lesson, true, newLang);
+        const refreshedLesson =
+          state.overview.lessons.find((l) => l.id === state.activeLesson!.lesson.id) ?? state.activeLesson.lesson;
+        state.activeLesson = await fetchLessonBundle(refreshedLesson, true, newLang);
       }
       render();
     },
@@ -442,13 +444,13 @@ function render(): void {
 
         ${
           state.userEmail && !hideAppChrome
-            ? `<span class="topbar-user-meta small muted">${esc(p?.full_name || state.userEmail)} · <b>${roleLabel(p?.role)}</b></span>`
+            ? `<span class="topbar-user-meta small muted">${esc(p?.full_name || state.userEmail)} · <b>${esc(roleLabel(p?.role, lg))}</b></span>`
             : ''
         }
 
         ${
           state.userId && !hideAppChrome && hasGroupFeatures
-            ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="Уведомления" aria-label="Уведомления">
+            ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="${esc(uiText(lg, 'notifications'))}" aria-label="${esc(uiText(lg, 'notifications'))}">
                  ${ICON_BELL}
                  ${
                    state.unreadNotifications > 0
@@ -574,7 +576,7 @@ function render(): void {
   if (!slot) return;
 
   if (state.loading) {
-    slot.innerHTML = `<div class="card"><p class="muted" style="margin:0">Загрузка…</p></div>`;
+    slot.innerHTML = `<div class="card"><p class="muted" style="margin:0">${esc(uiText(lg, 'loading'))}</p></div>`;
     return;
   }
 

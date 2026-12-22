@@ -1,11 +1,13 @@
 import { saveLessonCheckResult } from '../../core/api';
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
+import { uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT } from '../../core/progression';
 import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
 import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
 import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSection';
+import { settingsManager } from '../settings/SettingsManager';
 import { getLocalFavorites, toggleFavoriteWord } from '../srs/srsApi';
 
 export type LessonTab = 'main' | 'vocabulary' | 'grammar' | 'exercises' | 'final_check';
@@ -39,13 +41,15 @@ export class LessonView {
     const isAlpha = bundle.lesson.lesson_type === 'alphabet';
     const hasDialogSec = bundle.sections.some((s) => s.kind === 'dialog');
     const hasTextSec = bundle.sections.some((s) => s.kind === 'text') || bundle.lesson.lesson_type === 'reading';
+    const lg = settingsManager.prefs.lang;
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
     const mainTabLabel = isAlpha
-      ? '✍️ Буквы и пропись'
+      ? t('les_tab_alphabet')
       : hasTextSec && !hasDialogSec
-        ? '📜 Текст для чтения'
+        ? t('les_tab_reading')
         : hasTextSec && hasDialogSec
-          ? '📖 Диалог и текст'
-          : '📖 Диалог';
+          ? t('les_tab_dialog_text')
+          : t('les_tab_dialog');
     const charMap = new Map(opts.characters.map((c) => [c.id, c]));
 
     const draw = (): void => {
@@ -55,45 +59,45 @@ export class LessonView {
 
       const tabs: Array<[LessonTab, string]> = [
         ['main', mainTabLabel],
-        ['vocabulary', `🔤 Словарь (${bundle.words.length})`],
-        ['grammar', '📐 Грамматика'],
-        ['exercises', `🧩 Упражнения (${bundle.exercises.length})`],
-        ['final_check', '⭐ Итоговая проверка']
+        ['vocabulary', `${t('les_tab_vocab')} (${bundle.words.length})`],
+        ['grammar', t('les_tab_grammar')],
+        ['exercises', `${t('les_tab_exercises')} (${bundle.exercises.length})`],
+        ['final_check', t('les_tab_final')]
       ];
 
       container.innerHTML = `
         <div class="lesson-topbar">
-          <button type="button" class="btn outline sm" id="lesson-back">← К урокам модуля</button>
+          <button type="button" class="btn outline sm" id="lesson-back">${esc(t('les_back'))}</button>
           <div class="row">
-            <div class="seg-group" role="group" aria-label="Режим огласовок">
+            <div class="seg-group" role="group">
               ${(
                 [
-                  ['full', 'Огласовки: все'],
-                  ['endings', 'Окончания'],
-                  ['plain', 'Без огласовок']
+                  ['full', t('les_harakat_full')],
+                  ['endings', t('les_harakat_endings')],
+                  ['plain', t('les_harakat_plain')]
                 ] as Array<[HarakatMode, string]>
               )
                 .map(
                   ([m, lbl]) =>
-                    `<button type="button" class="seg-btn ${this.harakat === m ? 'active' : ''}" data-harakat="${m}">${lbl}</button>`
+                    `<button type="button" class="seg-btn ${this.harakat === m ? 'active' : ''}" data-harakat="${m}">${esc(lbl)}</button>`
                 )
                 .join('')}
             </div>
             <button type="button" class="seg-btn ${this.showTranslation ? 'active' : ''}" id="toggle-tr">
-              ${this.showTranslation ? 'Перевод: ВКЛ' : 'Перевод: СКРЫТ'}
+              ${esc(this.showTranslation ? t('les_tr_on') : t('les_tr_off'))}
             </button>
           </div>
         </div>
 
         <section class="card lesson-banner">
           <div class="row" style="justify-content:space-between">
-            <span class="badge ok">${
+            <span class="badge ok">${esc(
               isAlpha
-                ? 'Уровень 0 · Письменность'
+                ? t('les_tab_alphabet')
                 : hasTextSec && !hasDialogSec
-                  ? '📜 Книжное чтение · Связный текст'
-                  : 'Основной курс'
-            } · ~${bundle.lesson.estimated_min} мин</span>
+                  ? t('les_tab_reading')
+                  : t('les_main_course')
+            )} · ~${bundle.lesson.estimated_min} ${esc(t('study_min'))}</span>
           </div>
           <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,30px)">${esc(bundle.lesson.title)}</h1>
           ${
@@ -199,8 +203,8 @@ export class LessonView {
           <aside class="source-card">
             <div class="row" style="justify-content:space-between">
               <div class="row" style="gap:6px">
-                <span class="badge ok">✓ Источник проверен · Акыда ахлю-с-Сунна</span>
-                ${src.source_type === 'quran' ? `<span class="badge">🎙 Чтец: шейх аль-Хусари</span>` : ''}
+                <span class="badge ok">${esc(uiText(settingsManager.prefs.lang, 'les_source_verified'))}</span>
+                ${src.source_type === 'quran' ? `<span class="badge">${esc(uiText(settingsManager.prefs.lang, 'les_reciter_husary'))}</span>` : ''}
               </div>
               <button
                 type="button"
@@ -209,7 +213,7 @@ export class LessonView {
                 data-source-audio="${esc(src.audio_url || '')}"
                 data-source-type="${esc(src.source_type)}"
               >
-                ${ICON_VOLUME} <span>Слушать</span>
+                ${ICON_VOLUME} <span>${esc(uiText(settingsManager.prefs.lang, 'les_listen'))}</span>
               </button>
             </div>
             <div class="ar source-ar">﴿ ${esc(formatArabic(src.ar_text, this.harakat))} ﴾</div>
@@ -238,13 +242,11 @@ export class LessonView {
     const onlyText = groups.every((g) => g.kind === 'text');
 
     const drawLines = (): void => {
+      const lg = settingsManager.prefs.lang;
+      const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
       body.innerHTML = `
         <p class="small muted" style="margin:0 0 12px">
-          ${
-            onlyText
-              ? 'Читайте связный арабский абзац справа налево как страницу книги: нажмите на любое предложение для его озвучки или включите чтение всего текста с живой подсветкой.'
-              : 'Нажмите на любую реплику или предложение, чтобы услышать их отдельно, или включите последовательное прослушивание с подсветкой.'
-          }
+          ${esc(onlyText ? t('les_reading_hint') : t('les_dialog_hint'))}
         </p>
         ${groups
           .map((g) => {
@@ -261,15 +263,15 @@ export class LessonView {
                       ${
                         this.showTranslation
                           ? `
-                        <div class="seg-group" role="group" aria-label="Вид перевода текста">
-                          <button type="button" class="seg-btn ${this.readingTrMode === 'paragraph' ? 'active' : ''}" data-tr-mode="paragraph">Абзацем</button>
-                          <button type="button" class="seg-btn ${this.readingTrMode === 'sentences' ? 'active' : ''}" data-tr-mode="sentences">По предложениям</button>
+                        <div class="seg-group" role="group">
+                          <button type="button" class="seg-btn ${this.readingTrMode === 'paragraph' ? 'active' : ''}" data-tr-mode="paragraph">${esc(t('les_tr_paragraph'))}</button>
+                          <button type="button" class="seg-btn ${this.readingTrMode === 'sentences' ? 'active' : ''}" data-tr-mode="sentences">${esc(t('les_tr_sentences'))}</button>
                         </div>
                       `
                           : ''
                       }
                       <button type="button" class="btn sm ${this.playingSectionId === g.id ? 'gold' : ''}" data-play-scene="${g.id}">
-                        ${this.playingSectionId === g.id ? `${ICON_STOP} <span>Остановить</span>` : `${ICON_PLAY} <span>Прослушать весь текст</span>`}
+                        ${this.playingSectionId === g.id ? `${ICON_STOP} <span>${esc(t('les_stop'))}</span>` : `${ICON_PLAY} <span>${esc(t('les_play_all_text'))}</span>`}
                       </button>
                     </div>
                   </div>
@@ -309,7 +311,7 @@ export class LessonView {
                       ${
                         this.showTranslation
                           ? `
-                        <div class="reading-divider" aria-hidden="true"><span>✦ Перевод текста ✦</span></div>
+                        <div class="reading-divider" aria-hidden="true"><span>${esc(t('les_tr_divider'))}</span></div>
                         <div class="reading-tr-prose">
                           ${g.lines
                             .map((l) => {
@@ -336,7 +338,7 @@ export class LessonView {
                     ${g.titleAr ? `<div class="ar small muted">${esc(formatArabic(g.titleAr, this.harakat))}</div>` : ''}
                   </div>
                   <button type="button" class="btn sm ${this.playingSectionId === g.id ? 'gold' : ''}" data-play-scene="${g.id}">
-                    ${this.playingSectionId === g.id ? `${ICON_STOP} <span>Остановить</span>` : `${ICON_PLAY} <span>Прослушать весь диалог</span>`}
+                    ${this.playingSectionId === g.id ? `${ICON_STOP} <span>${esc(t('les_stop'))}</span>` : `${ICON_PLAY} <span>${esc(t('les_play_all_dialog'))}</span>`}
                   </button>
                 </div>
 

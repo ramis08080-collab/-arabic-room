@@ -1,7 +1,9 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
+import { uiText } from '../../core/i18n';
 import type { HarakatMode, Profile, Word } from '../../domain/types';
 import { esc, ICON_VOLUME, posLabel } from '../../ui/helpers';
+import { settingsManager } from '../settings/SettingsManager';
 import { dailySessionModal } from './DailySessionModal';
 import {
   calcAdjustedNewCount,
@@ -48,7 +50,9 @@ export class WordsSrsView {
   private flash: string | null = null;
 
   async mount(container: HTMLElement, opts: WordsSrsViewOptions): Promise<void> {
-    container.innerHTML = `<div class="card"><p class="muted" style="margin:0">Загрузка словаря и системы повторения…</p></div>`;
+    const lg = settingsManager.prefs.lang;
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+    container.innerHTML = `<div class="card"><p class="muted" style="margin:0">${esc(t('srs_loading'))}</p></div>`;
 
     try {
       let data = await fetchSrsDashboard(
@@ -94,12 +98,12 @@ export class WordsSrsView {
           <!-- Переключатель разделов Части 7 ТЗ: Личный словарь / Статистика и история -->
           <nav class="lesson-tabs" style="margin:22px 0 14px">
             <button type="button" class="ltab ${this.subTab === 'dictionary' ? 'active' : ''}" data-srs-sub="dictionary">
-              📖 Личный словарь (${data.words.length}${
-                data.totalProgramWords > data.words.length ? ` из ${data.totalProgramWords} открыто` : ''
+              ${esc(t('srs_dict_tab'))} (${data.words.length}${
+                data.totalProgramWords > data.words.length ? ` / ${data.totalProgramWords}` : ''
               })
             </button>
             <button type="button" class="ltab ${this.subTab === 'stats' ? 'active' : ''}" data-srs-sub="stats">
-              📊 Статистика запоминания и история (${data.history.length})
+              ${esc(t('srs_stats_tab'))} (${data.history.length})
             </button>
           </nav>
 
@@ -145,12 +149,14 @@ export class WordsSrsView {
 
     // Экран выбора уровня (если уровень ещё не задан или нажали «Изменить уровень»)
     if (!curGoal || this.choosingGoal) {
+      const lg = settingsManager.prefs.lang;
+      const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
       return `
         <section class="card srs-norm-card">
-          <span class="badge warn">Ежедневная норма</span>
-          <h2 style="margin:10px 0 6px;font-size:22px">Сколько новых слов в день?</h2>
+          <span class="badge warn">${esc(t('home_daily_norm'))}</span>
+          <h2 style="margin:10px 0 6px;font-size:22px">${esc(t('srs_how_many_words'))}</h2>
           <p class="muted small" style="margin:0 0 14px">
-            Выберите уровень, который вам по силам. Его можно сменить в любое время.
+            ${esc(t('srs_pick_tier_sub'))}
           </p>
 
           <div class="srs-goals-grid">

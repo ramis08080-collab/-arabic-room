@@ -1,4 +1,4 @@
-import { APP_LANGUAGES, type AppLang } from '../../core/i18n';
+import { APP_LANGUAGES, type AppLang, uiText } from '../../core/i18n';
 import { sb } from '../../core/supabase';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
@@ -234,14 +234,21 @@ class SettingsManager {
     };
 
     const draw = (): void => {
+      const lg = this.prefs.lang;
+      const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
       const notifActive =
         'Notification' in window && Notification.permission === 'granted' && this.prefs.notificationsOn;
 
-      backdrop.innerHTML = `
-        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Настройки">
-          <h2 class="settings-title">Настройки</h2>
+      const modeLabel = (id: ThemeMode): string =>
+        id === 'auto' ? t('set_mode_auto') : id === 'light' ? t('set_mode_light') : t('set_mode_dark');
+      const scaleLabel = (id: LessonTextScale): string =>
+        id === 'normal' ? t('set_scale_normal') : id === 'large' ? t('set_scale_large') : t('set_scale_xlarge');
 
-          <div class="settings-section-label">Цвет</div>
+      backdrop.innerHTML = `
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="${esc(t('settings'))}">
+          <h2 class="settings-title">${esc(t('settings'))}</h2>
+
+          <div class="settings-section-label">${esc(t('set_color'))}</div>
           <div class="settings-color-grid">
             ${COLOR_OPTIONS.map(
               (c) => `
@@ -258,7 +265,7 @@ class SettingsManager {
             ).join('')}
           </div>
 
-          <div class="settings-section-label">Режим</div>
+          <div class="settings-section-label">${esc(t('set_mode'))}</div>
           <div class="settings-pills">
             ${MODE_OPTIONS.map(
               (m) => `
@@ -266,12 +273,12 @@ class SettingsManager {
                 type="button"
                 class="settings-pill ${this.prefs.mode === m.id ? 'active' : ''}"
                 data-set-mode="${m.id}"
-              >${esc(m.label)}</button>
+              >${esc(modeLabel(m.id))}</button>
             `
             ).join('')}
           </div>
 
-          <div class="settings-section-label">Шрифт текста уроков</div>
+          <div class="settings-section-label">${esc(t('set_lesson_font'))}</div>
           <div class="settings-font-grid">
             ${UI_FONT_OPTIONS.map(
               (f) => `
@@ -288,7 +295,7 @@ class SettingsManager {
             ).join('')}
           </div>
 
-          <div class="settings-section-label">Арабский шрифт</div>
+          <div class="settings-section-label">${esc(t('set_ar_font'))}</div>
           <div class="settings-pills">
             ${AR_FONT_OPTIONS.map(
               (af) => `
@@ -304,7 +311,7 @@ class SettingsManager {
             ).join('')}
           </div>
 
-          <div class="settings-section-label">Размер текста в уроках</div>
+          <div class="settings-section-label">${esc(t('set_text_scale'))}</div>
           <div class="settings-pills">
             ${SCALE_OPTIONS.map(
               (sc) => `
@@ -312,21 +319,21 @@ class SettingsManager {
                 type="button"
                 class="settings-pill ${this.prefs.textScale === sc.id ? 'active' : ''}"
                 data-set-scale="${sc.id}"
-              >${esc(sc.label)}</button>
+              >${esc(scaleLabel(sc.id))}</button>
             `
             ).join('')}
           </div>
 
-          <div class="settings-section-label">Язык интерфейса и переводов</div>
+          <div class="settings-section-label">${esc(t('set_lang_label'))}</div>
           <div class="settings-pills">
             ${APP_LANGUAGES.map(
-              (lg) => `
+              (langItem) => `
               <button
                 type="button"
-                class="settings-pill ${this.prefs.lang === lg.code ? 'active' : ''}"
-                data-set-lang="${lg.code}"
-                title="${esc(lg.label)}"
-              >${esc(lg.native)}</button>
+                class="settings-pill ${this.prefs.lang === langItem.code ? 'active' : ''}"
+                data-set-lang="${langItem.code}"
+                title="${esc(langItem.label)}"
+              >${esc(langItem.native)}</button>
             `
             ).join('')}
           </div>
@@ -334,7 +341,7 @@ class SettingsManager {
           ${
             opts.userId && opts.userEmail
               ? `
-            <div class="settings-section-label">Имя</div>
+            <div class="settings-section-label">${esc(t('set_name'))}</div>
             <div class="settings-name-row">
               <input
                 type="text"
@@ -342,39 +349,39 @@ class SettingsManager {
                 class="settings-input"
                 value="${esc(nameValue)}"
                 maxlength="80"
-                placeholder="Ваше имя"
+                placeholder="${esc(t('set_name_placeholder'))}"
               />
-              <button type="button" class="settings-outline-gold" id="settings-save-name">Сохранить</button>
+              <button type="button" class="settings-outline-gold" id="settings-save-name">${esc(t('set_save'))}</button>
             </div>
             <div class="small muted" style="margin:6px 0 14px">
-              Группа: <b style="color:var(--ink)">${esc(groupLabel)}</b> · ${esc(opts.userEmail)}
+              ${esc(t('set_group'))}: <b style="color:var(--ink)">${esc(groupLabel)}</b> · ${esc(opts.userEmail)}
             </div>
           `
               : ''
           }
 
-          <div class="settings-section-label">Уведомления</div>
+          <div class="settings-section-label">${esc(t('notifications'))}</div>
           <div class="settings-notif-row">
             <div style="font-weight:700">${esc(getNotificationStatusText())}</div>
             <button type="button" class="settings-outline-gold" id="settings-toggle-notif">
-              ${notifActive ? 'Выключить' : 'Включить'}
+              ${notifActive ? esc(t('set_notif_off')) : esc(t('set_notif_on'))}
             </button>
           </div>
           <p class="small muted" style="margin:6px 0 18px">
-            Сообщения учителя, новые задания и напоминание за день до срока.
+            ${esc(t('set_notif_hint'))}
           </p>
 
           ${statusFlash ? `<div class="settings-flash">${esc(statusFlash)}</div>` : ''}
 
-          <button type="button" class="btn gold settings-done-btn" id="settings-done">Готово</button>
+          <button type="button" class="btn gold settings-done-btn" id="settings-done">${esc(t('set_done'))}</button>
           <div style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px">
             <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">
-              Политика конфиденциальности Arabic Room
+              ${esc(t('auth_privacy'))}
             </a>
             ${
               opts.userId && opts.profile?.role !== 'admin'
                 ? `<button type="button" id="settings-delete-account" class="small" style="border:0;background:none;padding:0;color:var(--danger);text-decoration:underline;cursor:pointer">
-                     Удалить аккаунт
+                     ${esc(t('set_delete_account'))}
                    </button>`
                 : ''
             }
@@ -437,7 +444,7 @@ class SettingsManager {
           this.saveLocal();
           this.applyToDocument();
           await this.persistThemeToProfile(opts.userId);
-          statusFlash = `✓ Язык изменён (${APP_LANGUAGES.find((l) => l.code === nextLang)?.native || nextLang}).`;
+          statusFlash = `✓ ${uiText(nextLang, 'set_lang_changed')} (${APP_LANGUAGES.find((l) => l.code === nextLang)?.native || nextLang}).`;
           draw();
           if (opts.onLanguageChanged) {
             await opts.onLanguageChanged(nextLang);
@@ -462,7 +469,7 @@ class SettingsManager {
         if (error) {
           statusFlash = `Ошибка сохранения имени: ${error.message}`;
         } else {
-          statusFlash = '✓ Имя сохранено!';
+          statusFlash = `✓ ${uiText(this.prefs.lang, 'set_name_saved')}`;
           opts.onProfileNameUpdated(clean);
         }
         draw();
