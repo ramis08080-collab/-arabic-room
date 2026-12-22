@@ -1,6 +1,8 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from './api';
+import { uiText } from './i18n';
 import { sb } from './supabase';
 import type { HarakatMode, Profile, Word } from '../domain/types';
+import { settingsManager } from '../features/settings/SettingsManager';
 import { dailySessionModal } from '../features/srs/DailySessionModal';
 
 export const LESSON_PASS_PCT = 75;
@@ -250,7 +252,26 @@ export async function fetchProgressionState(
     };
   }
 
-  const allExams = (exRes.data ?? []) as RawExamLite[];
+  const activeLang = settingsManager.prefs.lang;
+  const t = (k: Parameters<typeof uiText>[1]): string => uiText(activeLang, k);
+  let allExams = (exRes.data ?? []) as RawExamLite[];
+  if (activeLang !== 'ru' && allExams.length > 0) {
+    const { data: trExRows } = await sb
+      .from('translations')
+      .select('entity_id, text')
+      .eq('entity_type', 'exam')
+      .eq('field', 'title')
+      .eq('lang', activeLang)
+      .eq('status', 'published')
+      .in('entity_id', allExams.map((e) => e.id));
+    if (trExRows?.length) {
+      const trMap = new Map<string, string>();
+      for (const r of trExRows as Array<{ entity_id: string; text: string }>) {
+        if (r.text) trMap.set(r.entity_id, r.text);
+      }
+      allExams = allExams.map((e) => ({ ...e, title: trMap.get(e.id) ?? e.title }));
+    }
+  }
   const chapterExamByChapId = new Map<number, RawExamLite>();
   const moduleExamByModId = new Map<number, RawExamLite>();
   const levelExamByLvId = new Map<number, RawExamLite>();
@@ -299,7 +320,7 @@ export async function fetchProgressionState(
       if (prevLvGate?.completed) {
         lvUnlocked = true;
       } else {
-        lvLockReason = `Откроется после завершения «${prevLv.title}» и сдачи выпускного экзамена уровня (от 80%).`;
+        lvLockReason = t('gate_open_after').replace('{name}', prevLv.title);
       }
     }
 
@@ -323,9 +344,9 @@ export async function fetchProgressionState(
           if (prevModGate?.completed) {
             modUnlocked = true;
           } else if (prevModGate && !prevModGate.chaptersOk) {
-            modLockReason = `Откроется после завершения всех глав «${prevMod.title}» (${prevModGate.chaptersCompleted}/${prevModGate.chaptersTotal}) и сдачи экзамена модуля.`;
+            modLockReason = t('gate_open_after').replace('{name}', `${prevMod.title} (${prevModGate.chaptersCompleted}/${prevModGate.chaptersTotal})`);
           } else {
-            modLockReason = `Сдайте итоговый экзамен «${prevMod.title}» на 80%+, чтобы открыть этот модуль.`;
+            modLockReason = t('gate_open_after').replace('{name}', prevMod.title);
           }
         }
       }
@@ -352,17 +373,17 @@ export async function fetchProgressionState(
             } else if (prevChGate) {
               const pendingParts: string[] = [];
               if (!prevChGate.lessonsOk) {
-                pendingParts.push(`уроки ≥ ${LESSON_PASS_PCT}% (${prevChGate.lessonsPassed}/${prevChGate.lessonsTotal})`);
+                pendingParts.push(`${t('gate_ch_lessons')} ≥ ${LESSON_PASS_PCT}% (${prevChGate.lessonsPassed}/${prevChGate.lessonsTotal})`);
               }
               if (!prevChGate.wordsOk) {
                 pendingParts.push(
-                  `70% слов в Практике (${prevChGate.wordsPracticed}/${prevChGate.wordsRequired})`
+                  `${t('gate_ch_words')} 70% (${prevChGate.wordsPracticed}/${prevChGate.wordsRequired})`
                 );
               }
               if (!prevChGate.examPassed && prevChGate.chapterExamId) {
-                pendingParts.push('экзамен главы ≥ 80%');
+                pendingParts.push(`${t('gate_ch_exam')} ≥ 80%`);
               }
-              chLockReason = `Для открытия завершите «${prevCh.title}»: ${pendingParts.join(' · ')}.`;
+              chLockReason = `${prevCh.title}: ${pendingParts.join(' · ')}.`;
             }
           }
         }
@@ -397,7 +418,7 @@ export async function fetchProgressionState(
               if (prevGate?.passed) {
                 lesUnlocked = true;
               } else {
-                lesLockReason = `Сдайте Итоговую проверку урока «${prevLes.title}» на ${LESSON_PASS_PCT}%+`;
+                lesLockReason = t('gate_pass_lesson').replace('{name}', prevLes.title).replace('{pct}', String(LESSON_PASS_PCT));
               }
             }
           }
@@ -529,13 +550,13 @@ export async function fetchProgressionState(
       const cg = chaptersMap.get(exam.chapter_id);
       if (!cg) return { unlocked: true, reason: null };
       if (!cg.unlocked) {
-        return { unlocked: false, reason: 'Сначала дойдите до этой главы в разделе «Обучение».' };
+        return { unlocked: false, reason: t('gate_reach_ch') };
       }
       if (!cg.lessonsOk || !cg.wordsOk) {
         const parts: string[] = [];
-        if (!cg.lessonsOk) parts.push(`уроки главы ≥ ${LESSON_PASS_PCT}% (${cg.lessonsPassed}/${cg.lessonsTotal})`);
-        if (!cg.wordsOk) parts.push(`70% слов главы в Практике (${cg.wordsPracticed}/${cg.wordsRequired})`);
-        return { unlocked: false, reason: `Для допуска к экзамену завершите: ${parts.join(' и ')}.` };
+        if (!cg.lessonsOk) parts.push(`${t('gate_ch_lessons')} ≥ ${LESSON_PASS_PCT}% (${cg.lessonsPassed}/${cg.lessonsTotal})`);
+        if (!cg.wordsOk) parts.push(`${t('gate_ch_words')} 70% (${cg.wordsPracticed}/${cg.wordsRequired})`);
+        return { unlocked: false, reason: parts.join(' · ') };
       }
       return { unlocked: true, reason: null };
     }
@@ -544,12 +565,12 @@ export async function fetchProgressionState(
       const mg = modulesMap.get(exam.module_id);
       if (!mg) return { unlocked: true, reason: null };
       if (!mg.unlocked) {
-        return { unlocked: false, reason: 'Сначала откройте этот модуль в разделе «Обучение».' };
+        return { unlocked: false, reason: t('gate_reach_mod') };
       }
       if (!mg.chaptersOk) {
         return {
           unlocked: false,
-          reason: `Завершите все главы модуля и их экзамены (${mg.chaptersCompleted}/${mg.chaptersTotal}).`
+          reason: `${t('gate_ch_lessons')} (${mg.chaptersCompleted}/${mg.chaptersTotal})`
         };
       }
       return { unlocked: true, reason: null };

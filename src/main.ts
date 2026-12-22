@@ -1191,7 +1191,7 @@ function renderProfileTab(slot: HTMLElement): void {
       state.activeLesson = null;
       state.activeSkill = null;
       state.unreadNotifications = 0;
-      state.flash = 'Вы вышли из аккаунта.';
+      state.flash = uiText(settingsManager.prefs.lang, 'auth_signed_out');
       render();
     },
     onOpenSettings: openSettingsModal,

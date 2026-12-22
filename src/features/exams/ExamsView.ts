@@ -503,17 +503,22 @@ export class ExamsView {
                         <span class="badge">${esc(scopeLabel(ex.scope))}</span>
                         ${
                           !gate.unlocked
-                            ? `<span class="badge lock-badge">${ICON_LOCK} <span>По очереди</span></span>`
+                            ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
                             : isPassed
-                              ? `<span class="badge ok">✓ Сдан${bestScore > 0 ? ` · ${bestScore}%` : ''}</span>`
+                              ? `<span class="badge ok">${esc(t('ex_passed_badge'))}${bestScore > 0 ? ` · ${bestScore}%` : ''}</span>`
                               : myAtts.length > 0
-                                ? `<span class="badge warn">Лучший: ${bestScore}%</span>`
+                                ? `<span class="badge warn">${esc(t('ex_best_badge'))}: ${bestScore}%</span>`
                                 : ''
                         }
                       </div>
                       <h3 style="margin:10px 0 6px">${esc(ex.title)}</h3>
                       <p class="small muted" style="margin:0 0 12px">
-                        Случайная выборка до <b>${qCount}</b> заданий · Лимит <b>${ex.time_limit_min} мин.</b> · Проходной балл <b>${ex.pass_pct}%</b> (+40 очков).
+                        ${esc(
+                          t('ex_card_meta')
+                            .replace('{q}', String(qCount))
+                            .replace('{m}', String(ex.time_limit_min))
+                            .replace('{p}', String(ex.pass_pct))
+                        )}
                       </p>
                       ${
                         !gate.unlocked && gate.reason
@@ -527,7 +532,7 @@ export class ExamsView {
                       data-start-exam="${esc(ex.id)}"
                       ${gate.unlocked ? '' : 'disabled'}
                     >
-                      ${!gate.unlocked ? 'Откроется по мере учёбы' : myAtts.length > 0 || isPassed ? 'Пройти ещё раз →' : 'Начать экзамен →'}
+                      ${esc(!gate.unlocked ? t('ex_card_locked_btn') : myAtts.length > 0 || isPassed ? t('ex_card_retake_btn') : t('ex_card_start_btn'))}
                     </button>
                   </article>
                 `;
@@ -537,22 +542,22 @@ export class ExamsView {
 
           <!-- История попыток экзаменов ученика -->
           <section class="card" style="margin-top:22px">
-            <h3 style="margin:0 0 10px">📜 История ваших экзаменационных попыток (${attempts.length})</h3>
+            <h3 style="margin:0 0 10px">${esc(t('ex_history_title'))} (${attempts.length})</h3>
             ${
               !opts.studentId
-                ? `<p class="small muted" style="margin:0">Войдите в аккаунт, чтобы сохранять историю попыток и получать очки за экзамены.</p>`
+                ? `<p class="small muted" style="margin:0">${esc(t('auth_desc_signin'))}</p>`
                 : attempts.length === 0
-                ? `<p class="small muted" style="margin:0">Вы ещё не сдавали экзамены. Начните со Вступительного тестирования или экзамена первой главы.</p>`
+                ? `<p class="small muted" style="margin:0">${esc(t('ex_history_empty'))}</p>`
                 : `
               <div class="table-wrap">
                 <table class="gram-table">
                   <thead>
                     <tr>
-                      <th>Экзамен</th>
-                      <th>Попытка</th>
-                      <th>Результат</th>
-                      <th>Статус</th>
-                      <th>Дата</th>
+                      <th>${esc(t('ex_col_exam'))}</th>
+                      <th>${esc(t('ex_col_try'))}</th>
+                      <th>${esc(t('ex_col_res'))}</th>
+                      <th>${esc(t('ex_col_status'))}</th>
+                      <th>${esc(t('ex_col_date'))}</th>
                     </tr>
                   </thead>
                   <tbody>

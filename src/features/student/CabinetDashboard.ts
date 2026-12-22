@@ -122,74 +122,62 @@ export async function mountStudentCabinetDashboard(
   const prog = opts.progression ?? null;
   const openLessons = prog ? allLessons.filter((l) => prog.unlockedLessonIds.has(l.id)) : allLessons;
   const nextUnfinishedLesson = openLessons.find((l) => !completedLessonIds.has(l.id)) || openLessons[0] || null;
-  let recBadge = 'Рекомендация';
-  let recTitle = 'Продолжайте движение по программе';
-  let recDesc = 'Выберите следующий урок или выполните тренировку слов.';
-  let recBtnLabel = 'К обучению →';
+  const lg = settingsManager.prefs.lang;
+  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+  const sourceLabel = (src: string): string => {
+    if (src === 'norm') return t('src_norm');
+    if (src === 'training') return t('src_training');
+    if (src === 'lesson_check') return t('src_lesson');
+    if (src === 'skill') return t('src_skill');
+    if (src === 'exam') return t('src_exam');
+    if (src === 'hw') return t('src_hw');
+    return SOURCE_LABELS[src] || src;
+  };
+
+  let recBadge = t('prof_rec');
+  let recTitle = t('home_continue');
+  let recDesc = t('prac_sub');
+  let recBtnLabel = `${t('nav_study')} →`;
   let recAction: () => void = () => opts.onOpenTab('study');
 
   if (!p?.placement_completed_at) {
-    recBadge = 'Определение уровня';
-    recTitle = 'Пройдите Вступительное тестирование';
-    recDesc = `Узнайте свой точный стартовый уровень (от Уровня ${ov?.levels[0]?.number ?? 1} до Уровня 5), чтобы не повторять знакомые темы.`;
-    recBtnLabel = 'Определить уровень →';
+    recBadge = t('home_placement');
+    recTitle = t('home_rec_start_title');
+    recDesc = t('home_rec_start_desc');
+    recBtnLabel = t('home_rec_start_cta');
     recAction = () => opts.onOpenTab('exams');
   } else if (!p?.daily_goal || !normDoneToday) {
-    recBadge = 'Ежедневная норма';
-    recTitle = p?.daily_goal ? 'Закройте сегодняшнюю норму слов' : 'Выберите комфортный темп изучения слов';
-    recDesc = 'Интервальное повторение закрепляет лексику в долговременной памяти и приносит +50 XP в день.';
-    recBtnLabel = 'Перейти к практике →';
+    recBadge = t('home_daily_norm');
+    recTitle = p?.daily_goal
+      ? t('home_rec_daily_title').replace('{n}', String(p.daily_goal))
+      : t('home_rec_daily_setup');
+    recDesc = t('home_rec_daily_desc');
+    recBtnLabel = t('home_rec_daily_cta');
     recAction = () => opts.onOpenTab('practice');
   } else if (nextUnfinishedLesson && !completedLessonIds.has(nextUnfinishedLesson.id)) {
-    recBadge = 'Следующий урок';
+    recBadge = t('home_next_step');
     recTitle = nextUnfinishedLesson.title;
-    recDesc = 'Пройдите урок и закройте итоговую проверку на 90%+, чтобы получить золотую отметку.';
-    recBtnLabel = 'Открыть урок →';
+    recDesc = t('home_upcoming_sub');
+    recBtnLabel = t('home_continue_lesson');
     recAction = () => opts.onOpenLesson(nextUnfinishedLesson);
   } else {
-    recBadge = 'Контроль знаний';
-    recTitle = 'Проверьте себя на экзамене главы или модуля';
-    recDesc = 'Закрепите изученный материал контрольным экзаменом с таймером (+40 XP).';
-    recBtnLabel = 'Перейти к экзаменам →';
+    recBadge = t('nav_exams');
+    recTitle = t('ex_filter_all');
+    recDesc = t('ex_placement_title');
+    recBtnLabel = `${t('nav_exams')} →`;
     recAction = () => opts.onOpenTab('exams');
   }
 
   // Система достижений ученика (п. 2 ТЗ — Профиль: Достижения)
   const milestones: Array<{ title: string; sub: string; unlocked: boolean }> = [
-    {
-      title: 'Первый шаг',
-      sub: 'Завершён первый урок программы',
-      unlocked: completedLessonIds.size >= 1
-    },
-    {
-      title: 'Золотой стандарт',
-      sub: 'Урок сдан на 90%+ без подсказок',
-      unlocked: goldenLessonIds.size >= 1
-    },
-    {
-      title: 'Постоянство',
-      sub: 'Серия занятий от 3 дней подряд',
-      unlocked: (p?.streak ?? 0) >= 3
-    },
-    {
-      title: 'Крепкий словарь',
-      sub: 'Закреплено 25+ арабских слов',
-      unlocked: learnedWordsCount >= 25
-    },
-    {
-      title: 'Испытание пройдено',
-      sub: 'Успешно сдан контрольный экзамен',
-      unlocked: passedExamsCount >= 1
-    },
-    {
-      title: 'Модуль освоен',
-      sub: 'Пройдено 12+ уроков курса',
-      unlocked: completedLessonIds.size >= 12
-    }
+    { title: t('ach_1_t'), sub: t('ach_1_s'), unlocked: completedLessonIds.size >= 1 },
+    { title: t('ach_2_t'), sub: t('ach_2_s'), unlocked: goldenLessonIds.size >= 1 },
+    { title: t('ach_3_t'), sub: t('ach_3_s'), unlocked: (p?.streak ?? 0) >= 3 },
+    { title: t('ach_4_t'), sub: t('ach_4_s'), unlocked: learnedWordsCount >= 25 },
+    { title: t('ach_5_t'), sub: t('ach_5_s'), unlocked: passedExamsCount >= 1 },
+    { title: t('ach_6_t'), sub: t('ach_6_s'), unlocked: completedLessonIds.size >= 12 }
   ];
 
-  const lg = settingsManager.prefs.lang;
-  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
   const roleText = isAdmin ? t('role_admin') : p?.role === 'teacher' ? t('role_teacher') : t('role_student');
@@ -357,7 +345,7 @@ export async function mountStudentCabinetDashboard(
                 return `
                   <div class="admin-item-row" style="padding:10px 12px">
                     <div>
-                      <b>${esc(SOURCE_LABELS[item.source] || item.source)}</b>
+                      <b>${esc(sourceLabel(item.source))}</b>
                       <div class="small muted">${esc(dt)}</div>
                     </div>
                     <span class="badge ok">+${item.amount} XP</span>

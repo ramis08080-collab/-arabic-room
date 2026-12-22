@@ -11,7 +11,6 @@ import {
   DAILY_GOALS,
   DEBT_THRESHOLD,
   fetchSrsDashboard,
-  formatCourseDuration,
   getDailyStepsList,
   getDueReviewWords,
   isWordConfirmed,
@@ -160,28 +159,28 @@ export class WordsSrsView {
           </p>
 
           <div class="srs-goals-grid">
-            ${DAILY_GOALS.map(
-              (tier) => `
+            ${DAILY_GOALS.map((tier) => {
+              const tierName =
+                tier.goal === 3 ? t('srs_tier_3') : tier.goal === 5 ? t('srs_tier_5') : tier.goal === 7 ? t('srs_tier_7') : t('srs_tier_10');
+              return `
               <button
                 type="button"
                 class="srs-goal-card ${curGoal === tier.goal ? 'active' : ''}"
                 data-pick-goal="${tier.goal}"
               >
-                <b style="font-size:18px">${esc(tier.title)}</b>
-                <span style="font-weight:600">${tier.goal} ${pluralRu(tier.goal, ['слово', 'слова', 'слов'])} в день</span>
+                <b style="font-size:18px">${esc(tierName)}</b>
+                <span style="font-weight:600">${tier.goal} ${esc(t('home_unit_words_day'))}</span>
                 <span class="small muted">
-                  около ${tier.minutes} мин в день · доступный словарь за ${formatCourseDuration(
-                    Math.ceil(leftWords / tier.goal)
-                  )}
+                  ${esc(t('srs_approx_min').replace('{m}', String(tier.minutes)))} · ${Math.ceil(leftWords / tier.goal)} ${esc(t('home_unit_days'))}
                 </span>
               </button>
-            `
-            ).join('')}
+            `;
+            }).join('')}
           </div>
 
           ${
             curGoal
-              ? `<div style="margin-top:14px"><button type="button" class="settings-pill" id="srs-cancel-goal">Отмена</button></div>`
+              ? `<div style="margin-top:14px"><button type="button" class="settings-pill" id="srs-cancel-goal">${esc(t('srs_cancel'))}</button></div>`
               : ''
           }
         </section>

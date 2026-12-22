@@ -1,6 +1,8 @@
+import { uiText } from '../../core/i18n';
 import type { Exercise, HarakatMode } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
 import { esc } from '../../ui/helpers';
+import { settingsManager } from '../settings/SettingsManager';
 import {
   createHomeworkSignedUrls,
   fetchHomeworkQuestions,
@@ -97,11 +99,11 @@ export async function mountStudentHomeworkSection(
       <div class="srs-top-cards" style="margin-bottom:16px">
         <!-- Мои группы + Вход по коду приглашения -->
         <section class="card">
-          <h3 style="margin:0 0 8px">👨‍🏫 Учебная группа преподавателя</h3>
+          <h3 style="margin:0 0 8px">${esc(uiText(settingsManager.prefs.lang, 'hw_group_title'))}</h3>
           ${
             bundle.groups.length === 0
               ? `<p class="small muted" style="margin:0 0 12px">
-                   Вы пока учитесь самостоятельно. Если у вас есть наставник, введите 6-значный код приглашения группы:
+                   ${esc(uiText(settingsManager.prefs.lang, 'hw_group_solo_desc'))}
                  </p>`
               : `
                 <div class="list-stack" style="margin-bottom:12px">
@@ -127,12 +129,12 @@ export async function mountStudentHomeworkSection(
           <form id="join-group-form" class="row">
             <input
               name="code"
-              placeholder="КОД ГРУППЫ"
+              placeholder="${esc(uiText(settingsManager.prefs.lang, 'hw_group_code_ph'))}"
               maxlength="12"
               class="admin-select"
               style="width:170px;text-transform:uppercase;font-weight:700"
             />
-            <button class="btn sm" type="submit">Вступить в группу</button>
+            <button class="btn sm" type="submit">${esc(uiText(settingsManager.prefs.lang, 'hw_group_join'))}</button>
           </form>
         </section>
 

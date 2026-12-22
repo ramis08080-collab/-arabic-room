@@ -77,10 +77,10 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
           <div class="mod-progress-fill" style="width:${pct}%"></div>
         </div>
         ${
-          objectives.length > 0
+          objectives.length > 0 && lg === 'ru'
             ? `
           <details class="mod-objectives">
-            <summary class="small">Цели обучения модуля (${objectives.length})</summary>
+            <summary class="small">${esc(t('study_objectives'))} (${objectives.length})</summary>
             <ul>
               ${objectives.map((obj) => `<li class="small muted">${esc(String(obj))}</li>`).join('')}
             </ul>
@@ -115,7 +115,7 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                     ${ch.theme ? `<div class="small muted">${esc(ch.theme)}</div>` : ''}
                   </div>
                   <span class="badge ${chDone === chLessons.length && chLessons.length > 0 ? 'ok' : ''}">
-                    ${chDone}/${chLessons.length} ур.
+                    ${chDone}/${chLessons.length} ${esc(t('home_unit_les'))}
                   </span>
                 </div>
 
@@ -178,20 +178,20 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                   chUnlocked && chGate
                     ? `
                   <div class="chapter-gate-box">
-                    <div class="chapter-gate-title">Рубеж главы (для перехода к следующей главе):</div>
+                    <div class="chapter-gate-title">${esc(t('study_chapter_gate'))}</div>
                     <div class="chapter-gate-steps">
                       <div class="gate-step-chip ${chGate.lessonsOk ? 'done' : ''}">
-                        <span>${chGate.lessonsOk ? '✓' : '1.'} Уроки (≥ ${LESSON_PASS_PCT}%): <b>${chGate.lessonsPassed}/${chGate.lessonsTotal}</b></span>
+                        <span>${chGate.lessonsOk ? '✓' : '1.'} ${esc(t('gate_ch_lessons'))} (≥ ${LESSON_PASS_PCT}%): <b>${chGate.lessonsPassed}/${chGate.lessonsTotal}</b></span>
                       </div>
                       <div class="gate-step-chip ${chGate.wordsOk ? 'done' : ''}">
-                        <span>${chGate.wordsOk ? '✓' : '2.'} Слова в Практике (≥ 70%): <b>${chGate.wordsPracticed}/${chGate.wordsTotal}</b> (${chGate.wordsPct}%)</span>
+                        <span>${chGate.wordsOk ? '✓' : '2.'} ${esc(t('gate_ch_words'))} (≥ 70%): <b>${chGate.wordsPracticed}/${chGate.wordsTotal}</b> (${chGate.wordsPct}%)</span>
                       </div>
                       ${
                         chGate.chapterExamId
                           ? `<div class="gate-step-chip ${chGate.examPassed ? 'done' : ''}">
-                               <span>${chGate.examPassed ? '✓' : '3.'} Экзамен главы (≥ 80%): <b>${
-                                 chGate.examPassed ? 'Сдан' : chGate.examReady ? 'Открыт' : 'По очереди'
-                               }</b></span>
+                               <span>${chGate.examPassed ? '✓' : '3.'} ${esc(t('gate_ch_exam'))} (≥ 80%): <b>${esc(
+                                 chGate.examPassed ? t('gate_exam_passed') : chGate.examReady ? t('gate_exam_open') : t('home_in_order')
+                               )}</b></span>
                              </div>`
                           : ''
                       }
@@ -204,7 +204,11 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                                class="btn ${!chGate.wordsOk && chGate.lessonsOk ? '' : 'outline'} sm"
                                data-practice-chapter="${ch.id}"
                              >
-                               ${chGate.wordsOk ? 'Повторить слова главы' : `Закрепить слова главы (нужно ещё ${Math.max(1, chGate.wordsRequired - chGate.wordsPracticed)}) →`}
+                               ${esc(
+                                 chGate.wordsOk
+                                   ? t('study_repeat_ch_words')
+                                   : `${t('study_practice_ch_words')} (${t('gate_need_more').replace('{n}', String(Math.max(1, chGate.wordsRequired - chGate.wordsPracticed)))})`
+                               )}
                              </button>`
                           : ''
                       }
@@ -216,9 +220,9 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                                  class="btn ${chGate.examPassed ? 'outline' : 'gold'} sm"
                                  data-open-exam="${esc(chGate.chapterExamId)}"
                                >
-                                 ${chGate.examPassed ? 'Пересдать экзамен главы' : 'Сдать экзамен главы →'}
+                                 ${esc(chGate.examPassed ? t('study_retake_ch_exam') : t('study_take_ch_exam'))}
                                </button>`
-                            : `<span class="small muted">Экзамен главы откроется после сдачи уроков и 70% слов</span>`
+                            : `<span class="small muted">${esc(t('gate_ch_exam_hint'))}</span>`
                           : ''
                       }
                     </div>
@@ -368,7 +372,7 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
           <div class="row" style="gap:8px;margin-bottom:4px">
             <span class="badge ${activeLevel.status === 'published' && lvMods.length > 0 ? 'ok' : ''}">
               ${activeLevel.cefr_hint ? esc(activeLevel.cefr_hint) + ' · ' : ''}${
-                activeLevel.status === 'published' && lvMods.length > 0 ? `${lvLessons.length} уроков в программе` : 'В разработке'
+                activeLevel.status === 'published' && lvMods.length > 0 ? `${lvLessons.length} ${esc(t('study_lessons_in_prog'))}` : '…'
               }
             </span>
             <span class="ar" style="font-size:20px;color:var(--brand)">${toArabicDigits(activeLevel.number)}</span>
@@ -408,7 +412,7 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
                   ${modUnlocked ? '' : 'disabled'}
                 >
                   <div class="row" style="justify-content:space-between;width:100%">
-                    <span class="badge">${modChaps.length} гл. · ${modLessons.length} ур.</span>
+                    <span class="badge">${modChaps.length} ${esc(t('home_unit_ch'))} · ${modLessons.length} ${esc(t('home_unit_les'))}</span>
                     ${
                       !modUnlocked
                         ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
@@ -452,23 +456,25 @@ export function renderStudyView(slot: HTMLElement, opts: StudyViewOptions): void
             <div class="row" style="justify-content:space-between;gap:12px">
               <div>
                 <span class="badge ${activeLevelGate.examPassed ? 'ok' : activeLevelGate.examReady ? 'warn' : 'lock-badge'}">
-                  ${
+                  ${esc(
                     activeLevelGate.examPassed
-                      ? '✓ Выпускной экзамен уровня сдан'
+                      ? t('gate_level_exam_done')
                       : activeLevelGate.examReady
-                        ? 'Выпускной экзамен открыт'
-                        : 'Выпускной рубеж уровня'
-                  }
+                        ? t('gate_level_exam_open')
+                        : t('gate_level_exam_badge')
+                  )}
                 </span>
-                <h3 style="margin:8px 0 4px">${esc(activeLevelGate.levelExamTitle || 'Выпускной экзамен уровня')}</h3>
+                <h3 style="margin:8px 0 4px">${esc(activeLevelGate.levelExamTitle || t('ex_scope_level'))}</h3>
                 <p class="small muted" style="margin:0">
-                  ${
+                  ${esc(
                     activeLevelGate.examPassed
-                      ? 'Поздравляем! Вы успешно защитили весь уровень.'
+                      ? t('gate_level_exam_done')
                       : activeLevelGate.examReady
-                        ? 'Все модули уровня завершены! Сдайте выпускной экзамен уровня на 80%+.'
-                        : `Завершите все модули уровня (${activeLevelGate.modulesCompleted} из ${activeLevelGate.modulesTotal}), чтобы открыть выпускной экзамен.`
-                  }
+                        ? t('gate_level_exam_open')
+                        : t('gate_complete_mods')
+                            .replace('{done}', String(activeLevelGate.modulesCompleted))
+                            .replace('{tot}', String(activeLevelGate.modulesTotal))
+                  )}
                 </p>
               </div>
               ${
