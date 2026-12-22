@@ -497,7 +497,11 @@ export type UiKey =
   | 'prof_sign_out'
   | 'prof_settings'
   | 'prof_achievements'
-  | 'prof_rec';
+  | 'prof_rec'
+  | 'prof_staff_badge'
+  | 'prof_staff_title_admin'
+  | 'prof_staff_desc_admin'
+  | 'prof_staff_desc_teacher';
 
 const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
   ru: {
@@ -979,7 +983,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_sign_out: 'Выйти',
     prof_settings: 'Настройки',
     prof_achievements: 'Достижения',
-    prof_rec: 'Рекомендация'
+    prof_rec: 'Рекомендация',
+    prof_staff_badge: 'Управление и преподавание',
+    prof_staff_title_admin: 'Панель администратора и преподавателя',
+    prof_staff_desc_admin: 'Управление курсами, уроками, исламскими источниками, переводами, Аудиостудией, учениками и эфирами.',
+    prof_staff_desc_teacher: 'Управление учебными группами, проверка домашних заданий, назначение экзаменов и проведение эфиров.'
   },
   uz: {
     nav_home: 'Asosiy',
@@ -1460,7 +1468,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_sign_out: 'Chiqish',
     prof_settings: 'Sozlamalar',
     prof_achievements: 'Yutuqlar',
-    prof_rec: 'Tavsiya'
+    prof_rec: 'Tavsiya',
+    prof_staff_badge: 'Boshqaruv va oʻqitish',
+    prof_staff_title_admin: 'Administrator va ustoz paneli',
+    prof_staff_desc_admin: 'Kurslar, darslar, islomiy manbalar, tarjimalar, Audiostudiya, oʻquvchilar va efirlarni boshqarish.',
+    prof_staff_desc_teacher: 'Oʻquv guruhlarini boshqarish, uy vazifalarini tekshirish, imtihonlar tayinlash va efirlar oʻtkazish.'
   },
   'uz-Cyrl': {
     nav_home: 'Асосий',
@@ -1941,7 +1953,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_sign_out: 'Чиқиш',
     prof_settings: 'Созламалар',
     prof_achievements: 'Ютуқлар',
-    prof_rec: 'Тавсия'
+    prof_rec: 'Тавсия',
+    prof_staff_badge: 'Бошқарув ва ўқитиш',
+    prof_staff_title_admin: 'Администратор ва устоз панели',
+    prof_staff_desc_admin: 'Курслар, дарслар, исломий манбалар, таржималар, Аудиостудия, ўқувчилар ва эфирларни бошқариш.',
+    prof_staff_desc_teacher: 'Ўқув гуруҳларини бошқариш, уй вазифаларини текшириш, имтиҳонлар тайинлаш ва эфирлар ўтказиш.'
   },
   tt: {
     nav_home: 'Баш бит',
@@ -2422,7 +2438,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_sign_out: 'Чыгу',
     prof_settings: 'Көйләүләр',
     prof_achievements: 'Казанышлар',
-    prof_rec: 'Киңәш'
+    prof_rec: 'Киңәш',
+    prof_staff_badge: 'Идарә итү һәм укыту',
+    prof_staff_title_admin: 'Администратор һәм укытучы панеле',
+    prof_staff_desc_admin: 'Курслар, дәресләр, ислам чыганаклары, тәрҗемәләр, Аудиостудия, укучылар һәм эфирлар белән идарә итү.',
+    prof_staff_desc_teacher: 'Уку төркемнәре белән идарә итү, өй эшләрен тикшерү, имтиханнар билгеләү һәм эфирлар үткәрү.'
   },
   tg: {
     nav_home: 'Асосӣ',
@@ -2903,7 +2923,11 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prof_sign_out: 'Баромадан',
     prof_settings: 'Танзимот',
     prof_achievements: 'Дастовардҳо',
-    prof_rec: 'Тавсия'
+    prof_rec: 'Тавсия',
+    prof_staff_badge: 'Идоракунӣ ва таълим',
+    prof_staff_title_admin: 'Панели мудир ва омӯзгор',
+    prof_staff_desc_admin: 'Идораи курсҳо, дарсҳо, сарчашмаҳои исломӣ, тарҷумаҳо, Аудиостудия, шогирдон ва эфирҳо.',
+    prof_staff_desc_teacher: 'Идораи гурӯҳҳои таълимӣ, санҷиши вазифаҳои хонагӣ, таъини имтиҳонҳо ва баргузории эфирҳо.'
   }
 };
 

@@ -225,24 +225,20 @@ export async function mountStudentCabinetDashboard(
       <section class="card" style="margin-bottom:16px;border-color:var(--brand)">
         <div class="row" style="justify-content:space-between;gap:12px">
           <div>
-            <span class="badge ok">Управление и преподавание</span>
-            <h3 style="margin:8px 0 4px">${isAdmin ? 'Панель администратора и преподавателя' : 'Кабинет преподавателя'}</h3>
+            <span class="badge ok">${esc(t('prof_staff_badge'))}</span>
+            <h3 style="margin:8px 0 4px">${esc(isAdmin ? t('prof_staff_title_admin') : t('home_btn_teacher'))}</h3>
             <p class="small muted" style="margin:0">
-              ${
-                isAdmin
-                  ? 'Управление курсами, уроками, исламскими источниками, переводами, Аудиостудией, учениками и эфирами.'
-                  : 'Управление учебными группами, проверка домашних заданий, назначение экзаменов и проведение эфиров.'
-              }
+              ${esc(isAdmin ? t('prof_staff_desc_admin') : t('prof_staff_desc_teacher'))}
             </p>
           </div>
           <div class="row" style="gap:8px">
             <button type="button" class="btn outline sm" id="prof-open-teacher">
-              ${ICON_NAV_TEACHER} <span>Кабинет преподавателя</span>
+              ${ICON_NAV_TEACHER} <span>${esc(t('home_btn_teacher'))}</span>
             </button>
             ${
               isAdmin
                 ? `<button type="button" class="btn sm" id="prof-open-admin">
-                     ${ICON_NAV_ADMIN} <span>Администрирование</span>
+                     ${ICON_NAV_ADMIN} <span>${esc(t('home_btn_admin'))}</span>
                    </button>`
                 : ''
             }
