@@ -1085,11 +1085,6 @@ function renderProfileTab(slot: HTMLElement): void {
             <div class="auth-gate-emblem">ض</div>
             <h1 class="auth-gate-title">Arabic Room</h1>
             <p class="auth-gate-subtitle">${esc(uiText(lg, 'auth_subtitle'))}</p>
-            <div class="auth-gate-pills">
-              <span class="auth-feature-pill">✦ ${esc(uiText(lg, 'auth_pill_1'))}</span>
-              <span class="auth-feature-pill">✦ ${esc(uiText(lg, 'auth_pill_2'))}</span>
-              <span class="auth-feature-pill">✦ ${esc(uiText(lg, 'auth_pill_3'))}</span>
-            </div>
           </div>
 
           <div class="auth-lang-box">
