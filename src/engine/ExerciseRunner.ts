@@ -49,25 +49,25 @@ function hasArabic(s: string): boolean {
   return /[\u0600-\u06FF]/.test(s);
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  ar2ru: 'Словарь: арабский → русский',
-  ru2ar: 'Словарь: русский → арабский',
-  listen_pick: 'Аудирование',
-  build_sentence: 'Сборка предложения',
-  fill_blank: 'Восстановление пропуска',
-  compose_sentence: 'Составление фразы по ситуации',
-  matching: 'Установление соответствий',
-  grammar_choice: 'Грамматика',
-  dialog_comprehension: 'Понимание диалога',
-  reading_comprehension: 'Понимание текста',
-  translate_sentence: 'Перевод предложения',
-  writing_prompt: 'Письменная практика',
-  letter_forms: 'Формы букв',
-  harakat_drill: 'Огласовки (харакаты)',
-  syllable_reading: 'Чтение по слогам',
-  dictation: 'Аудиодиктант',
-  pronunciation_repeat: 'Произношение и речь'
-};
+function typeLabel(type: string): string {
+  const lg = settingsManager.prefs.lang;
+  const map: Record<string, Parameters<typeof uiText>[1]> = {
+    ar2ru: 'ex_type_ar2ru',
+    ru2ar: 'ex_type_ru2ar',
+    listen_pick: 'ex_type_listen',
+    build_sentence: 'ex_type_build',
+    fill_blank: 'ex_type_fill',
+    compose_sentence: 'ex_type_compose',
+    matching: 'ex_type_match',
+    grammar_choice: 'ex_type_grammar',
+    dialog_comprehension: 'ex_type_dlg_comp',
+    reading_comprehension: 'ex_type_read_comp',
+    translate_sentence: 'ex_type_translate',
+    writing_prompt: 'ex_type_writing',
+    pronunciation_repeat: 'ex_type_pron'
+  };
+  return map[type] ? uiText(lg, map[type]) : type;
+}
 
 export class ExerciseRunner {
   private index = 0;
@@ -115,7 +115,7 @@ export class ExerciseRunner {
       container.innerHTML = `
         <div class="card ex-card">
           <div class="ex-header">
-            <span class="badge">${isFinal ? '⭐ Проверка без подсказок' : esc(TYPE_LABELS[ex.type] || ex.type)}</span>
+            <span class="badge">${isFinal ? esc(uiText(settingsManager.prefs.lang, 'ex_final_badge')) : esc(typeLabel(ex.type))}</span>
             <span class="small muted" style="font-weight:700">${this.index + 1} / ${list.length}</span>
           </div>
           <div class="progress-track" style="margin:10px 0 18px"><i style="width:${pct}%"></i></div>
@@ -454,7 +454,7 @@ export class ExerciseRunner {
       </div>
       <div class="ex-footer">
         <button type="button" class="btn" id="ex-next" style="width:100%">
-          ${this.index + 1 < total ? 'Дальше →' : 'Показать итог'}
+          ${esc(this.index + 1 < total ? t('quiz_next') : t('ex_show_result'))}
         </button>
       </div>
     `;

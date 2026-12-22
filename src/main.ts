@@ -398,14 +398,37 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    if (pool.length === 0) {
+    const picked = pool.slice(0, 12);
+    const activeLang = settingsManager.prefs.lang;
+    let localizedPicked = picked;
+    if (activeLang !== 'ru' && picked.length > 0) {
+      const { data: trRows } = await sb
+        .from('translations')
+        .select('entity_id, field, text')
+        .eq('entity_type', 'exercise')
+        .eq('lang', activeLang)
+        .eq('status', 'published')
+        .in('entity_id', picked.map((ex) => String(ex.id)));
+      if (trRows?.length) {
+        const trMap = new Map<string, string>();
+        for (const r of trRows as Array<{ entity_id: string; field: string; text: string }>) {
+          if (r.text) trMap.set(`${r.entity_id}:${r.field}`, r.text);
+        }
+        localizedPicked = picked.map((ex) => ({
+          ...ex,
+          prompt_ru: trMap.get(`${ex.id}:prompt_ru`) ?? trMap.get(`${ex.id}:text`) ?? ex.prompt_ru,
+          explanation: trMap.get(`${ex.id}:explanation`) ?? ex.explanation
+        }));
+      }
+    }
+    if (localizedPicked.length === 0) {
       state.flash = 'В открытых вами уроках пока нет упражнений этого типа — откройте следующий урок в разделе «Обучение».';
       state.activeSkill = null;
       state.skillExercises = [];
     } else {
       state.flash = null;
       state.activeSkill = skill;
-      state.skillExercises = pool.slice(0, 12);
+      state.skillExercises = localizedPicked;
     }
   } catch (err) {
     state.flash = `Не удалось загрузить тренировку: ${(err as Error).message}`;

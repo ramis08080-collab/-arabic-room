@@ -434,16 +434,17 @@ export class LessonView {
     const practicedSet = opts?.practicedWordIds ?? new Set<number>();
     const practicedCount = bundle.words.filter((w) => practicedSet.has(w.id)).length;
 
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     body.innerHTML = `
       ${
         bundle.words.length > 0 && opts?.onPracticeLessonWords
           ? `
         <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
           <div>
-            <b>Закрепление слов урока в Практике</b>
-            <div class="small muted">Изучено в Практике: <b>${practicedCount}</b> из <b>${bundle.words.length}</b> (для перехода между главами нужно ≥ 70% слов главы)</div>
+            <b>${esc(t('les_vocab_practice_title'))}</b>
+            <div class="small muted"><b>${practicedCount}</b> / <b>${bundle.words.length}</b> (≥ 70%)</div>
           </div>
-          <button type="button" class="btn sm" id="lesson-practice-words">Тренировать слова урока →</button>
+          <button type="button" class="btn sm" id="lesson-practice-words">${esc(t('les_vocab_practice_btn'))}</button>
         </div>
       `
           : ''
@@ -452,9 +453,9 @@ export class LessonView {
         roots.length
           ? `
         <div class="card" style="margin-bottom:14px">
-          <div class="small muted" style="font-weight:700;margin-bottom:8px">🌿 Навигатор арабских корней урока (нажмите, чтобы увидеть однокоренные слова):</div>
+          <div class="small muted" style="font-weight:700;margin-bottom:8px">${esc(t('les_roots_nav'))}</div>
           <div class="row">
-            <button type="button" class="seg-btn ${this.rootFilter === null ? 'active' : ''}" data-root="">Все слова (${bundle.words.length})</button>
+            <button type="button" class="seg-btn ${this.rootFilter === null ? 'active' : ''}" data-root="">${esc(t('srs_filter_all'))} (${bundle.words.length})</button>
             ${roots
               .map(
                 (r) =>
@@ -478,7 +479,7 @@ export class LessonView {
               <div class="row" style="gap:6px">
                 ${w.part_of_speech ? `<span class="badge">${esc(posLabel(w.part_of_speech))}</span>` : ''}
                 ${w.gender ? `<span class="badge">${w.gender === 'm' ? 'м.р.' : 'ж.р.'}</span>` : ''}
-                ${practicedSet.has(w.id) ? `<span class="badge ok">✓ В практике</span>` : ''}
+                ${practicedSet.has(w.id) ? `<span class="badge ok">${esc(t('les_in_practice'))}</span>` : ''}
               </div>
               <div class="row" style="gap:6px">
                 <button
@@ -500,14 +501,14 @@ export class LessonView {
             <div class="vocab-meta">
               ${
                 w.plural_ar
-                  ? `<div><span class="muted">Мн. ч.:</span> <span class="ar" style="font-size:18px">${esc(
+                  ? `<div><span class="muted">${esc(t('srs_plural'))}:</span> <span class="ar" style="font-size:18px">${esc(
                       formatArabic(w.plural_ar, this.harakat)
                     )}</span></div>`
                   : ''
               }
               ${
                 w.root
-                  ? `<div><span class="muted">Корень:</span> <button type="button" class="link-chip ar" data-root="${esc(
+                  ? `<div><span class="muted">${esc(t('srs_root'))}:</span> <button type="button" class="link-chip ar" data-root="${esc(
                       w.root
                     )}">${esc(w.root)}</button></div>`
                   : ''
@@ -630,7 +631,7 @@ export class LessonView {
         ${
           (gb.comparisons_json || []).length
             ? `
-          <h3 style="margin:18px 0 8px">Сравнение конструкций</h3>
+          <h3 style="margin:18px 0 8px">${esc(uiText(settingsManager.prefs.lang, 'les_gram_compare'))}</h3>
           <div class="list-stack">
             ${gb.comparisons_json
               .map(
@@ -654,7 +655,7 @@ export class LessonView {
         ${
           (gb.examples_json || []).length
             ? `
-          <h3 style="margin:18px 0 8px">Примеры с озвучкой</h3>
+          <h3 style="margin:18px 0 8px">${esc(uiText(settingsManager.prefs.lang, 'les_gram_examples'))}</h3>
           <div class="list-stack">
             ${gb.examples_json
               .map(
@@ -686,14 +687,15 @@ export class LessonView {
   }
 
   private renderFinalCheck(body: HTMLElement, opts: LessonViewOptions): void {
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
     const checkPool = opts.bundle.exercises.filter((e) => e.type !== 'pronunciation_repeat');
     body.innerHTML = `
       <div class="card" style="margin-bottom:14px">
-        <h3 style="margin:0 0 6px">⭐ Итоговая проверка урока без подсказок</h3>
+        <h3 style="margin:0 0 6px">${esc(t('les_final_title'))}</h3>
         <p class="small muted" style="margin:0 0 12px">
-          Вопросы идут подряд без подсказок и без раскрытия ответов до завершения. Для зачёта урока и открытия следующего урока наберите от <b>${LESSON_PASS_PCT}%</b> (от <b>90%</b> — золотой статус).
+          ≥ <b>${LESSON_PASS_PCT}%</b> (≥ <b>90%</b> — ${esc(t('study_golden'))})
         </p>
-        <button type="button" class="btn gold" id="start-final-check">Начать проверку (${checkPool.length} заданий)</button>
+        <button type="button" class="btn gold" id="start-final-check">${esc(t('les_final_start'))} (${checkPool.length})</button>
       </div>
       <div id="final-runner-slot"></div>
     `;

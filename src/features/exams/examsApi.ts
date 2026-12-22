@@ -1,5 +1,7 @@
+import { uiText } from '../../core/i18n';
 import { sb } from '../../core/supabase';
 import type { Exercise, Level } from '../../domain/types';
+import { settingsManager } from '../settings/SettingsManager';
 
 export type ExamScope = 'chapter' | 'module' | 'level' | 'group_custom' | 'placement';
 
@@ -50,11 +52,12 @@ export interface PlacementDiagnostic {
 }
 
 export function scopeLabel(scope: ExamScope): string {
-  if (scope === 'placement') return 'Вступительный тест';
-  if (scope === 'chapter') return 'Экзамен после главы';
-  if (scope === 'module') return 'Экзамен после модуля';
-  if (scope === 'level') return 'Итоговый экзамен уровня';
-  return 'Авторский экзамен';
+  const lg = settingsManager.prefs.lang;
+  if (scope === 'placement') return uiText(lg, 'ex_scope_placement');
+  if (scope === 'chapter') return uiText(lg, 'ex_scope_chapter');
+  if (scope === 'module') return uiText(lg, 'ex_scope_module');
+  if (scope === 'level') return uiText(lg, 'ex_scope_level');
+  return uiText(lg, 'ex_scope_custom');
 }
 
 export async function fetchExamsAndAttempts(studentId: string | null): Promise<{
@@ -96,17 +99,71 @@ export async function fetchExamsAndAttempts(studentId: string | null): Promise<{
       (ex.chapter_id === null || pubChapterIds.has(ex.chapter_id))
   );
 
+  const activeLang = settingsManager.prefs.lang;
+  let finalExams = visibleExams;
+  let finalLevels = publishedLevels;
+
+  if (activeLang !== 'ru' && (visibleExams.length > 0 || publishedLevels.length > 0)) {
+    const ids = [
+      ...visibleExams.map((e) => e.id),
+      ...publishedLevels.map((lv) => String(lv.id))
+    ];
+    const { data: trRows } = await sb
+      .from('translations')
+      .select('entity_type, entity_id, field, text')
+      .eq('lang', activeLang)
+      .eq('status', 'published')
+      .in('entity_type', ['exam', 'level'])
+      .in('entity_id', ids);
+
+    if (trRows?.length) {
+      const map = new Map<string, string>();
+      for (const r of trRows as Array<{ entity_type: string; entity_id: string; field: string; text: string }>) {
+        if (r.text) map.set(`${r.entity_type}:${r.entity_id}:${r.field}`, r.text);
+      }
+      finalExams = visibleExams.map((ex) => ({
+        ...ex,
+        title: map.get(`exam:${ex.id}:title`) ?? ex.title
+      }));
+      finalLevels = publishedLevels.map((lv) => ({
+        ...lv,
+        title: map.get(`level:${lv.id}:title`) ?? lv.title
+      }));
+    }
+  }
+
   return {
-    exams: visibleExams,
+    exams: finalExams,
     attempts: (attRes.data ?? []) as ExamAttemptRow[],
-    levels: publishedLevels
+    levels: finalLevels
   };
 }
 
 export async function fetchExamQuestions(examId: string): Promise<Exercise[]> {
   const { data, error } = await sb.rpc('get_exam_questions', { p_exam_id: examId });
   if (error) throw error;
-  return (data ?? []) as Exercise[];
+  const qs = (data ?? []) as Exercise[];
+  const activeLang = settingsManager.prefs.lang;
+  if (activeLang === 'ru' || !qs.length) return qs;
+
+  const { data: trRows } = await sb
+    .from('translations')
+    .select('entity_id, field, text')
+    .eq('entity_type', 'exercise')
+    .eq('lang', activeLang)
+    .eq('status', 'published')
+    .in('entity_id', qs.map((q) => String(q.id)));
+
+  if (!trRows?.length) return qs;
+  const map = new Map<string, string>();
+  for (const r of trRows as Array<{ entity_id: string; field: string; text: string }>) {
+    if (r.text) map.set(`${r.entity_id}:${r.field}`, r.text);
+  }
+  return qs.map((q) => ({
+    ...q,
+    prompt_ru: map.get(`${q.id}:prompt_ru`) ?? map.get(`${q.id}:text`) ?? q.prompt_ru,
+    explanation: map.get(`${q.id}:explanation`) ?? q.explanation
+  }));
 }
 
 export async function submitExamResult(opts: {

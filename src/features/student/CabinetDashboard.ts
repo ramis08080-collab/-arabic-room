@@ -1,10 +1,11 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
+import { uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
 import { ICON_NAV_ADMIN, ICON_NAV_LIVE, ICON_NAV_TEACHER } from '../../ui/navIcons';
-import { ICON_GEAR } from '../settings/SettingsManager';
+import { ICON_GEAR, settingsManager } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 import { mountStudentHomeworkSection } from './StudentHomeworkSection';
 
@@ -187,9 +188,11 @@ export async function mountStudentCabinetDashboard(
     }
   ];
 
+  const lg = settingsManager.prefs.lang;
+  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
-  const roleText = isAdmin ? 'Администратор' : p?.role === 'teacher' ? 'Преподаватель' : 'Ученик';
+  const roleText = isAdmin ? t('role_admin') : p?.role === 'teacher' ? t('role_teacher') : t('role_student');
 
   slot.innerHTML = `
     ${opts.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(opts.flash)}</div>` : ''}
@@ -199,36 +202,36 @@ export async function mountStudentCabinetDashboard(
       <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
         <div>
           <div class="row" style="gap:8px">
-            <span class="badge ok">${p?.study_mode === 'group' ? 'В группе с преподавателем' : 'Самостоятельное обучение'}</span>
-            <span class="badge">${roleText}</span>
+            <span class="badge ok">${esc(p?.study_mode === 'group' ? t('prof_mode_group') : t('prof_mode_solo'))}</span>
+            <span class="badge">${esc(roleText)}</span>
           </div>
           <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,28px)">${esc(p?.full_name || opts.userEmail)}</h1>
           <p class="small muted" style="margin:0">${esc(opts.userEmail)}</p>
           <p class="small muted" style="margin:4px 0 0">
-            Текущий уровень: <b style="color:var(--ink)">${esc(curLevel?.title || 'Уровень 1')}</b>
-            ${curModule ? ` · Модуль: <b style="color:var(--ink)">${esc(curModule.title)}</b>` : ''}
+            ${esc(t('home_cur_level'))}: <b style="color:var(--ink)">${esc(curLevel?.title || 'L1')}</b>
+            ${curModule ? ` · ${esc(t('study_module_word'))}: <b style="color:var(--ink)">${esc(curModule.title)}</b>` : ''}
           </p>
         </div>
 
         <div class="row" style="gap:8px">
           <button type="button" class="btn outline sm" id="prof-open-settings">
-            ${ICON_GEAR} <span>Настройки профиля</span>
+            ${ICON_GEAR} <span>${esc(t('prof_btn_settings'))}</span>
           </button>
           ${
             p?.role === 'admin' || p?.role === 'teacher' || p?.study_mode === 'group'
               ? `<button type="button" class="btn outline sm" id="prof-open-live">
-                   ${ICON_NAV_LIVE} <span>Эфир</span>
+                   ${ICON_NAV_LIVE} <span>${esc(t('nav_live_student'))}</span>
                  </button>`
               : ''
           }
-          <button type="button" class="btn outline sm" id="btn-signout">Выйти</button>
+          <button type="button" class="btn outline sm" id="btn-signout">${esc(t('prof_sign_out'))}</button>
         </div>
       </div>
 
       <div style="margin-top:16px">
         <div class="row" style="justify-content:space-between;font-size:14px;margin-bottom:6px">
-          <span>Общий прогресс по опубликованной программе</span>
-          <b>${completedLessonIds.size} из ${allLessons.length} уроков (${completionPct}%)</b>
+          <span>${esc(t('prof_total_prog'))}</span>
+          <b>${completedLessonIds.size} / ${allLessons.length} (${completionPct}%)</b>
         </div>
         <div class="mod-progress-track"><div class="mod-progress-fill" style="width:${completionPct}%"></div></div>
       </div>
@@ -272,35 +275,35 @@ export async function mountStudentCabinetDashboard(
     <!-- Статистика обучения -->
     <div class="grid" style="margin-top:0;margin-bottom:16px">
       <div class="card">
-        <div class="small muted">Пройдено уроков</div>
+        <div class="small muted">${esc(t('home_lessons_passed'))}</div>
         <div style="font-size:28px;font-weight:800;margin:4px 0">${completedLessonIds.size}</div>
-        <div class="small muted">Золотых уроков (90%+): <b>${goldenLessonIds.size}</b></div>
+        <div class="small muted">${esc(t('prof_golden_lessons'))}: <b>${goldenLessonIds.size}</b></div>
       </div>
 
       <div class="card">
-        <div class="small muted">Словарный запас</div>
+        <div class="small muted">${esc(t('prof_vocab_title'))}</div>
         <div style="font-size:28px;font-weight:800;color:var(--ok);margin:4px 0">${learnedWordsCount}</div>
-        <div class="small muted">Выучено · На закреплении: <b>${learningWordsCount}</b></div>
+        <div class="small muted">${esc(t('prof_vocab_sub'))}: <b>${learningWordsCount}</b></div>
       </div>
 
       <div class="card">
-        <div class="small muted">Экзамены и тесты</div>
+        <div class="small muted">${esc(t('prof_exams_title'))}</div>
         <div style="font-size:28px;font-weight:800;margin:4px 0">${passedExamsCount}</div>
-        <div class="small muted">Успешно сдано · Попыток: <b>${examAttempts.length}</b></div>
+        <div class="small muted">${esc(t('prof_exams_sub'))}: <b>${examAttempts.length}</b></div>
       </div>
 
       <div class="card">
-        <div class="small muted">Активность и опыт</div>
-        <div style="font-size:28px;font-weight:800;color:var(--brand);margin:4px 0">${p?.streak ?? 0} дн.</div>
-        <div class="small muted">Всего: <b>${p?.xp ?? 0} XP</b> · Сегодня: <b>+${todayXp}</b></div>
+        <div class="small muted">${esc(t('prof_activity_title'))}</div>
+        <div style="font-size:28px;font-weight:800;color:var(--brand);margin:4px 0">${p?.streak ?? 0} ${esc(t('home_unit_days'))}</div>
+        <div class="small muted">${esc(t('prof_activity_sub').replace('{x}', String(p?.xp ?? 0)).replace('{t}', String(todayXp)))}</div>
       </div>
     </div>
 
     <!-- Достижения ученика -->
     <section class="card" style="margin-bottom:16px">
       <div class="row" style="justify-content:space-between;margin-bottom:12px">
-        <h3 style="margin:0">Достижения</h3>
-        <span class="badge ok">Открыто: ${milestones.filter((m) => m.unlocked).length} из ${milestones.length}</span>
+        <h3 style="margin:0">${esc(t('prof_achievements'))}</h3>
+        <span class="badge ok">${esc(t('prof_opened_of'))}: ${milestones.filter((m) => m.unlocked).length} / ${milestones.length}</span>
       </div>
       <div class="ach-grid">
         ${milestones
@@ -337,17 +340,17 @@ export async function mountStudentCabinetDashboard(
     <!-- История занятий и настройки уровня -->
     <div class="srs-top-cards">
       <section class="card">
-        <h3 style="margin:0 0 10px">История занятий</h3>
+        <h3 style="margin:0 0 10px">${esc(t('prof_history_title'))}</h3>
         ${
           xpHistory.length === 0 && examAttempts.length === 0
-            ? `<p class="small muted" style="margin:0">Завершите урок, ежедневную норму, домашнее задание или экзамен — здесь появится хронология ваших занятий.</p>`
+            ? `<p class="small muted" style="margin:0">${esc(t('prof_history_empty'))}</p>`
             : `
           <div class="list-stack">
             ${xpHistory
               .map((item) => {
                 const dt = new Date(item.created_at).toLocaleString('ru-RU', {
                   day: '2-digit',
-                  month: 'short',
+                  month: '2-digit',
                   hour: '2-digit',
                   minute: '2-digit'
                 });
@@ -368,13 +371,13 @@ export async function mountStudentCabinetDashboard(
       </section>
 
       <section class="card">
-        <h3 style="margin:0 0 6px">Параметры обучения и оформления</h3>
+        <h3 style="margin:0 0 6px">${esc(t('prof_params_title'))}</h3>
         <p class="small muted" style="margin:0 0 12px">
-          Вы можете изменить цветовую тему, размер и начертание арабского шрифта, язык интерфейса или заново пройти диагностику уровня.
+          ${esc(t('prof_params_desc'))}
         </p>
         <div class="row" style="gap:8px">
-          <button type="button" class="btn outline sm" id="cab-open-settings-card">Открыть настройки</button>
-          <button type="button" class="btn outline sm" id="cab-open-placement">Проверить уровень</button>
+          <button type="button" class="btn outline sm" id="cab-open-settings-card">${esc(t('prof_open_settings'))}</button>
+          <button type="button" class="btn outline sm" id="cab-open-placement">${esc(t('prof_check_level'))}</button>
         </div>
       </section>
     </div>
