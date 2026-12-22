@@ -34,7 +34,7 @@ export async function getCachedLesson(
     const db = await openCacheDb();
     return await new Promise((resolve) => {
       const tx = db.transaction(STORE, 'readonly');
-      const req = tx.objectStore(STORE).get(`lesson:v3:${lessonId}:${lang}`);
+      const req = tx.objectStore(STORE).get(`lesson:v4:${lessonId}:${lang}`);
       req.onsuccess = () => {
         const rec = req.result as CachedLesson | undefined;
         resolve(rec && rec.version === expectedVersion ? rec.bundle : null);
@@ -52,7 +52,7 @@ export async function setCachedLesson(bundle: LessonBundle, lang = 'ru'): Promis
     await new Promise<void>((resolve) => {
       const tx = db.transaction(STORE, 'readwrite');
       const rec: CachedLesson = {
-        key: `lesson:v3:${bundle.lesson.id}:${lang}`,
+        key: `lesson:v4:${bundle.lesson.id}:${lang}`,
         version: bundle.lesson.content_version,
         savedAt: Date.now(),
         bundle

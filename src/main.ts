@@ -2,6 +2,7 @@ import './styles/main.css';
 import {
   fetchCurriculumOverview,
   fetchLessonBundle,
+  mergeExercisePayload,
   type CurriculumOverview
 } from './core/api';
 import { audioPlayer } from './core/audio';
@@ -417,7 +418,8 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
         localizedPicked = picked.map((ex) => ({
           ...ex,
           prompt_ru: trMap.get(`${ex.id}:prompt_ru`) ?? trMap.get(`${ex.id}:text`) ?? ex.prompt_ru,
-          explanation: trMap.get(`${ex.id}:explanation`) ?? ex.explanation
+          explanation: trMap.get(`${ex.id}:explanation`) ?? ex.explanation,
+          payload: mergeExercisePayload(ex.payload, trMap.get(`${ex.id}:payload_json`))
         }));
       }
     }

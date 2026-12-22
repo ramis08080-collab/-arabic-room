@@ -1,3 +1,4 @@
+import { mergeExercisePayload } from '../../core/api';
 import { uiText } from '../../core/i18n';
 import { sb } from '../../core/supabase';
 import type { Exercise, Level } from '../../domain/types';
@@ -162,7 +163,8 @@ export async function fetchExamQuestions(examId: string): Promise<Exercise[]> {
   return qs.map((q) => ({
     ...q,
     prompt_ru: map.get(`${q.id}:prompt_ru`) ?? map.get(`${q.id}:text`) ?? q.prompt_ru,
-    explanation: map.get(`${q.id}:explanation`) ?? q.explanation
+    explanation: map.get(`${q.id}:explanation`) ?? q.explanation,
+    payload: mergeExercisePayload(q.payload, map.get(`${q.id}:payload_json`))
   }));
 }
 

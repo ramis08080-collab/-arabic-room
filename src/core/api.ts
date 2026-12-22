@@ -270,7 +270,8 @@ export async function fetchLessonBundle(
       exercises = exercises.map((ex) => ({
         ...ex,
         prompt_ru: tr('exercise', ex.id, 'prompt_ru') ?? tr('exercise', ex.id, 'text') ?? ex.prompt_ru,
-        explanation: tr('exercise', ex.id, 'explanation') ?? ex.explanation
+        explanation: tr('exercise', ex.id, 'explanation') ?? ex.explanation,
+        payload: mergeExercisePayload(ex.payload, tr('exercise', ex.id, 'payload_json'))
       }));
       sources = sources.map((src) => ({
         ...src,
@@ -292,6 +293,41 @@ export async function fetchLessonBundle(
 
   await setCachedLesson(bundle, lang);
   return bundle;
+}
+
+export function mergeExercisePayload(
+  payload: Record<string, unknown> | undefined,
+  translatedJson: string | null | undefined
+): Record<string, unknown> {
+  if (!payload || !translatedJson) return payload ?? {};
+  try {
+    const patch = JSON.parse(translatedJson) as Record<string, unknown>;
+    if (!patch || typeof patch !== 'object') return payload;
+    const next: Record<string, unknown> = { ...payload };
+    if (
+      Array.isArray(patch.options) &&
+      Array.isArray(payload.options) &&
+      patch.options.length === payload.options.length
+    ) {
+      next.options = patch.options;
+    }
+    if (
+      Array.isArray(patch.pairs) &&
+      Array.isArray(payload.pairs) &&
+      patch.pairs.length === payload.pairs.length
+    ) {
+      next.pairs = patch.pairs;
+    }
+    if (typeof patch.passage_ru === 'string') {
+      next.passage_ru = patch.passage_ru;
+    }
+    if (typeof patch.target_ru === 'string') {
+      next.target_ru = patch.target_ru;
+    }
+    return next;
+  } catch {
+    return payload;
+  }
 }
 
 export async function saveLessonCheckResult(
