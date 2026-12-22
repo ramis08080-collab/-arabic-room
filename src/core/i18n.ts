@@ -433,6 +433,7 @@ export type UiKey =
   | 'ex_pass_pct'
   | 'ex_placement_badge'
   | 'ex_placement_title'
+  | 'ex_placement_desc'
   | 'ex_placement_btn'
   | 'ex_placement_retake'
   | 'ex_filter_all'
@@ -864,6 +865,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_pass_pct: 'Проходной балл',
     ex_placement_badge: 'Вступительное тестирование',
     ex_placement_title: 'Не начинайте с самого начала, если уже знаете базу',
+    ex_placement_desc: 'Пройдите диагностический тест (от базовых приветствий и именного предложения до глаголов, идафы, частиц إِنَّ / كَانَ и чтения текста). Система определит ваш уровень и настроит программу под вас.',
     ex_placement_btn: 'Определить мой уровень',
     ex_placement_retake: 'Пройти диагностику повторно',
     ex_filter_all: 'Все экзамены',
@@ -1293,6 +1295,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_pass_pct: 'Oʻtish bali',
     ex_placement_badge: 'Kirish diagnostikasi',
     ex_placement_title: 'Asosni bilsangiz, boshidan boshlamang',
+    ex_placement_desc: 'Diagnostik testdan oʻting (salomlashish va ism gapidan feʼllar, izofa, إِنَّ / كَانَ yuklamalari va matn oʻqishgacha). Tizim darajangizni aniqlab, dasturni sizga moslab beradi.',
     ex_placement_btn: 'Darajamni aniqlash',
     ex_placement_retake: 'Diagnostikani qayta topshirish',
     ex_filter_all: 'Barcha imtihonlar',
@@ -1722,6 +1725,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_pass_pct: 'Ўтиш бали',
     ex_placement_badge: 'Кириш диагностикаси',
     ex_placement_title: 'Асосни билсангиз, бошидан бошламанг',
+    ex_placement_desc: 'Диагностик тестдан ўтинг (саломлашиш ва исм гапидан феъллар, изофа, إِنَّ / كَانَ юкламалари ва матн ўқишгача). Тизим даражангизни аниқлаб, дастурни сизга мослаб беради.',
     ex_placement_btn: 'Даражамни аниқлаш',
     ex_placement_retake: 'Диагностикани қайта топшириш',
     ex_filter_all: 'Барча имтиҳонлар',
@@ -2151,6 +2155,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_pass_pct: 'Үтү балы',
     ex_placement_badge: 'Кереш диагностикасы',
     ex_placement_title: 'Нигезне белсәгез, иң баштан башламагыз',
+    ex_placement_desc: 'Диагностика тестын узыгыз (сәламләшү һәм исем җөмләсеннән алып фигыльләр, изафә, إِنَّ / كَانَ кисәкчәләре һәм текст укуга кадәр). Система дәрәҗәгезне билгеләп, программаны сезгә көйләп бирер.',
     ex_placement_btn: 'Дәрәҗәмне билгеләү',
     ex_placement_retake: 'Диагностиканы яңадан узу',
     ex_filter_all: 'Барлык имтиханнар',
@@ -2580,6 +2585,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_pass_pct: 'Холи гузариш',
     ex_placement_badge: 'Санҷиши воридшавӣ',
     ex_placement_title: 'Агар асосро донед, аз сифр оғоз накунед',
+    ex_placement_desc: 'Аз санҷиши ташхисӣ гузаред (аз салом ва ҷумлаи исмӣ то феълҳо, изофа, ҳиссачаҳои إِنَّ / كَانَ ва хониши матн). Низом сатҳи шуморо муайян карда, барномаро барои шумо танзим мекунад.',
     ex_placement_btn: 'Муайян кардани сатҳам',
     ex_placement_retake: 'Такроран гузаштани санҷиш',
     ex_filter_all: 'Ҳамаи имтиҳонҳо',

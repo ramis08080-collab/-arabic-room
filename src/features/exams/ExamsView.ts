@@ -375,7 +375,7 @@ export class ExamsView {
           ${
             placementExam
               ? `
-            <section class="hero" style="margin-bottom:22px">
+            <section class="hero home-program-hero" style="margin-bottom:22px">
               <div>
                 <span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
                   ${esc(t('ex_placement_badge'))} · ${minLvNum}–5
@@ -384,7 +384,7 @@ export class ExamsView {
                   ${esc(t('ex_placement_title'))}
                 </h1>
                 <p style="margin:0 0 14px">
-                  Пройдите диагностический тест (${hasLevel0 ? 'от алфавита и огласовок' : 'от базовых приветствий и именного предложения'} до глаголов, идафы, частиц إِنَّ / كَانَ и чтения текста). Система определит ваш уровень и настроит программу под вас.
+                  ${esc(t('ex_placement_desc'))}
                 </p>
                 <div class="row">
                   <button type="button" class="btn gold" id="btn-start-placement">
@@ -393,13 +393,12 @@ export class ExamsView {
                   ${
                     currentLv
                       ? `<span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
-                           Ваш текущий уровень: ${esc(currentLv.title)}
+                           ${esc(t('home_cur_level'))}: ${esc(currentLv.title)}
                          </span>`
                       : ''
                   }
                 </div>
               </div>
-              <div class="hero-ar ar">تَحْدِيدُ الْمُسْتَوَى</div>
             </section>
           `
               : ''
