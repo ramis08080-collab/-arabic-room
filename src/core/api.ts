@@ -271,13 +271,20 @@ export async function fetchLessonBundle(
             return fallback;
           }
         };
+        const trExamples = parseJson(tr('grammar_block', gb.id, 'examples_json'), gb.examples_json);
+        const mergedExamples = Array.isArray(trExamples)
+          ? trExamples.map((ex, idx) => ({
+              ...ex,
+              audio_url: gb.examples_json?.[idx]?.audio_url || ex.audio_url
+            }))
+          : gb.examples_json;
         return {
           ...gb,
           title: tr('grammar_block', gb.id, 'title') ?? gb.title,
           explanation_md: tr('grammar_block', gb.id, 'text') ?? tr('grammar_block', gb.id, 'explanation_md') ?? gb.explanation_md,
           tables_json: parseJson(tr('grammar_block', gb.id, 'tables_json'), gb.tables_json),
           comparisons_json: parseJson(tr('grammar_block', gb.id, 'comparisons_json'), gb.comparisons_json),
-          examples_json: parseJson(tr('grammar_block', gb.id, 'examples_json'), gb.examples_json)
+          examples_json: mergedExamples
         };
       });
       exercises = exercises.map((ex) => ({
