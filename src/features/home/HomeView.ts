@@ -1,5 +1,5 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
-import { formatArabic, toArabicDigits } from '../../core/arabic';
+import { toArabicDigits } from '../../core/arabic';
 import { uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
@@ -217,11 +217,14 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
     : undefined;
   const frontierModGate = frontierModule ? prog?.modules.get(frontierModule.id) : undefined;
 
+  const lg = settingsManager.prefs.lang;
+  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+
   if (showPlacementBtn && completedIds.size === 0) {
-    recLabel = 'Старт обучения';
-    recTitle = 'Определите свой точный уровень за 5 минут';
-    recText = 'Вступительная диагностика проверит чтение и базовую грамматику, чтобы начать с подходящего уровня.';
-    recCta = 'Пройти тест уровня →';
+    recLabel = t('home_rec_start_badge');
+    recTitle = t('home_rec_start_title');
+    recText = t('home_rec_start_desc');
+    recCta = t('home_rec_start_cta');
     recHandler = opts.onOpenPlacement;
   } else if (frontierModGate?.moduleExamId && opts.onOpenExamId) {
     recLabel = 'Рубеж модуля';
@@ -253,10 +256,12 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       else opts.onOpenExams();
     };
   } else if (opts.userId && !normDoneToday) {
-    recLabel = 'Ежедневный ритм';
-    recTitle = p?.daily_goal ? `Норма дня: ${p.daily_goal} новых слов и повторение` : 'Настройте ежедневную норму слов';
-    recText = 'Регулярное интервальное повторение удерживает арабскую лексику и корни в активной памяти.';
-    recCta = 'Выполнить норму →';
+    recLabel = t('home_rec_daily_badge');
+    recTitle = p?.daily_goal
+      ? t('home_rec_daily_title').replace('{n}', String(p.daily_goal))
+      : t('home_rec_daily_setup');
+    recText = t('home_rec_daily_desc');
+    recCta = t('home_rec_daily_cta');
     recHandler = opts.onOpenDailyNorm;
   } else if (curLevelLessons.length > 0 && curLevelDone >= curLevelLessons.length) {
     recLabel = 'Аттестация уровня';
@@ -269,30 +274,25 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   // Последние достижения ученика
   const achievements: Array<{ label: string; value: string; accent?: boolean }> = [
     {
-      label: 'Пройдено уроков',
-      value: `${completedIds.size} ${goldenIds.size > 0 ? `(золотых: ${goldenIds.size})` : ''}`.trim(),
+      label: t('home_lessons_passed'),
+      value: `${completedIds.size} ${goldenIds.size > 0 ? `(${t('study_golden')}: ${goldenIds.size})` : ''}`.trim(),
       accent: completedIds.size > 0
     },
     {
-      label: 'Слова и экзамены',
-      value: `${learnedWords} слов · ${passedExams} экз.`,
+      label: t('home_words_and_exams'),
+      value: `${learnedWords} ${t('home_unit_words')} · ${passedExams} ${t('home_unit_exams')}`,
       accent: learnedWords > 0 || passedExams > 0
     },
     {
-      label: 'Серия и опыт',
-      value: `${p?.streak ?? 0} дн. · ${p?.xp ?? 0} XP`,
+      label: t('home_streak_and_xp'),
+      value: `${p?.streak ?? 0} ${t('home_unit_days')} · ${p?.xp ?? 0} XP`,
       accent: (p?.streak ?? 0) > 0 || (p?.xp ?? 0) > 0
     }
   ];
 
   const isTeacherOrAdmin = p?.role === 'teacher' || p?.role === 'admin';
   const isAdmin = p?.role === 'admin';
-  const lg = settingsManager.prefs.lang;
-  const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
 
-  achievements[0].label = t('home_lessons_passed');
-  achievements[1].label = t('home_words_and_exams');
-  achievements[2].label = t('home_streak_and_xp');
   if (recLabel === 'Следующий шаг') recLabel = t('home_next_step');
   if (recCta === 'Продолжить урок →') recCta = t('home_continue_lesson');
 
@@ -320,7 +320,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
         <div class="home-hero-progress">
           <div class="row" style="justify-content:space-between;font-size:13.5px;margin-bottom:6px">
             <span>${esc(t('home_progress_level'))} (${esc(currentLevel?.code || 'L1')})</span>
-            <b>${curLevelDone} ${esc(t('home_lessons_of'))} ${curLevelLessons.length} · ${curLevelPct}%</b>
+            <b>${curLevelDone} / ${curLevelLessons.length} · ${curLevelPct}%</b>
           </div>
           <div class="home-hero-track">
             <div class="home-hero-fill" style="width:${curLevelPct}%"></div>
@@ -350,7 +350,6 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
             : ''
         }
       </div>
-      <div class="hero-ar ar">${formatArabic('بِسْمِ اللَّهِ نَبْدَأُ طَريقَ العَرَبِيَّةِ')}</div>
     </section>
 
     <!-- Оперативная панель ученика: Норма дня · Рекомендация · Достижения · Эфир -->
@@ -358,7 +357,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       <article class="card home-widget-card">
         <div class="row" style="justify-content:space-between">
           <span class="badge ${normDoneToday ? 'ok' : ''}">${esc(normDoneToday ? t('home_daily_norm_done') : t('home_daily_norm'))}</span>
-          <span class="small muted">${p?.daily_goal ? `${p.daily_goal} / day` : ''}</span>
+          <span class="small muted">${p?.daily_goal ? `${p.daily_goal} ${esc(t('home_unit_words_day'))}` : ''}</span>
         </div>
         <h3 style="margin:10px 0 4px">${esc(normDoneToday ? t('home_great_streak') : t('home_words_of_day'))}</h3>
         <p class="small muted" style="margin:0 0 12px">
@@ -458,7 +457,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
                 ${modUnlocked ? '' : 'disabled'}
               >
                 <div class="row" style="justify-content:space-between;width:100%">
-                  <span class="badge">${modChaps.length} гл. · ${modLessons.length} ур.</span>
+                  <span class="badge">${modChaps.length} ${esc(t('home_unit_ch'))} · ${modLessons.length} ${esc(t('home_unit_les'))}</span>
                   ${
                     !modUnlocked
                       ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`

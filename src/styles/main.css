@@ -490,6 +490,7 @@ button:disabled {
 
 /* Home Dashboard, Practice Subnav & Profile Achievements */
 .home-program-hero {
+  grid-template-columns: 1fr;
   padding: clamp(18px, 3vw, 30px);
   border-radius: 22px;
 }

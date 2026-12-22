@@ -127,6 +127,21 @@ export type UiKey =
   | 'home_passed_of'
   | 'home_upcoming_title'
   | 'home_upcoming_sub'
+  | 'home_rec_daily_badge'
+  | 'home_rec_daily_title'
+  | 'home_rec_daily_setup'
+  | 'home_rec_daily_desc'
+  | 'home_rec_daily_cta'
+  | 'home_rec_start_badge'
+  | 'home_rec_start_title'
+  | 'home_rec_start_desc'
+  | 'home_rec_start_cta'
+  | 'home_unit_words_day'
+  | 'home_unit_words'
+  | 'home_unit_exams'
+  | 'home_unit_days'
+  | 'home_unit_ch'
+  | 'home_unit_les'
   // Study
   | 'study_title'
   | 'study_sub'
@@ -334,6 +349,21 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     home_passed_of: 'Пройдено',
     home_upcoming_title: 'Следующие доступные уроки',
     home_upcoming_sub: 'Продолжите с ближайшего урока вашей текущей программы',
+    home_rec_daily_badge: 'Ежедневный ритм',
+    home_rec_daily_title: 'Норма дня: {n} новых слов и повторение',
+    home_rec_daily_setup: 'Настройте ежедневную норму слов',
+    home_rec_daily_desc: 'Регулярное интервальное повторение удерживает арабскую лексику и корни в активной памяти.',
+    home_rec_daily_cta: 'Выполнить норму →',
+    home_rec_start_badge: 'Старт обучения',
+    home_rec_start_title: 'Определите свой точный уровень за 5 минут',
+    home_rec_start_desc: 'Вступительная диагностика проверит чтение и базовую грамматику, чтобы начать с подходящего уровня.',
+    home_rec_start_cta: 'Пройти тест уровня →',
+    home_unit_words_day: 'сл./день',
+    home_unit_words: 'слов',
+    home_unit_exams: 'экз.',
+    home_unit_days: 'дн.',
+    home_unit_ch: 'гл.',
+    home_unit_les: 'ур.',
     study_title: 'Обучение и учебная программа',
     study_sub: 'Поэтапное обучение: каждый следующий урок, глава и модуль открываются по мере освоения материала и слов.',
     study_all_modules: '← Все модули',
@@ -535,6 +565,21 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     home_passed_of: 'Oʻtildi',
     home_upcoming_title: 'Keyingi ochiq darslar',
     home_upcoming_sub: 'Joriy dasturingizning eng yaqin darsidan davom eting',
+    home_rec_daily_badge: 'Kunlik ritm',
+    home_rec_daily_title: 'Kunlik meʼyor: {n} ta yangi soʻz va takrorlash',
+    home_rec_daily_setup: 'Kunlik soʻz meʼyorini sozlang',
+    home_rec_daily_desc: 'Muntazam intervalli takrorlash arab soʻzlari va oʻzaklarini faol xotirada mustahkamlaydi.',
+    home_rec_daily_cta: 'Meʼyorni bajarish →',
+    home_rec_start_badge: 'Taʼlim starti',
+    home_rec_start_title: 'Aniq darajangizni 5 daqiqada aniqlang',
+    home_rec_start_desc: 'Kirish diagnostikasi oʻqish va asosiy grammatikani tekshirib, sizga mos darajani tanlab beradi.',
+    home_rec_start_cta: 'Daraja testidan oʻtish →',
+    home_unit_words_day: 'soʻz/kun',
+    home_unit_words: 'soʻz',
+    home_unit_exams: 'imt.',
+    home_unit_days: 'kun',
+    home_unit_ch: 'bob',
+    home_unit_les: 'dars',
     study_title: 'Taʼlim va oʻquv dasturi',
     study_sub: 'Bosqichma-bosqich taʼlim: har bir keyingi dars, bob va modul material oʻzlashtirilgan sari ochiladi.',
     study_all_modules: '← Barcha modullar',
@@ -736,6 +781,21 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     home_passed_of: 'Ўтилди',
     home_upcoming_title: 'Кейинги очиқ дарслар',
     home_upcoming_sub: 'Жорий дастурингизнинг энг яқин дарсидан давом этинг',
+    home_rec_daily_badge: 'Кунлик ритм',
+    home_rec_daily_title: 'Кунлик меъёр: {n} та янги сўз ва такрорлаш',
+    home_rec_daily_setup: 'Кунлик сўз меъёрини созланг',
+    home_rec_daily_desc: 'Мунтазам интервалли такрорлаш араб сўзлари ва ўзакларини фаол хотирада мустаҳкамлайди.',
+    home_rec_daily_cta: 'Меъёрни бажариш →',
+    home_rec_start_badge: 'Таълим старти',
+    home_rec_start_title: 'Аниқ даражангизни 5 дақиқада аниқланг',
+    home_rec_start_desc: 'Кириш диагностикаси ўқиш ва асосий грамматикани текшириб, сизга мос даражани танлаб беради.',
+    home_rec_start_cta: 'Даража тестидан ўтиш →',
+    home_unit_words_day: 'сўз/кун',
+    home_unit_words: 'сўз',
+    home_unit_exams: 'имт.',
+    home_unit_days: 'кун',
+    home_unit_ch: 'боб',
+    home_unit_les: 'дарс',
     study_title: 'Таълим ва ўқув дастури',
     study_sub: 'Босқичма-босқич таълим: ҳар бир кейинги дарс, боб ва модул материал ўзлаштирилган сари очилади.',
     study_all_modules: '← Барча модуллар',
@@ -937,6 +997,21 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     home_passed_of: 'Үтелде',
     home_upcoming_title: 'Киләсе ачык дәресләр',
     home_upcoming_sub: 'Хәзерге программагызның иң якын дәресеннән дәвам итегез',
+    home_rec_daily_badge: 'Көнлек ритм',
+    home_rec_daily_title: 'Көнлек норма: {n} яңа сүз һәм кабатлау',
+    home_rec_daily_setup: 'Көнлек сүз нормасын көйләгез',
+    home_rec_daily_desc: 'Даими интерваллы кабатлау гарәп сүзләрен һәм тамырларын хәтердә нык саклый.',
+    home_rec_daily_cta: 'Норманы үтәү →',
+    home_rec_start_badge: 'Уку башы',
+    home_rec_start_title: 'Дәрәҗәгезне 5 минутта төгәл билгеләгез',
+    home_rec_start_desc: 'Кереш диагностикасы уку һәм төп грамматиканы тикшереп, сезгә туры килгән дәрәҗәне сайларга ярдәм итә.',
+    home_rec_start_cta: 'Дәрәҗә тестын узу →',
+    home_unit_words_day: 'сүз/көн',
+    home_unit_words: 'сүз',
+    home_unit_exams: 'имт.',
+    home_unit_days: 'көн',
+    home_unit_ch: 'бүл.',
+    home_unit_les: 'дәр.',
     study_title: 'Уку һәм уку программасы',
     study_sub: 'Эзлекле уку: һәр киләсе дәрес, бүлек һәм модуль материал үзләштерелгән саен ачыла.',
     study_all_modules: '← Барлык модульләр',
@@ -1138,6 +1213,21 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     home_passed_of: 'Гузашта',
     home_upcoming_title: 'Дарсҳои дастраси навбатӣ',
     home_upcoming_sub: 'Аз наздиктарин дарси барномаи ҷории худ идома диҳед',
+    home_rec_daily_badge: 'Ритми рӯзона',
+    home_rec_daily_title: 'Меъёри рӯз: {n} калимаи нав ва такрор',
+    home_rec_daily_setup: 'Меъёри рӯзонаи калимаҳоро танзим кунед',
+    home_rec_daily_desc: 'Такрори мунтазами фосилавӣ луғат ва решаҳои арабиро дар хотираи фаъол нигоҳ медорад.',
+    home_rec_daily_cta: 'Иҷрои меъёр →',
+    home_rec_start_badge: 'Оғози омӯзиш',
+    home_rec_start_title: 'Сатҳи дақиқи худро дар 5 дақиқа муайян кунед',
+    home_rec_start_desc: 'Санҷиши воридшавӣ хониш ва грамматикаи асосиро месанҷад, то аз сатҳи мувофиқ оғоз намоед.',
+    home_rec_start_cta: 'Гузаштани санҷиш →',
+    home_unit_words_day: 'калима/рӯз',
+    home_unit_words: 'кал.',
+    home_unit_exams: 'имт.',
+    home_unit_days: 'рӯз',
+    home_unit_ch: 'боб',
+    home_unit_les: 'дарс',
     study_title: 'Омӯзиш ва барномаи таълимӣ',
     study_sub: 'Омӯзиши марҳилавӣ: ҳар дарс, боб ва модули навбатӣ пас аз азхудкунии мавод кушода мешавад.',
     study_all_modules: '← Ҳамаи модулҳо',
