@@ -2683,11 +2683,11 @@ button.is-locked,
   gap: 7px;
 }
 .auth-lang-label {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--ink);
+  opacity: 0.88;
+  letter-spacing: 0.03em;
 }
 .auth-lang-bar {
   display: flex;
