@@ -4380,9 +4380,10 @@ html[data-theme='dark'] .chat-wp-graphite .chat-wallpaper {
    STANDALONE iPHONE CHAT PWA (chat.html ONLY — Telegram iOS 26 style)
    ============================================================================ */
 .chat-fullscreen.chat-standalone {
+  position: fixed;
+  inset: 0;
   height: 100vh;
-  height: 100dvh;
-  min-height: 100%;
+  min-height: -webkit-fill-available;
   padding-top: env(safe-area-inset-top, 0px);
   background: var(--surface);
 }
@@ -4509,7 +4510,7 @@ html[data-theme='dark'] .chat-wp-graphite .chat-wallpaper {
 }
 
 .tg-standalone-scroll {
-  padding: 4px 8px calc(86px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 8px 104px;
 }
 
 .chat-standalone .chat-room-item {
@@ -4523,23 +4524,28 @@ html[data-theme='dark'] .chat-wp-graphite .chat-wallpaper {
   font-size: 17px;
 }
 
-/* Floating Liquid-Glass Bottom Dock (like Telegram iOS) */
+/* Floating Liquid-Glass Bottom Dock (low & edge-hugging on iPhone) */
 .tg-floating-dock {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: max(14px, env(safe-area-inset-bottom, 14px));
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.88);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   border: 1px solid rgba(128, 128, 128, 0.22);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
   z-index: 20;
+}
+@media (min-width: 768px) {
+  .tg-floating-dock {
+    position: absolute;
+  }
 }
 html[data-theme='dark'] .tg-floating-dock {
   background: rgba(24, 30, 34, 0.86);
@@ -4598,10 +4604,21 @@ html[data-theme='dark'] .tg-floating-dock {
 }
 
 .tg-settings-card {
-  padding: 14px;
+  padding: 12px 14px;
   border-radius: 16px;
   background: var(--bg);
   border: 1px solid var(--border);
+}
+
+.tg-settings-card .row {
+  flex-wrap: nowrap;
+}
+
+.tg-settings-card .chat-modal-btn {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 10px 8px;
 }
 
 .tg-settings-label {
