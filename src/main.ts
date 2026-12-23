@@ -22,6 +22,8 @@ import {
 import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { AdminView } from './features/admin/AdminView';
+import { fetchTotalUnreadChatCount, subscribeChatRealtime } from './features/chat/chatApi';
+import { closeChatOverlay, ICON_CHAT, openChatOverlay } from './features/chat/ChatOverlay';
 import { ExamsView } from './features/exams/ExamsView';
 import { mountHomeView, rememberLastOpenedLesson } from './features/home/HomeView';
 import { LiveClassroomView } from './features/live/LiveClassroomView';
@@ -53,6 +55,33 @@ const examsView = new ExamsView();
 const teacherView = new TeacherView();
 const liveClassroomView = new LiveClassroomView();
 
+let chatBadgeUnsub: (() => void) | null = null;
+
+function updateChatBadgeDom(cnt: number): void {
+  const chatBtn = document.getElementById('chat-open-btn');
+  if (chatBtn) {
+    chatBtn.innerHTML = `${ICON_CHAT}${cnt > 0 ? `<span class="bell-badge">${cnt > 9 ? '9+' : cnt}</span>` : ''}`;
+  }
+}
+
+function stopChatBadgeRealtime(): void {
+  if (chatBadgeUnsub) {
+    chatBadgeUnsub();
+    chatBadgeUnsub = null;
+  }
+}
+
+function startChatBadgeRealtime(): void {
+  stopChatBadgeRealtime();
+  if (!state.userId) return;
+  chatBadgeUnsub = subscribeChatRealtime(async () => {
+    if (!state.userId) return;
+    const cnt = await fetchTotalUnreadChatCount();
+    state.unreadChat = cnt;
+    updateChatBadgeDom(cnt);
+  });
+}
+
 interface AppState {
   loading: boolean;
   tab: MainTab;
@@ -71,6 +100,7 @@ interface AppState {
   userEmail: string | null;
   profile: Profile | null;
   unreadNotifications: number;
+  unreadChat: number;
   authMode: 'signin' | 'signup' | 'forgot';
   passwordRecoveryMode: boolean;
   flash: string | null;
@@ -142,6 +172,7 @@ const state: AppState = {
   userEmail: null,
   profile: null,
   unreadNotifications: 0,
+  unreadChat: 0,
   authMode: 'signin',
   passwordRecoveryMode: initialRecovery,
   flash: null
@@ -212,6 +243,9 @@ function openSettingsModal(): void {
       state.activeLesson = null;
       state.activeSkill = null;
       state.unreadNotifications = 0;
+      state.unreadChat = 0;
+      closeChatOverlay();
+      stopChatBadgeRealtime();
       state.flash = uiText(settingsManager.prefs.lang, 'auth_signed_out');
       render();
     },
@@ -224,6 +258,9 @@ function openSettingsModal(): void {
       state.activeLesson = null;
       state.activeSkill = null;
       state.unreadNotifications = 0;
+      state.unreadChat = 0;
+      closeChatOverlay();
+      stopChatBadgeRealtime();
       state.flash = 'Ваш аккаунт и связанные данные безвозвратно удалены.';
       navigateToTab('home');
     }
@@ -360,6 +397,9 @@ async function bootstrap(): Promise<void> {
       state.activeLesson = null;
       state.activeSkill = null;
       state.unreadNotifications = 0;
+      state.unreadChat = 0;
+      closeChatOverlay();
+      stopChatBadgeRealtime();
       const params = new URLSearchParams(window.location.search);
       const oauthErr = params.get('error_description') || params.get('error');
       if (oauthErr) {
@@ -398,13 +438,14 @@ async function bootstrap(): Promise<void> {
     settingsManager.syncFromProfile(state.profile);
     const activeLang = settingsManager.prefs.lang;
 
-    const [overview, unreadRes] = await Promise.all([
+    const [overview, unreadRes, unreadChatCnt] = await Promise.all([
       fetchCurriculumOverview(activeLang),
       sb
         .from('message_recipients')
         .select('message_id', { count: 'exact', head: true })
         .eq('student_id', user.id)
-        .is('read_at', null)
+        .is('read_at', null),
+      fetchTotalUnreadChatCount()
     ]);
 
     if (mySeq !== activeBootstrapSeq) return;
@@ -412,6 +453,8 @@ async function bootstrap(): Promise<void> {
     state.progression = await fetchProgressionState(overview, state.userId, state.profile);
     if (mySeq !== activeBootstrapSeq) return;
     state.unreadNotifications = unreadRes.count ?? 0;
+    state.unreadChat = unreadChatCnt;
+    startChatBadgeRealtime();
     void registerNativePush(user.id);
   } catch (err) {
     if (mySeq !== activeBootstrapSeq) return;
@@ -585,7 +628,15 @@ function render(): void {
 
         ${
           state.userId && !hideAppChrome && hasGroupFeatures
-            ? `<button type="button" class="bell-btn" id="notif-bell-btn" title="${esc(uiText(lg, 'notifications'))}" aria-label="${esc(uiText(lg, 'notifications'))}">
+            ? `<button type="button" class="bell-btn" id="chat-open-btn" title="Чат" aria-label="Чат">
+                 ${ICON_CHAT}
+                 ${
+                   state.unreadChat > 0
+                     ? `<span class="bell-badge">${state.unreadChat > 9 ? '9+' : state.unreadChat}</span>`
+                     : ''
+                 }
+               </button>
+               <button type="button" class="bell-btn" id="notif-bell-btn" title="${esc(uiText(lg, 'notifications'))}" aria-label="${esc(uiText(lg, 'notifications'))}">
                  ${ICON_BELL}
                  ${
                    state.unreadNotifications > 0
@@ -676,6 +727,17 @@ function render(): void {
 
   root.querySelector('#brand-home')?.addEventListener('click', () => {
     navigateToTab('home', { resetModule: true });
+  });
+
+  root.querySelector('#chat-open-btn')?.addEventListener('click', () => {
+    if (!state.userId) return;
+    openChatOverlay({
+      userId: state.userId,
+      onUnreadChanged: (cnt) => {
+        state.unreadChat = cnt;
+        updateChatBadgeDom(cnt);
+      }
+    });
   });
 
   root.querySelector('#notif-bell-btn')?.addEventListener('click', () => {
@@ -1296,6 +1358,9 @@ function renderProfileTab(slot: HTMLElement): void {
       state.activeLesson = null;
       state.activeSkill = null;
       state.unreadNotifications = 0;
+      state.unreadChat = 0;
+      closeChatOverlay();
+      stopChatBadgeRealtime();
       state.flash = uiText(settingsManager.prefs.lang, 'auth_signed_out');
       render();
     },

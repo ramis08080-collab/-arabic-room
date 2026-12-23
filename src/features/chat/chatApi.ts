@@ -1,0 +1,145 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { sb } from '../../core/supabase';
+
+export interface ChatRoom {
+  room_id: string;
+  kind: 'group' | 'direct';
+  group_id: string | null;
+  title: string;
+  subtitle: string;
+  peer_id: string | null;
+  peer_role: string | null;
+  teacher_only: boolean;
+  can_moderate: boolean;
+  pinned_message_id: string | null;
+  pinned_body: string | null;
+  pinned_sender_name: string | null;
+  last_message_at: string | null;
+  last_message_preview: string | null;
+  unread_count: number;
+  member_count: number;
+}
+
+export interface ChatContact {
+  user_id: string;
+  full_name: string;
+  role: string;
+  group_name: string;
+  is_teacher: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  room_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_role: string;
+  body: string;
+  reply_to_id: string | null;
+  reply_body: string | null;
+  reply_sender_name: string | null;
+  reactions: Record<string, string[]>;
+  edited_at: string | null;
+  created_at: string;
+}
+
+export async function fetchMyChatRooms(): Promise<ChatRoom[]> {
+  const { data, error } = await sb.rpc('get_my_chat_rooms');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ChatRoom[];
+}
+
+export async function fetchChatContacts(): Promise<ChatContact[]> {
+  const { data, error } = await sb.rpc('get_chat_contacts');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ChatContact[];
+}
+
+export async function openDirectChat(targetUserId: string): Promise<string> {
+  const { data, error } = await sb.rpc('open_direct_chat', { p_target_user_id: targetUserId });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
+export async function fetchChatMessages(roomId: string, limit = 100): Promise<ChatMessage[]> {
+  const { data, error } = await sb.rpc('get_chat_messages', { p_room_id: roomId, p_limit: limit });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ChatMessage[];
+}
+
+export async function sendChatMessage(roomId: string, body: string, replyToId?: string | null): Promise<string> {
+  const { data, error } = await sb.rpc('send_chat_message', {
+    p_room_id: roomId,
+    p_body: body,
+    p_reply_to_id: replyToId || null
+  });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
+export async function markChatRoomRead(roomId: string): Promise<void> {
+  await sb.rpc('mark_chat_room_read', { p_room_id: roomId });
+}
+
+export async function toggleChatReaction(messageId: string, emoji: string): Promise<Record<string, string[]>> {
+  const { data, error } = await sb.rpc('toggle_chat_reaction', {
+    p_message_id: messageId,
+    p_emoji: emoji
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? {}) as Record<string, string[]>;
+}
+
+export async function editChatMessage(messageId: string, body: string): Promise<void> {
+  const { error } = await sb.rpc('edit_chat_message', { p_message_id: messageId, p_body: body });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteChatMessage(messageId: string): Promise<void> {
+  const { error } = await sb.rpc('delete_chat_message', { p_message_id: messageId });
+  if (error) throw new Error(error.message);
+}
+
+export async function setChatRoomPinned(roomId: string, messageId: string | null): Promise<void> {
+  const { error } = await sb.rpc('set_chat_room_pinned', {
+    p_room_id: roomId,
+    p_message_id: messageId
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function setChatRoomTeacherOnly(roomId: string, teacherOnly: boolean): Promise<void> {
+  const { error } = await sb.rpc('set_chat_room_teacher_only', {
+    p_room_id: roomId,
+    p_teacher_only: teacherOnly
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchTotalUnreadChatCount(): Promise<number> {
+  const { data, error } = await sb.rpc('get_total_unread_chat_count');
+  if (error) return 0;
+  return Number(data ?? 0);
+}
+
+export function subscribeChatRealtime(onChange: () => void): () => void {
+  let timer: number | null = null;
+  const trigger = () => {
+    if (timer) window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      timer = null;
+      onChange();
+    }, 140);
+  };
+
+  const channel: RealtimeChannel = sb
+    .channel(`chat-live-${Math.random().toString(36).slice(2, 9)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, trigger)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_rooms' }, trigger)
+    .subscribe();
+
+  return () => {
+    if (timer) window.clearTimeout(timer);
+    void sb.removeChannel(channel);
+  };
+}

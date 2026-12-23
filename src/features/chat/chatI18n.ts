@@ -1,0 +1,201 @@
+import type { AppLang } from '../../core/i18n';
+
+export interface ChatStrings {
+  chatTitle: string;
+  close: string;
+  back: string;
+  groupChats: string;
+  directChats: string;
+  newDirectBtn: string;
+  contactsTitle: string;
+  contactsEmpty: string;
+  teacherBadge: string;
+  adminBadge: string;
+  members: string;
+  emptyRooms: string;
+  emptyMessages: string;
+  placeholder: string;
+  teacherOnlyBanner: string;
+  teacherOnlyOn: string;
+  teacherOnlyOff: string;
+  pinnedLabel: string;
+  unpin: string;
+  reply: string;
+  edit: string;
+  deleteMsg: string;
+  pin: string;
+  edited: string;
+  replyingTo: string;
+  editingMsg: string;
+  cancel: string;
+  confirmDelete: string;
+  selectChatHint: string;
+  loading: string;
+}
+
+const CHAT_I18N: Record<AppLang, ChatStrings> = {
+  ru: {
+    chatTitle: 'Чат',
+    close: 'Закрыть чат',
+    back: 'Назад',
+    groupChats: 'Чаты групп',
+    directChats: 'Личные сообщения',
+    newDirectBtn: '+ Написать лично',
+    contactsTitle: 'Написать лично',
+    contactsEmpty: 'В вашей группе пока нет других участников.',
+    teacherBadge: 'Преподаватель',
+    adminBadge: 'Админ',
+    members: 'участн.',
+    emptyRooms: 'У вас пока нет активных чатов. Вступите в группу преподавателя.',
+    emptyMessages: 'Сообщений пока нет. Напишите первым — Ас-саляму алейкум! 👋',
+    placeholder: 'Написать сообщение…',
+    teacherOnlyBanner: '🔒 В этом чате сейчас может писать только преподаватель',
+    teacherOnlyOn: '🔒 Только учитель',
+    teacherOnlyOff: '🔓 Пишут все',
+    pinnedLabel: 'Закреплено',
+    unpin: 'Открепить',
+    reply: 'Ответить',
+    edit: 'Изменить',
+    deleteMsg: 'Удалить',
+    pin: 'Закрепить',
+    edited: 'изм.',
+    replyingTo: 'Ответ для',
+    editingMsg: 'Редактирование сообщения',
+    cancel: 'Отмена',
+    confirmDelete: 'Удалить это сообщение?',
+    selectChatHint: 'Выберите чат слева, чтобы начать общение',
+    loading: 'Загрузка…'
+  },
+  tt: {
+    chatTitle: 'Чат',
+    close: 'Чатны ябу',
+    back: 'Артка',
+    groupChats: 'Төркем чатлары',
+    directChats: 'Шәхси хәбәрләр',
+    newDirectBtn: '+ Шәхси язу',
+    contactsTitle: 'Шәхси хәбәр язу',
+    contactsEmpty: 'Төркемегездә әлегә башка катнашучылар юк.',
+    teacherBadge: 'Укытучы',
+    adminBadge: 'Админ',
+    members: 'катнаш.',
+    emptyRooms: 'Әлегә актив чатлар юк. Укытучы төркеменә кушылыгыз.',
+    emptyMessages: 'Хәбәрләр әлегә юк. Беренче булып языгыз — Әссәламү галәйкүм! 👋',
+    placeholder: 'Хәбәр язу…',
+    teacherOnlyBanner: '🔒 Бу чатта хәзер бары тик укытучы гына яза ала',
+    teacherOnlyOn: '🔒 Бары укытучы',
+    teacherOnlyOff: '🔓 Барысы да яза',
+    pinnedLabel: 'Беркетелгән',
+    unpin: 'Алу',
+    reply: 'Җавап бирү',
+    edit: 'Үзгәртү',
+    deleteMsg: 'Бетерү',
+    pin: 'Беркетү',
+    edited: 'үзг.',
+    replyingTo: 'Җавап:',
+    editingMsg: 'Хәбәрне үзгәртү',
+    cancel: 'Кире кагу',
+    confirmDelete: 'Бу хәбәрне бетерергәме?',
+    selectChatHint: 'Сөйләшү өчен сул яктан чат сайлагыз',
+    loading: 'Йөкләнә…'
+  },
+  uz: {
+    chatTitle: 'Chat',
+    close: 'Chatni yopish',
+    back: 'Orqaga',
+    groupChats: 'Guruh chatlari',
+    directChats: 'Shaxsiy xabarlar',
+    newDirectBtn: '+ Shaxsiy yozish',
+    contactsTitle: 'Shaxsiy xabar yozish',
+    contactsEmpty: 'Guruhingizda hozircha boshqa ishtirokchilar yoʻq.',
+    teacherBadge: 'Ustoz',
+    adminBadge: 'Admin',
+    members: 'aʼzo',
+    emptyRooms: 'Hozircha faol chatlar yoʻq. Ustoz guruhiga qoʻshiling.',
+    emptyMessages: 'Hozircha xabarlar yoʻq. Birinchi boʻlib yozing — Assalomu alaykum! 👋',
+    placeholder: 'Xabar yozish…',
+    teacherOnlyBanner: '🔒 Bu chatda hozir faqat ustoz yozishi mumkin',
+    teacherOnlyOn: '🔒 Faqat ustoz',
+    teacherOnlyOff: '🔓 Hamma yozadi',
+    pinnedLabel: 'Qadalgan',
+    unpin: 'Olib tashlash',
+    reply: 'Javob berish',
+    edit: 'Tahrirlash',
+    deleteMsg: 'Oʻchirish',
+    pin: 'Qadash',
+    edited: 'tahr.',
+    replyingTo: 'Javob:',
+    editingMsg: 'Xabarni tahrirlash',
+    cancel: 'Bekor qilish',
+    confirmDelete: 'Ushbu xabarni oʻchirasizmi?',
+    selectChatHint: 'Suhbatni boshlash uchun chapdan chatni tanlang',
+    loading: 'Yuklanmoqda…'
+  },
+  'uz-Cyrl': {
+    chatTitle: 'Чат',
+    close: 'Чатни ёпиш',
+    back: 'Орқага',
+    groupChats: 'Гуруҳ чатлари',
+    directChats: 'Шахсий хабарлар',
+    newDirectBtn: '+ Шахсий ёзиш',
+    contactsTitle: 'Шахсий хабар ёзиш',
+    contactsEmpty: 'Гуруҳингизда ҳозирча бошқа иштирокчилар йўқ.',
+    teacherBadge: 'Устоз',
+    adminBadge: 'Админ',
+    members: 'аъзо',
+    emptyRooms: 'Ҳозирча фаол чатлар йўқ. Устоз гуруҳига қўшилинг.',
+    emptyMessages: 'Ҳозирча хабарлар йўқ. Биринчи бўлиб ёзинг — Ассалому алайкум! 👋',
+    placeholder: 'Хабар ёзиш…',
+    teacherOnlyBanner: '🔒 Бу чатда ҳозир фақат устоз ёзиши мумкин',
+    teacherOnlyOn: '🔒 Фақат устоз',
+    teacherOnlyOff: '🔓 Ҳамма ёзади',
+    pinnedLabel: 'Қадалган',
+    unpin: 'Олиб ташлаш',
+    reply: 'Жавоб бериш',
+    edit: 'Таҳрирлаш',
+    deleteMsg: 'Ўчириш',
+    pin: 'Қадаш',
+    edited: 'таҳр.',
+    replyingTo: 'Жавоб:',
+    editingMsg: 'Хабарни таҳрирлаш',
+    cancel: 'Бекор қилиш',
+    confirmDelete: 'Ушбу хабарни ўчирасизми?',
+    selectChatHint: 'Суҳбатни бошлаш учун чапдан чатни танланг',
+    loading: 'Юкланмоқда…'
+  },
+  tg: {
+    chatTitle: 'Чат',
+    close: 'Пӯшидани чат',
+    back: 'Бозгашт',
+    groupChats: 'Чатҳои гурӯҳ',
+    directChats: 'Паёмҳои шахсӣ',
+    newDirectBtn: '+ Навиштани шахсӣ',
+    contactsTitle: 'Навиштани паёми шахсӣ',
+    contactsEmpty: 'Дар гурӯҳи шумо ҳанӯз иштирокчиёни дигар нестанд.',
+    teacherBadge: 'Устод',
+    adminBadge: 'Админ',
+    members: 'аъзо',
+    emptyRooms: 'Ҳоло чатҳои фаъол нестанд. Ба гурӯҳи устод ҳамроҳ шавед.',
+    emptyMessages: 'Ҳоло паёме нест. Аввалин шуда нависед — Ассалому алайкум! 👋',
+    placeholder: 'Навиштани паём…',
+    teacherOnlyBanner: '🔒 Дар ин чат ҳоло танҳо устод навишта метавонад',
+    teacherOnlyOn: '🔒 Танҳо устод',
+    teacherOnlyOff: '🔓 Ҳама менависанд',
+    pinnedLabel: 'Часпонида',
+    unpin: 'Бардоштан',
+    reply: 'Посух додан',
+    edit: 'Таҳрир',
+    deleteMsg: 'Нест кардан',
+    pin: 'Часпондан',
+    edited: 'таҳр.',
+    replyingTo: 'Посух ба',
+    editingMsg: 'Таҳрири паём',
+    cancel: 'Бекор кардан',
+    confirmDelete: 'Ин паёмро нест мекунед?',
+    selectChatHint: 'Барои сӯҳбат аз чап чатро интихоб кунед',
+    loading: 'Боркунӣ…'
+  }
+};
+
+export function chatText(lang: AppLang): ChatStrings {
+  return CHAT_I18N[lang] || CHAT_I18N.ru;
+}
