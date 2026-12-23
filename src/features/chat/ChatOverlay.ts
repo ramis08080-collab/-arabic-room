@@ -166,6 +166,8 @@ export interface OpenChatOptions {
   userId: string;
   userName?: string;
   initialRoomId?: string;
+  standalone?: boolean;
+  onSignOutStandalone?: () => void;
   onUnreadChanged: (totalUnread: number) => void;
 }
 
@@ -715,7 +717,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   }
                    <button type="button" class="btn sm" id="chat-new-dm-btn">${esc(L.newDirectBtn)}</button>`
             }
-            <button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
+            ${
+              opts.standalone
+                ? `<button type="button" class="chat-icon-btn" id="chat-standalone-signout" title="Выйти из аккаунта" aria-label="Выйти">⎋</button>`
+                : `<button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+            }
           </div>
         </div>
 
@@ -818,7 +824,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         <main class="chat-main mobile-hidden">
           <div class="chat-topbar">
             <span></span>
-            <button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
+            ${
+              opts.standalone
+                ? ''
+                : `<button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+            }
           </div>
           <div class="chat-feed chat-wallpaper">
             <div class="chat-empty-state">
@@ -1041,7 +1051,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                    </button>`
                 : ''
             }
-            <button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
+            ${
+              opts.standalone
+                ? ''
+                : `<button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+            }
           </div>
         </div>
 
@@ -1405,9 +1419,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       updateScrollDownButton();
     }
 
-    // Close buttons
+    // Close buttons (or standalone sign-out)
     overlay.querySelector('#chat-close-sidebar')?.addEventListener('click', closeChatOverlay);
     overlay.querySelector('#chat-close-main')?.addEventListener('click', closeChatOverlay);
+    overlay.querySelector('#chat-standalone-signout')?.addEventListener('click', () => {
+      if (window.confirm('Выйти из аккаунта?')) {
+        opts.onSignOutStandalone?.();
+      }
+    });
 
     // Search & folder filters
     const searchEl = overlay.querySelector<HTMLInputElement>('#chat-search-input');
@@ -2089,7 +2108,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       if (showMembers) {
         showMembers = false;
         render();
-      } else {
+      } else if (!opts.standalone) {
         closeChatOverlay();
       }
     }
