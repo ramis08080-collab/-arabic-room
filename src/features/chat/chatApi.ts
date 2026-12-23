@@ -160,6 +160,29 @@ export async function createFamilyChat(title: string, memberIds: string[]): Prom
   return String(data);
 }
 
+export interface AdminFamilyChat {
+  room_id: string;
+  title: string;
+  member_ids: string[];
+  member_names: string[];
+  created_at: string;
+}
+
+export async function fetchAdminFamilyChats(): Promise<AdminFamilyChat[]> {
+  const { data, error } = await sb.rpc('admin_list_family_chats');
+  if (error) throw new Error(error.message);
+  return (data || []) as AdminFamilyChat[];
+}
+
+export async function addFamilyChatMembers(roomId: string, memberIds: string[]): Promise<number> {
+  const { data, error } = await sb.rpc('admin_add_family_chat_members', {
+    p_room_id: roomId,
+    p_member_ids: memberIds
+  });
+  if (error) throw new Error(error.message);
+  return Number(data || 0);
+}
+
 export async function fetchChatMessages(roomId: string, limit = 100): Promise<ChatMessage[]> {
   const { data, error } = await sb.rpc('get_chat_messages', { p_room_id: roomId, p_limit: limit });
   if (error) throw new Error(error.message);

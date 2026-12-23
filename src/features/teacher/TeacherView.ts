@@ -2,8 +2,11 @@ import type { CurriculumOverview } from '../../core/api';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
 import {
+  addFamilyChatMembers,
   createFamilyChat,
+  fetchAdminFamilyChats,
   fetchFamilyChatCandidates,
+  type AdminFamilyChat,
   type FamilyChatCandidate
 } from '../chat/chatApi';
 import { mountLiveAudiencePanel } from '../live/LiveAudiencePanel';
@@ -1541,24 +1544,45 @@ export class TeacherView {
     backdrop.className = 'settings-backdrop';
 
     let candidates: FamilyChatCandidate[] = [];
+    let existingChats: AdminFamilyChat[] = [];
+    let mode: 'create' | 'manage' = 'create';
+    let addTargetChatId: string | null = null;
     let loading = true;
     let busy = false;
     let errorMsg: string | null = null;
+    let successMsg: string | null = null;
     let titleDraft = '';
     let searchDraft = '';
     const selectedIds = new Set<string>();
 
     const close = () => backdrop.remove();
 
+    const refreshData = async () => {
+      const [cands, chats] = await Promise.all([
+        fetchFamilyChatCandidates(),
+        fetchAdminFamilyChats()
+      ]);
+      candidates = cands;
+      existingChats = chats;
+    };
+
     const draw = () => {
+      const targetChat = addTargetChatId
+        ? existingChats.find((c) => c.room_id === addTargetChatId) || null
+        : null;
+      const excludeSet = new Set(targetChat?.member_ids || []);
+
       const q = searchDraft.trim().toLowerCase();
+      const basePool = targetChat
+        ? candidates.filter((c) => !excludeSet.has(c.user_id))
+        : candidates;
       const filtered = q
-        ? candidates.filter(
+        ? basePool.filter(
             (c) =>
               c.full_name.toLowerCase().includes(q) ||
               c.group_name.toLowerCase().includes(q)
           )
-        : candidates;
+        : basePool;
       const males = filtered.filter((c) => c.section === 'male');
       const females = filtered.filter((c) => c.section === 'female');
       const others = filtered.filter((c) => c.section !== 'male' && c.section !== 'female');
@@ -1587,9 +1611,9 @@ export class TeacherView {
       };
 
       backdrop.innerHTML = `
-        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Создать семейный чат">
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Семейные чаты">
           <div class="settings-sheet-head">
-            <h2 class="settings-title">👨‍👩‍👧 Семейный чат</h2>
+            <h2 class="settings-title">👨‍👩‍👧 Семейные чаты</h2>
             <button type="button" class="settings-close-btn" id="fam-modal-close" aria-label="Закрыть">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1598,41 +1622,122 @@ export class TeacherView {
             </button>
           </div>
 
+          <div class="row" style="gap:6px;margin-bottom:12px">
+            <button type="button" class="btn sm ${mode === 'create' ? '' : 'outline'}" id="fam-tab-create" style="flex:1">+ Создать новый</button>
+            <button type="button" class="btn sm ${mode === 'manage' ? '' : 'outline'}" id="fam-tab-manage" style="flex:1">Существующие (${existingChats.length})</button>
+          </div>
+
           <p class="small muted" style="margin:0 0 12px;line-height:1.45">
-            🔒 <b>Полная приватность:</b> после создания чат и звонки будут доступны <b>только</b> выбранным членам семьи. Администратор, учителя и другие ученики туда попасть не смогут.
+            🔒 <b>Полная приватность:</b> переписка и звонки доступны <b>только</b> членам семьи — администратор и учителя видят лишь название и состав участников.
           </p>
 
           ${errorMsg ? `<div class="chat-error-bar" style="border-radius:10px;margin-bottom:10px">${esc(errorMsg)}</div>` : ''}
+          ${successMsg ? `<div class="card" style="padding:10px 12px;margin-bottom:10px;border-color:var(--brand);background:var(--brand-soft);font-size:13.5px;font-weight:700">${esc(successMsg)}</div>` : ''}
 
-          <div class="field" style="margin-bottom:10px">
-            <label class="small">Название семейного чата *</label>
-            <input type="text" id="fam-title-input" value="${esc(titleDraft)}" maxlength="80" placeholder="Например: Семья Ахмадовых" style="font-size:16px" />
-          </div>
+          ${
+            mode === 'manage' && !targetChat
+              ? `<div style="max-height:340px;overflow-y:auto;display:grid;gap:10px">
+                   ${
+                     loading
+                       ? `<p class="small muted" style="text-align:center;padding:18px 0">Загрузка…</p>`
+                       : existingChats.length === 0
+                       ? `<p class="small muted" style="text-align:center;padding:18px 0">Семейных чатов пока нет. Создайте первый во вкладке «+ Создать новый».</p>`
+                       : existingChats
+                           .map(
+                             (fc) => `
+                               <div class="card" style="padding:12px 14px">
+                                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+                                   <strong style="font-size:15px">👨‍👩‍👧 ${esc(fc.title)}</strong>
+                                   <button type="button" class="btn outline sm" data-fam-add-to="${fc.room_id}">+ Добавить участника</button>
+                                 </div>
+                                 <div class="small muted">
+                                   Участники (${fc.member_names.length}): ${esc(fc.member_names.join(', ') || '—')}
+                                 </div>
+                               </div>
+                             `
+                           )
+                           .join('')
+                   }
+                 </div>`
+              : `
+                ${
+                  targetChat
+                    ? `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;padding:8px 12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border)">
+                         <span class="small"><b>Добавление в:</b> ${esc(targetChat.title)}</span>
+                         <button type="button" class="btn outline sm" id="fam-back-list">← Назад</button>
+                       </div>`
+                    : `<div class="field" style="margin-bottom:10px">
+                         <label class="small">Название семейного чата *</label>
+                         <input type="text" id="fam-title-input" value="${esc(titleDraft)}" maxlength="80" placeholder="Например: Семья Ахмадовых" style="font-size:16px" />
+                       </div>`
+                }
 
-          <div class="field" style="margin-bottom:8px">
-            <input type="search" id="fam-search-input" value="${esc(searchDraft)}" placeholder="🔍 Поиск ученика по имени или группе…" style="font-size:16px" />
-          </div>
+                <div class="field" style="margin-bottom:8px">
+                  <input type="search" id="fam-search-input" value="${esc(searchDraft)}" placeholder="🔍 Поиск ученика по имени или группе…" style="font-size:16px" />
+                </div>
 
-          <div style="max-height:260px;overflow-y:auto;padding-right:2px;margin-bottom:14px">
-            ${
-              loading
-                ? `<p class="small muted" style="text-align:center;padding:18px 0">Загрузка учеников…</p>`
-                : filtered.length === 0
-                ? `<p class="small muted" style="text-align:center;padding:18px 0">Учеников не найдено</p>`
-                : `${renderList('Мужские группы', males)}${renderList('Женские группы', females)}${renderList('Другие группы', others)}`
-            }
-          </div>
+                <div style="max-height:240px;overflow-y:auto;padding-right:2px;margin-bottom:14px">
+                  ${
+                    loading
+                      ? `<p class="small muted" style="text-align:center;padding:18px 0">Загрузка учеников…</p>`
+                      : filtered.length === 0
+                      ? `<p class="small muted" style="text-align:center;padding:18px 0">Нет доступных учеников</p>`
+                      : `${renderList('Мужские группы', males)}${renderList('Женские группы', females)}${renderList('Другие группы', others)}`
+                  }
+                </div>
 
-          <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
-            <span class="small muted">Выбрано: <b>${selectedIds.size}</b></span>
-            <button type="button" class="btn" id="fam-create-submit" ${busy ? 'disabled' : ''}>
-              ${busy ? 'Создание…' : 'Создать семейный чат'}
-            </button>
-          </div>
+                <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+                  <span class="small muted">Выбрано: <b>${selectedIds.size}</b></span>
+                  <button type="button" class="btn" id="fam-create-submit" ${busy ? 'disabled' : ''}>
+                    ${
+                      busy
+                        ? 'Сохранение…'
+                        : targetChat
+                        ? 'Добавить в семейный чат'
+                        : 'Создать семейный чат'
+                    }
+                  </button>
+                </div>
+              `
+          }
         </div>
       `;
 
       backdrop.querySelector('#fam-modal-close')?.addEventListener('click', close);
+      backdrop.querySelector('#fam-tab-create')?.addEventListener('click', () => {
+        mode = 'create';
+        addTargetChatId = null;
+        selectedIds.clear();
+        errorMsg = null;
+        successMsg = null;
+        draw();
+      });
+      backdrop.querySelector('#fam-tab-manage')?.addEventListener('click', () => {
+        mode = 'manage';
+        addTargetChatId = null;
+        selectedIds.clear();
+        errorMsg = null;
+        successMsg = null;
+        draw();
+      });
+      backdrop.querySelector('#fam-back-list')?.addEventListener('click', () => {
+        addTargetChatId = null;
+        selectedIds.clear();
+        searchDraft = '';
+        errorMsg = null;
+        draw();
+      });
+      backdrop.querySelectorAll<HTMLElement>('[data-fam-add-to]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          addTargetChatId = btn.dataset.famAddTo || null;
+          selectedIds.clear();
+          searchDraft = '';
+          errorMsg = null;
+          successMsg = null;
+          draw();
+        });
+      });
+
       backdrop.querySelector<HTMLInputElement>('#fam-title-input')?.addEventListener('input', (ev) => {
         titleDraft = (ev.target as HTMLInputElement).value;
       });
@@ -1658,6 +1763,32 @@ export class TeacherView {
       });
 
       backdrop.querySelector('#fam-create-submit')?.addEventListener('click', async () => {
+        if (targetChat) {
+          if (selectedIds.size < 1) {
+            errorMsg = 'Выберите хотя бы 1 ученика для добавления';
+            draw();
+            return;
+          }
+          busy = true;
+          errorMsg = null;
+          draw();
+          try {
+            const added = await addFamilyChatMembers(targetChat.room_id, [...selectedIds]);
+            await refreshData();
+            addTargetChatId = null;
+            selectedIds.clear();
+            searchDraft = '';
+            busy = false;
+            successMsg = `✓ В чат «${targetChat.title}» добавлено участников: ${added}`;
+            draw();
+          } catch (err) {
+            busy = false;
+            errorMsg = (err as Error).message;
+            draw();
+          }
+          return;
+        }
+
         const cleanTitle = titleDraft.trim();
         if (cleanTitle.length < 2) {
           errorMsg = 'Введите название чата (минимум 2 символа)';
@@ -1693,7 +1824,7 @@ export class TeacherView {
     draw();
 
     try {
-      candidates = await fetchFamilyChatCandidates();
+      await refreshData();
     } catch (err) {
       errorMsg = (err as Error).message;
     } finally {
