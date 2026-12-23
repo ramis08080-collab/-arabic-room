@@ -60,6 +60,7 @@ interface AppState {
   overview: CurriculumOverview | null;
   progression: ProgressionState | null;
   focusExamId: string | null;
+  autoStartPlacement: boolean;
   selectedLevelId: number | null;
   activeModuleId: number | null;
   activeLesson: LessonBundle | null;
@@ -130,6 +131,7 @@ const state: AppState = {
   overview: null,
   progression: null,
   focusExamId: null,
+  autoStartPlacement: false,
   selectedLevelId: null,
   activeModuleId: null,
   activeLesson: null,
@@ -799,7 +801,10 @@ function render(): void {
       },
       onOpenStudyAll: () => navigateToTab('study', { resetModule: true }),
       onOpenDailyNorm: () => navigateToTab('practice', { practiceSub: 'words' }),
-      onOpenPlacement: () => navigateToTab('exams'),
+      onOpenPlacement: () => {
+        state.autoStartPlacement = true;
+        navigateToTab('exams');
+      },
       onOpenExams: () => navigateToTab('exams'),
       onOpenExamId: handleOpenExamById,
       onPracticeChapterWords: handlePracticeChapterWords,
@@ -873,6 +878,10 @@ function render(): void {
       focusExamId: state.focusExamId,
       onClearFocusExam: () => {
         state.focusExamId = null;
+      },
+      autoStartPlacement: state.autoStartPlacement,
+      onClearAutoStartPlacement: () => {
+        state.autoStartPlacement = false;
       },
       harakatMode: state.profile?.harakat_mode || 'full',
       onRequireSignIn: () => navigateToTab('profile'),

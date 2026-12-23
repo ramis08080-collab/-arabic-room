@@ -32,6 +32,8 @@ export interface ExamsViewOptions {
   progression?: ProgressionState | null;
   focusExamId?: string | null;
   onClearFocusExam?: () => void;
+  autoStartPlacement?: boolean;
+  onClearAutoStartPlacement?: () => void;
   harakatMode: HarakatMode;
   onRequireSignIn: () => void;
   onProfileUpdated: () => Promise<void> | void;
@@ -330,13 +332,11 @@ export class ExamsView {
       const drawHub = (): void => {
         const hasLevel0 = levels.some((l) => l.number === 0);
         const minLvNum = levels[0]?.number ?? (hasLevel0 ? 0 : 1);
-        const placementExam = exams.find((e) => e.scope === 'placement' && e.status === 'published');
         const regularExams = exams.filter((e) => e.scope !== 'placement');
         const visibleExams =
           this.scopeFilter === 'all' ? regularExams : regularExams.filter((e) => e.scope === this.scopeFilter);
 
         const canAuthor = opts.profile?.role === 'admin' || opts.profile?.role === 'teacher';
-        const currentLv = levels.find((l) => l.id === opts.profile?.current_level_id);
 
         const focusedExam = opts.focusExamId ? regularExams.find((e) => e.id === opts.focusExamId) : undefined;
         const focusedGate = focusedExam
@@ -363,39 +363,6 @@ export class ExamsView {
               </div>
               <button type="button" class="btn gold sm" data-start-exam="${esc(focusedExam.id)}">${esc(t('ex_start_now'))}</button>
             </div>
-          `
-              : ''
-          }
-
-          <!-- Карточка Вступительного тестирования (п. 13 ТЗ) -->
-          ${
-            placementExam
-              ? `
-            <section class="hero home-program-hero" style="margin-bottom:22px">
-              <div>
-                <span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
-                  ${esc(t('ex_placement_badge'))} · ${minLvNum}–5
-                </span>
-                <h1 style="margin:8px 0 8px;font-size:clamp(22px,3vw,32px)">
-                  ${esc(t('ex_placement_title'))}
-                </h1>
-                <p style="margin:0 0 14px">
-                  ${esc(t('ex_placement_desc'))}
-                </p>
-                <div class="row">
-                  <button type="button" class="btn gold" id="btn-start-placement">
-                    🧭 ${esc(opts.profile?.placement_completed_at ? t('ex_placement_retake') : t('ex_placement_btn'))}
-                  </button>
-                  ${
-                    currentLv
-                      ? `<span class="badge" style="background:rgba(255,255,255,.18);color:#fff">
-                           ${esc(t('home_cur_level'))}: ${esc(currentLv.title)}
-                         </span>`
-                      : ''
-                  }
-                </div>
-              </div>
-            </section>
           `
               : ''
           }
@@ -597,10 +564,6 @@ export class ExamsView {
           </section>
         `;
 
-        container.querySelector('#btn-start-placement')?.addEventListener('click', () => {
-          if (placementExam) startExamSession(placementExam);
-        });
-
         container.querySelectorAll<HTMLElement>('[data-ex-filter]').forEach((btn) => {
           btn.addEventListener('click', () => {
             this.scopeFilter = (btn.dataset.exFilter as 'all' | ExamScope) || 'all';
@@ -647,6 +610,14 @@ export class ExamsView {
 
       // Синхронизируем локальный кеш при входе
       void sb;
+      if (opts.autoStartPlacement) {
+        opts.onClearAutoStartPlacement?.();
+        const placementExam = exams.find((e) => e.scope === 'placement' && e.status === 'published');
+        if (placementExam) {
+          await startExamSession(placementExam);
+          return;
+        }
+      }
       drawHub();
     } catch (err) {
       container.innerHTML = `<div class="card"><p style="color:var(--danger)">${esc(t('ex_load_err'))}: ${esc(
