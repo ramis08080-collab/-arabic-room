@@ -260,7 +260,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   document.body.appendChild(miniBar);
 
   const room = new Room({
-    adaptiveStream: true,
+    adaptiveStream: false,
     dynacast: true,
     audioCaptureDefaults: {
       echoCancellation: true,
@@ -300,6 +300,18 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   audioHost.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
   overlay.appendChild(audioHost);
   const attachedAudioEls = new Map<string, HTMLAudioElement>();
+  const attachedVideoEls: Array<{ track: Track; el: HTMLVideoElement }> = [];
+
+  const detachAllVideos = () => {
+    for (const item of attachedVideoEls) {
+      try {
+        item.track.detach(item.el);
+      } catch {
+        // ignore
+      }
+    }
+    attachedVideoEls.length = 0;
+  };
 
   const unlockAudioPlayback = () => {
     void room.startAudio().catch(() => {});
@@ -343,6 +355,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
       timerId = null;
     }
     window.removeEventListener('beforeunload', onBeforeUnload);
+    detachAllVideos();
     try {
       await room.disconnect(true);
     } catch {
@@ -425,6 +438,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
     if (hasVideo && camPub?.track) {
       const videoEl = camPub.track.attach() as HTMLVideoElement;
+      attachedVideoEls.push({ track: camPub.track, el: videoEl });
       videoEl.autoplay = true;
       videoEl.playsInline = true;
       if (isLocal) {
@@ -451,6 +465,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
   const renderCallUi = () => {
     if (destroyed) return;
+    detachAllVideos();
     const remotes = Array.from(room.remoteParticipants.values());
     const totalCount = remotes.length + (room.state === ConnectionState.Connected ? 1 : 0);
 
