@@ -479,9 +479,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           if (typingNames.length > 0) {
             subEl.innerHTML = `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`;
           } else {
+            const hideDuplicateRoleSub =
+              room.kind === 'direct' && (room.peer_role === 'admin' || room.peer_role === 'teacher');
             subEl.textContent =
-              room.kind === 'group'
+              room.kind === 'group' || room.kind === 'peer_group'
                 ? `${room.member_count} ${L.members} · ${room.subtitle}`
+                : hideDuplicateRoleSub
+                ? ''
                 : room.subtitle;
           }
         }
