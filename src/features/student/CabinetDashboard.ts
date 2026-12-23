@@ -106,7 +106,7 @@ export async function mountStudentCabinetDashboard(
 
   const xpHistory = (xpRes.data ?? []) as XpEntry[];
   const todayXp = xpHistory.filter((x) => x.day === todayStr).reduce((acc, x) => acc + x.amount, 0);
-  const normDoneToday = Boolean((dayRes.data as { completed_at?: string | null } | null)?.completed_at);
+  void dayRes;
 
   const curLevel =
     ov?.levels.find((lv) => lv.id === p?.current_level_id) ||
@@ -118,10 +118,6 @@ export async function mountStudentCabinetDashboard(
     ov?.modules.find((m) => m.level_id === curLevel?.id) ||
     null;
 
-  // Персональная рекомендация (строго среди открытых уроков)
-  const prog = opts.progression ?? null;
-  const openLessons = prog ? allLessons.filter((l) => prog.unlockedLessonIds.has(l.id)) : allLessons;
-  const nextUnfinishedLesson = openLessons.find((l) => !completedLessonIds.has(l.id)) || openLessons[0] || null;
   const lg = settingsManager.prefs.lang;
   const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
   const sourceLabel = (src: string): string => {
@@ -133,40 +129,6 @@ export async function mountStudentCabinetDashboard(
     if (src === 'hw') return t('src_hw');
     return SOURCE_LABELS[src] || src;
   };
-
-  let recBadge = t('prof_rec');
-  let recTitle = t('home_continue');
-  let recDesc = t('prac_sub');
-  let recBtnLabel = `${t('nav_study')} →`;
-  let recAction: () => void = () => opts.onOpenTab('study');
-
-  if (!p?.placement_completed_at) {
-    recBadge = t('home_placement');
-    recTitle = t('home_rec_start_title');
-    recDesc = t('home_rec_start_desc');
-    recBtnLabel = t('home_rec_start_cta');
-    recAction = () => opts.onOpenTab('exams');
-  } else if (!p?.daily_goal || !normDoneToday) {
-    recBadge = t('home_daily_norm');
-    recTitle = p?.daily_goal
-      ? t('home_rec_daily_title').replace('{n}', String(p.daily_goal))
-      : t('home_rec_daily_setup');
-    recDesc = t('home_rec_daily_desc');
-    recBtnLabel = t('home_rec_daily_cta');
-    recAction = () => opts.onOpenTab('practice');
-  } else if (nextUnfinishedLesson && !completedLessonIds.has(nextUnfinishedLesson.id)) {
-    recBadge = t('home_next_step');
-    recTitle = nextUnfinishedLesson.title;
-    recDesc = t('home_upcoming_sub');
-    recBtnLabel = t('home_continue_lesson');
-    recAction = () => opts.onOpenLesson(nextUnfinishedLesson);
-  } else {
-    recBadge = t('nav_exams');
-    recTitle = t('ex_filter_all');
-    recDesc = t('ex_placement_title');
-    recBtnLabel = `${t('nav_exams')} →`;
-    recAction = () => opts.onOpenTab('exams');
-  }
 
   // Система достижений ученика (п. 2 ТЗ — Профиль: Достижения)
   const milestones: Array<{ title: string; sub: string; unlocked: boolean }> = [
@@ -299,18 +261,6 @@ export async function mountStudentCabinetDashboard(
       </div>
     </section>
 
-    <!-- Персональная рекомендация -->
-    <section class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
-      <div class="row" style="justify-content:space-between;gap:12px">
-        <div>
-          <span class="badge ok">${esc(recBadge)}</span>
-          <h3 style="margin:8px 0 4px">${esc(recTitle)}</h3>
-          <p class="small muted" style="margin:0">${esc(recDesc)}</p>
-        </div>
-        <button type="button" class="btn gold sm" id="cab-rec-btn">${esc(recBtnLabel)}</button>
-      </div>
-    </section>
-
     <!-- Учебные группы преподавателя и домашние задания -->
     <div id="student-groups-hw-slot"></div>
 
@@ -364,7 +314,6 @@ export async function mountStudentCabinetDashboard(
   slot.querySelector('#prof-open-settings')?.addEventListener('click', opts.onOpenSettings);
   slot.querySelector('#prof-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
   slot.querySelector('#prof-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
-  slot.querySelector('#cab-rec-btn')?.addEventListener('click', recAction);
   slot.querySelector('#cab-history-more')?.addEventListener('click', (ev) => {
     slot.querySelectorAll<HTMLElement>('[data-hist-extra="1"]').forEach((row) => {
       row.style.display = '';
