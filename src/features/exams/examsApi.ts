@@ -229,6 +229,20 @@ export async function deleteCustomExam(examId: string): Promise<void> {
   if (error) throw error;
 }
 
+export async function countExamPoolQuestions(
+  levelId: number | null,
+  moduleId: number | null,
+  chapterId: number | null
+): Promise<number> {
+  const { data, error } = await sb.rpc('count_exam_pool_questions', {
+    p_level_id: levelId,
+    p_module_id: moduleId,
+    p_chapter_id: chapterId
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 // Ступенчатый расчёт рекомендованного уровня (0..5 или 1..5, если Уровень 0 отключён)
 export function evaluatePlacementDiagnostic(
   questions: Exercise[],

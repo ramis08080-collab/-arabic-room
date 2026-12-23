@@ -19,6 +19,7 @@ import {
 } from '../teacher/teacherApi';
 import {
   applyRecommendedLevel,
+  countExamPoolQuestions,
   createCustomExam,
   deleteCustomExam,
   evaluatePlacementDiagnostic,
@@ -511,8 +512,9 @@ export class ExamsView {
                 </div>
                 <div class="grid" style="margin-top:0">
                   <div class="field">
-                    <label class="small">Кол-во случайных вопросов</label>
-                    <input name="question_count" type="number" min="3" max="40" value="10" required />
+                    <label class="small">Кол-во случайных вопросов (до 100)</label>
+                    <input name="question_count" id="ex-create-qcount" type="number" min="3" max="100" value="10" required />
+                    <div id="ex-pool-hint" class="small muted" style="margin-top:4px">Подсчёт доступных вопросов…</div>
                   </div>
                   <div class="field">
                     <label class="small">Лимит времени (мин.)</label>
@@ -685,17 +687,52 @@ export class ExamsView {
         const exLvSel = container.querySelector<HTMLSelectElement>('#ex-create-level');
         const exModSel = container.querySelector<HTMLSelectElement>('#ex-create-module');
         const exChSel = container.querySelector<HTMLSelectElement>('#ex-create-chapter');
+        const exQInput = container.querySelector<HTMLInputElement>('#ex-create-qcount');
+        const exPoolHint = container.querySelector<HTMLElement>('#ex-pool-hint');
+
+        const refreshPoolHint = async (): Promise<void> => {
+          if (!exPoolHint || !exQInput) return;
+          const lvId = Number(exLvSel?.value || 0) || null;
+          const modId = Number(exModSel?.value || 0) || null;
+          const chId = Number(exChSel?.value || 0) || null;
+          exPoolHint.textContent = 'Подсчёт доступных вопросов…';
+          try {
+            const available = await countExamPoolQuestions(lvId, modId, chId);
+            const maxAllowed = Math.max(3, Math.min(100, available));
+            exQInput.max = String(maxAllowed);
+            if (available > 0 && Number(exQInput.value) > maxAllowed) {
+              exQInput.value = String(maxAllowed);
+            }
+            if (available === 0) {
+              exPoolHint.innerHTML = `<span style="color:var(--danger)">В выбранной области пока нет опубликованных вопросов.</span>`;
+            } else if (available >= 100) {
+              exPoolHint.innerHTML = `Доступно вопросов: <b style="color:var(--ok)">${available}</b> (можно задать до 100)`;
+            } else {
+              exPoolHint.innerHTML = `Доступно вопросов: <b style="color:var(--brand)">${available}</b> (максимум здесь: ${available})`;
+            }
+          } catch {
+            exPoolHint.textContent = 'Можно задать от 3 до 100 вопросов.';
+          }
+        };
+
+        if (canAuthor) void refreshPoolHint();
 
         exLvSel?.addEventListener('change', () => {
           const lvId = Number(exLvSel.value) || null;
           if (exModSel) exModSel.innerHTML = buildModuleOptions(lvId);
           if (exChSel) exChSel.innerHTML = buildChapterOptions(lvId, null);
+          void refreshPoolHint();
         });
 
         exModSel?.addEventListener('change', () => {
           const lvId = Number(exLvSel?.value || 0) || null;
           const modId = Number(exModSel.value) || null;
           if (exChSel) exChSel.innerHTML = buildChapterOptions(lvId, modId);
+          void refreshPoolHint();
+        });
+
+        exChSel?.addEventListener('change', () => {
+          void refreshPoolHint();
         });
 
         container.querySelectorAll<HTMLElement>('[data-del-exam]').forEach((btn) => {
