@@ -518,6 +518,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let callsFilter: 'all' | 'missed' = 'all';
   let callsEditMode = false;
   let clearCallsConfirmOpen = false;
+  let pendingGroupCallConfirm: {
+    roomId: string;
+    roomTitle: string;
+    callType: 'audio' | 'video';
+    refreshHistory?: boolean;
+  } | null = null;
   let showNewCallPicker = false;
   let canCreatePeerGroup = false;
   let showCreatePeerModal = false;
@@ -2381,6 +2387,21 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${renderConversation()}
       </div>
       ${
+        pendingGroupCallConfirm
+          ? `<div class="tg-ctx-backdrop" id="tg-group-call-backdrop">
+               <div class="tg-clear-card">
+                 <div class="chat-avatar tg-avatar-lg" style="width:64px;height:64px;font-size:26px;margin:0 auto 14px;background:var(--brand);color:#fff;border-color:transparent">👥</div>
+                 <h3 class="tg-clear-title">Позвонить в группу?</h3>
+                 <p class="tg-clear-sub">Вы точно хотите позвонить в группу «<strong>${esc(pendingGroupCallConfirm.roomTitle)}</strong>»?</p>
+                 <div class="tg-clear-actions">
+                   <button type="button" class="tg-wheel-save-btn" style="height:46px" id="tg-confirm-group-call">📞 Позвонить</button>
+                   <button type="button" class="tg-clear-btn" id="tg-cancel-group-call">${esc(chatText(settingsManager.prefs.lang).cancel)}</button>
+                 </div>
+               </div>
+             </div>`
+          : ''
+      }
+      ${
         showAppearanceModal
           ? (() => {
               const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -2878,10 +2899,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         const title = foundRoom?.title || btn.dataset.callTitle || 'Звонок';
         const isGrp = foundRoom ? foundRoom.kind !== 'direct' : btn.dataset.callGroup === '1';
         showNewCallPicker = false;
+        if (isGrp) {
+          pendingGroupCallConfirm = { roomId: rid, roomTitle: title, callType: 'audio', refreshHistory: true };
+          render();
+          return;
+        }
         void startAndOpenCall({
           roomId: rid,
           roomTitle: title,
-          isGroup: isGrp,
+          isGroup: false,
           callType: 'audio',
           onEnded: () => {
             void refreshActiveCalls();
@@ -2891,6 +2917,37 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           errorBanner = (err as Error).message;
           render();
         });
+      });
+    });
+
+    overlay.querySelector('#tg-group-call-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget) {
+        pendingGroupCallConfirm = null;
+        render();
+      }
+    });
+    overlay.querySelector('#tg-cancel-group-call')?.addEventListener('click', () => {
+      pendingGroupCallConfirm = null;
+      render();
+    });
+    overlay.querySelector('#tg-confirm-group-call')?.addEventListener('click', () => {
+      const target = pendingGroupCallConfirm;
+      if (!target) return;
+      pendingGroupCallConfirm = null;
+      render();
+      void startAndOpenCall({
+        roomId: target.roomId,
+        roomTitle: target.roomTitle,
+        isGroup: true,
+        callType: target.callType,
+        onEnded: () => {
+          void refreshActiveCalls();
+          if (target.refreshHistory) void loadCallHistory();
+          if (activeRoomId) void loadMessages(activeRoomId, true, false);
+        }
+      }).catch((err) => {
+        errorBanner = (err as Error).message;
+        render();
       });
     });
 
@@ -2979,10 +3036,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     overlay.querySelector('#chat-call-audio')?.addEventListener('click', () => {
       const room = getActiveRoom();
       if (!room) return;
+      if (room.kind !== 'direct') {
+        pendingGroupCallConfirm = { roomId: room.room_id, roomTitle: room.title, callType: 'audio' };
+        render();
+        return;
+      }
       void startAndOpenCall({
         roomId: room.room_id,
         roomTitle: room.title,
-        isGroup: room.kind !== 'direct',
+        isGroup: false,
         callType: 'audio',
         onEnded: () => {
           void refreshActiveCalls();
@@ -2997,10 +3059,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     overlay.querySelector('#chat-call-video')?.addEventListener('click', () => {
       const room = getActiveRoom();
       if (!room) return;
+      if (room.kind !== 'direct') {
+        pendingGroupCallConfirm = { roomId: room.room_id, roomTitle: room.title, callType: 'video' };
+        render();
+        return;
+      }
       void startAndOpenCall({
         roomId: room.room_id,
         roomTitle: room.title,
-        isGroup: room.kind !== 'direct',
+        isGroup: false,
         callType: 'video',
         onEnded: () => {
           void refreshActiveCalls();
