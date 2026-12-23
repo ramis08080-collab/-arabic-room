@@ -121,14 +121,14 @@ const ICON_TAB_SETTINGS = `
 `;
 
 const ICON_VOICE_PLAY = `
-<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px" aria-hidden="true">
-  <path d="M6.5 4.25a1.5 1.5 0 0 1 2.26-1.29l11.5 7.75a1.5 1.5 0 0 1 0 2.58l-11.5 7.75A1.5 1.5 0 0 1 6.5 19.75V4.25z"/>
+<svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px" aria-hidden="true">
+  <path d="M5.5 3.8a1.65 1.65 0 0 1 2.48-1.42l12.6 8.2a1.65 1.65 0 0 1 0 2.84l-12.6 8.2A1.65 1.65 0 0 1 5.5 20.2V3.8z"/>
 </svg>`;
 
 const ICON_VOICE_PAUSE = `
-<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-  <rect x="6" y="4.5" width="4.4" height="15" rx="1.8"/>
-  <rect x="13.6" y="4.5" width="4.4" height="15" rx="1.8"/>
+<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <rect x="5.5" y="4" width="4.8" height="16" rx="1.9"/>
+  <rect x="13.7" y="4" width="4.8" height="16" rx="1.9"/>
 </svg>`;
 
 function buildVoiceWaveBars(seedId: string): string {

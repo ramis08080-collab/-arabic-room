@@ -4350,8 +4350,8 @@ html[data-theme='dark'] .chat-bubble.mine .chat-msg-check.is-read {
 }
 
 .chat-voice-play {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
   background: #0088ff;
