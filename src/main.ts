@@ -24,7 +24,7 @@ import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domai
 import { AdminView } from './features/admin/AdminView';
 import { fetchTotalUnreadChatCount, subscribeChatRealtime } from './features/chat/chatApi';
 import { startGlobalIncomingCallWatcher } from './features/chat/CallModal';
-import { closeChatOverlay, ICON_CHAT, openChatOverlay } from './features/chat/ChatOverlay';
+import { closeChatOverlay, openChatOverlay } from './features/chat/ChatOverlay';
 import { ExamsView } from './features/exams/ExamsView';
 import { mountHomeView, rememberLastOpenedLesson } from './features/home/HomeView';
 import { LiveClassroomView } from './features/live/LiveClassroomView';
@@ -61,7 +61,7 @@ let chatBadgeUnsub: (() => void) | null = null;
 function updateChatBadgeDom(cnt: number): void {
   const chatBtn = document.getElementById('chat-open-btn');
   if (chatBtn) {
-    chatBtn.innerHTML = `${ICON_CHAT}${cnt > 0 ? `<span class="bell-badge">${cnt > 99 ? '99+' : cnt}</span>` : ''}`;
+    chatBtn.innerHTML = `<span class="chat-pill-label">Чат</span>${cnt > 0 ? `<span class="bell-badge">${cnt > 99 ? '99+' : cnt}</span>` : ''}`;
   }
 }
 
@@ -651,7 +651,7 @@ function render(): void {
         ${
           state.userId && !hideAppChrome && hasGroupFeatures
             ? `<button type="button" class="bell-btn" id="chat-open-btn" title="Чат" aria-label="Чат">
-                 ${ICON_CHAT}
+                 <span class="chat-pill-label">Чат</span>
                  ${
                    state.unreadChat > 0
                      ? `<span class="bell-badge">${state.unreadChat > 99 ? '99+' : state.unreadChat}</span>`

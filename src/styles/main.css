@@ -356,6 +356,13 @@ button:disabled {
   }
 }
 
+.chat-pill-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .bell-badge {
   min-width: 20px;
   height: 20px;
