@@ -641,14 +641,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           if (typingNames.length > 0) {
             subEl.innerHTML = `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`;
           } else {
-            const hideDuplicateRoleSub =
-              room.kind === 'direct' && (room.peer_role === 'admin' || room.peer_role === 'teacher');
-            subEl.textContent =
-              room.kind === 'group' || room.kind === 'peer_group'
-                ? `${room.member_count} ${L.members} · ${room.subtitle}`
-                : hideDuplicateRoleSub
-                ? ''
-                : room.subtitle;
+            const hideSub =
+              room.kind === 'group' ||
+              room.kind === 'peer_group' ||
+              (room.kind === 'direct' && (room.peer_role === 'admin' || room.peer_role === 'teacher'));
+            subEl.textContent = hideSub ? '' : room.subtitle;
           }
         }
       }
@@ -1756,17 +1753,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       })
       .join('');
 
-    const hideDuplicateRoleSub =
-      room.kind === 'direct' &&
-      isTeacherPeer &&
-      (room.peer_role === 'admin' || room.peer_role === 'teacher');
+    const hideHeaderSub =
+      isAnyGroup ||
+      (room.kind === 'direct' &&
+        isTeacherPeer &&
+        (room.peer_role === 'admin' || room.peer_role === 'teacher'));
 
     const subTextHtml =
       typingNames.length > 0
         ? `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`
-        : isAnyGroup
-        ? `${room.member_count} ${esc(L.members)} · ${esc(room.subtitle)}`
-        : hideDuplicateRoleSub
+        : hideHeaderSub
         ? ''
         : esc(room.subtitle);
 
