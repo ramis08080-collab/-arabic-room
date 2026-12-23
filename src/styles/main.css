@@ -6657,3 +6657,49 @@ html[data-theme='dark'] .tg-wheel-highlight {
 .tg-wheel-save-btn:disabled {
   opacity: 0.6;
 }
+
+/* Telegram-style Calls Edit Mode (Blue Done Check + Red Minus Circles) */
+.tg-calls-done-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: #0088ff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 136, 255, 0.36);
+  transition: transform 0.12s ease;
+}
+.tg-calls-done-btn:active {
+  transform: scale(0.92);
+}
+
+.tg-call-del-minus {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: #ff3b30;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(255, 59, 48, 0.35);
+  transition: transform 0.12s ease;
+}
+.tg-call-del-minus:active {
+  transform: scale(0.88);
+}
+
+.tg-call-row.editing {
+  cursor: default;
+}

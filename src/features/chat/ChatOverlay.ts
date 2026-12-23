@@ -46,8 +46,10 @@ import {
   startAndOpenCall
 } from './CallModal';
 import {
+  clearMyCallHistory,
   fetchActiveChatCalls,
   fetchCallHistory,
+  hideCallHistoryItem,
   subscribeChatCallsRealtime,
   type ActiveChatCall,
   type CallHistoryItem
@@ -514,6 +516,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let callHistory: CallHistoryItem[] = [];
   let loadingCallHistory = false;
   let callsFilter: 'all' | 'missed' = 'all';
+  let callsEditMode = false;
+  let clearCallsConfirmOpen = false;
   let showNewCallPicker = false;
   let canCreatePeerGroup = false;
   let showCreatePeerModal = false;
@@ -1134,7 +1138,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         <div class="chat-topbar tg-list-topbar">
           <div style="min-width:44px;display:flex;align-items:center">
             ${
-              isSettingsTab || isContactsTab || isCallsTab
+              isCallsTab
+                ? callsEditMode
+                  ? `<button type="button" class="tg-calls-done-btn" id="tg-calls-done-btn" title="Готово" aria-label="Готово">
+                       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                     </button>`
+                  : `<button type="button" class="tg-header-pill-btn" id="tg-calls-edit-btn">Изм.</button>`
+                : isSettingsTab || isContactsTab
                 ? `<button type="button" class="chat-icon-btn" id="chat-subtab-back" title="${esc(L.back)}" aria-label="${esc(L.back)}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>`
                 : canCreatePeerGroup
                 ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">+ Гр.</button>`
@@ -1152,13 +1162,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           <div style="min-width:44px;display:flex;align-items:center;justify-content:flex-end;gap:6px">
             ${
               isCallsTab
-                ? `<button type="button" class="tg-compose-fab" id="chat-new-call-fab" title="Новый звонок" aria-label="Новый звонок">${ICON_NEW_CALL}</button>`
+                ? callsEditMode
+                  ? `<button type="button" class="tg-header-pill-btn" id="tg-calls-clear-all-btn" ${callHistory.length === 0 ? 'disabled' : ''}>Удалить все</button>`
+                  : `<button type="button" class="tg-compose-fab" id="chat-new-call-fab" title="Новый звонок" aria-label="Новый звонок">${ICON_NEW_CALL}</button>`
                 : !isSettingsTab
                 ? `<button type="button" class="tg-compose-fab" id="chat-new-dm-btn" title="${esc(L.newDirectBtn)}" aria-label="${esc(L.newDirectBtn)}">${ICON_COMPOSE}</button>`
                 : ''
             }
             ${
-              opts.standalone
+              opts.standalone || (isCallsTab && callsEditMode)
                 ? ''
                 : `<button type="button" class="chat-close-pill chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">${esc(L.close)}</button>`
             }
@@ -1480,7 +1492,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                              const isMissed = c.direction === 'incoming' && c.status === 'missed';
                              const isGrp = c.room_kind !== 'direct';
                              return `
-                               <button type="button" class="tg-call-row" data-call-room="${c.room_id}" data-call-title="${esc(c.title)}" data-call-group="${isGrp ? '1' : '0'}">
+                               <div class="tg-call-row ${callsEditMode ? 'editing' : ''}" ${callsEditMode ? '' : `data-call-room="${c.room_id}" data-call-title="${esc(c.title)}" data-call-group="${isGrp ? '1' : '0'}"`} role="button" tabindex="0">
+                                 ${
+                                   callsEditMode
+                                     ? `<button type="button" class="tg-call-del-minus" data-del-call="${c.id}" title="Удалить запись" aria-label="Удалить запись">−</button>`
+                                     : ''
+                                 }
                                  <span class="tg-call-dir-ic ${isMissed ? 'missed' : ''}" aria-hidden="true">${c.direction === 'outgoing' ? '↗' : '↙'}</span>
                                  <div class="chat-avatar ${!isGrp && c.peer_id && avatarCache.has(c.peer_id) ? 'has-photo' : ''}" style="background:${tone.bg};color:${tone.fg};border-color:transparent">${isGrp ? '👥' : avatarHtml(c.peer_id, initials(c.title))}</div>
                                  <div class="tg-call-row-meta">
@@ -1488,7 +1505,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                                    <div class="tg-call-row-sub">${esc(formatCallMeta(c))}</div>
                                  </div>
                                  <span class="tg-call-row-time">${esc(formatShortTime(c.started_at))}</span>
-                               </button>
+                               </div>
                              `;
                            })
                            .join('')
@@ -1553,6 +1570,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             <span>Настройки</span>
           </button>
         </nav>
+        ${
+          clearCallsConfirmOpen
+            ? `<div class="tg-ctx-backdrop" id="tg-clear-calls-backdrop">
+                 <div class="tg-clear-card">
+                   <h3 class="tg-clear-title">Удалить историю звонков?</h3>
+                   <p class="tg-clear-sub">Все недавние звонки будут удалены из вашего списка.</p>
+                   <div class="tg-clear-actions">
+                     <button type="button" class="tg-clear-btn danger" id="tg-clear-calls-confirm">Удалить все</button>
+                     <button type="button" class="tg-clear-btn" id="tg-clear-calls-cancel">${esc(L.cancel)}</button>
+                   </div>
+                 </div>
+               </div>`
+            : ''
+        }
       </aside>
     `;
   };
@@ -2785,6 +2816,59 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     };
     overlay.querySelector('#chat-new-call-row')?.addEventListener('click', toggleNewCallPicker);
     overlay.querySelector('#chat-new-call-fab')?.addEventListener('click', toggleNewCallPicker);
+
+    overlay.querySelector('#tg-calls-edit-btn')?.addEventListener('click', () => {
+      callsEditMode = true;
+      showNewCallPicker = false;
+      render();
+    });
+    overlay.querySelector('#tg-calls-done-btn')?.addEventListener('click', () => {
+      callsEditMode = false;
+      clearCallsConfirmOpen = false;
+      render();
+    });
+    overlay.querySelector('#tg-calls-clear-all-btn')?.addEventListener('click', () => {
+      if (callHistory.length === 0) return;
+      clearCallsConfirmOpen = true;
+      render();
+    });
+    overlay.querySelector('#tg-clear-calls-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget) {
+        clearCallsConfirmOpen = false;
+        render();
+      }
+    });
+    overlay.querySelector('#tg-clear-calls-cancel')?.addEventListener('click', () => {
+      clearCallsConfirmOpen = false;
+      render();
+    });
+    overlay.querySelector('#tg-clear-calls-confirm')?.addEventListener('click', async () => {
+      clearCallsConfirmOpen = false;
+      callsEditMode = false;
+      try {
+        await clearMyCallHistory();
+        callHistory = [];
+        render();
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-del-call]').forEach((btn) => {
+      btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const cid = btn.dataset.delCall;
+        if (!cid) return;
+        callHistory = callHistory.filter((c) => c.id !== cid);
+        render();
+        try {
+          await hideCallHistoryItem(cid);
+        } catch (err) {
+          errorBanner = (err as Error).message;
+          render();
+        }
+      });
+    });
 
     overlay.querySelectorAll<HTMLElement>('[data-call-room]').forEach((btn) => {
       btn.addEventListener('click', () => {

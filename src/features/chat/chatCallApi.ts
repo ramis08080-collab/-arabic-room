@@ -113,6 +113,16 @@ export async function fetchActiveChatCalls(): Promise<ActiveChatCall[]> {
   return (data || []) as ActiveChatCall[];
 }
 
+export async function hideCallHistoryItem(callId: string): Promise<void> {
+  const { error } = await sb.rpc('hide_call_history_item', { p_call_id: callId });
+  if (error) throw new Error(error.message);
+}
+
+export async function clearMyCallHistory(): Promise<void> {
+  const { error } = await sb.rpc('clear_my_call_history');
+  if (error) throw new Error(error.message);
+}
+
 export async function fetchLiveKitCallToken(roomId: string): Promise<LiveKitTokenResponse> {
   const { data, error } = await sb.functions.invoke('livekit-call-token', {
     body: { room_id: roomId }
