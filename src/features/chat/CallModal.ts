@@ -239,6 +239,9 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   const overlay = document.createElement('div');
   overlay.id = CALL_OVERLAY_ID;
   overlay.className = 'call-overlay tg-call';
+  overlay.addEventListener('pointerdown', () => {
+    void room.startAudio().catch(() => {});
+  });
   document.body.appendChild(overlay);
 
   const miniBar = document.createElement('button');
@@ -612,6 +615,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
   room.on(RoomEvent.TrackSubscribed, () => {
     syncRemoteAudio();
+    void room.startAudio().catch(() => {});
     renderCallUi();
   });
 
@@ -665,6 +669,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
     await room.connect(url, token);
     hasJoinedLiveKit = true;
+    void room.startAudio().catch(() => {});
     if (destroyed) {
       unsubCallStatus();
       await room.disconnect(true);
