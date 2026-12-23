@@ -330,11 +330,14 @@ button:disabled {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.gear-btn:hover,
-.bell-btn:hover {
-  border-color: var(--gold);
+@media (hover: hover) {
+  .gear-btn:hover,
+  .bell-btn:hover {
+    border-color: var(--gold);
+  }
 }
 
 .bell-badge {
