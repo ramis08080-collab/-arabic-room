@@ -200,6 +200,19 @@ function openSettingsModal(): void {
       }
       render();
     },
+    onSignOut: async () => {
+      await sb.auth.signOut();
+      state.userId = null;
+      state.userEmail = null;
+      state.profile = null;
+      state.overview = null;
+      state.progression = null;
+      state.activeLesson = null;
+      state.activeSkill = null;
+      state.unreadNotifications = 0;
+      state.flash = uiText(settingsManager.prefs.lang, 'auth_signed_out');
+      render();
+    },
     onAccountDeleted: async () => {
       state.userId = null;
       state.userEmail = null;

@@ -199,6 +199,7 @@ class SettingsManager {
     profile: Profile | null;
     onProfileNameUpdated: (newName: string) => void;
     onLanguageChanged?: (newLang: AppLang) => Promise<void> | void;
+    onSignOut?: () => Promise<void> | void;
     onAccountDeleted?: () => Promise<void> | void;
   }): Promise<void> {
     this.closeModal();
@@ -405,6 +406,11 @@ class SettingsManager {
           ${statusFlash ? `<div class="settings-flash">${esc(statusFlash)}</div>` : ''}
 
           <button type="button" class="btn gold settings-done-btn" id="settings-done">${esc(t('set_done'))}</button>
+          ${
+            opts.userId && opts.onSignOut
+              ? `<button type="button" class="btn outline sm" id="settings-signout" style="width:100%;margin-top:10px;border-color:var(--border);color:var(--ink-soft)">${esc(t('prof_sign_out'))}</button>`
+              : ''
+          }
           <div style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px">
             <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">
               ${esc(t('auth_privacy'))}
@@ -575,6 +581,21 @@ class SettingsManager {
         if (opts.onAccountDeleted) {
           await opts.onAccountDeleted();
         }
+      });
+
+      backdrop.querySelector('#settings-signout')?.addEventListener('click', async () => {
+        if (!opts.onSignOut) return;
+        const confirmByLang: Record<AppLang, string> = {
+          ru: 'Вы уверены, что хотите выйти из аккаунта?',
+          tt: 'Аккаунттан чыгарга телисезме?',
+          uz: 'Hisobingizdan chiqishga ishonchingiz komilmi?',
+          'uz-Cyrl': 'Ҳисобингиздан чиқишга ишончингиз комилми?',
+          tg: 'Оё мутмаинед, ки аз ҳисоб баромадан мехоҳед?'
+        };
+        const msg = confirmByLang[this.prefs.lang] || confirmByLang.ru;
+        if (!window.confirm(msg)) return;
+        this.closeModal();
+        await opts.onSignOut();
       });
 
       backdrop.querySelector('#settings-done')?.addEventListener('click', () => this.closeModal());

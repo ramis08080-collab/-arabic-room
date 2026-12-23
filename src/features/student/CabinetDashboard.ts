@@ -5,7 +5,7 @@ import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
 import { ICON_NAV_ADMIN, ICON_NAV_TEACHER } from '../../ui/navIcons';
-import { ICON_GEAR, settingsManager } from '../settings/SettingsManager';
+import { settingsManager } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
 import { mountStudentHomeworkSection } from './StudentHomeworkSection';
 
@@ -147,28 +147,19 @@ export async function mountStudentCabinetDashboard(
   slot.innerHTML = `
     ${opts.flash ? `<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${esc(opts.flash)}</div>` : ''}
 
-    <!-- Шапка профиля и настройки -->
+    <!-- Шапка профиля -->
     <section class="card" style="margin-bottom:16px">
-      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
-        <div>
-          <div class="row" style="gap:8px">
-            <span class="badge ok">${esc(p?.study_mode === 'group' ? t('prof_mode_group') : t('prof_mode_solo'))}</span>
-            <span class="badge">${esc(roleText)}</span>
-          </div>
-          <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,28px)">${esc(p?.full_name || opts.userEmail)}</h1>
-          <p class="small muted" style="margin:0">${esc(opts.userEmail)}</p>
-          <p class="small muted" style="margin:4px 0 0">
-            ${esc(t('home_cur_level'))}: <b style="color:var(--ink)">${esc(curLevel?.title || 'L1')}</b>
-            ${curModule ? ` · ${esc(t('study_module_word'))}: <b style="color:var(--ink)">${esc(curModule.title)}</b>` : ''}
-          </p>
-        </div>
-
+      <div>
         <div class="row" style="gap:8px">
-          <button type="button" class="btn outline sm" id="prof-open-settings">
-            ${ICON_GEAR} <span>${esc(t('prof_btn_settings'))}</span>
-          </button>
-          <button type="button" class="btn outline sm" id="btn-signout">${esc(t('prof_sign_out'))}</button>
+          <span class="badge ok">${esc(p?.study_mode === 'group' ? t('prof_mode_group') : t('prof_mode_solo'))}</span>
+          <span class="badge">${esc(roleText)}</span>
         </div>
+        <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,28px)">${esc(p?.full_name || opts.userEmail)}</h1>
+        <p class="small muted" style="margin:0">${esc(opts.userEmail)}</p>
+        <p class="small muted" style="margin:4px 0 0">
+          ${esc(t('home_cur_level'))}: <b style="color:var(--ink)">${esc(curLevel?.title || 'L1')}</b>
+          ${curModule ? ` · ${esc(t('study_module_word'))}: <b style="color:var(--ink)">${esc(curModule.title)}</b>` : ''}
+        </p>
       </div>
 
       <div style="margin-top:16px">
@@ -310,8 +301,6 @@ export async function mountStudentCabinetDashboard(
     </section>
   `;
 
-  slot.querySelector('#btn-signout')?.addEventListener('click', opts.onSignOut);
-  slot.querySelector('#prof-open-settings')?.addEventListener('click', opts.onOpenSettings);
   slot.querySelector('#prof-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
   slot.querySelector('#prof-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
   slot.querySelector('#cab-history-more')?.addEventListener('click', (ev) => {
