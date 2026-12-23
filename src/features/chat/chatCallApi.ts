@@ -34,6 +34,26 @@ export interface LiveKitTokenResponse {
   roomName: string;
 }
 
+export interface CallHistoryItem {
+  id: string;
+  room_id: string;
+  room_kind: 'group' | 'direct' | 'peer_group';
+  title: string;
+  peer_id: string | null;
+  started_by: string;
+  direction: 'outgoing' | 'incoming';
+  call_type: CallType;
+  status: 'ringing' | 'active' | 'ended' | 'missed' | 'declined';
+  duration_sec: number;
+  started_at: string;
+}
+
+export async function fetchCallHistory(limit = 50): Promise<CallHistoryItem[]> {
+  const { data, error } = await sb.rpc('get_my_call_history', { p_limit: limit });
+  if (error) throw new Error(error.message);
+  return (data || []) as CallHistoryItem[];
+}
+
 export async function startChatCall(roomId: string, callType: CallType): Promise<StartCallResult> {
   const { data, error } = await sb.rpc('start_chat_call', {
     p_room_id: roomId,

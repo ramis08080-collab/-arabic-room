@@ -38,8 +38,10 @@ import {
 } from './CallModal';
 import {
   fetchActiveChatCalls,
+  fetchCallHistory,
   subscribeChatCallsRealtime,
-  type ActiveChatCall
+  type ActiveChatCall,
+  type CallHistoryItem
 } from './chatCallApi';
 import { chatText } from './chatI18n';
 import { CHAT_PHRASES_FEMALE, CHAT_PHRASES_MALE, detectRoomPhraseGender } from './chatPhrases';
@@ -86,6 +88,20 @@ const ICON_TAB_CONTACTS = `
 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <circle cx="12" cy="8" r="4"/>
   <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+</svg>
+`;
+
+const ICON_TAB_CALLS = `
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+</svg>
+`;
+
+const ICON_NEW_CALL = `
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+  <line x1="17" y1="2" x2="17" y2="8"/>
+  <line x1="14" y1="5" x2="20" y2="5"/>
 </svg>
 `;
 
@@ -338,11 +354,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let members: ChatRoomMember[] = [];
   let messages: ChatMessage[] = [];
   let activeCalls: ActiveChatCall[] = [];
+  let callHistory: CallHistoryItem[] = [];
+  let loadingCallHistory = false;
+  let callsFilter: 'all' | 'missed' = 'all';
+  let showNewCallPicker = false;
   let canCreatePeerGroup = false;
   let showCreatePeerModal = false;
   let showAddMembersModal = false;
   let showAppearanceModal = false;
-  let standaloneTab: 'chats' | 'contacts' | 'settings' = 'chats';
+  let standaloneTab: 'chats' | 'contacts' | 'calls' | 'settings' = 'chats';
   let peerCandidates: FemalePeerCandidate[] = [];
   let loadingCandidates = false;
   let selectedCandidateIds = new Set<string>();
@@ -840,25 +860,50 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const curPalette = settingsManager.prefs.color || 'emerald';
     const isContactsTab = standaloneTab === 'contacts' || showContacts;
+    const isCallsTab = standaloneTab === 'calls';
     const isSettingsTab = standaloneTab === 'settings';
-    const headerTitle = isSettingsTab ? 'Настройки' : isContactsTab ? 'Контакты' : 'Чаты';
+    const headerTitle = isSettingsTab ? 'Настройки' : isContactsTab ? 'Контакты' : isCallsTab ? 'Звонки' : 'Чаты';
+    const filteredCallHistory =
+      callsFilter === 'missed'
+        ? callHistory.filter((c) => c.status === 'missed' || c.status === 'declined')
+        : callHistory;
+
+    const formatCallMeta = (c: CallHistoryItem): string => {
+      if (c.status === 'missed') return 'Пропущенный';
+      if (c.status === 'declined') return 'Отклонён';
+      const dir = c.direction === 'outgoing' ? 'Исходящий' : 'Входящий';
+      if (c.duration_sec > 0) {
+        const mins = Math.max(1, Math.round(c.duration_sec / 60));
+        return `${dir} (${mins} мин.)`;
+      }
+      return dir;
+    };
 
     return `
       <aside class="chat-sidebar tg-standalone-sidebar ${activeRoomId ? 'mobile-hidden' : ''}">
         <div class="chat-topbar tg-list-topbar">
           <div style="min-width:44px;display:flex;align-items:center">
             ${
-              isSettingsTab || isContactsTab
+              isSettingsTab || isContactsTab || isCallsTab
                 ? `<button type="button" class="chat-icon-btn" id="chat-subtab-back" title="${esc(L.back)}" aria-label="${esc(L.back)}">←</button>`
                 : canCreatePeerGroup
                 ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">+ Гр.</button>`
                 : ''
             }
           </div>
-          <h2 class="tg-list-title">${esc(headerTitle)}</h2>
+          ${
+            isCallsTab
+              ? `<div class="tg-calls-segment" role="tablist">
+                   <button type="button" class="tg-calls-seg-btn ${callsFilter === 'all' ? 'active' : ''}" data-calls-filter="all">Все</button>
+                   <button type="button" class="tg-calls-seg-btn ${callsFilter === 'missed' ? 'active' : ''}" data-calls-filter="missed">Пропущ.</button>
+                 </div>`
+              : `<h2 class="tg-list-title">${esc(headerTitle)}</h2>`
+          }
           <div style="min-width:44px;display:flex;align-items:center;justify-content:flex-end;gap:6px">
             ${
-              !isSettingsTab
+              isCallsTab
+                ? `<button type="button" class="tg-compose-fab" id="chat-new-call-fab" title="Новый звонок" aria-label="Новый звонок">${ICON_NEW_CALL}</button>`
+                : !isSettingsTab
                 ? `<button type="button" class="tg-compose-fab" id="chat-new-dm-btn" title="${esc(L.newDirectBtn)}" aria-label="${esc(L.newDirectBtn)}">${ICON_COMPOSE}</button>`
                 : ''
             }
@@ -871,7 +916,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         </div>
 
         ${
-          !isSettingsTab
+          !isSettingsTab && !isCallsTab
             ? `<div class="chat-search-wrap tg-search-wrap">
                  <input
                    type="search"
@@ -886,7 +931,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         }
 
         ${
-          !isContactsTab && !isSettingsTab
+          !isContactsTab && !isSettingsTab && !isCallsTab
             ? `<div class="tg-folder-track-wrap">
                  <div class="tg-folder-track" role="tablist">
                    <button type="button" class="tg-folder-pill ${roomFilter === 'all' ? 'active' : ''}" data-chat-filter="all">
@@ -967,6 +1012,76 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        : ''
                    }
                  </div>`
+              : isCallsTab
+              ? `<div class="tg-calls-view">
+                   <button type="button" class="tg-new-call-row" id="chat-new-call-row">
+                     <span class="tg-new-call-ic">${ICON_NEW_CALL}</span>
+                     <span>${showNewCallPicker ? 'Скрыть список' : 'Новый звонок'}</span>
+                   </button>
+                   ${
+                     showNewCallPicker
+                       ? `<div class="tg-new-call-picker">
+                            <div class="tg-calls-section-label">ВЫБЕРИТЕ ГРУППУ ИЛИ СОБЕСЕДНИКА</div>
+                            ${rooms
+                              .filter((r) => r.kind === 'group' || r.kind === 'peer_group')
+                              .map((r) => {
+                                const tone = avatarToneFor(r.room_id);
+                                return `
+                                  <button type="button" class="tg-call-row" data-call-room="${r.room_id}">
+                                    <div class="chat-avatar" style="background:${tone.bg};color:${tone.fg};border-color:transparent">👥</div>
+                                    <div class="tg-call-row-meta">
+                                      <div class="tg-call-row-name">${esc(r.title)}</div>
+                                      <div class="tg-call-row-sub">Групповой звонок · ${r.member_count} участн.</div>
+                                    </div>
+                                    <span class="tg-call-row-action">${ICON_TAB_CALLS}</span>
+                                  </button>
+                                `;
+                              })
+                              .join('')}
+                            ${contacts
+                              .map((c) => {
+                                const tone = avatarToneFor(c.user_id);
+                                return `
+                                  <button type="button" class="tg-call-row" data-call-contact="${c.user_id}" data-call-contact-name="${esc(c.full_name)}">
+                                    <div class="chat-avatar ${c.is_teacher ? 'is-teacher' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(c.full_name))}</div>
+                                    <div class="tg-call-row-meta">
+                                      <div class="tg-call-row-name">${esc(c.full_name)}</div>
+                                      <div class="tg-call-row-sub">${esc(c.group_name)}</div>
+                                    </div>
+                                    <span class="tg-call-row-action">${ICON_TAB_CALLS}</span>
+                                  </button>
+                                `;
+                              })
+                              .join('')}
+                          </div>`
+                       : ''
+                   }
+                   <div class="tg-calls-section-label">НЕДАВНИЕ ЗВОНКИ</div>
+                   ${
+                     loadingCallHistory
+                       ? `<p class="small muted" style="padding:24px;text-align:center">${esc(L.loading)}</p>`
+                       : filteredCallHistory.length === 0
+                       ? `<p class="small muted" style="padding:24px;text-align:center">${callsFilter === 'missed' ? 'Пропущенных звонков нет' : 'Недавних звонков пока нет'}</p>`
+                       : filteredCallHistory
+                           .map((c) => {
+                             const tone = avatarToneFor(c.peer_id || c.room_id);
+                             const isMissed = c.status === 'missed' || c.status === 'declined';
+                             const isGrp = c.room_kind !== 'direct';
+                             return `
+                               <button type="button" class="tg-call-row" data-call-room="${c.room_id}" data-call-title="${esc(c.title)}" data-call-group="${isGrp ? '1' : '0'}">
+                                 <span class="tg-call-dir-ic ${isMissed ? 'missed' : ''}" aria-hidden="true">${c.direction === 'outgoing' ? '↗' : '↙'}</span>
+                                 <div class="chat-avatar" style="background:${tone.bg};color:${tone.fg};border-color:transparent">${isGrp ? '👥' : esc(initials(c.title))}</div>
+                                 <div class="tg-call-row-meta">
+                                   <div class="tg-call-row-name ${isMissed ? 'is-missed' : ''}">${esc(c.title)}</div>
+                                   <div class="tg-call-row-sub">${esc(formatCallMeta(c))}</div>
+                                 </div>
+                                 <span class="tg-call-row-time">${esc(formatShortTime(c.started_at))}</span>
+                               </button>
+                             `;
+                           })
+                           .join('')
+                   }
+                 </div>`
               : isContactsTab
               ? filteredContacts.length === 0
                 ? `<p class="small muted" style="padding:28px;text-align:center">${esc(q ? L.noSearchResults : L.contactsEmpty)}</p>`
@@ -1006,11 +1121,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         </div>
 
         <nav class="tg-floating-dock" aria-label="Навигация чата">
-          <button type="button" class="tg-dock-btn ${isContactsTab && !isSettingsTab ? 'active' : ''}" data-sa-tab="contacts">
+          <button type="button" class="tg-dock-btn ${isContactsTab && !isSettingsTab && !isCallsTab ? 'active' : ''}" data-sa-tab="contacts">
             ${ICON_TAB_CONTACTS}
             <span>Контакты</span>
           </button>
-          <button type="button" class="tg-dock-btn ${!isContactsTab && !isSettingsTab ? 'active' : ''}" data-sa-tab="chats">
+          <button type="button" class="tg-dock-btn ${isCallsTab ? 'active' : ''}" data-sa-tab="calls">
+            ${ICON_TAB_CALLS}
+            <span>Звонки</span>
+          </button>
+          <button type="button" class="tg-dock-btn ${!isContactsTab && !isSettingsTab && !isCallsTab ? 'active' : ''}" data-sa-tab="chats">
             <span class="tg-dock-icon-wrap">
               ${ICON_CHAT}
               ${totalUnreadAll > 0 ? `<span class="tg-dock-badge">${totalUnreadAll > 99 ? '99+' : totalUnreadAll}</span>` : ''}
@@ -1254,15 +1373,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             </div>
           </div>
           <div class="row" style="gap:6px;flex-shrink:0">
-            <button type="button" class="chat-icon-btn chat-call-btn" id="chat-call-audio" title="Аудиозвонок" aria-label="Аудиозвонок">
+            <button type="button" class="chat-icon-btn chat-call-btn" id="chat-call-audio" title="Позвонить" aria-label="Позвонить">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-              </svg>
-            </button>
-            <button type="button" class="chat-icon-btn chat-call-btn" id="chat-call-video" title="Видеозвонок" aria-label="Видеозвонок">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="23 7 16 12 23 17 23 7"/>
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
               </svg>
             </button>
             ${
@@ -1820,16 +1933,108 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       render();
     });
 
-    // Standalone floating bottom dock tabs (Contacts / Chats / Settings)
+    // Standalone floating bottom dock tabs (Contacts / Calls / Chats / Settings)
+    const loadCallHistory = async () => {
+      loadingCallHistory = true;
+      render();
+      try {
+        callHistory = await fetchCallHistory(50);
+      } catch {
+        // ignore
+      } finally {
+        loadingCallHistory = false;
+        if (!closed) render();
+      }
+    };
+
     overlay.querySelectorAll<HTMLElement>('[data-sa-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const next = (btn.dataset.saTab as 'chats' | 'contacts' | 'settings') || 'chats';
+        const next = (btn.dataset.saTab as 'chats' | 'contacts' | 'calls' | 'settings') || 'chats';
         standaloneTab = next;
         showContacts = next === 'contacts';
+        showNewCallPicker = false;
         searchQuery = '';
         if (next === 'contacts') {
           void openContactsPicker();
+        } else if (next === 'calls') {
+          void loadCallHistory();
+          if (contacts.length === 0) {
+            void fetchChatContacts().then((c) => {
+              contacts = c;
+              if (!closed && showNewCallPicker) render();
+            }).catch(() => {});
+          }
         } else {
+          render();
+        }
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-calls-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        callsFilter = btn.dataset.callsFilter === 'missed' ? 'missed' : 'all';
+        render();
+      });
+    });
+
+    const toggleNewCallPicker = () => {
+      showNewCallPicker = !showNewCallPicker;
+      if (showNewCallPicker && contacts.length === 0) {
+        void fetchChatContacts().then((c) => {
+          contacts = c;
+          if (!closed) render();
+        }).catch(() => {});
+      }
+      render();
+    };
+    overlay.querySelector('#chat-new-call-row')?.addEventListener('click', toggleNewCallPicker);
+    overlay.querySelector('#chat-new-call-fab')?.addEventListener('click', toggleNewCallPicker);
+
+    overlay.querySelectorAll<HTMLElement>('[data-call-room]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.dataset.callRoom;
+        if (!rid) return;
+        const foundRoom = rooms.find((r) => r.room_id === rid);
+        const title = foundRoom?.title || btn.dataset.callTitle || 'Звонок';
+        const isGrp = foundRoom ? foundRoom.kind !== 'direct' : btn.dataset.callGroup === '1';
+        showNewCallPicker = false;
+        void startAndOpenCall({
+          roomId: rid,
+          roomTitle: title,
+          isGroup: isGrp,
+          callType: 'audio',
+          onEnded: () => {
+            void refreshActiveCalls();
+            void loadCallHistory();
+          }
+        }).catch((err) => {
+          errorBanner = (err as Error).message;
+          render();
+        });
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-call-contact]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const uid = btn.dataset.callContact;
+        const cname = btn.dataset.callContactName || 'Звонок';
+        if (!uid) return;
+        try {
+          const rid = await openDirectChat(uid);
+          showNewCallPicker = false;
+          await loadRooms(true);
+          await startAndOpenCall({
+            roomId: rid,
+            roomTitle: cname,
+            isGroup: false,
+            callType: 'audio',
+            onEnded: () => {
+              void refreshActiveCalls();
+              void loadCallHistory();
+            }
+          });
+        } catch (err) {
+          errorBanner = (err as Error).message;
           render();
         }
       });

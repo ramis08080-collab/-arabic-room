@@ -31,6 +31,7 @@ export interface ActiveCallSessionOpts {
 }
 
 const CALL_OVERLAY_ID = 'arabic-room-call-overlay';
+const CALL_MINI_BAR_ID = 'arabic-room-call-minibar';
 const INCOMING_OVERLAY_ID = 'arabic-room-incoming-call';
 
 let activeCallDestroy: (() => Promise<void>) | null = null;
@@ -73,7 +74,7 @@ async function setCallWakeLock(on: boolean): Promise<void> {
   }
 }
 
-// --- Synthesized Ringtone / Dialtone via Web Audio API (no external audio files) ---
+// --- Synthesized Ringtone / Dialtone via Web Audio API ---
 class CallTonePlayer {
   private ctx: AudioContext | null = null;
   private timer: number | null = null;
@@ -94,7 +95,6 @@ class CallTonePlayer {
         osc.type = 'sine';
 
         if (kind === 'ringing') {
-          // Gentle two-note chime
           osc.frequency.setValueAtTime(660, now);
           osc.frequency.setValueAtTime(880, now + 0.16);
           gain.gain.setValueAtTime(0.001, now);
@@ -112,7 +112,6 @@ class CallTonePlayer {
             }
           }
         } else {
-          // Soft outgoing dial beep
           osc.frequency.setValueAtTime(425, now);
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.exponentialRampToValueAtTime(0.06, now + 0.03);
@@ -123,7 +122,7 @@ class CallTonePlayer {
           osc.stop(now + 0.7);
         }
       } catch {
-        // autoplay policy may block before user gesture
+        // ignore autoplay restrictions
       }
     };
 
@@ -151,10 +150,19 @@ class CallTonePlayer {
   }
 }
 
+// --- Crisp Telegram-style SVG icons ---
+const SVG_SPEAKER = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`;
+const SVG_SPEAKER_LOW = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 9v6h4l5 5V4l-5 5H7z"/></svg>`;
+const SVG_VIDEO = `<svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>`;
+const SVG_MIC_OFF = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`;
+const SVG_MIC_ON = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21H8v2h8v-2h-3v-3.08A7 7 0 0 0 19 11h-2z"/></svg>`;
+const SVG_END_X = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`;
+const SVG_FLIP_CAM = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
+
 function initialsOf(name: string): string {
   const parts = (name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'У';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
@@ -168,18 +176,20 @@ export async function startAndOpenCall(params: {
   roomId: string;
   roomTitle: string;
   isGroup: boolean;
-  callType: CallType;
+  callType?: CallType;
   onEnded?: () => void;
 }): Promise<void> {
   if (isInActiveCall) return;
-  const started = await startChatCall(params.roomId, params.callType);
+  const requestedType: CallType = params.callType || 'audio';
+  const started = await startChatCall(params.roomId, requestedType);
   await openActiveCall({
     callId: started.id,
     roomId: params.roomId,
     roomTitle: params.roomTitle,
     isGroup: params.isGroup,
     callType: started.call_type,
-    startWithVideo: params.callType === 'video' && (!params.isGroup || !started.joined_existing),
+    // Like Telegram: voice call starts with camera OFF; user enables video inside the call anytime
+    startWithVideo: requestedType === 'video' && !params.isGroup,
     isCaller: !started.joined_existing,
     onEnded: params.onEnded
   });
@@ -194,7 +204,6 @@ export async function answerAndOpenCall(call: ActiveChatCall, onEnded?: () => vo
     roomTitle: call.room_title,
     isGroup: call.room_kind !== 'direct',
     callType: call.call_type,
-    // In group calls camera starts OFF by default for privacy; in 1-on-1 video calls it starts ON
     startWithVideo: call.call_type === 'video' && call.room_kind === 'direct',
     isCaller: false,
     onEnded
@@ -207,14 +216,22 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   }
   document.getElementById(INCOMING_OVERLAY_ID)?.remove();
   document.getElementById(CALL_OVERLAY_ID)?.remove();
+  document.getElementById(CALL_MINI_BAR_ID)?.remove();
 
   isInActiveCall = true;
   void setCallWakeLock(true);
 
   const overlay = document.createElement('div');
   overlay.id = CALL_OVERLAY_ID;
-  overlay.className = 'call-overlay';
+  overlay.className = 'call-overlay tg-call';
   document.body.appendChild(overlay);
+
+  const miniBar = document.createElement('button');
+  miniBar.id = CALL_MINI_BAR_ID;
+  miniBar.type = 'button';
+  miniBar.className = 'call-mini-bar';
+  miniBar.style.display = 'none';
+  document.body.appendChild(miniBar);
 
   const room = new Room({
     adaptiveStream: true,
@@ -224,8 +241,10 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   const tone = new CallTonePlayer();
   let micEnabled = true;
   let camEnabled = opts.startWithVideo;
+  let speakerOn = true;
+  let minimized = false;
   let facingMode: 'user' | 'environment' = 'user';
-  let statusText = opts.isCaller ? 'Вызов…' : 'Подключение…';
+  let statusText = opts.isCaller ? 'Запрос …' : 'Подключение …';
   let errorText: string | null = null;
   let connectedAt: number | null = null;
   let timerId: number | null = null;
@@ -238,6 +257,23 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   const stageWrap = document.createElement('div');
   stageWrap.className = 'call-shell';
   overlay.appendChild(stageWrap);
+
+  const setMinimized = (next: boolean) => {
+    minimized = next;
+    overlay.style.display = minimized ? 'none' : 'flex';
+    miniBar.style.display = minimized ? 'flex' : 'none';
+    updateMiniBarText();
+  };
+
+  const updateMiniBarText = () => {
+    const timeStr =
+      connectedAt !== null
+        ? formatDuration(Math.floor((Date.now() - connectedAt) / 1000))
+        : statusText;
+    miniBar.innerHTML = `<span class="call-mini-dot"></span><span>${esc(opts.roomTitle)} · ${esc(timeStr)}</span><span class="call-mini-back">Вернуться</span>`;
+  };
+
+  miniBar.addEventListener('click', () => setMinimized(false));
 
   const cleanup = async (skipLeaveRpc = false): Promise<void> => {
     if (destroyed) return;
@@ -257,6 +293,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     }
     void setCallWakeLock(false);
     overlay.remove();
+    miniBar.remove();
     if (!skipLeaveRpc) {
       try {
         await leaveChatCall(opts.callId);
@@ -271,16 +308,22 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     void leaveChatCall(opts.callId);
   };
   window.addEventListener('beforeunload', onBeforeUnload);
-  activeCallDestroy = () => cleanup(false);
+
+  const applySpeakerSetting = () => {
+    audioHost.querySelectorAll<HTMLAudioElement>('audio').forEach((a) => {
+      a.volume = speakerOn ? 1 : 0.45;
+    });
+  };
 
   const syncRemoteAudio = () => {
     audioHost.innerHTML = '';
     room.remoteParticipants.forEach((p) => {
       p.audioTrackPublications.forEach((pub) => {
         if (pub.track && pub.isSubscribed) {
-          const el = pub.track.attach();
+          const el = pub.track.attach() as HTMLAudioElement;
           el.setAttribute('autoplay', '');
           el.setAttribute('playsinline', '');
+          el.volume = speakerOn ? 1 : 0.45;
           audioHost.appendChild(el);
         }
       });
@@ -339,63 +382,98 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
         : statusText;
 
     const anyVideo =
+      camEnabled ||
       (room.localParticipant?.isCameraEnabled ?? false) ||
       remotes.some((r) => {
         const pub = r.getTrackPublication(Track.Source.Camera);
         return Boolean(pub && pub.track && !pub.isMuted);
       });
 
+    overlay.classList.toggle('video-active', anyVideo);
+
     stageWrap.innerHTML = `
-      <header class="call-header">
-        <div class="call-header-meta">
-          <div class="call-room-title">${esc(opts.roomTitle)}</div>
-          <div class="call-room-status" id="call-status-line">
-            ${esc(elapsedStr)}${opts.isGroup && totalCount > 0 ? ` · ${totalCount} участн.` : ''}
-          </div>
+      <header class="tg-call-topbar">
+        <button type="button" class="tg-call-back" id="call-btn-back" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Назад</span>
+        </button>
+        ${
+          anyVideo && opts.isGroup
+            ? `<div class="tg-call-top-title">
+                 <strong>${esc(opts.roomTitle)}</strong>
+                 <small id="call-status-line">${esc(elapsedStr)} · ${totalCount} участн.</small>
+               </div>`
+            : anyVideo
+            ? `<div class="tg-call-top-title">
+                 <strong>${esc(opts.roomTitle)}</strong>
+                 <small id="call-status-line">${esc(elapsedStr)}</small>
+               </div>`
+            : '<div></div>'
+        }
+        <div class="tg-call-top-right">
+          ${
+            camEnabled
+              ? `<button type="button" class="tg-call-flip" id="call-btn-flip" title="Перевернуть камеру" aria-label="Перевернуть камеру">${SVG_FLIP_CAM}</button>`
+              : ''
+          }
         </div>
       </header>
 
       ${errorText ? `<div class="call-error-banner">${esc(errorText)}</div>` : ''}
 
-      <div class="call-stage ${anyVideo ? 'video-mode' : 'voice-mode'} ${remotes.length === 1 && !opts.isGroup ? 'direct-mode' : ''}" id="call-grid-host"></div>
+      <div class="call-stage ${anyVideo ? 'video-mode' : 'voice-mode'}" id="call-grid-host"></div>
 
-      <footer class="call-controls">
-        <button type="button" class="call-ctrl-btn ${micEnabled ? '' : 'off'}" id="call-btn-mic" title="Микрофон">
-          <span>${micEnabled ? '🎤' : '🔇'}</span>
-          <small>${micEnabled ? 'Микрофон' : 'Выкл'}</small>
+      <footer class="tg-call-controls">
+        <button type="button" class="tg-call-btn ${speakerOn ? 'is-on' : ''}" id="call-btn-speaker" aria-label="Динамик">
+          <span class="tg-call-circle">${speakerOn ? SVG_SPEAKER : SVG_SPEAKER_LOW}</span>
+          <small>динамик</small>
         </button>
 
-        <button type="button" class="call-ctrl-btn ${camEnabled ? 'active-cam' : 'off'}" id="call-btn-cam" title="Камера">
-          <span>📹</span>
-          <small>${camEnabled ? 'Камера' : 'Видео'}</small>
+        <button type="button" class="tg-call-btn ${camEnabled ? 'is-active' : ''}" id="call-btn-cam" aria-label="Видео">
+          <span class="tg-call-circle">${SVG_VIDEO}</span>
+          <small>видео</small>
         </button>
 
-        ${
-          camEnabled
-            ? `<button type="button" class="call-ctrl-btn" id="call-btn-flip" title="Переключить камеру">
-                 <span>🔄</span>
-                 <small>Камера</small>
-               </button>`
-            : ''
-        }
+        <button type="button" class="tg-call-btn ${!micEnabled ? 'is-active' : ''}" id="call-btn-mic" aria-label="Убрать звук">
+          <span class="tg-call-circle">${micEnabled ? SVG_MIC_OFF : SVG_MIC_ON}</span>
+          <small>${micEnabled ? 'убрать звук' : 'вкл. звук'}</small>
+        </button>
 
-        <button type="button" class="call-ctrl-btn hangup" id="call-btn-hangup" title="Завершить звонок">
-          <span>📞</span>
-          <small>Выйти</small>
+        <button type="button" class="tg-call-btn hangup" id="call-btn-hangup" aria-label="Завершить">
+          <span class="tg-call-circle">${SVG_END_X}</span>
+          <small>завершить</small>
         </button>
       </footer>
     `;
 
     const gridHost = stageWrap.querySelector<HTMLElement>('#call-grid-host');
     if (gridHost) {
-      if (remotes.length === 0) {
-        // Waiting for other participant(s)
+      if (!anyVideo && (!opts.isGroup || remotes.length === 0)) {
+        // Exact Telegram voice call center layout: large green avatar + name + status
+        const voiceView = document.createElement('div');
+        voiceView.className = 'tg-voice-center';
+        const peerName = remotes.length === 1 ? remotes[0].name || opts.roomTitle : opts.roomTitle;
+        const speakingNow = remotes.some((r) => r.isSpeaking);
+        voiceView.innerHTML = `
+          <div class="tg-voice-avatar-ring ${speakingNow ? 'speaking' : ''}">
+            <div class="tg-voice-avatar">${esc(initialsOf(peerName))}</div>
+          </div>
+          <div class="tg-voice-name">${esc(peerName)}</div>
+          <div class="tg-voice-status" id="call-status-line">${esc(elapsedStr)}${opts.isGroup && totalCount > 0 ? ` · ${totalCount} участн.` : ''}</div>
+        `;
+        gridHost.appendChild(voiceView);
+      } else if (remotes.length === 0) {
+        // Waiting with local camera preview
         const waiting = document.createElement('div');
-        waiting.className = 'call-waiting-view';
+        waiting.className = 'tg-voice-center';
         waiting.innerHTML = `
-          <div class="call-waiting-pulse">${esc(initialsOf(opts.roomTitle))}</div>
-          <div class="call-waiting-name">${esc(opts.roomTitle)}</div>
-          <div class="call-waiting-sub">${esc(statusText)}</div>
+          <div class="tg-voice-avatar-ring">
+            <div class="tg-voice-avatar">${esc(initialsOf(opts.roomTitle))}</div>
+          </div>
+          <div class="tg-voice-name">${esc(opts.roomTitle)}</div>
+          <div class="tg-voice-status" id="call-status-line">${esc(elapsedStr)}</div>
         `;
         gridHost.appendChild(waiting);
 
@@ -406,7 +484,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
           gridHost.appendChild(pip);
         }
       } else if (remotes.length === 1 && !opts.isGroup && anyVideo) {
-        // 1-on-1 video layout: full-screen remote + PiP local
+        // 1-on-1 video layout
         const mainWrap = document.createElement('div');
         mainWrap.className = 'call-remote-full';
         attachVideoTile(mainWrap, remotes[0], false);
@@ -419,7 +497,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
           gridHost.appendChild(pip);
         }
       } else {
-        // Group grid or voice avatars
+        // Group grid
         const grid = document.createElement('div');
         const count = remotes.length + (room.localParticipant ? 1 : 0);
         grid.className = `call-grid count-${Math.min(count, 6)}`;
@@ -430,6 +508,16 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
         gridHost.appendChild(grid);
       }
     }
+
+    stageWrap.querySelector('#call-btn-back')?.addEventListener('click', () => {
+      setMinimized(true);
+    });
+
+    stageWrap.querySelector('#call-btn-speaker')?.addEventListener('click', () => {
+      speakerOn = !speakerOn;
+      applySpeakerSetting();
+      renderCallUi();
+    });
 
     stageWrap.querySelector('#call-btn-mic')?.addEventListener('click', async () => {
       try {
@@ -445,9 +533,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     stageWrap.querySelector('#call-btn-cam')?.addEventListener('click', async () => {
       try {
         camEnabled = !camEnabled;
-        await room.localParticipant.setCameraEnabled(camEnabled, {
-          facingMode
-        });
+        await room.localParticipant.setCameraEnabled(camEnabled, { facingMode });
         renderCallUi();
       } catch (e) {
         camEnabled = false;
@@ -479,7 +565,6 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     });
   };
 
-  // Update duration text every second without rebuilding video DOM
   timerId = window.setInterval(() => {
     if (connectedAt !== null) {
       const line = stageWrap.querySelector('#call-status-line');
@@ -489,6 +574,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
         line.textContent = `${formatDuration(Math.floor((Date.now() - connectedAt) / 1000))}${opts.isGroup ? ` · ${total} участн.` : ''}`;
       }
     }
+    if (minimized) updateMiniBarText();
   }, 1000);
 
   room.on(RoomEvent.ParticipantConnected, () => {
@@ -499,7 +585,6 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
   room.on(RoomEvent.ParticipantDisconnected, () => {
     renderCallUi();
-    // Auto-close 1-on-1 call if the remote peer hangs up
     if (!opts.isGroup && room.remoteParticipants.size === 0 && connectedAt !== null) {
       void cleanup(false);
     }
@@ -524,17 +609,18 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     void cleanup(false);
   });
 
-  // Also listen for direct call decline while ringing
   const unsubCallStatus = subscribeChatCallsRealtime(() => {
     if (destroyed || !opts.isCaller || opts.isGroup || connectedAt !== null) return;
-    void fetchActiveChatCalls().then((list) => {
-      const stillAlive = list.some((c) => c.id === opts.callId);
-      if (!stillAlive && connectedAt === null && !destroyed) {
-        statusText = 'Звонок отклонён';
-        renderCallUi();
-        window.setTimeout(() => void cleanup(true), 900);
-      }
-    }).catch(() => {});
+    void fetchActiveChatCalls()
+      .then((list) => {
+        const stillAlive = list.some((c) => c.id === opts.callId);
+        if (!stillAlive && connectedAt === null && !destroyed) {
+          statusText = 'Звонок отклонён';
+          renderCallUi();
+          window.setTimeout(() => void cleanup(true), 900);
+        }
+      })
+      .catch(() => {});
   });
 
   const origCleanup = cleanup;
@@ -585,7 +671,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
       tone.stop();
       statusText = 'На связи';
     } else {
-      statusText = opts.isGroup ? 'Ожидание участников…' : 'Вызов…';
+      statusText = opts.isGroup ? 'Ожидание участников …' : 'Запрос …';
     }
 
     syncRemoteAudio();
@@ -598,7 +684,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   }
 }
 
-// --- Global Incoming Call Watcher (works across the whole app & standalone chat) ---
+// --- Global Incoming Call Watcher ---
 let globalWatcherStop: (() => void) | null = null;
 
 export function startGlobalIncomingCallWatcher(userId: string): () => void {
@@ -631,18 +717,18 @@ export function startGlobalIncomingCallWatcher(userId: string): () => void {
       <div class="call-incoming-card" role="dialog" aria-modal="true" aria-label="Входящий звонок">
         <div class="call-incoming-pulse">${esc(initialsOf(call.caller_name))}</div>
         <div class="call-incoming-kind">
-          ${call.call_type === 'video' ? '📹 Входящий видеозвонок' : '📞 Входящий звонок'}
+          ${call.call_type === 'video' ? 'Входящий видеозвонок' : 'Входящий звонок'}
           ${call.room_kind !== 'direct' ? ` · ${esc(call.room_title)}` : ''}
         </div>
         <div class="call-incoming-name">${esc(call.caller_name)}</div>
         <div class="call-incoming-actions">
           <button type="button" class="call-inc-btn decline" id="call-inc-decline">
-            <span>✕</span>
-            <small>Отклонить</small>
+            <span>${SVG_END_X}</span>
+            <small>отклонить</small>
           </button>
           <button type="button" class="call-inc-btn accept" id="call-inc-accept">
-            <span>${call.call_type === 'video' ? '📹' : '📞'}</span>
-            <small>Принять</small>
+            <span><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg></span>
+            <small>принять</small>
           </button>
         </div>
       </div>
@@ -685,7 +771,7 @@ export function startGlobalIncomingCallWatcher(userId: string): () => void {
         hideBanner();
       }
     } catch {
-      // ignore transient network errors
+      // ignore transient errors
     }
   };
 

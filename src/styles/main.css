@@ -4652,8 +4652,8 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   right: 14px;
   bottom: 10px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
   padding: 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
@@ -5177,4 +5177,344 @@ html[data-theme='dark'] .tg-floating-dock {
 .call-inc-btn > small {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.85);
+}
+
+
+/* ============================================================================
+   Telegram-style Call Screen (Violet Gradient + 4 Bottom Buttons) & Calls Tab
+   ============================================================================ */
+.call-overlay.tg-call {
+  background: linear-gradient(165deg, #8b5cf6 0%, #6862ec 48%, #4d7ef2 100%);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+}
+
+.call-overlay.tg-call.video-active {
+  background: radial-gradient(circle at 30% 15%, #192638 0%, #0b111a 78%);
+}
+
+.tg-call-topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 6px 2px 10px;
+  flex-shrink: 0;
+}
+
+.tg-call-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 500;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.tg-call-top-title {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tg-call-top-title strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tg-call-top-title small {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.tg-call-top-right {
+  justify-self: end;
+}
+
+.tg-call-flip {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tg-voice-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-top: -36px;
+}
+
+.tg-voice-avatar-ring {
+  padding: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  margin-bottom: 18px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tg-voice-avatar-ring.speaking {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 14px rgba(255, 255, 255, 0.12);
+}
+
+.tg-voice-avatar {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #74e365 0%, #49c44c 100%);
+  color: #ffffff;
+  font-size: 52px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tg-voice-name {
+  font-size: 27px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.tg-voice-status {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.88);
+  margin-top: 6px;
+}
+
+.tg-call-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 8px 4px;
+  width: min(390px, 100%);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.tg-call-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tg-call-circle {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.tg-call-btn.is-active .tg-call-circle {
+  background: #ffffff;
+  color: #4f46e5;
+}
+
+.tg-call-btn.hangup .tg-call-circle {
+  background: #ff3b30;
+  color: #ffffff;
+}
+
+.tg-call-btn:active .tg-call-circle {
+  transform: scale(0.92);
+}
+
+.tg-call-btn small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+/* Floating minimized call return bar */
+.call-mini-bar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 205;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.call-mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #bbf7d0;
+}
+
+.call-mini-back {
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+  font-weight: 800;
+}
+
+/* Telegram-style "Звонки" tab */
+.tg-calls-segment {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.tg-calls-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tg-calls-seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.tg-calls-view {
+  padding: 4px 0 90px;
+}
+
+.tg-new-call-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--accent, #2563eb);
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.tg-new-call-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tg-calls-section-label {
+  padding: 14px 16px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.tg-new-call-picker {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+  background: color-mix(in srgb, var(--surface-alt) 55%, transparent);
+}
+
+.tg-call-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tg-call-dir-ic {
+  width: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.tg-call-dir-ic.missed {
+  color: #ef4444;
+}
+
+.tg-call-row-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.tg-call-row-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tg-call-row-name.is-missed {
+  color: #ef4444;
+}
+
+.tg-call-row-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.tg-call-row-time {
+  font-size: 13px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.tg-call-row-action {
+  color: var(--accent, #10b981);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
