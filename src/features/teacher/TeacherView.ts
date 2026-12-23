@@ -911,6 +911,7 @@ export class TeacherView {
     };
 
     const activeAssignment = assignments.find((a) => a.id === this.selectedAssignmentId) ?? null;
+    const activeGroups = groups.filter((g) => !g.archived_at);
 
     slot.innerHTML = `
       <section class="card" style="margin-bottom:16px">
@@ -934,6 +935,34 @@ export class TeacherView {
             + Назначить новое домашнее задание группе «${esc(currentGroup?.name || '')}»
           </summary>
           <form id="form-create-hw" class="admin-form-box">
+            ${
+              activeGroups.length > 1
+                ? `
+              <div class="field" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);margin-bottom:12px">
+                <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                  <label class="small" style="margin:0;font-weight:700">Отправить группам *</label>
+                  <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" id="hw-target-groups-all">
+                    Выбрать все группы (${activeGroups.length})
+                  </button>
+                </div>
+                <div class="row" style="gap:12px;flex-wrap:wrap">
+                  ${activeGroups
+                    .map(
+                      (g) => `
+                        <label class="row small" style="gap:6px;cursor:pointer">
+                          <input type="checkbox" class="hw-target-group-cb" value="${esc(g.id)}" ${
+                            g.id === currentGroup?.id ? 'checked' : ''
+                          } style="width:16px;height:16px;accent-color:var(--brand)" />
+                          <span><b>${esc(g.name)}</b></span>
+                        </label>
+                      `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+                : ''
+            }
             <div class="grid" style="margin-top:0">
               <div class="field">
                 <label class="small">Название задания *</label>
@@ -1160,6 +1189,14 @@ export class TeacherView {
       updateLessonsSummary();
     });
 
+    slot.querySelector('#hw-target-groups-all')?.addEventListener('click', () => {
+      const cbs = Array.from(slot.querySelectorAll<HTMLInputElement>('.hw-target-group-cb'));
+      const allChecked = cbs.every((cb) => cb.checked);
+      cbs.forEach((cb) => {
+        cb.checked = !allChecked || cb.value === currentGroup?.id;
+      });
+    });
+
     slot.querySelector('#form-create-hw')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!currentGroup) return;
@@ -1175,20 +1212,34 @@ export class TeacherView {
       const notify = fd.get('notify') !== null;
 
       if (!title) return;
-      const created = await createGroupAssignment({
-        groupId: currentGroup.id,
-        lessonId,
-        lessonIds,
-        title,
-        type,
-        questionCount,
-        instructions,
-        dueDate,
-        refBody,
-        notify
-      });
-      this.selectedAssignmentId = created.id;
-      this.flash = `✓ Домашнее задание «${created.title}» опубликовано${notify ? ' и отправлено ученикам в уведомления' : ''}!`;
+
+      const checkedGroupIds = Array.from(
+        slot.querySelectorAll<HTMLInputElement>('.hw-target-group-cb:checked')
+      ).map((cb) => cb.value);
+      const targetGroupIds = checkedGroupIds.length > 0 ? checkedGroupIds : [currentGroup.id];
+
+      let lastCreatedForCurrent: HomeworkAssignment | null = null;
+      for (const gid of targetGroupIds) {
+        const created = await createGroupAssignment({
+          groupId: gid,
+          lessonId,
+          lessonIds,
+          title,
+          type,
+          questionCount,
+          instructions,
+          dueDate,
+          refBody,
+          notify
+        });
+        if (gid === currentGroup.id) lastCreatedForCurrent = created;
+      }
+
+      if (lastCreatedForCurrent) this.selectedAssignmentId = lastCreatedForCurrent.id;
+      this.flash =
+        targetGroupIds.length > 1
+          ? `✓ Домашнее задание «${title}» опубликовано сразу для ${targetGroupIds.length} групп${notify ? ' и отправлено ученикам в уведомления' : ''}!`
+          : `✓ Домашнее задание «${title}» опубликовано${notify ? ' и отправлено ученикам в уведомления' : ''}!`;
       await reload();
     });
 
