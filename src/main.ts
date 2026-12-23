@@ -61,7 +61,7 @@ let chatBadgeUnsub: (() => void) | null = null;
 function updateChatBadgeDom(cnt: number): void {
   const chatBtn = document.getElementById('chat-open-btn');
   if (chatBtn) {
-    chatBtn.innerHTML = `${ICON_CHAT}${cnt > 0 ? `<span class="bell-badge">${cnt > 9 ? '9+' : cnt}</span>` : ''}`;
+    chatBtn.innerHTML = `${ICON_CHAT}${cnt > 0 ? `<span class="bell-badge">${cnt > 99 ? '99+' : cnt}</span>` : ''}`;
   }
 }
 
@@ -653,7 +653,7 @@ function render(): void {
                  ${ICON_CHAT}
                  ${
                    state.unreadChat > 0
-                     ? `<span class="bell-badge">${state.unreadChat > 9 ? '9+' : state.unreadChat}</span>`
+                     ? `<span class="bell-badge">${state.unreadChat > 99 ? '99+' : state.unreadChat}</span>`
                      : ''
                  }
                </button>
@@ -661,7 +661,7 @@ function render(): void {
                  ${ICON_BELL}
                  ${
                    state.unreadNotifications > 0
-                     ? `<span class="bell-badge">${state.unreadNotifications > 9 ? '9+' : state.unreadNotifications}</span>`
+                     ? `<span class="bell-badge">${state.unreadNotifications > 99 ? '99+' : state.unreadNotifications}</span>`
                      : ''
                  }
                </button>`
@@ -770,7 +770,7 @@ function render(): void {
         state.unreadNotifications = cnt;
         const bellBtn = document.getElementById('notif-bell-btn');
         if (bellBtn) {
-          bellBtn.innerHTML = `${ICON_BELL}${cnt > 0 ? `<span class="bell-badge">${cnt > 9 ? '9+' : cnt}</span>` : ''}`;
+          bellBtn.innerHTML = `${ICON_BELL}${cnt > 0 ? `<span class="bell-badge">${cnt > 99 ? '99+' : cnt}</span>` : ''}`;
         }
       },
       onOpenHomework: () => {
