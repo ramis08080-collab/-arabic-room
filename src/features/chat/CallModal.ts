@@ -241,9 +241,6 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   const overlay = document.createElement('div');
   overlay.id = CALL_OVERLAY_ID;
   overlay.className = 'call-overlay tg-call';
-  overlay.addEventListener('pointerdown', () => {
-    void room.startAudio().catch(() => {});
-  });
   document.body.appendChild(overlay);
 
   const miniBar = document.createElement('button');
@@ -259,16 +256,14 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     audioCaptureDefaults: {
       echoCancellation: true,
       noiseSuppression: true,
-      autoGainControl: true,
-      sampleRate: 48000,
-      channelCount: 1
+      autoGainControl: true
     },
     videoCaptureDefaults: {
       resolution: VideoPresets.h720.resolution
     },
     publishDefaults: {
       audioPreset: { maxBitrate: Math.max(AudioPresets.speech.maxBitrate, 48_000) },
-      dtx: true,
+      dtx: false,
       red: true,
       simulcast: true,
       videoCodec: 'h264',
@@ -293,8 +288,19 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   let destroyed = false;
 
   const audioHost = document.createElement('div');
-  audioHost.style.display = 'none';
+  audioHost.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
   overlay.appendChild(audioHost);
+  const attachedAudioEls = new Map<string, HTMLAudioElement>();
+
+  const unlockAudioPlayback = () => {
+    void room.startAudio().catch(() => {});
+    attachedAudioEls.forEach((el) => {
+      if (el.paused) {
+        void el.play().catch(() => {});
+      }
+    });
+  };
+  overlay.addEventListener('pointerdown', unlockAudioPlayback);
 
   const stageWrap = document.createElement('div');
   stageWrap.className = 'call-shell';
@@ -356,24 +362,45 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   window.addEventListener('beforeunload', onBeforeUnload);
 
   const applySpeakerSetting = () => {
-    audioHost.querySelectorAll<HTMLAudioElement>('audio').forEach((a) => {
+    attachedAudioEls.forEach((a) => {
       a.volume = speakerOn ? 1 : 0.45;
     });
   };
 
   const syncRemoteAudio = () => {
-    audioHost.innerHTML = '';
+    const activeSids = new Set<string>();
     room.remoteParticipants.forEach((p) => {
       p.audioTrackPublications.forEach((pub) => {
         if (pub.track && pub.isSubscribed) {
-          const el = pub.track.attach() as HTMLAudioElement;
-          el.setAttribute('autoplay', '');
-          el.setAttribute('playsinline', '');
-          el.volume = speakerOn ? 1 : 0.45;
-          audioHost.appendChild(el);
+          const sid = pub.trackSid;
+          activeSids.add(sid);
+          let el = attachedAudioEls.get(sid);
+          if (!el) {
+            el = pub.track.attach() as HTMLAudioElement;
+            el.autoplay = true;
+            el.setAttribute('autoplay', '');
+            el.setAttribute('playsinline', '');
+            el.volume = speakerOn ? 1 : 0.45;
+            audioHost.appendChild(el);
+            attachedAudioEls.set(sid, el);
+            void el.play().catch(() => {});
+          } else {
+            el.volume = speakerOn ? 1 : 0.45;
+            if (el.paused) void el.play().catch(() => {});
+          }
         }
       });
     });
+
+    // Clean up only unsubscribed tracks without disturbing active audio
+    for (const [sid, el] of attachedAudioEls.entries()) {
+      if (!activeSids.has(sid)) {
+        el.pause();
+        el.srcObject = null;
+        el.remove();
+        attachedAudioEls.delete(sid);
+      }
+    }
   };
 
   const attachVideoTile = (container: HTMLElement, participant: Participant, isLocal: boolean) => {
@@ -384,6 +411,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     const displayName = participant.name || (isLocal ? 'Вы' : 'Участник');
 
     const tile = document.createElement('div');
+    tile.dataset.pid = participant.identity;
     tile.className = `call-tile ${isSpeaking ? 'speaking' : ''} ${hasVideo ? 'has-video' : 'audio-only'} ${isLocal ? 'is-local' : ''}`;
 
     if (hasVideo && camPub?.track) {
@@ -645,22 +673,48 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     }
   });
 
-  room.on(RoomEvent.TrackSubscribed, () => {
-    syncRemoteAudio();
-    void room.startAudio().catch(() => {});
-    renderCallUi();
+  room.on(RoomEvent.TrackSubscribed, (track) => {
+    if (track.kind === Track.Kind.Audio) {
+      syncRemoteAudio();
+      unlockAudioPlayback();
+    } else {
+      renderCallUi();
+    }
   });
 
-  room.on(RoomEvent.TrackUnsubscribed, () => {
-    syncRemoteAudio();
-    renderCallUi();
+  room.on(RoomEvent.TrackUnsubscribed, (track) => {
+    if (track.kind === Track.Kind.Audio) {
+      syncRemoteAudio();
+    } else {
+      renderCallUi();
+    }
   });
 
-  room.on(RoomEvent.TrackMuted, () => renderCallUi());
-  room.on(RoomEvent.TrackUnmuted, () => renderCallUi());
-  room.on(RoomEvent.LocalTrackPublished, () => renderCallUi());
-  room.on(RoomEvent.LocalTrackUnpublished, () => renderCallUi());
-  room.on(RoomEvent.ActiveSpeakersChanged, () => renderCallUi());
+  room.on(RoomEvent.TrackMuted, (pub) => {
+    if (pub.kind === Track.Kind.Video) renderCallUi();
+  });
+  room.on(RoomEvent.TrackUnmuted, (pub) => {
+    if (pub.kind === Track.Kind.Video) renderCallUi();
+  });
+  room.on(RoomEvent.LocalTrackPublished, (pub) => {
+    if (pub.kind === Track.Kind.Video) renderCallUi();
+  });
+  room.on(RoomEvent.LocalTrackUnpublished, (pub) => {
+    if (pub.kind === Track.Kind.Video) renderCallUi();
+  });
+  room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+    const speakingIds = new Set(speakers.map((s) => s.identity));
+    stageWrap.querySelectorAll<HTMLElement>('.call-tile[data-pid]').forEach((tile) => {
+      tile.classList.toggle('speaking', speakingIds.has(tile.dataset.pid || ''));
+    });
+    const voiceRing = stageWrap.querySelector<HTMLElement>('.tg-voice-avatar-ring');
+    if (voiceRing) {
+      const remoteSpeaking = Array.from(room.remoteParticipants.values()).some((r) =>
+        speakingIds.has(r.identity)
+      );
+      voiceRing.classList.toggle('speaking', remoteSpeaking);
+    }
+  });
   room.on(RoomEvent.Disconnected, () => {
     if (hasJoinedLiveKit) {
       void cleanup(false);
