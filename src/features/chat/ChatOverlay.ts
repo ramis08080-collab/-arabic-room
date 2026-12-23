@@ -871,7 +871,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                            <div class="chat-tray-head">
                              <div class="row" style="gap:6px">
                                <button type="button" class="chat-folder-tab ${trayTab === 'phrases' ? 'active' : ''}" data-tray-tab="phrases">
-                                 عِبَارَاتٌ · Фразы
+                                 Фразы
                                </button>
                                <button type="button" class="chat-folder-tab ${trayTab === 'emoji' ? 'active' : ''}" data-tray-tab="emoji">
                                  😊 Эмодзи
@@ -880,11 +880,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                              ${
                                trayTab === 'phrases' && room.can_moderate
                                  ? `<div class="row" style="gap:4px">
-                                      <button type="button" class="chat-gender-pill ${activeGender === 'm' ? 'active' : ''}" data-phrase-gender="m">للرجال</button>
-                                      <button type="button" class="chat-gender-pill ${activeGender === 'f' ? 'active' : ''}" data-phrase-gender="f">للنساء</button>
+                                      <button type="button" class="chat-gender-pill ${activeGender === 'm' ? 'active' : ''}" data-phrase-gender="m">Муж.</button>
+                                      <button type="button" class="chat-gender-pill ${activeGender === 'f' ? 'active' : ''}" data-phrase-gender="f">Жен.</button>
                                     </div>`
-                                 : trayTab === 'phrases'
-                                 ? `<span class="small muted" style="font-weight:700">${activeGender === 'f' ? 'للنساء' : 'للرجال'}</span>`
                                  : ''
                              }
                            </div>
