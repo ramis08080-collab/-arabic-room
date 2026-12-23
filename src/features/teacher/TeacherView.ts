@@ -16,6 +16,7 @@ import {
   HW_CREATE_TYPES,
   regenerateInviteCode,
   removeStudentFromGroup,
+  renameStudent,
   reviewWrittenHomework,
   sectionLabel,
   sendTeacherAnnouncement,
@@ -575,7 +576,10 @@ export class TeacherView {
                   </td>
                   <td>
                     <div class="row" style="gap:6px">
-                      <button type="button" class="btn outline sm" data-dm-student="${st.student_id}" data-dm-name="${esc(
+                      <button type="button" class="btn outline sm" title="Изменить имя ученика" data-rename-student="${st.student_id}" data-rename-name="${esc(
+                        st.full_name || 'Ученик'
+                      )}">✏️</button>
+                      <button type="button" class="btn outline sm" title="Написать сообщение" data-dm-student="${st.student_id}" data-dm-name="${esc(
                         st.full_name || 'Ученик'
                       )}">✉️</button>
                       <button type="button" class="btn outline sm" title="Исключить из группы" data-kick-student="${
@@ -633,6 +637,25 @@ export class TeacherView {
           this.flash = `✓ Ученик «${sname}» переведён на «${lvTitle}»!`;
         } catch (err) {
           this.flash = `Ошибка смены уровня: ${(err as Error).message}`;
+        }
+        await reload();
+      });
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-rename-student]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sid = btn.dataset.renameStudent || '';
+        const oldName = btn.dataset.renameName || '';
+        if (!sid) return;
+        const nextName = window.prompt('Введите правильное имя ученика:', oldName);
+        if (nextName === null) return;
+        const trimmed = nextName.trim();
+        if (!trimmed || trimmed === oldName) return;
+        try {
+          const saved = await renameStudent(sid, trimmed);
+          this.flash = `✓ Имя ученика изменено на «${saved}».`;
+        } catch (err) {
+          this.flash = `Ошибка изменения имени: ${(err as Error).message}`;
         }
         await reload();
       });

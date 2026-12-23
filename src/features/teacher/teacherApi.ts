@@ -212,6 +212,15 @@ export async function setGroupStudentsLevel(groupId: string, levelId: number): P
   return Number(data ?? 0);
 }
 
+export async function renameStudent(studentId: string, fullName: string): Promise<string> {
+  const { data, error } = await sb.rpc('teacher_rename_student', {
+    p_student_id: studentId,
+    p_full_name: fullName
+  });
+  if (error) throw error;
+  return String(data ?? fullName);
+}
+
 export async function fetchGroupGradebook(groupId: string): Promise<GradebookStudentRow[]> {
   const { data, error } = await sb.rpc('get_group_gradebook', { p_group_id: groupId });
   if (error) throw error;
