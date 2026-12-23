@@ -13,6 +13,7 @@ import {
   fetchSentMessages,
   fetchTeacherGroups,
   HW_TYPE_LABELS,
+  HW_CREATE_TYPES,
   regenerateInviteCode,
   removeStudentFromGroup,
   reviewWrittenHomework,
@@ -635,7 +636,7 @@ export class TeacherView {
               <div class="field">
                 <label class="small">Формат задания *</label>
                 <select name="type" id="hw-type-select" class="admin-select">
-                  ${(Object.keys(HW_TYPE_LABELS) as HomeworkType[])
+                  ${HW_CREATE_TYPES
                     .map((k) => `<option value="${k}">${esc(HW_TYPE_LABELS[k])}</option>`)
                     .join('')}
                 </select>

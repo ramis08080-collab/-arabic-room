@@ -5,10 +5,13 @@ export type GroupSection = 'male' | 'female' | null;
 export type HomeworkType =
   | 'written'
   | 'mix'
+  | 'grammar'
+  | 'translate'
   | 'ar2ru'
-  | 'ru2ar'
+  | 'reading'
   | 'listen_pick'
   | 'build_sentence'
+  | 'ru2ar'
   | 'cards';
 
 export interface StudyGroup {
@@ -107,12 +110,26 @@ export interface InboxNotification {
 export const HW_TYPE_LABELS: Record<HomeworkType, string> = {
   written: '✍️ Письменная работа / фото тетради',
   mix: '🧩 Интерактивный тест по уроку (микс)',
-  ar2ru: '📖 Словарь: арабский → русский',
-  ru2ar: '🔤 Словарь: русский → арабский',
-  listen_pick: '🎧 Аудирование',
-  build_sentence: '🧱 Сборка предложений',
-  cards: '🗂 Карточки и упражнения'
+  grammar: '📘 Грамматика (выбор и пропуски)',
+  translate: '🌍 Перевод предложений (русский → арабский)',
+  ar2ru: '📖 Словарь (арабский → русский и пары)',
+  reading: '📄 Чтение и понимание текста',
+  listen_pick: '🎧 Аудирование (Уровни 0–2)',
+  build_sentence: '🧱 Сборка предложений (Уровни 0–2)',
+  ru2ar: '🌍 Перевод (русский → арабский)',
+  cards: '🧩 Интерактивный тест по уроку (микс)'
 };
+
+export const HW_CREATE_TYPES: HomeworkType[] = [
+  'written',
+  'mix',
+  'grammar',
+  'translate',
+  'ar2ru',
+  'reading',
+  'listen_pick',
+  'build_sentence'
+];
 
 export function sectionLabel(sec: GroupSection): string {
   if (sec === 'male') return 'Мужская группа';
