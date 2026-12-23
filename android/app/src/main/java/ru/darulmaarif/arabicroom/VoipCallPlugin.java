@@ -99,6 +99,25 @@ public class VoipCallPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setMediaPlaybackMode(PluginCall call) {
+        Context ctx = getContext();
+        if (ctx != null) {
+            try {
+                AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        am.clearCommunicationDevice();
+                    } else {
+                        am.setSpeakerphoneOn(false);
+                    }
+                    am.setMode(AudioManager.MODE_NORMAL);
+                }
+            } catch (Exception ignored) {}
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
     public void endCall(PluginCall call) {
         Context ctx = getContext();
         if (ctx != null) {

@@ -24,6 +24,7 @@ interface VoipCallPluginInterface {
   getApnsAlertToken(): Promise<VoipTokenPayload>;
   consumePendingCallAction(): Promise<{ action?: NativeCallActionPayload }>;
   setSpeakerphone(options: { enabled: boolean }): Promise<void>;
+  setMediaPlaybackMode(): Promise<void>;
   endCall(options: { callId?: string }): Promise<void>;
   addListener(
     eventName: 'voipToken',
@@ -104,6 +105,11 @@ export async function unregisterNativeVoipAndApnsTokens(): Promise<void> {
 export function setNativeSpeakerphone(enabled: boolean): void {
   if (!Capacitor.isNativePlatform()) return;
   void VoipCall.setSpeakerphone({ enabled }).catch(() => {});
+}
+
+export function setNativeMediaPlaybackMode(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void VoipCall.setMediaPlaybackMode().catch(() => {});
 }
 
 export function notifyNativeEndCall(callId?: string): void {

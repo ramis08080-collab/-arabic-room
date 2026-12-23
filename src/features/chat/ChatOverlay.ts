@@ -54,6 +54,7 @@ import {
   type RecordedVoice,
   type VoiceRecorderSession
 } from './chatVoice';
+import { setNativeMediaPlaybackMode } from './nativeCallBridge';
 
 export const ICON_CHAT = `
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -653,6 +654,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     if (!msg.voice_url) return;
     if (playingMsgId === msg.id && activeAudio) {
       if (activeAudio.paused) {
+        setNativeMediaPlaybackMode();
         void activeAudio.play();
       } else {
         activeAudio.pause();
@@ -662,6 +664,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       return;
     }
     stopVoicePlayback();
+    setNativeMediaPlaybackMode();
     const audio = new Audio(msg.voice_url);
     audio.playbackRate = playbackSpeed;
     activeAudio = audio;

@@ -1,3 +1,5 @@
+import { setNativeMediaPlaybackMode } from './nativeCallBridge';
+
 export const MAX_VOICE_SECONDS = 240; // 4 minutes
 
 export interface RecordedVoice {
@@ -12,24 +14,96 @@ export interface VoiceRecorderSession {
   cancel: () => void;
 }
 
-function pickBestMime(): { mimeType: string; ext: string } {
+function pickBestMime(): { mimeType: string; ext: string; bitrate: number } {
   if (typeof MediaRecorder === 'undefined') {
-    return { mimeType: 'audio/mp4', ext: 'm4a' };
+    return { mimeType: 'audio/mp4', ext: 'm4a', bitrate: 96000 };
   }
-  // Prefer AAC/MP4 first for universal iOS + Android + Desktop playback, then Opus/WebM, then Ogg
+  // Prefer AAC/MP4 (96 kbps) for universal iOS + Android + Desktop clarity, then Opus (64 kbps)
   const candidates = [
-    { mimeType: 'audio/mp4;codecs=mp4a.40.2', ext: 'm4a' },
-    { mimeType: 'audio/mp4', ext: 'm4a' },
-    { mimeType: 'audio/webm;codecs=opus', ext: 'webm' },
-    { mimeType: 'audio/webm', ext: 'webm' },
-    { mimeType: 'audio/ogg;codecs=opus', ext: 'ogg' }
+    { mimeType: 'audio/mp4;codecs=mp4a.40.2', ext: 'm4a', bitrate: 96000 },
+    { mimeType: 'audio/mp4', ext: 'm4a', bitrate: 96000 },
+    { mimeType: 'audio/webm;codecs=opus', ext: 'webm', bitrate: 64000 },
+    { mimeType: 'audio/webm', ext: 'webm', bitrate: 64000 },
+    { mimeType: 'audio/ogg;codecs=opus', ext: 'ogg', bitrate: 64000 }
   ];
   for (const c of candidates) {
     if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(c.mimeType)) {
       return c;
     }
   }
-  return { mimeType: '', ext: 'm4a' };
+  return { mimeType: '', ext: 'm4a', bitrate: 96000 };
+}
+
+/**
+ * Light Telegram-style speech enhancement chain:
+ * - High-pass @ 85 Hz (removes wind/handling rumble)
+ * - Gentle presence boost @ 3.2 kHz (crisp consonants & Arabic articulation)
+ * - DynamicsCompressor + makeup gain (even, loud, clear speech without clipping)
+ */
+function buildEnhancedSpeechStream(rawStream: MediaStream): {
+  stream: MediaStream;
+  cleanup: () => void;
+} {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return { stream: rawStream, cleanup: () => {} };
+
+    const ctx = new AudioCtx({ sampleRate: 48000 });
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+
+    const src = ctx.createMediaStreamSource(rawStream);
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 85;
+    highpass.Q.value = 0.7;
+
+    const presence = ctx.createBiquadFilter();
+    presence.type = 'peaking';
+    presence.frequency.value = 3200;
+    presence.Q.value = 1.0;
+    presence.gain.value = 2.5;
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -22;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 3.5;
+    compressor.attack.value = 0.005;
+    compressor.release.value = 0.15;
+
+    const makeup = ctx.createGain();
+    makeup.gain.value = 1.25;
+
+    const dest = ctx.createMediaStreamDestination();
+
+    src.connect(highpass);
+    highpass.connect(presence);
+    presence.connect(compressor);
+    compressor.connect(makeup);
+    makeup.connect(dest);
+
+    return {
+      stream: dest.stream,
+      cleanup: () => {
+        try {
+          src.disconnect();
+          highpass.disconnect();
+          presence.disconnect();
+          compressor.disconnect();
+          makeup.disconnect();
+          void ctx.close();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  } catch {
+    return { stream: rawStream, cleanup: () => {} };
+  }
 }
 
 export async function startVoiceRecording(opts: {
@@ -40,23 +114,31 @@ export async function startVoiceRecording(opts: {
     throw new Error('Запись голоса не поддерживается в этом браузере.');
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({
+  // Wideband 48 kHz mono WITHOUT echoCancellation so iOS does not switch into narrowband phone-call mode
+  const rawStream = await navigator.mediaDevices.getUserMedia({
     audio: {
-      echoCancellation: true,
+      channelCount: { ideal: 1 },
+      sampleRate: { ideal: 48000 },
+      echoCancellation: false,
       noiseSuppression: true,
       autoGainControl: true
     }
   });
 
+  const enhanced = buildEnhancedSpeechStream(rawStream);
   const picked = pickBestMime();
-  const recorderOpts: MediaRecorderOptions = { audioBitsPerSecond: 32000 };
+  const recorderOpts: MediaRecorderOptions = { audioBitsPerSecond: picked.bitrate };
   if (picked.mimeType) recorderOpts.mimeType = picked.mimeType;
 
   let recorder: MediaRecorder;
   try {
-    recorder = new MediaRecorder(stream, recorderOpts);
+    recorder = new MediaRecorder(enhanced.stream, recorderOpts);
   } catch {
-    recorder = new MediaRecorder(stream);
+    try {
+      recorder = new MediaRecorder(rawStream, recorderOpts);
+    } catch {
+      recorder = new MediaRecorder(rawStream);
+    }
   }
 
   const chunks: BlobPart[] = [];
@@ -66,13 +148,16 @@ export async function startVoiceRecording(opts: {
   let resolveStop: ((r: RecordedVoice) => void) | null = null;
 
   const stopTracks = () => {
-    stream.getTracks().forEach((t) => {
+    enhanced.cleanup();
+    rawStream.getTracks().forEach((t) => {
       try {
         t.stop();
       } catch {
         // ignore
       }
     });
+    // Restore full-volume loudspeaker media playback mode on iOS after recording
+    setNativeMediaPlaybackMode();
   };
 
   recorder.ondataavailable = (ev) => {

@@ -98,6 +98,18 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         }
     }
 
+    func setMediaPlaybackMode() {
+        guard activeCalls.isEmpty else { return }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
+            try session.setActive(true)
+            try session.overrideOutputAudioPort(.none)
+        } catch {
+            // ignore transient route errors
+        }
+    }
+
     func endCallFromJs(callId: String?) {
         do {
             try AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
@@ -254,6 +266,7 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "consumePendingCallAction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumePendingPushTap", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setSpeakerphone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setMediaPlaybackMode", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
     ]
 
@@ -326,6 +339,13 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         let enabled = call.getBool("enabled") ?? false
         DispatchQueue.main.async {
             VoipCallCenter.shared.setSpeakerphone(enabled: enabled)
+            call.resolve()
+        }
+    }
+
+    @objc func setMediaPlaybackMode(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            VoipCallCenter.shared.setMediaPlaybackMode()
             call.resolve()
         }
     }
