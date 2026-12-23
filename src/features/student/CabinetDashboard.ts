@@ -314,59 +314,63 @@ export async function mountStudentCabinetDashboard(
     <!-- Учебные группы преподавателя и домашние задания -->
     <div id="student-groups-hw-slot"></div>
 
-    <!-- История занятий и настройки уровня -->
-    <div class="srs-top-cards">
-      <section class="card">
-        <h3 style="margin:0 0 10px">${esc(t('prof_history_title'))}</h3>
-        ${
-          xpHistory.length === 0 && examAttempts.length === 0
-            ? `<p class="small muted" style="margin:0">${esc(t('prof_history_empty'))}</p>`
-            : `
-          <div class="list-stack">
-            ${xpHistory
-              .map((item) => {
-                const dt = new Date(item.created_at).toLocaleString('ru-RU', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                });
-                return `
-                  <div class="admin-item-row" style="padding:10px 12px">
-                    <div>
-                      <b>${esc(sourceLabel(item.source))}</b>
-                      <div class="small muted">${esc(dt)}</div>
+    <!-- История занятий (сворачиваемый блок) -->
+    <section class="card" style="margin-bottom:16px">
+      <details id="cab-history-details">
+        <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none">
+          <span style="font-size:18px;font-weight:800">${esc(t('prof_history_title'))}</span>
+          <span class="badge">${xpHistory.length} ▾</span>
+        </summary>
+        <div style="margin-top:12px">
+          ${
+            xpHistory.length === 0 && examAttempts.length === 0
+              ? `<p class="small muted" style="margin:0">${esc(t('prof_history_empty'))}</p>`
+              : `
+            <div class="list-stack" id="cab-history-list">
+              ${xpHistory
+                .map((item, idx) => {
+                  const dt = new Date(item.created_at).toLocaleString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  });
+                  const hiddenAttr = idx >= 5 ? 'data-hist-extra="1" style="display:none;padding:10px 12px"' : 'style="padding:10px 12px"';
+                  return `
+                    <div class="admin-item-row" ${hiddenAttr}>
+                      <div>
+                        <b>${esc(sourceLabel(item.source))}</b>
+                        <div class="small muted">${esc(dt)}</div>
+                      </div>
+                      <span class="badge ok">+${item.amount} XP</span>
                     </div>
-                    <span class="badge ok">+${item.amount} XP</span>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        `
-        }
-      </section>
-
-      <section class="card">
-        <h3 style="margin:0 0 6px">${esc(t('prof_params_title'))}</h3>
-        <p class="small muted" style="margin:0 0 12px">
-          ${esc(t('prof_params_desc'))}
-        </p>
-        <div class="row" style="gap:8px">
-          <button type="button" class="btn outline sm" id="cab-open-settings-card">${esc(t('prof_open_settings'))}</button>
-          <button type="button" class="btn outline sm" id="cab-open-placement">${esc(t('prof_check_level'))}</button>
+                  `;
+                })
+                .join('')}
+            </div>
+            ${
+              xpHistory.length > 5
+                ? `<button type="button" class="btn outline sm" id="cab-history-more" style="margin-top:10px;width:100%">Показать все (${xpHistory.length})</button>`
+                : ''
+            }
+          `
+          }
         </div>
-      </section>
-    </div>
+      </details>
+    </section>
   `;
 
   slot.querySelector('#btn-signout')?.addEventListener('click', opts.onSignOut);
   slot.querySelector('#prof-open-settings')?.addEventListener('click', opts.onOpenSettings);
-  slot.querySelector('#cab-open-settings-card')?.addEventListener('click', opts.onOpenSettings);
   slot.querySelector('#prof-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
   slot.querySelector('#prof-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
-  slot.querySelector('#cab-open-placement')?.addEventListener('click', () => opts.onOpenTab('exams'));
   slot.querySelector('#cab-rec-btn')?.addEventListener('click', recAction);
+  slot.querySelector('#cab-history-more')?.addEventListener('click', (ev) => {
+    slot.querySelectorAll<HTMLElement>('[data-hist-extra="1"]').forEach((row) => {
+      row.style.display = '';
+    });
+    (ev.currentTarget as HTMLElement).remove();
+  });
 
   const hwSlot = slot.querySelector<HTMLElement>('#student-groups-hw-slot');
   if (hwSlot) {
