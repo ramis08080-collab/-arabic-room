@@ -205,7 +205,7 @@ export async function mountGroupLeaderboardCard(
     const periodNote = period === 'week' ? L.weekNote : period === 'today' ? L.todayNote : L.allNote;
 
     container.innerHTML = `
-      <section class="card" style="margin-bottom:16px">
+      <section class="card" style="margin-top:16px;margin-bottom:16px">
         <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
           <h3 style="margin:0;font-size:19px">🏆 ${esc(L.title)} «${esc(curGroup.name)}»</h3>
           ${
