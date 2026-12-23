@@ -137,6 +137,15 @@ function saveChatAppearance(prefs: ChatAppearancePrefs): void {
   }
 }
 
+const CHAT_PALETTES: Array<{ id: 'emerald' | 'indigo' | 'sea' | 'sand' | 'garnet' | 'night'; label: string; swatch: string }> = [
+  { id: 'emerald', label: 'Изумруд', swatch: 'linear-gradient(135deg,#0f6e56,#39c49e)' },
+  { id: 'indigo', label: 'Индиго', swatch: 'linear-gradient(135deg,#2f2a9e,#8078ff)' },
+  { id: 'sea', label: 'Синева', swatch: 'linear-gradient(135deg,#185fa5,#5aa7f0)' },
+  { id: 'sand', label: 'Песок', swatch: 'linear-gradient(135deg,#993c1d,#e08b5a)' },
+  { id: 'garnet', label: 'Гранат', swatch: 'linear-gradient(135deg,#8e2a4b,#d46589)' },
+  { id: 'night', label: 'Ночь и золото', swatch: 'linear-gradient(135deg,#1f2433,#e3b94a)' }
+];
+
 const CHAT_WALLPAPERS: Array<{ id: ChatAppearancePrefs['wallpaper']; label: string; swatch: string }> = [
   { id: 'default', label: 'Телеграм', swatch: 'linear-gradient(135deg,#c9e4a8,#78b67b)' },
   { id: 'emerald', label: 'Изумруд', swatch: 'linear-gradient(135deg,#52b788,#0f6e56)' },
@@ -796,6 +805,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     if (opts.standalone) {
       const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const curPalette = settingsManager.prefs.color || 'emerald';
       const isContactsTab = standaloneTab === 'contacts' || showContacts;
       const isSettingsTab = standaloneTab === 'settings';
       const headerTitle = isSettingsTab ? 'Настройки' : isContactsTab ? 'Контакты' : 'Чаты';
@@ -867,6 +877,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        <div class="row" style="gap:8px">
                          <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
                          <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+                       </div>
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Цвет интерфейса</div>
+                       <div class="chat-wp-grid">
+                         ${CHAT_PALETTES.map(
+                           (pl) => `
+                             <button type="button" class="chat-wp-card ${curPalette === pl.id ? 'active' : ''}" data-chat-palette="${pl.id}">
+                               <span class="chat-wp-swatch" style="background:${pl.swatch}"></span>
+                               <span>${esc(pl.label)}</span>
+                             </button>
+                           `
+                         ).join('')}
                        </div>
                      </div>
 
@@ -1613,9 +1637,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         showAppearanceModal
           ? (() => {
               const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+              const curPalette = settingsManager.prefs.color || 'emerald';
               return `
                 <div class="chat-modal-backdrop" id="chat-app-backdrop">
-                  <div class="chat-modal-card chat-peer-modal-card">
+                  <div class="chat-modal-card chat-peer-modal-card" style="max-height:86dvh;overflow-y:auto">
                     <div class="row" style="justify-content:space-between;margin-bottom:12px">
                       <h3 class="chat-modal-title" style="margin:0">🎨 Оформление чата</h3>
                       <button type="button" class="chat-unpin-btn" id="chat-app-close">✕</button>
@@ -1625,6 +1650,18 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                     <div class="row" style="gap:8px;margin-bottom:14px">
                       <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
                       <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+                    </div>
+
+                    <div class="small muted" style="margin-bottom:6px;font-weight:700">Цвет интерфейса</div>
+                    <div class="chat-wp-grid" style="margin-bottom:14px">
+                      ${CHAT_PALETTES.map(
+                        (pl) => `
+                          <button type="button" class="chat-wp-card ${curPalette === pl.id ? 'active' : ''}" data-chat-palette="${pl.id}">
+                            <span class="chat-wp-swatch" style="background:${pl.swatch}"></span>
+                            <span>${esc(pl.label)}</span>
+                          </button>
+                        `
+                      ).join('')}
                     </div>
 
                     <div class="small muted" style="margin-bottom:6px;font-weight:700">Фон переписки</div>
@@ -1744,6 +1781,24 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         const nextTheme = btn.dataset.chatTheme === 'dark' ? 'dark' : 'light';
         settingsManager.prefs.mode = nextTheme;
         document.documentElement.setAttribute('data-theme', nextTheme);
+        try {
+          localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
+        } catch {
+          // ignore
+        }
+        syncThemeColorMeta();
+        render();
+      });
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-chat-palette]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPal = (btn.dataset.chatPalette || 'emerald') as typeof settingsManager.prefs.color;
+        settingsManager.prefs.color = nextPal;
+        if (nextPal === 'emerald') {
+          document.documentElement.removeAttribute('data-palette');
+        } else {
+          document.documentElement.setAttribute('data-palette', nextPal);
+        }
         try {
           localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
         } catch {
