@@ -23,6 +23,7 @@ interface VoipCallPluginInterface {
   getVoipToken(): Promise<VoipTokenPayload>;
   getApnsAlertToken(): Promise<VoipTokenPayload>;
   consumePendingCallAction(): Promise<{ action?: NativeCallActionPayload }>;
+  setSpeakerphone(options: { enabled: boolean }): Promise<void>;
   endCall(options: { callId?: string }): Promise<void>;
   addListener(
     eventName: 'voipToken',
@@ -78,6 +79,11 @@ async function saveApnsAlertTokenToDb(userId: string, payload: VoipTokenPayload)
   } catch {
     // ignore transient DB error
   }
+}
+
+export function setNativeSpeakerphone(enabled: boolean): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void VoipCall.setSpeakerphone({ enabled }).catch(() => {});
 }
 
 export function notifyNativeEndCall(callId?: string): void {

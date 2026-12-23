@@ -83,7 +83,27 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         return act
     }
 
+    func setSpeakerphone(enabled: Bool) {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            var opts: AVAudioSession.CategoryOptions = [.allowBluetooth, .mixWithOthers]
+            if enabled {
+                opts.insert(.defaultToSpeaker)
+            }
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: opts)
+            try session.setActive(true)
+            try session.overrideOutputAudioPort(enabled ? .speaker : .none)
+        } catch {
+            // ignore transient route errors
+        }
+    }
+
     func endCallFromJs(callId: String?) {
+        do {
+            try AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
+        } catch {
+            // ignore
+        }
         let targetUuid: UUID? = callId.flatMap { UUID(uuidString: $0) } ?? activeCalls.keys.first
         guard let uuid = targetUuid else { return }
         let endAction = CXEndCallAction(call: uuid)
@@ -233,6 +253,7 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getApnsAlertToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumePendingCallAction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumePendingPushTap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSpeakerphone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
     ]
 
@@ -298,6 +319,14 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["data": tap])
         } else {
             call.resolve([:])
+        }
+    }
+
+    @objc func setSpeakerphone(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled") ?? false
+        DispatchQueue.main.async {
+            VoipCallCenter.shared.setSpeakerphone(enabled: enabled)
+            call.resolve()
         }
     }
 

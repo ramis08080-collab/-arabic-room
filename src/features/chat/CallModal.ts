@@ -21,7 +21,7 @@ import {
   type ActiveChatCall,
   type CallType
 } from './chatCallApi';
-import { initNativeVoipCalls, notifyNativeEndCall } from './nativeCallBridge';
+import { initNativeVoipCalls, notifyNativeEndCall, setNativeSpeakerphone } from './nativeCallBridge';
 
 export interface ActiveCallSessionOpts {
   callId: string;
@@ -82,6 +82,11 @@ async function setCallWakeLock(on: boolean): Promise<void> {
 class CallTonePlayer {
   private ctx: AudioContext | null = null;
   private timer: number | null = null;
+  private dialGain = 0.09;
+
+  setDialLoud(loud: boolean): void {
+    this.dialGain = loud ? 0.14 : 0.065;
+  }
 
   start(kind: 'ringing' | 'dialing'): void {
     this.stop();
@@ -118,9 +123,10 @@ class CallTonePlayer {
           }
         } else {
           // Classic Telegram / WhatsApp soft dual-tone ringback (440 + 480 Hz, 1.2s on / 2.2s off)
+          const level = this.dialGain;
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.09, now + 0.04);
-          gain.gain.setValueAtTime(0.09, now + 1.15);
+          gain.gain.linearRampToValueAtTime(level, now + 0.04);
+          gain.gain.setValueAtTime(level, now + 1.15);
           gain.gain.linearRampToValueAtTime(0.0001, now + 1.25);
           gain.connect(this.ctx.destination);
           osc.frequency.setValueAtTime(440, now);
@@ -286,7 +292,10 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   const tone = new CallTonePlayer();
   let micEnabled = true;
   let camEnabled = opts.startWithVideo;
-  let speakerOn = true;
+  // Like Telegram: voice call starts on earpiece (speaker OFF); video call starts on loudspeaker (speaker ON)
+  let speakerOn = opts.startWithVideo;
+  tone.setDialLoud(speakerOn);
+  setNativeSpeakerphone(speakerOn);
   let minimized = false;
   let facingMode: 'user' | 'environment' = 'user';
   let statusText = opts.isCaller ? 'Запрос …' : 'Подключение …';
@@ -384,8 +393,10 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   window.addEventListener('beforeunload', onBeforeUnload);
 
   const applySpeakerSetting = () => {
+    setNativeSpeakerphone(speakerOn);
+    tone.setDialLoud(speakerOn);
     attachedAudioEls.forEach((a) => {
-      a.volume = speakerOn ? 1 : 0.45;
+      a.volume = speakerOn ? 1 : 0.6;
     });
   };
 
@@ -524,7 +535,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
       <div class="call-stage ${anyVideo ? 'video-mode' : 'voice-mode'}" id="call-grid-host"></div>
 
       <footer class="tg-call-controls">
-        <button type="button" class="tg-call-btn ${speakerOn ? 'is-on' : ''}" id="call-btn-speaker" aria-label="Динамик">
+        <button type="button" class="tg-call-btn ${speakerOn ? 'is-active' : ''}" id="call-btn-speaker" aria-label="Динамик">
           <span class="tg-call-circle">${speakerOn ? SVG_SPEAKER : SVG_SPEAKER_LOW}</span>
           <small>динамик</small>
         </button>
@@ -614,14 +625,26 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     stageWrap.querySelector('#call-btn-speaker')?.addEventListener('click', () => {
       speakerOn = !speakerOn;
       applySpeakerSetting();
-      renderCallUi();
+      const spBtn = stageWrap.querySelector<HTMLElement>('#call-btn-speaker');
+      if (spBtn) {
+        spBtn.classList.toggle('is-active', speakerOn);
+        const circle = spBtn.querySelector('.tg-call-circle');
+        if (circle) circle.innerHTML = speakerOn ? SVG_SPEAKER : SVG_SPEAKER_LOW;
+      }
     });
 
     stageWrap.querySelector('#call-btn-mic')?.addEventListener('click', async () => {
       try {
         micEnabled = !micEnabled;
         await room.localParticipant.setMicrophoneEnabled(micEnabled);
-        renderCallUi();
+        const mBtn = stageWrap.querySelector<HTMLElement>('#call-btn-mic');
+        if (mBtn) {
+          mBtn.classList.toggle('is-active', !micEnabled);
+          const circle = mBtn.querySelector('.tg-call-circle');
+          if (circle) circle.innerHTML = micEnabled ? SVG_MIC_OFF : SVG_MIC_ON;
+          const lbl = mBtn.querySelector('small');
+          if (lbl) lbl.textContent = micEnabled ? 'убрать звук' : 'вкл. звук';
+        }
       } catch (e) {
         errorText = `Микрофон: ${(e as Error).message}`;
         renderCallUi();
@@ -635,6 +658,10 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
           facingMode,
           resolution: VideoPresets.h720.resolution
         });
+        if (camEnabled && !speakerOn) {
+          speakerOn = true;
+          applySpeakerSetting();
+        }
         renderCallUi();
       } catch (e) {
         camEnabled = false;
