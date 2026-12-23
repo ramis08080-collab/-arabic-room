@@ -949,7 +949,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           <div style="min-width:44px;display:flex;align-items:center">
             ${
               isSettingsTab || isContactsTab || isCallsTab
-                ? `<button type="button" class="chat-icon-btn" id="chat-subtab-back" title="${esc(L.back)}" aria-label="${esc(L.back)}">←</button>`
+                ? `<button type="button" class="chat-icon-btn" id="chat-subtab-back" title="${esc(L.back)}" aria-label="${esc(L.back)}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>`
                 : canCreatePeerGroup
                 ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">+ Гр.</button>`
                 : ''
