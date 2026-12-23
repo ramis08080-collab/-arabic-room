@@ -296,6 +296,9 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   if (recLabel === 'Следующий шаг') recLabel = t('home_next_step');
   if (recCta === 'Продолжить урок →') recCta = t('home_continue_lesson');
 
+  const firstName = (opts.profile?.full_name || '').trim().split(/\s+/)[0] || '';
+  const heroGreeting = `${t('home_hero_title')}${firstName ? `, ${firstName}` : ''}!`;
+
   slot.innerHTML = `
     ${opts.flash ? `<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${esc(opts.flash)}</div>` : ''}
 
@@ -312,7 +315,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
               : ''
           }
         </div>
-        <h1>${esc(t('home_hero_title'))}</h1>
+        <h1>${esc(heroGreeting)}</h1>
         <p class="hero-sub">
           ${esc(t('home_hero_sub'))}
         </p>
