@@ -1558,18 +1558,29 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       })
       .join('');
 
+    const hideDuplicateRoleSub =
+      room.kind === 'direct' &&
+      isTeacherPeer &&
+      (room.peer_role === 'admin' || room.peer_role === 'teacher');
+
     const subTextHtml =
       typingNames.length > 0
         ? `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`
         : isAnyGroup
         ? `${room.member_count} ${esc(L.members)} · ${esc(room.subtitle)}`
+        : hideDuplicateRoleSub
+        ? ''
         : esc(room.subtitle);
 
     return `
       <main class="chat-main chat-wallpaper">
         <div class="chat-topbar">
           <div class="row" style="gap:8px;min-width:0;flex:1">
-            <button type="button" class="chat-icon-btn chat-back-mobile" id="chat-back-list" title="${esc(L.back)}">←</button>
+            <button type="button" class="chat-icon-btn chat-back-mobile" id="chat-back-list" title="${esc(L.back)}" aria-label="${esc(L.back)}">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+            </button>
             <div class="chat-header-info ${isAnyGroup ? 'clickable' : ''}" id="chat-header-info" style="min-width:0;flex:1">
               <div class="chat-conv-title">
                 ${esc(room.title)}

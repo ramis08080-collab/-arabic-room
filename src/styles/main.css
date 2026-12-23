@@ -4761,7 +4761,68 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
     padding-bottom: 120px;
   }
 
-  /* Telegram iOS 26 Liquid Glass floating message composer (phones only) */
+  /* Telegram iOS 26 Liquid Glass floating topbar & message composer (phones only) */
+  .chat-fullscreen:has(.chat-main:not(.mobile-hidden)),
+  .chat-fullscreen.chat-standalone:has(.chat-main:not(.mobile-hidden)) {
+    padding-top: 0 !important;
+  }
+  .chat-main .chat-topbar,
+  .chat-standalone .chat-main .chat-topbar {
+    background: transparent !important;
+    border-bottom: none !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 10px !important;
+    min-height: auto;
+    gap: 8px;
+  }
+  .chat-main .chat-topbar .chat-back-mobile,
+  .chat-main .chat-topbar .chat-icon-btn {
+    width: 42px;
+    height: 42px;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    color: #111827;
+  }
+  .chat-main .chat-topbar .chat-header-info {
+    min-height: 42px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  .chat-main .chat-topbar .chat-conv-sub:empty {
+    display: none;
+  }
+  .chat-main .chat-topbar .chat-close-pill,
+  .chat-main .chat-topbar .chat-mod-btn {
+    height: 42px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    color: #111827;
+  }
+  html[data-theme='dark'] .chat-main .chat-topbar .chat-back-mobile,
+  html[data-theme='dark'] .chat-main .chat-topbar .chat-icon-btn,
+  html[data-theme='dark'] .chat-main .chat-topbar .chat-header-info,
+  html[data-theme='dark'] .chat-main .chat-topbar .chat-close-pill,
+  html[data-theme='dark'] .chat-main .chat-topbar .chat-mod-btn {
+    background: rgba(22, 26, 38, 0.62);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+  }
   .chat-main.chat-wallpaper .chat-feed {
     background: transparent !important;
   }
