@@ -1,9 +1,11 @@
 import {
+  AudioPresets,
   ConnectionState,
   Participant,
   Room,
   RoomEvent,
   Track,
+  VideoPresets,
   type LocalVideoTrack
 } from 'livekit-client';
 import { esc } from '../../ui/helpers';
@@ -253,7 +255,28 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
   const room = new Room({
     adaptiveStream: true,
-    dynacast: true
+    dynacast: true,
+    audioCaptureDefaults: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      sampleRate: 48000,
+      channelCount: 1
+    },
+    videoCaptureDefaults: {
+      resolution: VideoPresets.h720.resolution
+    },
+    publishDefaults: {
+      audioPreset: { maxBitrate: Math.max(AudioPresets.speech.maxBitrate, 48_000) },
+      dtx: true,
+      red: true,
+      simulcast: true,
+      videoCodec: 'h264',
+      videoEncoding: {
+        maxBitrate: 1_700_000,
+        maxFramerate: 30
+      }
+    }
   });
 
   const tone = new CallTonePlayer();
@@ -556,7 +579,10 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     stageWrap.querySelector('#call-btn-cam')?.addEventListener('click', async () => {
       try {
         camEnabled = !camEnabled;
-        await room.localParticipant.setCameraEnabled(camEnabled, { facingMode });
+        await room.localParticipant.setCameraEnabled(camEnabled, {
+          facingMode,
+          resolution: VideoPresets.h720.resolution
+        });
         renderCallUi();
       } catch (e) {
         camEnabled = false;
@@ -571,10 +597,16 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
         const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
         const videoTrack = camPub?.track as LocalVideoTrack | undefined;
         if (videoTrack && typeof videoTrack.restartTrack === 'function') {
-          await videoTrack.restartTrack({ facingMode });
+          await videoTrack.restartTrack({
+            facingMode,
+            resolution: VideoPresets.h720.resolution
+          });
         } else {
           await room.localParticipant.setCameraEnabled(false);
-          await room.localParticipant.setCameraEnabled(true, { facingMode });
+          await room.localParticipant.setCameraEnabled(true, {
+            facingMode,
+            resolution: VideoPresets.h720.resolution
+          });
         }
         renderCallUi();
       } catch (e) {
@@ -690,7 +722,10 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
     if (opts.startWithVideo) {
       try {
-        await room.localParticipant.setCameraEnabled(true, { facingMode });
+        await room.localParticipant.setCameraEnabled(true, {
+          facingMode,
+          resolution: VideoPresets.h720.resolution
+        });
         camEnabled = true;
       } catch (e) {
         camEnabled = false;
