@@ -138,12 +138,12 @@ function saveChatAppearance(prefs: ChatAppearancePrefs): void {
 }
 
 const CHAT_WALLPAPERS: Array<{ id: ChatAppearancePrefs['wallpaper']; label: string; swatch: string }> = [
-  { id: 'default', label: 'Стандарт', swatch: 'linear-gradient(135deg,#dce8d8,#1c2a24)' },
-  { id: 'emerald', label: 'Изумруд', swatch: 'linear-gradient(135deg,#d2ede4,#0b2e24)' },
-  { id: 'sand', label: 'Песок', swatch: 'linear-gradient(135deg,#f3e9dc,#2a2119)' },
-  { id: 'night', label: 'Ночь', swatch: 'linear-gradient(135deg,#dce4f5,#10172b)' },
-  { id: 'graphite', label: 'Графит', swatch: 'linear-gradient(135deg,#e5e7eb,#181b20)' },
-  { id: 'plain', label: 'Чистый', swatch: 'linear-gradient(135deg,#f6f9f8,#11151c)' }
+  { id: 'default', label: 'Телеграм', swatch: 'linear-gradient(135deg,#c9e4a8,#78b67b)' },
+  { id: 'emerald', label: 'Изумруд', swatch: 'linear-gradient(135deg,#52b788,#0f6e56)' },
+  { id: 'sand', label: 'Закат', swatch: 'linear-gradient(135deg,#f7c59f,#d97757)' },
+  { id: 'night', label: 'Океан', swatch: 'linear-gradient(135deg,#60a5fa,#1d4ed8)' },
+  { id: 'graphite', label: 'Индиго', swatch: 'linear-gradient(135deg,#a78bfa,#4f46e5)' },
+  { id: 'plain', label: 'Графит', swatch: 'linear-gradient(135deg,#cbd5e1,#1e293b)' }
 ];
 
 function syncThemeColorMeta(): void {

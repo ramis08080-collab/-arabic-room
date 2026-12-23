@@ -3609,15 +3609,20 @@ html[data-theme='dark'] .chat-reply-quote {
   flex-direction: column;
 }
 
-/* Calm Telegram-like chat wallpaper (soft sage in light mode, deep slate in dark mode) */
+/* Lush Telegram-style chat wallpapers (multi-stop gradients + crisp Islamic lattice) */
 .chat-wallpaper {
-  background-color: #dce8d8;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%231d523c' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
+  background-color: #c5e0a8;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%231b4d2e' stroke-opacity='0.095' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #d7ebb8 0%, #b4d898 52%, #c9e3a4 100%);
+  background-size: 68px 68px, 100% 100%;
 }
 html[data-theme='dark'] .chat-wallpaper {
-  background-color: #0e1117;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.038' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  background-color: #0e1714;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%2386efac' stroke-opacity='0.06' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #0d1c16 0%, #152b21 55%, #0b1411 100%);
+  background-size: 68px 68px, 100% 100%;
 }
 
 .chat-empty-card {
@@ -4302,41 +4307,56 @@ html[data-theme='dark'] .chat-wallpaper {
 .chat-fs-xl .chat-msg-body { font-size: 19px; }
 .chat-fs-xl .chat-msg-body.ar-text { font-size: 26px; }
 
-/* Custom selectable chat wallpapers */
+/* Custom selectable rich chat wallpapers */
 .chat-wp-emerald .chat-wallpaper {
-  background-color: #d2ede4;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%23064e3b' stroke-opacity='0.11' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #a7f3d0 0%, #6ee7b7 48%, #5eead4 100%);
 }
 html[data-theme='dark'] .chat-wp-emerald .chat-wallpaper {
-  background-color: #0b241d;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%235eead4' stroke-opacity='0.075' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #063026 0%, #0d4f3f 50%, #06211c 100%);
 }
 
 .chat-wp-sand .chat-wallpaper {
-  background-color: #f3e9dc;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%238c5a2b' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%237c2d12' stroke-opacity='0.095' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #fde6c4 0%, #f7c59f 52%, #f1b5a2 100%);
 }
 html[data-theme='dark'] .chat-wp-sand .chat-wallpaper {
-  background-color: #1f1711;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%23fdba74' stroke-opacity='0.07' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #2e1911 0%, #452417 50%, #24131a 100%);
 }
 
 .chat-wp-night .chat-wallpaper {
-  background-color: #dde6f7;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%232b427a' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%231e3a8a' stroke-opacity='0.095' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #bae6fd 0%, #93c5fd 52%, #a5f3fc 100%);
 }
 html[data-theme='dark'] .chat-wp-night .chat-wallpaper {
-  background-color: #0d1324;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%237dd3fc' stroke-opacity='0.07' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #0b2239 0%, #133b5c 50%, #0a192f 100%);
 }
 
 .chat-wp-graphite .chat-wallpaper {
-  background-color: #e6e8ec;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23333942' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%233730a3' stroke-opacity='0.095' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #ddd6fe 0%, #c4b5fd 50%, #a5b4fc 100%);
 }
 html[data-theme='dark'] .chat-wp-graphite .chat-wallpaper {
-  background-color: #14171c;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68' viewBox='0 0 68 68'%3E%3Cg fill='none' stroke='%23c4b5fd' stroke-opacity='0.07' stroke-width='1.1'%3E%3Cpath d='M34 4 L42 26 L64 34 L42 42 L34 64 L26 42 L4 34 L26 26 Z'/%3E%3Ccircle cx='34' cy='34' r='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(145deg, #16113a 0%, #2a1f63 50%, #120f2c 100%);
 }
 
 .chat-wp-plain .chat-wallpaper {
-  background-color: var(--bg);
-  background-image: none;
+  background-image: linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 52%, #e0e7ff 100%);
+}
+html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
+  background-image: linear-gradient(145deg, #101319 0%, #1b202b 52%, #0d1016 100%);
 }
 
 .chat-modal-btn.active-choice {
