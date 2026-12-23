@@ -766,13 +766,26 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
       return;
     }
 
-    try {
-      await room.localParticipant.setMicrophoneEnabled(true);
-      micEnabled = true;
-    } catch (e) {
-      micEnabled = false;
-      errorText = `Нет доступа к микрофону: ${(e as Error).message}`;
-    }
+    const enableMicWithRetry = async () => {
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+        micEnabled = true;
+        errorText = null;
+      } catch (e) {
+        // On iPhone CallKit answer, AVAudioSession activates ~400-700ms after answer — retry once
+        await new Promise((r) => window.setTimeout(r, 700));
+        if (destroyed) return;
+        try {
+          await room.localParticipant.setMicrophoneEnabled(true);
+          micEnabled = true;
+          errorText = null;
+        } catch (e2) {
+          micEnabled = false;
+          errorText = `Нет доступа к микрофону. Разрешите микрофон в Настройках телефона → Arabic Room (${(e2 as Error).message || (e as Error).message})`;
+        }
+      }
+    };
+    await enableMicWithRetry();
 
     if (opts.startWithVideo) {
       try {

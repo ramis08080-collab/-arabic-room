@@ -177,9 +177,14 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         let uuid = action.callUUID
         answeredCallIds.insert(uuid)
 
+        AVAudioSession.sharedInstance().requestRecordPermission { _ in }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .defaultToSpeaker])
+            try session.setCategory(
+                .playAndRecord,
+                mode: .voiceChat,
+                options: [.allowBluetooth, .defaultToSpeaker, .mixWithOthers]
+            )
             try session.setActive(true)
         } catch {
             // Audio session will also be configured by WebRTC/LiveKit
@@ -190,6 +195,20 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         pendingAction = payload
         plugin?.emitCallAction(payload)
         action.fulfill()
+    }
+
+    func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+        do {
+            try audioSession.setCategory(
+                .playAndRecord,
+                mode: .voiceChat,
+                options: [.allowBluetooth, .defaultToSpeaker, .mixWithOthers]
+            )
+            try audioSession.setActive(true)
+        } catch {
+            // ignore
+        }
+        plugin?.emitAudioActivated()
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
@@ -242,6 +261,10 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
 
     func emitCallAction(_ payload: [String: Any]) {
         notifyListeners("callAction", data: payload)
+    }
+
+    func emitAudioActivated() {
+        notifyListeners("audioActivated", data: [:])
     }
 
     @objc func getVoipToken(_ call: CAPPluginCall) {
