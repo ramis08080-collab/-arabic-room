@@ -5576,3 +5576,138 @@ html[data-theme='dark'] .tg-floating-dock {
   align-items: center;
   flex-shrink: 0;
 }
+
+
+/* ============================================================================
+   Telegram-style Settings Hub (Grouped Cards + Colored Icons + Switches)
+   ============================================================================ */
+.tg-settings-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 100px;
+}
+
+.tg-menu-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.tg-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-size: 15.5px;
+}
+
+.tg-menu-row:last-child {
+  border-bottom: 0;
+}
+
+.tg-menu-row:active {
+  background: color-mix(in srgb, var(--surface-alt) 80%, transparent);
+}
+
+.tg-menu-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.tg-menu-ic.ic-red { background: linear-gradient(135deg, #ff5e57, #ef4444); }
+.tg-menu-ic.ic-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.tg-menu-ic.ic-green { background: linear-gradient(135deg, #34d399, #10b981); }
+.tg-menu-ic.ic-gray { background: linear-gradient(135deg, #94a3b8, #64748b); }
+.tg-menu-ic.ic-cyan { background: linear-gradient(135deg, #38bdf8, #0284c7); }
+.tg-menu-ic.ic-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+
+.tg-menu-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tg-menu-text strong {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.tg-menu-text small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tg-menu-val {
+  font-size: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.tg-menu-chev {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.tg-menu-check {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brand);
+  flex-shrink: 0;
+}
+
+.tg-menu-danger {
+  color: #ef4444;
+  justify-content: center;
+}
+
+.tg-switch {
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.18s ease;
+}
+
+.tg-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.tg-switch.on {
+  background: #22c55e;
+}
+
+.tg-switch.on::after {
+  transform: translateX(18px);
+}

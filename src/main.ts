@@ -337,6 +337,7 @@ function handlePushNavigation(payload: PushTapPayload): void {
         openChatOverlay({
           userId: state.userId,
           userName: state.profile?.full_name || undefined,
+          userEmail: state.userEmail || undefined,
           initialRoomId: payload.roomId,
           onUnreadChanged: (cnt) => {
             state.unreadChat = cnt;
@@ -755,6 +756,7 @@ function render(): void {
     openChatOverlay({
       userId: state.userId,
       userName: state.profile?.full_name || undefined,
+      userEmail: state.userEmail || undefined,
       onUnreadChanged: (cnt) => {
         state.unreadChat = cnt;
         updateChatBadgeDom(cnt);

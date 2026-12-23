@@ -132,6 +132,12 @@ export async function openDirectChat(targetUserId: string): Promise<string> {
   return String(data);
 }
 
+export async function openSavedMessagesChat(): Promise<string> {
+  const { data, error } = await sb.rpc('open_saved_messages_chat');
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
 export async function fetchChatMessages(roomId: string, limit = 100): Promise<ChatMessage[]> {
   const { data, error } = await sb.rpc('get_chat_messages', { p_room_id: roomId, p_limit: limit });
   if (error) throw new Error(error.message);

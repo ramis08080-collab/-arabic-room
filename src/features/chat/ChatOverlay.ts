@@ -1,3 +1,5 @@
+import { APP_LANGUAGES, type AppLang } from '../../core/i18n';
+import { sb } from '../../core/supabase';
 import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
 import {
@@ -16,6 +18,7 @@ import {
   leavePeerGroup,
   markChatRoomRead,
   openDirectChat,
+  openSavedMessagesChat,
   removePeerGroupMember,
   sendChatMessage,
   setChatRoomPinned,
@@ -293,6 +296,7 @@ function initials(name: string): string {
 export interface OpenChatOptions {
   userId: string;
   userName?: string;
+  userEmail?: string;
   initialRoomId?: string;
   standalone?: boolean;
   onSignOutStandalone?: () => void;
@@ -389,6 +393,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let showAddMembersModal = false;
   let showAppearanceModal = false;
   let standaloneTab: 'chats' | 'contacts' | 'calls' | 'settings' = 'chats';
+  let settingsSubPage: 'root' | 'profile' | 'notifications' | 'appearance' | 'language' | 'data' | 'privacy' = 'root';
+  let profileNameDraft = opts.userName || '';
+  let profileSaveFlash: string | null = null;
+  let cacheClearFlash: string | null = null;
+  let soundMsgOn = localStorage.getItem('ar_chat_sound_msg') !== '0';
+  let soundCallOn = localStorage.getItem('ar_chat_sound_call') !== '0';
   let peerCandidates: FemalePeerCandidate[] = [];
   let loadingCandidates = false;
   let selectedCandidateIds = new Set<string>();
@@ -885,10 +895,31 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const curPalette = settingsManager.prefs.color || 'emerald';
+    const curLangObj = APP_LANGUAGES.find((x) => x.code === settingsManager.prefs.lang) || APP_LANGUAGES[0];
     const isContactsTab = standaloneTab === 'contacts' || showContacts;
     const isCallsTab = standaloneTab === 'calls';
     const isSettingsTab = standaloneTab === 'settings';
-    const headerTitle = isSettingsTab ? 'Настройки' : isContactsTab ? 'Контакты' : isCallsTab ? 'Звонки' : 'Чаты';
+    const settingsSubTitle =
+      settingsSubPage === 'profile'
+        ? 'Мой профиль'
+        : settingsSubPage === 'notifications'
+        ? 'Уведомления и звуки'
+        : settingsSubPage === 'appearance'
+        ? 'Оформление'
+        : settingsSubPage === 'language'
+        ? 'Язык'
+        : settingsSubPage === 'data'
+        ? 'Данные и память'
+        : settingsSubPage === 'privacy'
+        ? 'Конфиденциальность'
+        : profileNameDraft || opts.userName || 'Настройки';
+    const headerTitle = isSettingsTab
+      ? settingsSubTitle
+      : isContactsTab
+      ? 'Контакты'
+      : isCallsTab
+      ? 'Звонки'
+      : 'Чаты';
     const filteredCallHistory =
       callsFilter === 'missed'
         ? callHistory.filter((c) => c.status === 'missed' || c.status === 'declined')
@@ -982,62 +1013,207 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         <div class="chat-sidebar-scroll tg-standalone-scroll">
           ${
             isSettingsTab
-              ? `<div class="tg-settings-pane">
-                   <div class="tg-settings-card">
-                     <div class="tg-settings-label">Тема экрана</div>
-                     <div class="row" style="gap:8px">
-                       <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
-                       <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+              ? settingsSubPage === 'root'
+                ? `<div class="tg-settings-pane tg-settings-hub">
+                     <div class="tg-menu-group">
+                       <button type="button" class="tg-menu-row" data-settings-sub="profile">
+                         <span class="tg-menu-ic ic-red">👤</span>
+                         <span class="tg-menu-text">
+                           <strong>Мой профиль</strong>
+                           ${opts.userEmail ? `<small>${esc(opts.userEmail)}</small>` : ''}
+                         </span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
                      </div>
-                   </div>
 
-                   <div class="tg-settings-card">
-                     <div class="tg-settings-label">Цвет интерфейса</div>
-                     <div class="chat-wp-grid">
-                       ${CHAT_PALETTES.map(
-                         (pl) => `
-                           <button type="button" class="chat-wp-card ${curPalette === pl.id ? 'active' : ''}" data-chat-palette="${pl.id}">
-                             <span class="chat-wp-swatch" style="background:${pl.swatch}"></span>
-                             <span>${esc(pl.label)}</span>
+                     <div class="tg-menu-group">
+                       <button type="button" class="tg-menu-row" id="chat-open-saved-btn">
+                         <span class="tg-menu-ic ic-blue">🔖</span>
+                         <span class="tg-menu-text"><strong>Избранное</strong></span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                       <button type="button" class="tg-menu-row" id="chat-goto-calls-btn">
+                         <span class="tg-menu-ic ic-green">📞</span>
+                         <span class="tg-menu-text"><strong>Недавние звонки</strong></span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                     </div>
+
+                     <div class="tg-menu-group">
+                       <button type="button" class="tg-menu-row" data-settings-sub="notifications">
+                         <span class="tg-menu-ic ic-red">🔔</span>
+                         <span class="tg-menu-text"><strong>Уведомления и звуки</strong></span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                       <button type="button" class="tg-menu-row" data-settings-sub="privacy">
+                         <span class="tg-menu-ic ic-gray">🔒</span>
+                         <span class="tg-menu-text"><strong>Конфиденциальность</strong></span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                       <button type="button" class="tg-menu-row" data-settings-sub="data">
+                         <span class="tg-menu-ic ic-green">💾</span>
+                         <span class="tg-menu-text"><strong>Данные и память</strong></span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                       <button type="button" class="tg-menu-row" data-settings-sub="appearance">
+                         <span class="tg-menu-ic ic-cyan">🎨</span>
+                         <span class="tg-menu-text"><strong>Оформление</strong></span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                       <button type="button" class="tg-menu-row" data-settings-sub="language">
+                         <span class="tg-menu-ic ic-purple">🌐</span>
+                         <span class="tg-menu-text"><strong>Язык</strong></span>
+                         <span class="tg-menu-val">${esc(curLangObj.native)}</span>
+                         <span class="tg-menu-chev">›</span>
+                       </button>
+                     </div>
+
+                     ${
+                       opts.standalone
+                         ? `<div class="tg-menu-group">
+                              <button type="button" class="tg-menu-row tg-menu-danger" id="chat-standalone-signout">
+                                <span class="tg-menu-text" style="text-align:center"><strong>Выйти из аккаунта</strong></span>
+                              </button>
+                            </div>`
+                         : ''
+                     }
+                   </div>`
+                : settingsSubPage === 'profile'
+                ? `<div class="tg-settings-pane">
+                     <div class="tg-settings-card" style="text-align:center">
+                       <div class="chat-avatar tg-avatar-lg" style="width:74px;height:74px;font-size:26px;margin:0 auto 10px;background:var(--brand);color:#fff;border-color:transparent">
+                         ${esc(initials(profileNameDraft || opts.userName || 'У'))}
+                       </div>
+                       <div style="font-size:18px;font-weight:800">${esc(profileNameDraft || opts.userName || 'Пользователь')}</div>
+                       ${opts.userEmail ? `<div class="small muted" style="margin-top:2px">${esc(opts.userEmail)}</div>` : ''}
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Ваше имя</div>
+                       <div class="row" style="gap:8px">
+                         <input type="text" id="chat-profile-name-input" class="chat-search-input" style="flex:1;font-size:16px" value="${esc(profileNameDraft)}" maxlength="80" placeholder="Введите имя" />
+                         <button type="button" class="btn sm" id="chat-profile-name-save">Сохранить</button>
+                       </div>
+                       ${profileSaveFlash ? `<div class="small" style="color:var(--brand);margin-top:8px;font-weight:700">${esc(profileSaveFlash)}</div>` : ''}
+                     </div>
+                   </div>`
+                : settingsSubPage === 'notifications'
+                ? `<div class="tg-settings-pane">
+                     <div class="tg-menu-group">
+                       <button type="button" class="tg-menu-row" id="chat-toggle-notif-pref">
+                         <span class="tg-menu-text">
+                           <strong>Push-уведомления</strong>
+                           <small>Сообщения, звонки и задания</small>
+                         </span>
+                         <span class="tg-switch ${settingsManager.prefs.notificationsOn ? 'on' : ''}"></span>
+                       </button>
+                       <button type="button" class="tg-menu-row" id="chat-toggle-sound-msg">
+                         <span class="tg-menu-text">
+                           <strong>Звук сообщений</strong>
+                           <small>Оповещение о новых сообщениях</small>
+                         </span>
+                         <span class="tg-switch ${soundMsgOn ? 'on' : ''}"></span>
+                       </button>
+                       <button type="button" class="tg-menu-row" id="chat-toggle-sound-call">
+                         <span class="tg-menu-text">
+                           <strong>Мелодия звонка</strong>
+                           <small>Звук входящего и исходящего вызова</small>
+                         </span>
+                         <span class="tg-switch ${soundCallOn ? 'on' : ''}"></span>
+                       </button>
+                     </div>
+                   </div>`
+                : settingsSubPage === 'language'
+                ? `<div class="tg-settings-pane">
+                     <div class="tg-menu-group">
+                       ${APP_LANGUAGES.map(
+                         (langItem) => `
+                           <button type="button" class="tg-menu-row" data-chat-lang="${langItem.code}">
+                             <span class="tg-menu-text">
+                               <strong>${esc(langItem.native)}</strong>
+                               <small>${esc(langItem.label)}</small>
+                             </span>
+                             ${settingsManager.prefs.lang === langItem.code ? '<span class="tg-menu-check">✓</span>' : ''}
                            </button>
                          `
                        ).join('')}
                      </div>
-                   </div>
-
-                   <div class="tg-settings-card">
-                     <div class="tg-settings-label">Фон переписки</div>
-                     <div class="chat-wp-grid">
-                       ${CHAT_WALLPAPERS.map(
-                         (wp) => `
-                           <button type="button" class="chat-wp-card ${appearance.wallpaper === wp.id ? 'active' : ''}" data-chat-wp="${wp.id}">
-                             <span class="chat-wp-swatch" style="background:${wp.swatch}"></span>
-                             <span>${esc(wp.label)}</span>
-                           </button>
-                         `
-                       ).join('')}
+                   </div>`
+                : settingsSubPage === 'data'
+                ? `<div class="tg-settings-pane">
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Автоудаление медиа</div>
+                       <p class="small" style="margin:0;line-height:1.5;color:var(--ink-soft)">
+                         Фотографии и голосовые сообщения в чате автоматически удаляются через <b>30 дней</b>, чтобы не занимать лишнюю память на телефоне и сервере. Текстовая переписка сохраняется.
+                       </p>
                      </div>
-                   </div>
-
-                   <div class="tg-settings-card">
-                     <div class="tg-settings-label">Размер шрифта сообщений</div>
-                     <div class="row" style="gap:6px">
-                       <button type="button" class="chat-modal-btn ${appearance.fontScale === 'md' ? 'active-choice' : ''}" data-chat-fs="md">Обычный</button>
-                       <button type="button" class="chat-modal-btn ${appearance.fontScale === 'lg' ? 'active-choice' : ''}" data-chat-fs="lg">Крупный</button>
-                       <button type="button" class="chat-modal-btn ${appearance.fontScale === 'xl' ? 'active-choice' : ''}" data-chat-fs="xl">Большой</button>
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Кэш приложения</div>
+                       <button type="button" class="chat-modal-btn" id="chat-clear-cache-btn">🧹 Очистить кэш и обновить</button>
+                       ${cacheClearFlash ? `<div class="small" style="color:var(--brand);margin-top:8px;font-weight:700">${esc(cacheClearFlash)}</div>` : ''}
                      </div>
-                   </div>
+                   </div>`
+                : settingsSubPage === 'privacy'
+                ? `<div class="tg-settings-pane">
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Безопасность и приватность</div>
+                       <p class="small" style="margin:0 0 8px;line-height:1.5;color:var(--ink-soft)">
+                         • <b>Разделение групп:</b> мужские и женские учебные и закрытые чаты строго изолированы на уровне базы данных.
+                       </p>
+                       <p class="small" style="margin:0 0 8px;line-height:1.5;color:var(--ink-soft)">
+                         • <b>Шифрование звонков:</b> все аудио- и видеозвонки защищены TLS и WebRTC DTLS-SRTP на вашем сервере и нигде не записываются.
+                       </p>
+                       <a href="./privacy.html" target="_blank" rel="noopener" class="small" style="color:var(--brand);text-decoration:underline;font-weight:700">
+                         Открыть политику конфиденциальности →
+                       </a>
+                     </div>
+                   </div>`
+                : `<div class="tg-settings-pane">
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Тема экрана</div>
+                       <div class="row" style="gap:8px">
+                         <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
+                         <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+                       </div>
+                     </div>
 
-                   ${
-                     opts.standalone
-                       ? `<div class="tg-settings-card">
-                            <button type="button" class="chat-modal-btn danger" id="chat-standalone-signout">
-                              Выйти из аккаунта
-                            </button>
-                          </div>`
-                       : ''
-                   }
-                 </div>`
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Цвет интерфейса</div>
+                       <div class="chat-wp-grid">
+                         ${CHAT_PALETTES.map(
+                           (pl) => `
+                             <button type="button" class="chat-wp-card ${curPalette === pl.id ? 'active' : ''}" data-chat-palette="${pl.id}">
+                               <span class="chat-wp-swatch" style="background:${pl.swatch}"></span>
+                               <span>${esc(pl.label)}</span>
+                             </button>
+                           `
+                         ).join('')}
+                       </div>
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Фон переписки</div>
+                       <div class="chat-wp-grid">
+                         ${CHAT_WALLPAPERS.map(
+                           (wp) => `
+                             <button type="button" class="chat-wp-card ${appearance.wallpaper === wp.id ? 'active' : ''}" data-chat-wp="${wp.id}">
+                               <span class="chat-wp-swatch" style="background:${wp.swatch}"></span>
+                               <span>${esc(wp.label)}</span>
+                             </button>
+                           `
+                         ).join('')}
+                       </div>
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Размер шрифта сообщений</div>
+                       <div class="row" style="gap:6px">
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'md' ? 'active-choice' : ''}" data-chat-fs="md">Обычный</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'lg' ? 'active-choice' : ''}" data-chat-fs="lg">Крупный</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'xl' ? 'active-choice' : ''}" data-chat-fs="xl">Большой</button>
+                       </div>
+                     </div>
+                   </div>`
               : isCallsTab
               ? `<div class="tg-calls-view">
                    <button type="button" class="tg-new-call-row" id="chat-new-call-row">
@@ -1955,12 +2131,119 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       });
     });
 
-    // Back arrow from Settings / Contacts sub-tabs to Chats list
+    // Back arrow from Settings sub-pages / Contacts / Calls
     overlay.querySelector('#chat-subtab-back')?.addEventListener('click', () => {
+      if (standaloneTab === 'settings' && settingsSubPage !== 'root') {
+        settingsSubPage = 'root';
+        profileSaveFlash = null;
+        cacheClearFlash = null;
+        render();
+        return;
+      }
       standaloneTab = 'chats';
+      settingsSubPage = 'root';
       showContacts = false;
       searchQuery = '';
       render();
+    });
+
+    // Settings hub navigation
+    overlay.querySelectorAll<HTMLElement>('[data-settings-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        settingsSubPage = (btn.dataset.settingsSub as typeof settingsSubPage) || 'root';
+        profileSaveFlash = null;
+        cacheClearFlash = null;
+        render();
+      });
+    });
+
+    overlay.querySelector('#chat-open-saved-btn')?.addEventListener('click', async () => {
+      try {
+        const rid = await openSavedMessagesChat();
+        standaloneTab = 'chats';
+        settingsSubPage = 'root';
+        await loadRooms(true);
+        await selectRoom(rid);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+
+    overlay.querySelector('#chat-goto-calls-btn')?.addEventListener('click', () => {
+      standaloneTab = 'calls';
+      settingsSubPage = 'root';
+      void loadCallHistory();
+    });
+
+    overlay.querySelector('#chat-profile-name-save')?.addEventListener('click', async () => {
+      const inp = overlay.querySelector<HTMLInputElement>('#chat-profile-name-input');
+      const nextName = (inp?.value || '').trim();
+      if (!nextName) return;
+      profileNameDraft = nextName;
+      const { error } = await sb.from('profiles').update({ full_name: nextName }).eq('id', opts.userId);
+      profileSaveFlash = error ? `Ошибка: ${error.message}` : 'Имя сохранено ✓';
+      render();
+    });
+
+    overlay.querySelector('#chat-toggle-notif-pref')?.addEventListener('click', () => {
+      settingsManager.prefs.notificationsOn = !settingsManager.prefs.notificationsOn;
+      try {
+        localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
+      } catch {
+        // ignore
+      }
+      render();
+    });
+
+    overlay.querySelector('#chat-toggle-sound-msg')?.addEventListener('click', () => {
+      soundMsgOn = !soundMsgOn;
+      try {
+        localStorage.setItem('ar_chat_sound_msg', soundMsgOn ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      render();
+    });
+
+    overlay.querySelector('#chat-toggle-sound-call')?.addEventListener('click', () => {
+      soundCallOn = !soundCallOn;
+      try {
+        localStorage.setItem('ar_chat_sound_call', soundCallOn ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      render();
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-chat-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.dataset.chatLang as AppLang;
+        if (!nextLang) return;
+        settingsManager.prefs.lang = nextLang;
+        try {
+          localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
+        } catch {
+          // ignore
+        }
+        void sb.from('profiles').update({ lang: nextLang }).eq('id', opts.userId);
+        render();
+      });
+    });
+
+    overlay.querySelector('#chat-clear-cache-btn')?.addEventListener('click', async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        cacheClearFlash = 'Кэш очищен! Перезагрузка…';
+        render();
+        window.setTimeout(() => window.location.reload(), 600);
+      } catch {
+        cacheClearFlash = 'Не удалось очистить кэш';
+        render();
+      }
     });
 
     // Standalone floating bottom dock tabs (Contacts / Calls / Chats / Settings)

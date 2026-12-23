@@ -83,6 +83,7 @@ class CallTonePlayer {
 
   start(kind: 'ringing' | 'dialing'): void {
     this.stop();
+    if (localStorage.getItem('ar_chat_sound_call') === '0') return;
     const playBurst = () => {
       try {
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

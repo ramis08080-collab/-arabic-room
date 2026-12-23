@@ -101,6 +101,7 @@ async function bootStandaloneChat(): Promise<void> {
   openChatOverlay({
     userId: user.id,
     userName: profile?.full_name || user.email || undefined,
+    userEmail: user.email || undefined,
     standalone: true,
     onSignOutStandalone: async () => {
       await sb.auth.signOut();
