@@ -619,7 +619,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
         return `
           ${daySep}
-          <div class="chat-msg-row ${isMine ? 'mine' : 'theirs'} ${samePrev ? 'grouped-prev' : ''} ${sameNext ? 'grouped-next' : ''}" data-msg-wrap="${m.id}">
+          <div class="chat-msg-row ${isMine ? 'mine' : 'theirs'} ${samePrev ? 'grouped-prev' : ''} ${sameNext ? 'grouped-next' : ''}" data-msg-wrap="${m.id}" data-swipe-msg="${m.id}">
+            <div class="chat-swipe-reply-badge" aria-hidden="true">↩</div>
             <div class="chat-msg-line ${isMine ? 'mine' : 'theirs'}">
               ${
                 showAvatarSlot
@@ -1118,12 +1119,118 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       scrollMessagesToBottom(true, true);
     });
 
-    // Message selection & actions
+    // Message selection, swipe-left-to-reply (mobile) & double-click-to-reply (desktop)
+    const triggerReplyFor = (mid: string) => {
+      const m = messages.find((x) => x.id === mid);
+      if (!m) return;
+      editingMsg = null;
+      replyTo = m;
+      selectedMsgId = null;
+      render();
+      overlay.querySelector<HTMLTextAreaElement>('#chat-input')?.focus();
+    };
+
+    overlay.querySelectorAll<HTMLElement>('[data-swipe-msg]').forEach((row) => {
+      const mid = row.dataset.swipeMsg;
+      if (!mid) return;
+      const lineEl = row.querySelector<HTMLElement>('.chat-msg-line');
+      const badgeEl = row.querySelector<HTMLElement>('.chat-swipe-reply-badge');
+      if (!lineEl) return;
+
+      let startX = 0;
+      let startY = 0;
+      let dx = 0;
+      let swiping = false;
+      let lockedVertical = false;
+      let buzzed = false;
+      const THRESHOLD = 52;
+      const MAX_SHIFT = 72;
+
+      row.addEventListener(
+        'touchstart',
+        (ev) => {
+          if (ev.touches.length !== 1) return;
+          startX = ev.touches[0].clientX;
+          startY = ev.touches[0].clientY;
+          dx = 0;
+          swiping = false;
+          lockedVertical = false;
+          buzzed = false;
+          lineEl.style.transition = 'none';
+        },
+        { passive: true }
+      );
+
+      row.addEventListener(
+        'touchmove',
+        (ev) => {
+          if (lockedVertical || ev.touches.length !== 1) return;
+          const curX = ev.touches[0].clientX;
+          const curY = ev.touches[0].clientY;
+          const diffX = curX - startX;
+          const diffY = curY - startY;
+
+          if (!swiping) {
+            if (Math.abs(diffY) > 12 && Math.abs(diffY) > Math.abs(diffX)) {
+              lockedVertical = true;
+              return;
+            }
+            if (diffX < -10 && Math.abs(diffX) > Math.abs(diffY)) {
+              swiping = true;
+            }
+          }
+
+          if (swiping) {
+            dx = Math.max(-MAX_SHIFT, Math.min(0, diffX));
+            lineEl.style.transform = `translateX(${dx}px)`;
+            if (badgeEl) {
+              const progress = Math.min(1, Math.abs(dx) / THRESHOLD);
+              badgeEl.style.opacity = String(progress);
+              badgeEl.style.transform = `translateY(-50%) scale(${0.65 + progress * 0.35})`;
+              badgeEl.classList.toggle('ready', Math.abs(dx) >= THRESHOLD);
+            }
+            if (!buzzed && Math.abs(dx) >= THRESHOLD) {
+              buzzed = true;
+              try {
+                navigator.vibrate?.(12);
+              } catch {
+                // ignore
+              }
+            }
+          }
+        },
+        { passive: true }
+      );
+
+      const finishSwipe = () => {
+        if (!swiping) return;
+        const triggered = Math.abs(dx) >= THRESHOLD;
+        lineEl.style.transition = 'transform 0.18s ease-out';
+        lineEl.style.transform = 'translateX(0)';
+        if (badgeEl) {
+          badgeEl.style.opacity = '0';
+          badgeEl.classList.remove('ready');
+        }
+        swiping = false;
+        if (triggered) {
+          window.setTimeout(() => triggerReplyFor(mid), 110);
+        }
+      };
+
+      row.addEventListener('touchend', finishSwipe, { passive: true });
+      row.addEventListener('touchcancel', finishSwipe, { passive: true });
+    });
+
     overlay.querySelectorAll<HTMLElement>('[data-select-msg]').forEach((el) => {
       el.addEventListener('click', () => {
         const mid = el.dataset.selectMsg || null;
         selectedMsgId = selectedMsgId === mid ? null : mid;
         render();
+      });
+      el.addEventListener('dblclick', (ev) => {
+        ev.stopPropagation();
+        const mid = el.dataset.selectMsg;
+        if (mid) triggerReplyFor(mid);
       });
     });
 

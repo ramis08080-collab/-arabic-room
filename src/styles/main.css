@@ -3626,10 +3626,36 @@ html[data-theme='dark'] .chat-wallpaper {
 
 /* Grouped messages & avatars */
 .chat-msg-row {
+  position: relative;
   animation: chatPop 0.16s ease-out;
+  touch-action: pan-y;
 }
 .chat-msg-row.grouped-prev {
   margin-top: -4px;
+}
+
+.chat-swipe-reply-badge {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.65);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(15, 110, 86, 0.22);
+  color: var(--brand);
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.chat-swipe-reply-badge.ready {
+  background: var(--brand);
+  color: #ffffff;
 }
 
 @keyframes chatPop {
