@@ -313,21 +313,27 @@ export function triggerChatMediaCleanupIfDue(): void {
   void sb.functions.invoke('cleanup-chat-media', { body: {} });
 }
 
-export function subscribeChatRealtime(onChange: () => void): () => void {
+export function subscribeChatRealtime(onChange: () => void, ignoreOwnReadUserId?: string): () => void {
   let timer: number | null = null;
   const trigger = () => {
     if (timer) window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       timer = null;
       onChange();
-    }, 140);
+    }, 180);
   };
 
   const channel: RealtimeChannel = sb
     .channel(`chat-live-${Math.random().toString(36).slice(2, 9)}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, trigger)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_rooms' }, trigger)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_participants' }, trigger)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_participants' }, (payload) => {
+      const row = (payload.new || payload.old) as { user_id?: string } | undefined;
+      if (ignoreOwnReadUserId && row?.user_id === ignoreOwnReadUserId) {
+        return; // Ignore our own mark_chat_room_read updates to prevent flicker loops
+      }
+      trigger();
+    })
     .subscribe();
 
   return () => {

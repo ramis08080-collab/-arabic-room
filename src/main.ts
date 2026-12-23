@@ -79,7 +79,7 @@ function startChatBadgeRealtime(): void {
     const cnt = await fetchTotalUnreadChatCount();
     state.unreadChat = cnt;
     updateChatBadgeDom(cnt);
-  });
+  }, state.userId);
 }
 
 interface AppState {

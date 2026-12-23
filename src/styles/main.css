@@ -3693,7 +3693,6 @@ html[data-theme='dark'] .chat-wallpaper {
 /* Grouped messages & avatars */
 .chat-msg-row {
   position: relative;
-  animation: chatPop 0.16s ease-out;
   touch-action: pan-y;
 }
 .chat-msg-row.grouped-prev {

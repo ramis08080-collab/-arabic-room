@@ -370,6 +370,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let typingNames: string[] = [];
   let typingHandle: TypingHandle | null = null;
   let showScrollDownBtn = false;
+  let lastMarkedKey = '';
+  let lastMessagesSignature = '';
   let closed = false;
 
   const isDesktop = () => window.innerWidth >= 768;
@@ -491,18 +493,34 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
       const rows = await fetchChatMessages(roomId, 120);
       if (closed || activeRoomId !== roomId) return;
+
+      const sig = JSON.stringify(
+        rows.map((r) => [r.id, r.body, r.edited_at, r.is_read, r.reactions, r.attachment_url, r.voice_url, r.media_expired])
+      );
+      const changed = !silent || sig !== lastMessagesSignature;
+      lastMessagesSignature = sig;
       messages = rows;
       loadingMessages = false;
 
+      // Only mark read once per newest incoming message (prevents Realtime ping-pong loop!)
+      const lastIncoming = [...rows].reverse().find((m) => m.sender_id !== opts.userId);
+      const markKey = `${roomId}:${lastIncoming?.id ?? 'empty'}`;
       const curRoom = rooms.find((r) => r.room_id === roomId);
-      if (curRoom && curRoom.unread_count > 0) {
+      const hadUnread = Boolean(curRoom && curRoom.unread_count > 0);
+      if (hadUnread && curRoom) {
         curRoom.unread_count = 0;
         notifyUnread();
       }
-      void markChatRoomRead(roomId);
-      render();
-      if (forceScroll || wasNearBottom) {
-        requestAnimationFrame(() => scrollMessagesToBottom(true, false));
+      if (hadUnread || markKey !== lastMarkedKey) {
+        lastMarkedKey = markKey;
+        void markChatRoomRead(roomId);
+      }
+
+      if (changed) {
+        render();
+        if (forceScroll || wasNearBottom) {
+          requestAnimationFrame(() => scrollMessagesToBottom(true, false));
+        }
       }
     } catch (err) {
       if (closed) return;
@@ -621,6 +639,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     cancelVoiceRecording();
     stopVoicePlayback();
     activeRoomId = roomId;
+    lastMessagesSignature = '';
     showContacts = false;
     showMembers = false;
     selectedMsgId = null;
@@ -1457,15 +1476,17 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                                   ${ICON_STICKER_CURL}
                                 </button>
                               </div>
-                              ${
-                                hasContent
-                                  ? `<button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
-                                       ${ICON_SEND_PLANE}
-                                     </button>`
-                                  : `<button type="button" class="tg-circle-btn chat-mic-btn" id="chat-mic-btn" ${sending ? 'disabled' : ''} title="Голосовое сообщение (до 4 мин)" aria-label="Голосовое сообщение">
-                                       ${ICON_MIC}
-                                     </button>`
-                              }
+                              <span id="chat-action-slot" style="display:inline-flex;flex-shrink:0">
+                                ${
+                                  hasContent
+                                    ? `<button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
+                                         ${ICON_SEND_PLANE}
+                                       </button>`
+                                    : `<button type="button" class="tg-circle-btn chat-mic-btn" id="chat-mic-btn" ${sending ? 'disabled' : ''} title="Голосовое сообщение (до 4 мин)" aria-label="Голосовое сообщение">
+                                         ${ICON_MIC}
+                                       </button>`
+                                }
+                              </span>
                             </form>
                           `;
                         })()
@@ -2302,7 +2323,33 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       });
     });
 
-    // Composer input & submit
+    const bindMicButton = () => {
+      overlay.querySelector('#chat-mic-btn')?.addEventListener('click', async () => {
+        if (isRecordingVoice || sending) return;
+        stopVoicePlayback();
+        errorBanner = null;
+        try {
+          voiceSession = await startVoiceRecording({
+            onTick: (sec) => {
+              recordingSec = sec;
+              const tEl = overlay.querySelector<HTMLElement>('#chat-rec-timer');
+              if (tEl) tEl.textContent = `${formatVoiceDuration(sec)} / 4:00`;
+            },
+            onAutoLimitReached: (rec) => {
+              void finishAndSendVoice(rec);
+            }
+          });
+          isRecordingVoice = true;
+          trayOpen = false;
+          render();
+        } catch (err) {
+          errorBanner = (err as Error).message || 'Не удалось получить доступ к микрофону.';
+          render();
+        }
+      });
+    };
+
+    // Composer input & submit (in-place mic <-> send swap so typing NEVER rebuilds the DOM!)
     const inputEl = overlay.querySelector<HTMLTextAreaElement>('#chat-input');
     if (inputEl) {
       const autoResize = () => {
@@ -2310,7 +2357,6 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         inputEl.style.height = `${Math.min(inputEl.scrollHeight, 112)}px`;
       };
       autoResize();
-      const hasContentNow = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
       inputEl.addEventListener('input', () => {
         const hadContent = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
         draftText = inputEl.value;
@@ -2320,10 +2366,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         }
         const nowHasContent = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
         if (hadContent !== nowHasContent) {
-          render();
+          const slot = overlay.querySelector<HTMLElement>('#chat-action-slot');
+          if (slot) {
+            slot.innerHTML = nowHasContent
+              ? `<button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">${ICON_SEND_PLANE}</button>`
+              : `<button type="button" class="tg-circle-btn chat-mic-btn" id="chat-mic-btn" ${sending ? 'disabled' : ''} title="Голосовое сообщение (до 4 мин)" aria-label="Голосовое сообщение">${ICON_MIC}</button>`;
+            if (!nowHasContent) bindMicButton();
+          }
         }
       });
-      void hasContentNow;
       inputEl.addEventListener('focus', () => {
         syncVisualViewport();
         window.setTimeout(syncVisualViewport, 100);
@@ -2356,29 +2407,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     });
 
     // Voice recording controls
-    overlay.querySelector('#chat-mic-btn')?.addEventListener('click', async () => {
-      if (isRecordingVoice || sending) return;
-      stopVoicePlayback();
-      errorBanner = null;
-      try {
-        voiceSession = await startVoiceRecording({
-          onTick: (sec) => {
-            recordingSec = sec;
-            const tEl = overlay.querySelector<HTMLElement>('#chat-rec-timer');
-            if (tEl) tEl.textContent = `${formatVoiceDuration(sec)} / 4:00`;
-          },
-          onAutoLimitReached: (rec) => {
-            void finishAndSendVoice(rec);
-          }
-        });
-        isRecordingVoice = true;
-        trayOpen = false;
-        render();
-      } catch (err) {
-        errorBanner = (err as Error).message || 'Не удалось получить доступ к микрофону.';
-        render();
-      }
-    });
+    bindMicButton();
 
     overlay.querySelector('#chat-rec-cancel')?.addEventListener('click', () => {
       cancelVoiceRecording();
@@ -2441,7 +2470,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     if (activeRoomId) {
       void loadMessages(activeRoomId, true, false);
     }
-  });
+  }, opts.userId);
 
   activeOverlayCleanup = () => {
     closed = true;
