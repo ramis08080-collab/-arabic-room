@@ -523,11 +523,16 @@ function render(): void {
   const isAdmin = p?.role === 'admin';
   const hasGroupFeatures = isTeacherOrAdmin || p?.study_mode === 'group';
   const isAuthGate = !state.userId || state.passwordRecoveryMode;
+  const hasCompletedOnboarding = Boolean(
+    state.profile?.onboarding_completed_at ||
+      state.profile?.study_mode === 'group' ||
+      (state.profile?.xp ?? 0) > 0
+  );
   const isOnboardingGate = Boolean(
     !isAuthGate &&
       state.profile &&
       state.profile.role === 'student' &&
-      (!state.profile.onboarding_completed_at || Boolean(getPendingInviteCode()))
+      (!hasCompletedOnboarding || Boolean(getPendingInviteCode()))
   );
   const hideAppChrome = isAuthGate || isOnboardingGate;
 
@@ -995,10 +1000,13 @@ function renderStudyModeOnboarding(slot: HTMLElement): void {
     clearPendingInviteCode();
     const nowIso = new Date().toISOString();
     if (state.userId) {
-      await sb
-        .from('profiles')
-        .update({ study_mode: 'solo', onboarding_completed_at: nowIso })
-        .eq('id', state.userId);
+      const { error } = await sb.rpc('complete_onboarding', { p_mode: 'solo' });
+      if (error) {
+        btn.disabled = false;
+        state.flash = `Не удалось сохранить выбор: ${error.message}`;
+        render();
+        return;
+      }
       if (state.profile) {
         state.profile.study_mode = 'solo';
         state.profile.onboarding_completed_at = nowIso;
@@ -1026,10 +1034,7 @@ function renderStudyModeOnboarding(slot: HTMLElement): void {
     clearPendingInviteCode();
     const nowIso = new Date().toISOString();
     if (state.userId) {
-      await sb
-        .from('profiles')
-        .update({ study_mode: 'group', onboarding_completed_at: nowIso })
-        .eq('id', state.userId);
+      await sb.rpc('complete_onboarding', { p_mode: 'group' });
       if (state.profile) {
         state.profile.study_mode = 'group';
         state.profile.onboarding_completed_at = nowIso;
