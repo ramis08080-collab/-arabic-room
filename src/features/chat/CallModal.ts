@@ -117,14 +117,23 @@ class CallTonePlayer {
             }
           }
         } else {
-          osc.frequency.setValueAtTime(425, now);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.exponentialRampToValueAtTime(0.06, now + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-          osc.connect(gain);
+          // Classic Telegram / WhatsApp soft dual-tone ringback (440 + 480 Hz, 1.2s on / 2.2s off)
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.09, now + 0.04);
+          gain.gain.setValueAtTime(0.09, now + 1.15);
+          gain.gain.linearRampToValueAtTime(0.0001, now + 1.25);
           gain.connect(this.ctx.destination);
+          osc.frequency.setValueAtTime(440, now);
+          osc.connect(gain);
           osc.start(now);
-          osc.stop(now + 0.7);
+          osc.stop(now + 1.28);
+
+          const osc2 = this.ctx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(480, now);
+          osc2.connect(gain);
+          osc2.start(now);
+          osc2.stop(now + 1.28);
         }
       } catch {
         // ignore autoplay restrictions
@@ -132,7 +141,7 @@ class CallTonePlayer {
     };
 
     playBurst();
-    this.timer = window.setInterval(playBurst, kind === 'ringing' ? 2100 : 2800);
+    this.timer = window.setInterval(playBurst, kind === 'ringing' ? 2100 : 3400);
   }
 
   stop(): void {
