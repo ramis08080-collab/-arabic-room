@@ -5758,7 +5758,66 @@ html[data-theme='dark'] .tg-floating-dock {
   }
 
   .call-remote-full .call-tile video {
-    object-fit: contain;
+    object-fit: cover;
+    object-position: center 22%;
+  }
+
+  /* Full-bleed edge-to-edge 1-on-1 video in landscape (like Telegram / FaceTime) */
+  .call-overlay.tg-call.video-active {
+    padding: 0;
+  }
+
+  .call-overlay.tg-call.video-active .call-shell {
+    position: relative;
+    max-width: none;
+    padding: 0;
+  }
+
+  .call-overlay.tg-call.video-active .tg-call-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, transparent 100%);
+  }
+
+  .call-overlay.tg-call.video-active .call-stage {
+    border-radius: 0;
+  }
+
+  .call-overlay.tg-call.video-active .call-remote-full .call-tile {
+    border-radius: 0;
+    border: none;
+  }
+
+  .call-overlay.tg-call.video-active .call-tile-label {
+    left: max(16px, env(safe-area-inset-left, 0px));
+    bottom: 84px;
+  }
+
+  .call-overlay.tg-call.video-active .call-local-pip {
+    width: 126px;
+    height: 86px;
+    right: max(14px, env(safe-area-inset-right, 0px));
+    bottom: 84px;
+    border-radius: 14px;
+  }
+
+  .call-overlay.tg-call.video-active .tg-call-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    width: 100%;
+    max-width: 100%;
+    padding: 16px max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.58) 0%, transparent 100%);
+    display: flex;
+    justify-content: center;
+    gap: 26px;
   }
 
   .call-local-pip {
