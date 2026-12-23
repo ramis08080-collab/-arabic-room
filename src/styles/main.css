@@ -4733,7 +4733,7 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   font-size: 17px;
 }
 
-/* Floating Liquid-Glass Bottom Dock (low & edge-hugging on iPhone) */
+/* Floating Liquid-Glass Bottom Dock (iOS 26 Telegram style) */
 .tg-floating-dock {
   position: fixed;
   left: 14px;
@@ -4742,13 +4742,13 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
-  padding: 5px;
+  padding: 5px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(128, 128, 128, 0.22);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.68);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   z-index: 20;
 }
 @media (min-width: 768px) {
@@ -4757,9 +4757,9 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   }
 }
 html[data-theme='dark'] .tg-floating-dock {
-  background: rgba(24, 30, 34, 0.86);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  background: rgba(22, 26, 38, 0.62);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .tg-dock-btn {
@@ -4767,19 +4767,29 @@ html[data-theme='dark'] .tg-floating-dock {
   border-radius: 999px;
   padding: 7px 6px 6px;
   background: transparent;
-  color: var(--muted);
+  color: #111827;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+html[data-theme='dark'] .tg-dock-btn {
+  color: #f1f5f9;
+}
+.tg-dock-btn:active {
+  transform: scale(0.95);
 }
 .tg-dock-btn.active {
-  background: var(--brand-soft);
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--brand);
+}
+html[data-theme='dark'] .tg-dock-btn.active {
+  background: rgba(255, 255, 255, 0.14);
   color: var(--brand);
 }
 
