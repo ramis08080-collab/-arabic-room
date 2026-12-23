@@ -85,6 +85,53 @@ const EMOJI_PALETTE = [
   '💐', '🌹', '🙏', '👌'
 ];
 
+const CHAT_PREFS_KEY = 'arabic_room_chat_appearance_v1';
+
+interface ChatAppearancePrefs {
+  wallpaper: 'default' | 'emerald' | 'sand' | 'night' | 'graphite' | 'plain';
+  fontScale: 'md' | 'lg' | 'xl';
+}
+
+function loadChatAppearance(): ChatAppearancePrefs {
+  try {
+    const raw = localStorage.getItem(CHAT_PREFS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<ChatAppearancePrefs>;
+      return {
+        wallpaper: p.wallpaper || 'default',
+        fontScale: p.fontScale || 'lg'
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { wallpaper: 'default', fontScale: 'lg' };
+}
+
+function saveChatAppearance(prefs: ChatAppearancePrefs): void {
+  try {
+    localStorage.setItem(CHAT_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+const CHAT_WALLPAPERS: Array<{ id: ChatAppearancePrefs['wallpaper']; label: string; swatch: string }> = [
+  { id: 'default', label: 'Стандарт', swatch: 'linear-gradient(135deg,#dce8d8,#1c2a24)' },
+  { id: 'emerald', label: 'Изумруд', swatch: 'linear-gradient(135deg,#d2ede4,#0b2e24)' },
+  { id: 'sand', label: 'Песок', swatch: 'linear-gradient(135deg,#f3e9dc,#2a2119)' },
+  { id: 'night', label: 'Ночь', swatch: 'linear-gradient(135deg,#dce4f5,#10172b)' },
+  { id: 'graphite', label: 'Графит', swatch: 'linear-gradient(135deg,#e5e7eb,#181b20)' },
+  { id: 'plain', label: 'Чистый', swatch: 'linear-gradient(135deg,#f6f9f8,#11151c)' }
+];
+
+function syncThemeColorMeta(): void {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const surf = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || (isDark ? '#131f1d' : '#ffffff');
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta) meta.content = surf;
+}
+
 const AVATAR_TONES = [
   { bg: 'rgba(15, 110, 86, 0.16)', fg: '#0f6e56' },
   { bg: 'rgba(47, 42, 158, 0.15)', fg: '#3b35b5' },
@@ -184,10 +231,18 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   closeChatOverlay();
 
   const overlay = document.createElement('div');
-  overlay.className = 'chat-fullscreen';
+  const appearance = loadChatAppearance();
+  overlay.className = `chat-fullscreen chat-wp-${appearance.wallpaper} chat-fs-${appearance.fontScale}`;
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   document.body.appendChild(overlay);
+  syncThemeColorMeta();
+
+  const applyAppearanceClasses = () => {
+    overlay.className = `chat-fullscreen chat-wp-${appearance.wallpaper} chat-fs-${appearance.fontScale}`;
+    saveChatAppearance(appearance);
+    syncThemeColorMeta();
+  };
 
   // Fully isolate underlying #app so iOS keyboard / rubber-band can never scroll or peek through
   const appEl = document.getElementById('app');
@@ -212,9 +267,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const syncVisualViewport = () => {
     const vv = window.visualViewport;
     if (!vv) return;
-    overlay.style.height = `${Math.round(vv.height)}px`;
-    overlay.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
-    overlay.style.bottom = 'auto';
+    const keyboardOpen = vv.height < window.innerHeight - 90;
+    if (keyboardOpen) {
+      overlay.style.height = `${Math.round(vv.height)}px`;
+      overlay.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
+      overlay.style.bottom = 'auto';
+    } else {
+      overlay.style.height = '';
+      overlay.style.top = '0';
+      overlay.style.bottom = '0';
+    }
     if (window.scrollY !== 0 || window.scrollX !== 0) {
       window.scrollTo(0, 0);
     }
@@ -230,6 +292,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let canCreatePeerGroup = false;
   let showCreatePeerModal = false;
   let showAddMembersModal = false;
+  let showAppearanceModal = false;
   let peerCandidates: FemalePeerCandidate[] = [];
   let loadingCandidates = false;
   let selectedCandidateIds = new Set<string>();
@@ -719,8 +782,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             }
             ${
               opts.standalone
-                ? `<button type="button" class="chat-icon-btn" id="chat-standalone-signout" title="Выйти из аккаунта" aria-label="Выйти">⎋</button>`
-                : `<button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+                ? `<button type="button" class="chat-icon-btn" id="chat-appearance-btn" title="Фон и шрифт" aria-label="Фон и шрифт">🎨</button>
+                   <button type="button" class="chat-icon-btn" id="chat-standalone-signout" title="Выйти из аккаунта" aria-label="Выйти">⎋</button>`
+                : `<button type="button" class="chat-icon-btn" id="chat-appearance-btn" title="Фон и шрифт" aria-label="Фон и шрифт">🎨</button>
+                   <button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
             }
           </div>
         </div>
@@ -1349,6 +1414,48 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${renderConversation()}
       </div>
       ${
+        showAppearanceModal
+          ? (() => {
+              const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+              return `
+                <div class="chat-modal-backdrop" id="chat-app-backdrop">
+                  <div class="chat-modal-card chat-peer-modal-card">
+                    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+                      <h3 class="chat-modal-title" style="margin:0">🎨 Оформление чата</h3>
+                      <button type="button" class="chat-unpin-btn" id="chat-app-close">✕</button>
+                    </div>
+
+                    <div class="small muted" style="margin-bottom:6px;font-weight:700">Тема экрана</div>
+                    <div class="row" style="gap:8px;margin-bottom:14px">
+                      <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
+                      <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+                    </div>
+
+                    <div class="small muted" style="margin-bottom:6px;font-weight:700">Фон переписки</div>
+                    <div class="chat-wp-grid" style="margin-bottom:14px">
+                      ${CHAT_WALLPAPERS.map(
+                        (wp) => `
+                          <button type="button" class="chat-wp-card ${appearance.wallpaper === wp.id ? 'active' : ''}" data-chat-wp="${wp.id}">
+                            <span class="chat-wp-swatch" style="background:${wp.swatch}"></span>
+                            <span>${esc(wp.label)}</span>
+                          </button>
+                        `
+                      ).join('')}
+                    </div>
+
+                    <div class="small muted" style="margin-bottom:6px;font-weight:700">Размер шрифта</div>
+                    <div class="row" style="gap:6px">
+                      <button type="button" class="chat-modal-btn ${appearance.fontScale === 'md' ? 'active-choice' : ''}" data-chat-fs="md">Обычный</button>
+                      <button type="button" class="chat-modal-btn ${appearance.fontScale === 'lg' ? 'active-choice' : ''}" data-chat-fs="lg">Крупный</button>
+                      <button type="button" class="chat-modal-btn ${appearance.fontScale === 'xl' ? 'active-choice' : ''}" data-chat-fs="xl">Большой</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()
+          : ''
+      }
+      ${
         showCreatePeerModal || showAddMembersModal
           ? (() => {
               const L = chatText(settingsManager.prefs.lang);
@@ -1419,9 +1526,51 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       updateScrollDownButton();
     }
 
-    // Close buttons (or standalone sign-out)
+    // Close buttons (or standalone sign-out & appearance)
     overlay.querySelector('#chat-close-sidebar')?.addEventListener('click', closeChatOverlay);
     overlay.querySelector('#chat-close-main')?.addEventListener('click', closeChatOverlay);
+    overlay.querySelector('#chat-appearance-btn')?.addEventListener('click', () => {
+      showAppearanceModal = true;
+      render();
+    });
+    overlay.querySelector('#chat-app-close')?.addEventListener('click', () => {
+      showAppearanceModal = false;
+      render();
+    });
+    overlay.querySelector('#chat-app-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === overlay.querySelector('#chat-app-backdrop')) {
+        showAppearanceModal = false;
+        render();
+      }
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-chat-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTheme = btn.dataset.chatTheme === 'dark' ? 'dark' : 'light';
+        settingsManager.prefs.mode = nextTheme;
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        try {
+          localStorage.setItem('arabic_room_prefs_v1', JSON.stringify(settingsManager.prefs));
+        } catch {
+          // ignore
+        }
+        syncThemeColorMeta();
+        render();
+      });
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-chat-wp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appearance.wallpaper = (btn.dataset.chatWp as ChatAppearancePrefs['wallpaper']) || 'default';
+        applyAppearanceClasses();
+        render();
+      });
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-chat-fs]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appearance.fontScale = (btn.dataset.chatFs as ChatAppearancePrefs['fontScale']) || 'lg';
+        applyAppearanceClasses();
+        render();
+      });
+    });
     overlay.querySelector('#chat-standalone-signout')?.addEventListener('click', () => {
       if (window.confirm('Выйти из аккаунта?')) {
         opts.onSignOutStandalone?.();

@@ -2847,12 +2847,11 @@ button.is-locked,
   right: 0;
   bottom: 0;
   z-index: 220;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
   padding-top: env(safe-area-inset-top, 0px);
@@ -3017,7 +3016,7 @@ button.is-locked,
 }
 .chat-room-title {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3026,12 +3025,12 @@ button.is-locked,
   gap: 5px;
 }
 .chat-room-time {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--muted);
   flex-shrink: 0;
 }
 .chat-room-preview {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -3072,7 +3071,7 @@ html[data-theme='dark'] .chat-role-pill {
 
 .chat-conv-title {
   font-weight: 800;
-  font-size: 16px;
+  font-size: 17.5px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3081,7 +3080,7 @@ html[data-theme='dark'] .chat-role-pill {
   text-overflow: ellipsis;
 }
 .chat-conv-sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -4293,4 +4292,86 @@ html[data-theme='dark'] .chat-wallpaper {
   font-style: italic;
   color: var(--muted);
   padding: 4px 2px;
+}
+
+/* Font scale presets for chat */
+.chat-fs-md .chat-msg-body { font-size: 15.5px; }
+.chat-fs-md .chat-msg-body.ar-text { font-size: 20px; }
+.chat-fs-lg .chat-msg-body { font-size: 17px; }
+.chat-fs-lg .chat-msg-body.ar-text { font-size: 23px; }
+.chat-fs-xl .chat-msg-body { font-size: 19px; }
+.chat-fs-xl .chat-msg-body.ar-text { font-size: 26px; }
+
+/* Custom selectable chat wallpapers */
+.chat-wp-emerald .chat-wallpaper {
+  background-color: #d2ede4;
+}
+html[data-theme='dark'] .chat-wp-emerald .chat-wallpaper {
+  background-color: #0b241d;
+}
+
+.chat-wp-sand .chat-wallpaper {
+  background-color: #f3e9dc;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%238c5a2b' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme='dark'] .chat-wp-sand .chat-wallpaper {
+  background-color: #1f1711;
+}
+
+.chat-wp-night .chat-wallpaper {
+  background-color: #dde6f7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%232b427a' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme='dark'] .chat-wp-night .chat-wallpaper {
+  background-color: #0d1324;
+}
+
+.chat-wp-graphite .chat-wallpaper {
+  background-color: #e6e8ec;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23333942' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-theme='dark'] .chat-wp-graphite .chat-wallpaper {
+  background-color: #14171c;
+}
+
+.chat-wp-plain .chat-wallpaper {
+  background-color: var(--bg);
+  background-image: none;
+}
+
+.chat-modal-btn.active-choice {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.chat-wp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chat-wp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chat-wp-card.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.chat-wp-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.25);
 }
