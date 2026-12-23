@@ -8,6 +8,7 @@ import { esc } from '../../ui/helpers';
 import { ICON_CHECK_SM, ICON_LOCK } from '../../ui/navIcons';
 import { settingsManager } from '../settings/SettingsManager';
 import { getLocalTodayIso, isWordLearned } from '../srs/srsApi';
+import { mountGroupLeaderboardCard } from './GroupLeaderboardCard';
 
 const LAST_LESSON_STORAGE_KEY = 'ar_last_lesson_id';
 const PLACEMENT_DONE_STORAGE_KEY = 'ar_placement_done';
@@ -397,6 +398,9 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       </article>
     </div>
 
+    <!-- Рейтинг учебной группы (виден только участникам группы) -->
+    <div id="home-group-leaderboard-slot"></div>
+
     ${
       isTeacherOrAdmin
         ? `
@@ -553,6 +557,11 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   slot.querySelector('#home-all-levels')?.addEventListener('click', opts.onOpenStudyAll);
   slot.querySelector('#home-open-teacher')?.addEventListener('click', () => opts.onOpenTeacher?.());
   slot.querySelector('#home-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
+
+  const lbSlot = slot.querySelector<HTMLElement>('#home-group-leaderboard-slot');
+  if (lbSlot && opts.userId) {
+    void mountGroupLeaderboardCard(lbSlot, opts.userId);
+  }
 
   slot.querySelectorAll<HTMLElement>('[data-home-module]').forEach((btn) => {
     btn.addEventListener('click', () => {
