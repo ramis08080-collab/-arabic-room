@@ -47,12 +47,6 @@ const ICON_STICKER_CURL = `
 
 const QUICK_REACTIONS = ['👍', '❤️', '🤲', '✅', '👏', '✨'];
 
-const QUICK_GREETINGS = [
-  'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ 🌙',
-  'Ас-саляму алейкум! 👋',
-  'جَزَاكَ اللَّهُ خَيْرًا 🤲'
-];
-
 const EMOJI_PALETTE = [
   '👋', '😊', '🙂', '😁', '😄', '😅', '🤗', '🤔',
   '👍', '👏', '🙌', '🤝', '🤲', '❤️', '💚', '⭐',
@@ -784,17 +778,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                 : messages.length === 0
                 ? `<div class="chat-empty-state">
                      <div class="chat-empty-card">
-                       <div style="font-size:34px;margin-bottom:8px">🌙</div>
-                       <p class="muted" style="margin:0 0 14px">${esc(L.emptyMessages)}</p>
-                       ${
-                         canSend
-                           ? `<div class="chat-quick-greetings">
-                                ${QUICK_GREETINGS.map(
-                                  (g) => `<button type="button" class="chat-greet-chip" data-quick-greet="${esc(g)}">${esc(g)}</button>`
-                                ).join('')}
-                              </div>`
-                           : ''
-                       }
+                       <p class="muted" style="margin:0">${esc(L.emptyMessages)}</p>
                      </div>
                    </div>`
                 : msgHtml
@@ -1134,14 +1118,6 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     // Scroll-to-bottom floating button
     overlay.querySelector('#chat-scroll-down-btn')?.addEventListener('click', () => {
       scrollMessagesToBottom(true, true);
-    });
-
-    // Quick greetings
-    overlay.querySelectorAll<HTMLElement>('[data-quick-greet]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const text = btn.dataset.quickGreet;
-        if (text) void handleSend(text);
-      });
     });
 
     // Message selection & actions
