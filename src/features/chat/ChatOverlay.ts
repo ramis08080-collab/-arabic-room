@@ -1,10 +1,12 @@
 import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
 import {
+  createTypingBroadcaster,
   deleteChatMessage,
   editChatMessage,
   fetchChatContacts,
   fetchChatMessages,
+  fetchChatRoomMembers,
   fetchMyChatRooms,
   markChatRoomRead,
   openDirectChat,
@@ -15,7 +17,9 @@ import {
   toggleChatReaction,
   type ChatContact,
   type ChatMessage,
-  type ChatRoom
+  type ChatRoom,
+  type ChatRoomMember,
+  type TypingHandle
 } from './chatApi';
 import { chatText } from './chatI18n';
 
@@ -27,6 +31,12 @@ export const ICON_CHAT = `
 
 const QUICK_REACTIONS = ['👍', '❤️', '🤲', '✅', '👏', '✨'];
 
+const QUICK_GREETINGS = [
+  'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ 🌙',
+  'Ас-саляму алейкум! 👋',
+  'جَزَاكَ اللَّهُ خَيْرًا 🤲'
+];
+
 const EMOJI_PALETTE = [
   '👋', '😊', '🙂', '😁', '😄', '😅', '🤗', '🤔',
   '👍', '👏', '🙌', '🤝', '🤲', '❤️', '💚', '⭐',
@@ -34,6 +44,23 @@ const EMOJI_PALETTE = [
   '🕌', '🌙', '☀️', '🌟', '💡', '🎯', '🎓', '🏆',
   '💐', '🌹', '🙏', '👌'
 ];
+
+const AVATAR_TONES = [
+  { bg: 'rgba(15, 110, 86, 0.16)', fg: '#0f6e56' },
+  { bg: 'rgba(47, 42, 158, 0.15)', fg: '#3b35b5' },
+  { bg: 'rgba(24, 95, 165, 0.15)', fg: '#185fa5' },
+  { bg: 'rgba(142, 42, 75, 0.15)', fg: '#a13458' },
+  { bg: 'rgba(153, 60, 29, 0.15)', fg: '#b04824' },
+  { bg: 'rgba(13, 128, 128, 0.16)', fg: '#0d8080' }
+];
+
+type RoomFilter = 'all' | 'group' | 'direct' | 'unread';
+
+function avatarToneFor(id: string): { bg: string; fg: string } {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return AVATAR_TONES[h % AVATAR_TONES.length];
+}
 
 function formatTime(iso: string): string {
   try {
@@ -84,6 +111,7 @@ function initials(name: string): string {
 
 export interface OpenChatOptions {
   userId: string;
+  userName?: string;
   onUnreadChanged: (totalUnread: number) => void;
 }
 
@@ -109,11 +137,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   let rooms: ChatRoom[] = [];
   let contacts: ChatContact[] = [];
+  let members: ChatRoomMember[] = [];
   let messages: ChatMessage[] = [];
   let activeRoomId: string | null = null;
+  let roomFilter: RoomFilter = 'all';
+  let searchQuery = '';
   let showContacts = false;
+  let showMembers = false;
   let loadingRooms = true;
   let loadingMessages = false;
+  let loadingMembers = false;
   let sending = false;
   let selectedMsgId: string | null = null;
   let replyTo: ChatMessage | null = null;
@@ -121,6 +154,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let emojiOpen = false;
   let draftText = '';
   let errorBanner: string | null = null;
+  let typingNames: string[] = [];
+  let typingHandle: TypingHandle | null = null;
+  let showScrollDownBtn = false;
   let closed = false;
 
   const isDesktop = () => window.innerWidth >= 768;
@@ -133,17 +169,68 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const getActiveRoom = (): ChatRoom | null =>
     rooms.find((r) => r.room_id === activeRoomId) ?? null;
 
-  const scrollMessagesToBottom = (force = false) => {
+  const teardownTyping = () => {
+    if (typingHandle) {
+      typingHandle.destroy();
+      typingHandle = null;
+    }
+    typingNames = [];
+  };
+
+  const setupTypingForRoom = (roomId: string) => {
+    teardownTyping();
+    typingHandle = createTypingBroadcaster(
+      roomId,
+      opts.userId,
+      opts.userName || 'Участник',
+      (names) => {
+        if (closed || activeRoomId !== roomId) return;
+        typingNames = names;
+        const subEl = overlay.querySelector<HTMLElement>('#chat-conv-sub');
+        const room = getActiveRoom();
+        if (subEl && room) {
+          const L = chatText(settingsManager.prefs.lang);
+          if (typingNames.length > 0) {
+            subEl.innerHTML = `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`;
+          } else {
+            subEl.textContent =
+              room.kind === 'group'
+                ? `${room.member_count} ${L.members} · ${room.subtitle}`
+                : room.subtitle;
+          }
+        }
+      }
+    );
+  };
+
+  const updateScrollDownButton = () => {
+    const feed = overlay.querySelector<HTMLElement>('#chat-feed');
+    const btn = overlay.querySelector<HTMLElement>('#chat-scroll-down-btn');
+    if (!feed || !btn) return;
+    const dist = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+    showScrollDownBtn = dist > 150;
+    btn.classList.toggle('visible', showScrollDownBtn);
+  };
+
+  const scrollMessagesToBottom = (force = false, smooth = false) => {
     const feed = overlay.querySelector<HTMLElement>('#chat-feed');
     if (!feed) return;
-    if (force) {
-      feed.scrollTop = feed.scrollHeight;
-      return;
-    }
     const distFromBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
-    if (distFromBottom < 140) {
-      feed.scrollTop = feed.scrollHeight;
+    if (force || distFromBottom < 150) {
+      feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+      showScrollDownBtn = false;
+      overlay.querySelector<HTMLElement>('#chat-scroll-down-btn')?.classList.remove('visible');
     }
+  };
+
+  const jumpToMessage = (msgId: string) => {
+    const target = overlay.querySelector<HTMLElement>(`[data-msg-wrap="${msgId}"]`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.remove('chat-jump-flash');
+    void target.offsetWidth;
+    target.classList.add('chat-jump-flash');
+    window.setTimeout(() => target.classList.remove('chat-jump-flash'), 1600);
   };
 
   const loadRooms = async (silent = false) => {
@@ -157,6 +244,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       loadingRooms = false;
       if (!activeRoomId && isDesktop() && rooms.length > 0) {
         activeRoomId = rooms[0].room_id;
+        setupTypingForRoom(activeRoomId);
         void loadMessages(activeRoomId, false, true);
       }
       notifyUnread();
@@ -177,14 +265,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     try {
       const prevFeed = overlay.querySelector<HTMLElement>('#chat-feed');
       const wasNearBottom =
-        !prevFeed || prevFeed.scrollHeight - prevFeed.scrollTop - prevFeed.clientHeight < 140;
+        !prevFeed || prevFeed.scrollHeight - prevFeed.scrollTop - prevFeed.clientHeight < 150;
 
       const rows = await fetchChatMessages(roomId, 120);
       if (closed || activeRoomId !== roomId) return;
       messages = rows;
       loadingMessages = false;
 
-      // Mark read in DB and zero local badge for active room
       const curRoom = rooms.find((r) => r.room_id === roomId);
       if (curRoom && curRoom.unread_count > 0) {
         curRoom.unread_count = 0;
@@ -193,7 +280,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       void markChatRoomRead(roomId);
       render();
       if (forceScroll || wasNearBottom) {
-        requestAnimationFrame(() => scrollMessagesToBottom(true));
+        requestAnimationFrame(() => scrollMessagesToBottom(true, false));
       }
     } catch (err) {
       if (closed) return;
@@ -206,16 +293,19 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const selectRoom = async (roomId: string) => {
     activeRoomId = roomId;
     showContacts = false;
+    showMembers = false;
     selectedMsgId = null;
     replyTo = null;
     editingMsg = null;
     emojiOpen = false;
     errorBanner = null;
+    setupTypingForRoom(roomId);
     await loadMessages(roomId, false, true);
   };
 
   const openContactsPicker = async () => {
     showContacts = true;
+    searchQuery = '';
     render();
     try {
       contacts = await fetchChatContacts();
@@ -226,10 +316,27 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     }
   };
 
-  const handleSend = async () => {
+  const openMembersDrawer = async () => {
+    const room = getActiveRoom();
+    if (!room || room.kind !== 'group') return;
+    showMembers = true;
+    loadingMembers = true;
+    render();
+    try {
+      members = await fetchChatRoomMembers(room.room_id);
+      loadingMembers = false;
+      if (!closed) render();
+    } catch (err) {
+      loadingMembers = false;
+      errorBanner = (err as Error).message;
+      if (!closed) render();
+    }
+  };
+
+  const handleSend = async (overrideText?: string) => {
     const room = getActiveRoom();
     if (!room || sending) return;
-    const text = draftText.trim();
+    const text = (overrideText ?? draftText).trim();
     if (!text) return;
 
     sending = true;
@@ -237,14 +344,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     render();
 
     try {
-      if (editingMsg) {
+      if (editingMsg && !overrideText) {
         await editChatMessage(editingMsg.id, text);
         editingMsg = null;
       } else {
-        await sendChatMessage(room.room_id, text, replyTo?.id ?? null);
+        await sendChatMessage(room.room_id, text, overrideText ? null : replyTo?.id ?? null);
         replyTo = null;
       }
-      draftText = '';
+      if (!overrideText) draftText = '';
       emojiOpen = false;
       sending = false;
       await Promise.all([loadMessages(room.room_id, true, true), loadRooms(true)]);
@@ -257,16 +364,40 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   const renderSidebar = (): string => {
     const L = chatText(settingsManager.prefs.lang);
-    const groupRooms = rooms.filter((r) => r.kind === 'group');
-    const directRooms = rooms.filter((r) => r.kind === 'direct');
+    const q = searchQuery.trim().toLowerCase();
+
+    const unreadTotalRooms = rooms.filter((r) => r.unread_count > 0).length;
+    const groupCount = rooms.filter((r) => r.kind === 'group').length;
+    const directCount = rooms.filter((r) => r.kind === 'direct').length;
+
+    const filteredRooms = rooms.filter((r) => {
+      if (roomFilter === 'group' && r.kind !== 'group') return false;
+      if (roomFilter === 'direct' && r.kind !== 'direct') return false;
+      if (roomFilter === 'unread' && r.unread_count <= 0) return false;
+      if (q) {
+        const hay = `${r.title} ${r.subtitle} ${r.last_message_preview || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const filteredContacts = contacts.filter((c) => {
+      if (!q) return true;
+      return `${c.full_name} ${c.group_name}`.toLowerCase().includes(q);
+    });
 
     const renderRoomItem = (r: ChatRoom): string => {
       const isActive = r.room_id === activeRoomId;
       const isTeacherPeer = r.peer_role === 'teacher' || r.peer_role === 'admin';
       const avatarText = r.kind === 'group' ? '👥' : initials(r.title);
+      const tone = avatarToneFor(r.peer_id || r.room_id);
+      const avatarStyle =
+        r.kind === 'group' || isTeacherPeer
+          ? ''
+          : `background:${tone.bg};color:${tone.fg};border-color:transparent`;
       return `
         <button type="button" class="chat-room-item ${isActive ? 'active' : ''}" data-open-room="${r.room_id}">
-          <div class="chat-avatar ${r.kind === 'group' ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''}">
+          <div class="chat-avatar ${r.kind === 'group' ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''}" style="${avatarStyle}">
             ${esc(avatarText)}
           </div>
           <div class="chat-room-meta">
@@ -290,6 +421,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       `;
     };
 
+    const groupRooms = filteredRooms.filter((r) => r.kind === 'group');
+    const directRooms = filteredRooms.filter((r) => r.kind === 'direct');
+
     return `
       <aside class="chat-sidebar ${activeRoomId ? 'mobile-hidden' : ''}">
         <div class="chat-topbar">
@@ -307,37 +441,70 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           </div>
         </div>
 
+        <div class="chat-search-wrap">
+          <input
+            type="search"
+            id="chat-search-input"
+            class="chat-search-input"
+            value="${esc(searchQuery)}"
+            placeholder="🔍 ${esc(L.searchPlaceholder)}"
+            autocomplete="off"
+          />
+        </div>
+
+        ${
+          !showContacts
+            ? `<div class="chat-folder-tabs" role="tablist">
+                 <button type="button" class="chat-folder-tab ${roomFilter === 'all' ? 'active' : ''}" data-chat-filter="all">
+                   ${esc(L.tabAll)} <span class="chat-tab-cnt">${rooms.length}</span>
+                 </button>
+                 <button type="button" class="chat-folder-tab ${roomFilter === 'group' ? 'active' : ''}" data-chat-filter="group">
+                   ${esc(L.tabGroups)} <span class="chat-tab-cnt">${groupCount}</span>
+                 </button>
+                 <button type="button" class="chat-folder-tab ${roomFilter === 'direct' ? 'active' : ''}" data-chat-filter="direct">
+                   ${esc(L.tabDirect)} <span class="chat-tab-cnt">${directCount}</span>
+                 </button>
+                 <button type="button" class="chat-folder-tab ${roomFilter === 'unread' ? 'active' : ''}" data-chat-filter="unread">
+                   ${esc(L.tabUnread)}${unreadTotalRooms > 0 ? ` <span class="chat-tab-cnt is-hot">${unreadTotalRooms}</span>` : ''}
+                 </button>
+               </div>`
+            : ''
+        }
+
         ${errorBanner && !activeRoomId ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
 
         <div class="chat-sidebar-scroll">
           ${
             showContacts
-              ? contacts.length === 0
-                ? `<p class="small muted" style="padding:20px;text-align:center">${esc(L.contactsEmpty)}</p>`
-                : contacts
-                    .map(
-                      (c) => `
-                      <button type="button" class="chat-room-item" data-start-dm="${c.user_id}">
-                        <div class="chat-avatar ${c.is_teacher ? 'is-teacher' : ''}">${esc(initials(c.full_name))}</div>
-                        <div class="chat-room-meta">
-                          <div class="chat-room-top">
-                            <span class="chat-room-title">
-                              ${esc(c.full_name)}
-                              ${c.is_teacher ? `<span class="chat-role-pill">${esc(L.teacherBadge)}</span>` : ''}
-                            </span>
+              ? filteredContacts.length === 0
+                ? `<p class="small muted" style="padding:20px;text-align:center">${esc(q ? L.noSearchResults : L.contactsEmpty)}</p>`
+                : filteredContacts
+                    .map((c) => {
+                      const tone = avatarToneFor(c.user_id);
+                      return `
+                        <button type="button" class="chat-room-item" data-start-dm="${c.user_id}">
+                          <div class="chat-avatar ${c.is_teacher ? 'is-teacher' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(c.full_name))}</div>
+                          <div class="chat-room-meta">
+                            <div class="chat-room-top">
+                              <span class="chat-room-title">
+                                ${esc(c.full_name)}
+                                ${c.is_teacher ? `<span class="chat-role-pill">${esc(L.teacherBadge)}</span>` : ''}
+                              </span>
+                            </div>
+                            <div class="chat-room-bottom">
+                              <span class="chat-room-preview">${esc(c.group_name)}</span>
+                            </div>
                           </div>
-                          <div class="chat-room-bottom">
-                            <span class="chat-room-preview">${esc(c.group_name)}</span>
-                          </div>
-                        </div>
-                      </button>
-                    `
-                    )
+                        </button>
+                      `;
+                    })
                     .join('')
               : loadingRooms
               ? `<p class="small muted" style="padding:24px;text-align:center">${esc(L.loading)}</p>`
               : rooms.length === 0
               ? `<p class="small muted" style="padding:24px;text-align:center">${esc(L.emptyRooms)}</p>`
+              : filteredRooms.length === 0
+              ? `<p class="small muted" style="padding:24px;text-align:center">${esc(L.noSearchResults)}</p>`
               : `
                 ${
                   groupRooms.length > 0
@@ -369,9 +536,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             <span></span>
             <button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
           </div>
-          <div class="chat-empty-state">
-            <div style="font-size:40px;margin-bottom:8px">💬</div>
-            <p class="muted">${esc(L.selectChatHint)}</p>
+          <div class="chat-feed chat-wallpaper">
+            <div class="chat-empty-state">
+              <div class="chat-empty-card">
+                <div style="font-size:40px;margin-bottom:8px">💬</div>
+                <p class="muted" style="margin:0">${esc(L.selectChatHint)}</p>
+              </div>
+            </div>
           </div>
         </main>
       `;
@@ -382,102 +553,139 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     let lastDay = '';
     const msgHtml = messages
-      .map((m) => {
+      .map((m, idx) => {
         const dayLabel = formatDayLabel(m.created_at);
-        const daySep = dayLabel && dayLabel !== lastDay ? `<div class="chat-day-sep"><span>${esc(dayLabel)}</span></div>` : '';
+        const isNewDay = Boolean(dayLabel && dayLabel !== lastDay);
+        const daySep = isNewDay ? `<div class="chat-day-sep"><span>${esc(dayLabel)}</span></div>` : '';
         lastDay = dayLabel;
+
+        const prev = idx > 0 ? messages[idx - 1] : null;
+        const next = idx < messages.length - 1 ? messages[idx + 1] : null;
+        const samePrev =
+          !isNewDay &&
+          prev &&
+          prev.sender_id === m.sender_id &&
+          new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60 * 1000;
+        const sameNext =
+          next &&
+          next.sender_id === m.sender_id &&
+          formatDayLabel(next.created_at) === dayLabel &&
+          new Date(next.created_at).getTime() - new Date(m.created_at).getTime() < 5 * 60 * 1000;
 
         const isMine = m.sender_id === opts.userId;
         const isTeacherSender = m.sender_role === 'teacher' || m.sender_role === 'admin';
         const isSelected = selectedMsgId === m.id;
         const arDir = isArabicHeavy(m.body) ? 'rtl' : 'auto';
+        const tone = avatarToneFor(m.sender_id);
 
         const reactionEntries = Object.entries(m.reactions || {}).filter(
           ([, uids]) => Array.isArray(uids) && uids.length > 0
         );
 
+        const showAvatarSlot = !isMine && room.kind === 'group';
+        const showAvatarBadge = showAvatarSlot && !sameNext;
+
         return `
           ${daySep}
-          <div class="chat-msg-row ${isMine ? 'mine' : 'theirs'}">
-            <div class="chat-bubble ${isMine ? 'mine' : 'theirs'} ${isTeacherSender && !isMine ? 'is-teacher' : ''} ${isSelected ? 'selected' : ''}" data-select-msg="${m.id}">
+          <div class="chat-msg-row ${isMine ? 'mine' : 'theirs'} ${samePrev ? 'grouped-prev' : ''} ${sameNext ? 'grouped-next' : ''}" data-msg-wrap="${m.id}">
+            <div class="chat-msg-line ${isMine ? 'mine' : 'theirs'}">
               ${
-                !isMine && room.kind === 'group'
-                  ? `<div class="chat-sender-line">
-                       <span class="chat-sender-name">${esc(m.sender_name)}</span>
-                       ${
-                         isTeacherSender
-                           ? `<span class="chat-role-pill">${esc(m.sender_role === 'admin' ? L.adminBadge : L.teacherBadge)}</span>`
-                           : ''
-                       }
-                     </div>`
+                showAvatarSlot
+                  ? showAvatarBadge
+                    ? `<div class="chat-msg-avatar ${isTeacherSender ? 'is-teacher' : ''}" style="${isTeacherSender ? '' : `background:${tone.bg};color:${tone.fg}`}" title="${esc(m.sender_name)}">${esc(initials(m.sender_name))}</div>`
+                    : `<div class="chat-msg-avatar-spacer"></div>`
                   : ''
               }
-              ${
-                m.reply_body
-                  ? `<div class="chat-reply-quote">
-                       <div class="chat-reply-author">${esc(m.reply_sender_name || '')}</div>
-                       <div class="chat-reply-text">${esc(m.reply_body.slice(0, 120))}</div>
-                     </div>`
-                  : ''
-              }
-              <div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(m.body)}</div>
-              <div class="chat-msg-footer">
-                ${m.edited_at ? `<span class="chat-msg-edited">${esc(L.edited)}</span>` : ''}
-                <span class="chat-msg-time">${esc(formatTime(m.created_at))}</span>
+              <div class="chat-msg-col ${isMine ? 'mine' : 'theirs'}">
+                <div class="chat-bubble ${isMine ? 'mine' : 'theirs'} ${isTeacherSender && !isMine ? 'is-teacher' : ''} ${isSelected ? 'selected' : ''}" data-select-msg="${m.id}">
+                  ${
+                    !isMine && room.kind === 'group' && !samePrev
+                      ? `<div class="chat-sender-line">
+                           <span class="chat-sender-name" style="${isTeacherSender ? '' : `color:${tone.fg}`}">${esc(m.sender_name)}</span>
+                           ${
+                             isTeacherSender
+                               ? `<span class="chat-role-pill">${esc(m.sender_role === 'admin' ? L.adminBadge : L.teacherBadge)}</span>`
+                               : ''
+                           }
+                         </div>`
+                      : ''
+                  }
+                  ${
+                    m.reply_body && m.reply_to_id
+                      ? `<div class="chat-reply-quote" data-jump-msg="${m.reply_to_id}">
+                           <div class="chat-reply-author">${esc(m.reply_sender_name || '')}</div>
+                           <div class="chat-reply-text">${esc(m.reply_body.slice(0, 120))}</div>
+                         </div>`
+                      : ''
+                  }
+                  <div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(m.body)}</div>
+                  <div class="chat-msg-footer">
+                    ${m.edited_at ? `<span class="chat-msg-edited">${esc(L.edited)}</span>` : ''}
+                    <span class="chat-msg-time">${esc(formatTime(m.created_at))}</span>
+                    ${isMine ? `<span class="chat-msg-check" aria-hidden="true">✓</span>` : ''}
+                  </div>
+                </div>
+
+                ${
+                  reactionEntries.length > 0
+                    ? `<div class="chat-reactions-bar ${isMine ? 'mine' : ''}">
+                         ${reactionEntries
+                           .map(([emoji, uids]) => {
+                             const active = uids.includes(opts.userId);
+                             return `<button type="button" class="chat-react-chip ${active ? 'active' : ''}" data-react-msg="${m.id}" data-react-emoji="${esc(emoji)}">
+                                       ${esc(emoji)} <span>${uids.length}</span>
+                                     </button>`;
+                           })
+                           .join('')}
+                       </div>`
+                    : ''
+                }
+
+                ${
+                  isSelected
+                    ? `<div class="chat-msg-actions ${isMine ? 'mine' : ''}">
+                         <div class="chat-quick-emojis">
+                           ${QUICK_REACTIONS.map(
+                             (em) => `<button type="button" class="chat-quick-em" data-react-msg="${m.id}" data-react-emoji="${em}">${em}</button>`
+                           ).join('')}
+                         </div>
+                         <div class="chat-action-btns">
+                           <button type="button" class="chat-act-btn" data-reply-msg="${m.id}">↩ ${esc(L.reply)}</button>
+                           ${isMine ? `<button type="button" class="chat-act-btn" data-edit-msg="${m.id}">✏️ ${esc(L.edit)}</button>` : ''}
+                           ${
+                             room.can_moderate
+                               ? `<button type="button" class="chat-act-btn" data-pin-msg="${m.id}">📌 ${esc(L.pin)}</button>`
+                               : ''
+                           }
+                           ${
+                             isMine || room.can_moderate
+                               ? `<button type="button" class="chat-act-btn danger" data-del-msg="${m.id}">🗑 ${esc(L.deleteMsg)}</button>`
+                               : ''
+                           }
+                         </div>
+                       </div>`
+                    : ''
+                }
               </div>
             </div>
-
-            ${
-              reactionEntries.length > 0
-                ? `<div class="chat-reactions-bar ${isMine ? 'mine' : ''}">
-                     ${reactionEntries
-                       .map(([emoji, uids]) => {
-                         const active = uids.includes(opts.userId);
-                         return `<button type="button" class="chat-react-chip ${active ? 'active' : ''}" data-react-msg="${m.id}" data-react-emoji="${esc(emoji)}">
-                                   ${esc(emoji)} <span>${uids.length}</span>
-                                 </button>`;
-                       })
-                       .join('')}
-                   </div>`
-                : ''
-            }
-
-            ${
-              isSelected
-                ? `<div class="chat-msg-actions ${isMine ? 'mine' : ''}">
-                     <div class="chat-quick-emojis">
-                       ${QUICK_REACTIONS.map(
-                         (em) => `<button type="button" class="chat-quick-em" data-react-msg="${m.id}" data-react-emoji="${em}">${em}</button>`
-                       ).join('')}
-                     </div>
-                     <div class="chat-action-btns">
-                       <button type="button" class="chat-act-btn" data-reply-msg="${m.id}">↩ ${esc(L.reply)}</button>
-                       ${isMine ? `<button type="button" class="chat-act-btn" data-edit-msg="${m.id}">✏️ ${esc(L.edit)}</button>` : ''}
-                       ${
-                         room.can_moderate
-                           ? `<button type="button" class="chat-act-btn" data-pin-msg="${m.id}">📌 ${esc(L.pin)}</button>`
-                           : ''
-                       }
-                       ${
-                         isMine || room.can_moderate
-                           ? `<button type="button" class="chat-act-btn danger" data-del-msg="${m.id}">🗑 ${esc(L.deleteMsg)}</button>`
-                           : ''
-                       }
-                     </div>
-                   </div>`
-                : ''
-            }
           </div>
         `;
       })
       .join('');
+
+    const subTextHtml =
+      typingNames.length > 0
+        ? `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`
+        : room.kind === 'group'
+        ? `${room.member_count} ${esc(L.members)} · ${esc(room.subtitle)}`
+        : esc(room.subtitle);
 
     return `
       <main class="chat-main">
         <div class="chat-topbar">
           <div class="row" style="gap:8px;min-width:0;flex:1">
             <button type="button" class="chat-icon-btn chat-back-mobile" id="chat-back-list" title="${esc(L.back)}">←</button>
-            <div style="min-width:0;flex:1">
+            <div class="chat-header-info ${room.kind === 'group' ? 'clickable' : ''}" id="chat-header-info" style="min-width:0;flex:1">
               <div class="chat-conv-title">
                 ${esc(room.title)}
                 ${
@@ -486,16 +694,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                     : ''
                 }
               </div>
-              <div class="chat-conv-sub">
-                ${
-                  room.kind === 'group'
-                    ? `${room.member_count} ${esc(L.members)} · ${esc(room.subtitle)}`
-                    : esc(room.subtitle)
-                }
-              </div>
+              <div class="chat-conv-sub" id="chat-conv-sub">${subTextHtml}</div>
             </div>
           </div>
           <div class="row" style="gap:6px;flex-shrink:0">
+            ${
+              room.kind === 'group'
+                ? `<button type="button" class="chat-icon-btn ${showMembers ? 'active' : ''}" id="chat-members-btn" title="${esc(L.membersTitle)}">👥</button>`
+                : ''
+            }
             ${
               room.can_moderate
                 ? `<button type="button" class="chat-mod-btn ${room.teacher_only ? 'locked' : ''}" id="chat-toggle-lock">
@@ -509,7 +716,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
         ${
           room.pinned_body
-            ? `<div class="chat-pinned-bar">
+            ? `<div class="chat-pinned-bar" ${room.pinned_message_id ? `data-jump-msg="${room.pinned_message_id}"` : ''}>
                  <div style="min-width:0;flex:1">
                    <span class="chat-pinned-label">📌 ${esc(L.pinnedLabel)}:</span>
                    <span class="chat-pinned-text">${esc(room.pinned_body.slice(0, 140))}</span>
@@ -525,13 +732,72 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
         ${errorBanner ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
 
-        <div class="chat-feed" id="chat-feed">
+        <div class="chat-feed-stage">
+          <div class="chat-feed chat-wallpaper" id="chat-feed">
+            ${
+              loadingMessages
+                ? `<p class="small muted" style="text-align:center;margin:24px 0">${esc(L.loading)}</p>`
+                : messages.length === 0
+                ? `<div class="chat-empty-state">
+                     <div class="chat-empty-card">
+                       <div style="font-size:34px;margin-bottom:8px">🌙</div>
+                       <p class="muted" style="margin:0 0 14px">${esc(L.emptyMessages)}</p>
+                       ${
+                         canSend
+                           ? `<div class="chat-quick-greetings">
+                                ${QUICK_GREETINGS.map(
+                                  (g) => `<button type="button" class="chat-greet-chip" data-quick-greet="${esc(g)}">${esc(g)}</button>`
+                                ).join('')}
+                              </div>`
+                           : ''
+                       }
+                     </div>
+                   </div>`
+                : msgHtml
+            }
+          </div>
+
+          <button type="button" class="chat-scroll-down ${showScrollDownBtn ? 'visible' : ''}" id="chat-scroll-down-btn" title="Вниз" aria-label="Вниз">↓</button>
+
           ${
-            loadingMessages
-              ? `<p class="small muted" style="text-align:center;margin:24px 0">${esc(L.loading)}</p>`
-              : messages.length === 0
-              ? `<div class="chat-empty-state"><p class="muted">${esc(L.emptyMessages)}</p></div>`
-              : msgHtml
+            showMembers && room.kind === 'group'
+              ? `<div class="chat-members-drawer" id="chat-members-drawer">
+                   <div class="chat-members-head">
+                     <strong>👥 ${esc(L.membersTitle)} (${members.length})</strong>
+                     <button type="button" class="chat-unpin-btn" id="chat-members-close">✕</button>
+                   </div>
+                   <div class="chat-members-list">
+                     ${
+                       loadingMembers
+                         ? `<p class="small muted" style="padding:16px;text-align:center">${esc(L.loading)}</p>`
+                         : members
+                             .map((mb) => {
+                               const tone = avatarToneFor(mb.user_id);
+                               return `
+                                 <div class="chat-member-row">
+                                   <div class="row" style="gap:10px;min-width:0">
+                                     <div class="chat-avatar ${mb.is_teacher ? 'is-teacher' : ''}" style="width:36px;height:36px;font-size:13px;${mb.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(mb.full_name))}</div>
+                                     <div style="min-width:0">
+                                       <div class="chat-room-title">
+                                         ${esc(mb.full_name)}
+                                         ${mb.is_teacher ? `<span class="chat-role-pill">${esc(L.teacherBadge)}</span>` : ''}
+                                         ${mb.is_me ? `<span class="small muted">(${esc(L.youBadge)})</span>` : ''}
+                                       </div>
+                                     </div>
+                                   </div>
+                                   ${
+                                     !mb.is_me
+                                       ? `<button type="button" class="btn outline sm" data-start-dm="${mb.user_id}">💬 ${esc(L.writeDm)}</button>`
+                                       : ''
+                                   }
+                                 </div>
+                               `;
+                             })
+                             .join('')
+                     }
+                   </div>
+                 </div>`
+              : ''
           }
         </div>
 
@@ -581,8 +847,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const render = () => {
     if (closed) return;
     const prevInput = overlay.querySelector<HTMLTextAreaElement>('#chat-input');
-    const hadFocus = document.activeElement === prevInput;
-    const selStart = prevInput?.selectionStart ?? draftText.length;
+    const prevSearch = overlay.querySelector<HTMLInputElement>('#chat-search-input');
+    const hadInputFocus = document.activeElement === prevInput;
+    const hadSearchFocus = document.activeElement === prevSearch;
+    const inputSel = prevInput?.selectionStart ?? draftText.length;
+    const searchSel = prevSearch?.selectionStart ?? searchQuery.length;
     const prevFeedScroll = overlay.querySelector<HTMLElement>('#chat-feed')?.scrollTop ?? null;
 
     overlay.innerHTML = `
@@ -592,20 +861,46 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       </div>
     `;
 
-    // Restore feed scroll position if not forced
-    if (prevFeedScroll !== null) {
-      const nextFeed = overlay.querySelector<HTMLElement>('#chat-feed');
-      if (nextFeed) nextFeed.scrollTop = prevFeedScroll;
+    const feedEl = overlay.querySelector<HTMLElement>('#chat-feed');
+    if (feedEl) {
+      if (prevFeedScroll !== null) feedEl.scrollTop = prevFeedScroll;
+      feedEl.addEventListener('scroll', updateScrollDownButton, { passive: true });
+      updateScrollDownButton();
     }
 
-    // Bind close buttons
+    // Close buttons
     overlay.querySelector('#chat-close-sidebar')?.addEventListener('click', closeChatOverlay);
     overlay.querySelector('#chat-close-main')?.addEventListener('click', closeChatOverlay);
+
+    // Search & folder filters
+    const searchEl = overlay.querySelector<HTMLInputElement>('#chat-search-input');
+    if (searchEl) {
+      searchEl.addEventListener('input', () => {
+        searchQuery = searchEl.value;
+        render();
+      });
+      if (hadSearchFocus) {
+        searchEl.focus();
+        try {
+          searchEl.setSelectionRange(searchSel, searchSel);
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    overlay.querySelectorAll<HTMLElement>('[data-chat-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        roomFilter = (btn.dataset.chatFilter as RoomFilter) || 'all';
+        render();
+      });
+    });
 
     // Sidebar actions
     overlay.querySelector('#chat-new-dm-btn')?.addEventListener('click', () => void openContactsPicker());
     overlay.querySelector('#chat-contacts-back')?.addEventListener('click', () => {
       showContacts = false;
+      searchQuery = '';
       render();
     });
     overlay.querySelectorAll<HTMLElement>('[data-open-room]').forEach((btn) => {
@@ -621,6 +916,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         try {
           const rid = await openDirectChat(targetId);
           showContacts = false;
+          showMembers = false;
+          searchQuery = '';
           await loadRooms(true);
           await selectRoom(rid);
         } catch (err) {
@@ -632,11 +929,28 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     // Conversation header actions
     overlay.querySelector('#chat-back-list')?.addEventListener('click', () => {
+      teardownTyping();
       activeRoomId = null;
+      showMembers = false;
       selectedMsgId = null;
       replyTo = null;
       editingMsg = null;
       emojiOpen = false;
+      render();
+    });
+
+    const toggleMembers = () => {
+      if (showMembers) {
+        showMembers = false;
+        render();
+      } else {
+        void openMembersDrawer();
+      }
+    };
+    overlay.querySelector('#chat-members-btn')?.addEventListener('click', toggleMembers);
+    overlay.querySelector('#chat-header-info.clickable')?.addEventListener('click', toggleMembers);
+    overlay.querySelector('#chat-members-close')?.addEventListener('click', () => {
+      showMembers = false;
       render();
     });
 
@@ -652,7 +966,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       }
     });
 
-    overlay.querySelector('#chat-unpin-btn')?.addEventListener('click', async () => {
+    overlay.querySelector('#chat-unpin-btn')?.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
       const room = getActiveRoom();
       if (!room) return;
       try {
@@ -662,6 +977,28 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         errorBanner = (err as Error).message;
         render();
       }
+    });
+
+    // Jump to message (pinned bar or reply quote)
+    overlay.querySelectorAll<HTMLElement>('[data-jump-msg]').forEach((el) => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const mid = el.dataset.jumpMsg;
+        if (mid) jumpToMessage(mid);
+      });
+    });
+
+    // Scroll-to-bottom floating button
+    overlay.querySelector('#chat-scroll-down-btn')?.addEventListener('click', () => {
+      scrollMessagesToBottom(true, true);
+    });
+
+    // Quick greetings
+    overlay.querySelectorAll<HTMLElement>('[data-quick-greet]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = btn.dataset.quickGreet;
+        if (text) void handleSend(text);
+      });
     });
 
     // Message selection & actions
@@ -795,6 +1132,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       inputEl.addEventListener('input', () => {
         draftText = inputEl.value;
         autoResize();
+        if (draftText.trim().length > 0) {
+          typingHandle?.notifyTyping();
+        }
       });
       inputEl.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' && !ev.shiftKey && isDesktop()) {
@@ -802,10 +1142,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           void handleSend();
         }
       });
-      if (hadFocus) {
+      if (hadInputFocus) {
         inputEl.focus();
         try {
-          inputEl.setSelectionRange(selStart, selStart);
+          inputEl.setSelectionRange(inputSel, inputSel);
         } catch {
           // ignore
         }
@@ -819,11 +1159,17 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   };
 
   const onKeyDown = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') closeChatOverlay();
+    if (ev.key === 'Escape') {
+      if (showMembers) {
+        showMembers = false;
+        render();
+      } else {
+        closeChatOverlay();
+      }
+    }
   };
   window.addEventListener('keydown', onKeyDown);
 
-  // Realtime live updates
   const unsubRealtime = subscribeChatRealtime(() => {
     if (closed) return;
     void loadRooms(true);
@@ -834,6 +1180,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   activeOverlayCleanup = () => {
     closed = true;
+    teardownTyping();
     unsubRealtime();
     window.removeEventListener('keydown', onKeyDown);
     document.body.style.overflow = prevOverflow;

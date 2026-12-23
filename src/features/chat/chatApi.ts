@@ -28,6 +28,14 @@ export interface ChatContact {
   is_teacher: boolean;
 }
 
+export interface ChatRoomMember {
+  user_id: string;
+  full_name: string;
+  role: string;
+  is_teacher: boolean;
+  is_me: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   room_id: string;
@@ -53,6 +61,12 @@ export async function fetchChatContacts(): Promise<ChatContact[]> {
   const { data, error } = await sb.rpc('get_chat_contacts');
   if (error) throw new Error(error.message);
   return (data ?? []) as ChatContact[];
+}
+
+export async function fetchChatRoomMembers(roomId: string): Promise<ChatRoomMember[]> {
+  const { data, error } = await sb.rpc('get_chat_room_members', { p_room_id: roomId });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ChatRoomMember[];
 }
 
 export async function openDirectChat(targetUserId: string): Promise<string> {
@@ -141,5 +155,60 @@ export function subscribeChatRealtime(onChange: () => void): () => void {
   return () => {
     if (timer) window.clearTimeout(timer);
     void sb.removeChannel(channel);
+  };
+}
+
+export interface TypingHandle {
+  notifyTyping: () => void;
+  destroy: () => void;
+}
+
+export function createTypingBroadcaster(
+  roomId: string,
+  myUserId: string,
+  myName: string,
+  onTypersChanged: (names: string[]) => void
+): TypingHandle {
+  const active = new Map<string, { name: string; expiresAt: number }>();
+  let lastSentAt = 0;
+
+  const emitList = () => {
+    const now = Date.now();
+    for (const [uid, info] of active.entries()) {
+      if (info.expiresAt <= now) active.delete(uid);
+    }
+    onTypersChanged([...active.values()].map((v) => v.name));
+  };
+
+  const cleanupInterval = window.setInterval(emitList, 1200);
+
+  const channel: RealtimeChannel = sb
+    .channel(`chat-typing-${roomId}`, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'typing' }, (payload) => {
+      const data = payload?.payload as { uid?: string; name?: string } | undefined;
+      if (!data?.uid || data.uid === myUserId) return;
+      active.set(data.uid, {
+        name: data.name || 'Участник',
+        expiresAt: Date.now() + 3400
+      });
+      emitList();
+    })
+    .subscribe();
+
+  return {
+    notifyTyping: () => {
+      const now = Date.now();
+      if (now - lastSentAt < 1800) return;
+      lastSentAt = now;
+      void channel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { uid: myUserId, name: myName || 'Участник' }
+      });
+    },
+    destroy: () => {
+      window.clearInterval(cleanupInterval);
+      void sb.removeChannel(channel);
+    }
   };
 }

@@ -733,6 +733,7 @@ function render(): void {
     if (!state.userId) return;
     openChatOverlay({
       userId: state.userId,
+      userName: state.profile?.full_name || undefined,
       onUnreadChanged: (cnt) => {
         state.unreadChat = cnt;
         updateChatBadgeDom(cnt);

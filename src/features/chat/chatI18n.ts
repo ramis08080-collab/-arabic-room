@@ -31,6 +31,16 @@ export interface ChatStrings {
   confirmDelete: string;
   selectChatHint: string;
   loading: string;
+  tabAll: string;
+  tabGroups: string;
+  tabDirect: string;
+  tabUnread: string;
+  searchPlaceholder: string;
+  membersTitle: string;
+  writeDm: string;
+  youBadge: string;
+  typingSuffix: string;
+  noSearchResults: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -64,7 +74,17 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     cancel: 'Отмена',
     confirmDelete: 'Удалить это сообщение?',
     selectChatHint: 'Выберите чат слева, чтобы начать общение',
-    loading: 'Загрузка…'
+    loading: 'Загрузка…',
+    tabAll: 'Все',
+    tabGroups: 'Группы',
+    tabDirect: 'Личные',
+    tabUnread: 'Новые',
+    searchPlaceholder: 'Поиск по чатам и именам…',
+    membersTitle: 'Участники группы',
+    writeDm: 'Написать',
+    youBadge: 'Вы',
+    typingSuffix: 'печатает…',
+    noSearchResults: 'Ничего не найдено'
   },
   tt: {
     chatTitle: 'Чат',
@@ -96,7 +116,17 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     cancel: 'Кире кагу',
     confirmDelete: 'Бу хәбәрне бетерергәме?',
     selectChatHint: 'Сөйләшү өчен сул яктан чат сайлагыз',
-    loading: 'Йөкләнә…'
+    loading: 'Йөкләнә…',
+    tabAll: 'Барысы',
+    tabGroups: 'Төркемнәр',
+    tabDirect: 'Шәхси',
+    tabUnread: 'Яңа',
+    searchPlaceholder: 'Чатлар һәм исемнәр буенча эзләү…',
+    membersTitle: 'Төркем катнашучылары',
+    writeDm: 'Язу',
+    youBadge: 'Сез',
+    typingSuffix: 'яза…',
+    noSearchResults: 'Берни дә табылмады'
   },
   uz: {
     chatTitle: 'Chat',
@@ -128,7 +158,17 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     cancel: 'Bekor qilish',
     confirmDelete: 'Ushbu xabarni oʻchirasizmi?',
     selectChatHint: 'Suhbatni boshlash uchun chapdan chatni tanlang',
-    loading: 'Yuklanmoqda…'
+    loading: 'Yuklanmoqda…',
+    tabAll: 'Barchasi',
+    tabGroups: 'Guruhlar',
+    tabDirect: 'Shaxsiy',
+    tabUnread: 'Yangi',
+    searchPlaceholder: 'Chat va ismlar boʻyicha qidirish…',
+    membersTitle: 'Guruh aʼzolari',
+    writeDm: 'Yozish',
+    youBadge: 'Siz',
+    typingSuffix: 'yozmoqda…',
+    noSearchResults: 'Hech narsa topilmadi'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -160,7 +200,17 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     cancel: 'Бекор қилиш',
     confirmDelete: 'Ушбу хабарни ўчирасизми?',
     selectChatHint: 'Суҳбатни бошлаш учун чапдан чатни танланг',
-    loading: 'Юкланмоқда…'
+    loading: 'Юкланмоқда…',
+    tabAll: 'Барчаси',
+    tabGroups: 'Гуруҳлар',
+    tabDirect: 'Шахсий',
+    tabUnread: 'Янги',
+    searchPlaceholder: 'Чат ва исмлар бўйича қидириш…',
+    membersTitle: 'Гуруҳ аъзолари',
+    writeDm: 'Ёзиш',
+    youBadge: 'Сиз',
+    typingSuffix: 'ёзмоқда…',
+    noSearchResults: 'Ҳеч нарса топилмади'
   },
   tg: {
     chatTitle: 'Чат',
@@ -192,7 +242,17 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     cancel: 'Бекор кардан',
     confirmDelete: 'Ин паёмро нест мекунед?',
     selectChatHint: 'Барои сӯҳбат аз чап чатро интихоб кунед',
-    loading: 'Боркунӣ…'
+    loading: 'Боркунӣ…',
+    tabAll: 'Ҳама',
+    tabGroups: 'Гурӯҳҳо',
+    tabDirect: 'Шахсӣ',
+    tabUnread: 'Нав',
+    searchPlaceholder: 'Ҷустуҷӯи чат ва номҳо…',
+    membersTitle: 'Аъзоёни гурӯҳ',
+    writeDm: 'Навиштан',
+    youBadge: 'Шумо',
+    typingSuffix: 'менависад…',
+    noSearchResults: 'Чизе ёфт нашуд'
   }
 };
 
