@@ -3446,21 +3446,31 @@ html[data-theme='dark'] .chat-reply-quote {
 }
 
 .chat-send-btn {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: none;
-  background: var(--brand);
+  background: linear-gradient(135deg, var(--hero-start), var(--brand));
   color: #fff;
-  font-size: 17px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding-left: 2px;
+  box-shadow: 0 4px 12px rgba(15, 110, 86, 0.28);
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 0.14s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.chat-send-btn:hover {
+  transform: scale(1.04);
+  box-shadow: 0 5px 14px rgba(15, 110, 86, 0.36);
+}
+.chat-send-btn:active {
+  transform: scale(0.93);
 }
 .chat-send-btn:disabled {
   opacity: 0.55;
+  transform: none;
 }
 
 @media (max-width: 767px) {

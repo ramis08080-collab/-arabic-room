@@ -45,6 +45,12 @@ const ICON_STICKER_CURL = `
 </svg>
 `;
 
+const ICON_SEND_PLANE = `
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <path d="M3.4 20.4L20.85 12.92C21.66 12.57 21.66 11.43 20.85 11.08L3.4 3.6C2.74 3.31 2.01 3.8 2.01 4.51L2 9.12C2 9.62 2.37 10.05 2.87 10.11L15 12L2.87 13.88C2.37 13.95 2 14.38 2 14.88L2.01 19.49C2.01 20.2 2.74 20.69 3.4 20.4Z" fill="currentColor"/>
+</svg>
+`;
+
 const QUICK_REACTIONS = ['👍', '❤️', '🤲', '✅', '👏', '✨'];
 
 const EMOJI_PALETTE = [
@@ -958,7 +964,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       </button>
                     </div>
                     <button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
-                      ➤
+                      ${ICON_SEND_PLANE}
                     </button>
                   </form>
                 `;
