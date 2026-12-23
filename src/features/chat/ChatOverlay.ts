@@ -1566,7 +1566,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         : esc(room.subtitle);
 
     return `
-      <main class="chat-main">
+      <main class="chat-main chat-wallpaper">
         <div class="chat-topbar">
           <div class="row" style="gap:8px;min-width:0;flex:1">
             <button type="button" class="chat-icon-btn chat-back-mobile" id="chat-back-list" title="${esc(L.back)}">←</button>

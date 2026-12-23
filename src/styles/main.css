@@ -4760,6 +4760,71 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   .tg-standalone-scroll {
     padding-bottom: 120px;
   }
+
+  /* Telegram iOS 26 Liquid Glass floating message composer (phones only) */
+  .chat-main.chat-wallpaper .chat-feed {
+    background: transparent !important;
+  }
+  .chat-main .chat-composer,
+  .chat-standalone .chat-composer {
+    background: transparent !important;
+    border-top: none !important;
+    padding: 8px 14px max(22px, calc(env(safe-area-inset-bottom, 0px) - 8px)) !important;
+    gap: 10px;
+  }
+  .chat-kb-open .chat-composer {
+    padding-bottom: 10px !important;
+  }
+  .chat-composer .tg-circle-btn {
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    color: #111827;
+  }
+  .chat-composer .tg-input-pill {
+    min-height: 44px;
+    border-radius: 999px;
+    padding: 5px 8px 5px 16px;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  .chat-composer .chat-send-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .chat-composer.chat-rec-bar .chat-rec-status {
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  html[data-theme='dark'] .chat-composer .tg-circle-btn,
+  html[data-theme='dark'] .chat-composer .tg-input-pill,
+  html[data-theme='dark'] .chat-composer.chat-rec-bar .chat-rec-status {
+    background: rgba(22, 26, 38, 0.62);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+  }
+  html[data-theme='dark'] .chat-composer .tg-textarea {
+    color: #f8fafc;
+  }
+  html[data-theme='dark'] .chat-composer .tg-textarea::placeholder {
+    color: rgba(241, 245, 249, 0.68);
+  }
+  html[data-theme='dark'] .chat-composer .tg-sticker-btn {
+    color: rgba(241, 245, 249, 0.82);
+  }
 }
 @media (min-width: 768px) {
   .tg-floating-dock {
