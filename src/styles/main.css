@@ -4314,25 +4314,33 @@ html[data-theme='dark'] .chat-bubble.mine .chat-msg-check.is-read {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 200px;
-  max-width: 260px;
+  min-width: 222px;
+  max-width: 266px;
   padding: 4px 2px;
 }
 
 .chat-voice-play {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: none;
-  background: var(--brand);
+  background: #0088ff;
   color: #ffffff;
-  font-size: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
+  transition: transform 0.12s ease;
+}
+
+.chat-voice-player.mine .chat-voice-play {
+  background: #3eb54a;
+}
+
+.chat-voice-play:active {
+  transform: scale(0.92);
 }
 
 .chat-voice-track-col {
@@ -4340,22 +4348,57 @@ html[data-theme='dark'] .chat-bubble.mine .chat-msg-check.is-read {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .chat-voice-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(128, 128, 128, 0.25);
-  overflow: hidden;
+  position: relative;
+  width: 168px;
+  height: 22px;
   cursor: pointer;
+  overflow: hidden;
+}
+
+.chat-voice-wave-base,
+.chat-voice-wave-active {
+  width: 168px;
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.chat-voice-wave-base i,
+.chat-voice-wave-active i {
+  display: block;
+  width: 3px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.chat-voice-wave-base i {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+.chat-voice-player.mine .chat-voice-wave-base i {
+  background: rgba(62, 181, 74, 0.36);
 }
 
 .chat-voice-fill {
-  height: 100%;
-  background: var(--brand);
-  border-radius: 999px;
-  transition: width 0.12s linear;
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  overflow: hidden;
+  transition: width 0.1s linear;
+}
+
+.chat-voice-wave-active i {
+  background: #0088ff;
+}
+
+.chat-voice-player.mine .chat-voice-wave-active i {
+  background: #3eb54a;
 }
 
 .chat-voice-meta {

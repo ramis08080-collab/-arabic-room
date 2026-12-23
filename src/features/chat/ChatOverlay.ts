@@ -112,6 +112,32 @@ const ICON_TAB_SETTINGS = `
 </svg>
 `;
 
+const ICON_VOICE_PLAY = `
+<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px" aria-hidden="true">
+  <path d="M6.5 4.25a1.5 1.5 0 0 1 2.26-1.29l11.5 7.75a1.5 1.5 0 0 1 0 2.58l-11.5 7.75A1.5 1.5 0 0 1 6.5 19.75V4.25z"/>
+</svg>`;
+
+const ICON_VOICE_PAUSE = `
+<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <rect x="6" y="4.5" width="4.4" height="15" rx="1.8"/>
+  <rect x="13.6" y="4.5" width="4.4" height="15" rx="1.8"/>
+</svg>`;
+
+function buildVoiceWaveBars(seedId: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < seedId.length; i++) {
+    h ^= seedId.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const bars: string[] = [];
+  for (let i = 0; i < 28; i++) {
+    h = Math.imul(h ^ (i + 17), 16777619);
+    const pct = 22 + ((h >>> 0) % 74);
+    bars.push(`<i style="height:${pct}%"></i>`);
+  }
+  return bars.join('');
+}
+
 const ICON_MIC = `
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -1261,14 +1287,18 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             playingMsgId === m.id && playingCurrentSec > 0
                               ? formatVoiceDuration(playingCurrentSec)
                               : formatVoiceDuration(m.voice_duration_sec);
+                          const waveBars = buildVoiceWaveBars(m.id);
                           return `
-                            <div class="chat-voice-player" data-voice-wrap="${m.id}">
+                            <div class="chat-voice-player ${isMine ? 'mine' : 'theirs'}" data-voice-wrap="${m.id}">
                               <button type="button" class="chat-voice-play ${isPlaying ? 'playing' : ''}" data-voice-toggle="${m.id}" aria-label="${isPlaying ? 'Пауза' : 'Воспроизвести'}">
-                                ${isPlaying ? '⏸' : '▶'}
+                                ${isPlaying ? ICON_VOICE_PAUSE : ICON_VOICE_PLAY}
                               </button>
                               <div class="chat-voice-track-col">
                                 <div class="chat-voice-track" data-voice-seek="${m.id}">
-                                  <div class="chat-voice-fill" data-voice-fill="${m.id}" style="width:${pct}%"></div>
+                                  <div class="chat-voice-wave-base">${waveBars}</div>
+                                  <div class="chat-voice-fill" data-voice-fill="${m.id}" style="width:${pct}%">
+                                    <div class="chat-voice-wave-active">${waveBars}</div>
+                                  </div>
                                 </div>
                                 <div class="chat-voice-meta">
                                   <span data-voice-time="${m.id}">${esc(shownTime)}</span>
