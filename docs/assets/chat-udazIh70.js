@@ -1,4 +1,4 @@
-import{s as i,a as u,o as p,c as g,e as h}from"./ChatOverlay-cKCUVRKy.js";const a=document.getElementById("chat-standalone-root");let n=null;function s(){a&&(g(),a.innerHTML=`
+import{s as i,a as u,o as p,c as g,e as h}from"./ChatOverlay-Cfdul3Pm.js";const a=document.getElementById("chat-standalone-root");let n=null;function s(){a&&(g(),a.innerHTML=`
     <div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg)">
       <section class="card" style="width:min(400px,100%);padding:24px 20px">
         <div style="text-align:center;margin-bottom:18px">

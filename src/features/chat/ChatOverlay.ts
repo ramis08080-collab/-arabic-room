@@ -287,18 +287,25 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   document.body.style.height = '100%';
   window.scrollTo(0, 0);
 
+  let baseViewportHeight = Math.max(window.innerHeight, window.visualViewport?.height || 0);
+
   const syncVisualViewport = () => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const keyboardOpen = vv.height < window.innerHeight - 90;
+    if (vv.height > baseViewportHeight) {
+      baseViewportHeight = vv.height;
+    }
+    const keyboardOpen = vv.height < baseViewportHeight - 90;
+    overlay.classList.toggle('chat-kb-open', keyboardOpen);
     if (keyboardOpen) {
-      overlay.style.height = `${Math.round(vv.height)}px`;
       overlay.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
       overlay.style.bottom = 'auto';
+      overlay.style.height = `${Math.round(vv.height)}px`;
+      requestAnimationFrame(() => scrollMessagesToBottom(false, false));
     } else {
-      overlay.style.height = '';
       overlay.style.top = '0';
       overlay.style.bottom = '0';
+      overlay.style.height = '';
     }
     if (window.scrollY !== 0 || window.scrollX !== 0) {
       window.scrollTo(0, 0);
@@ -2370,6 +2377,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         }
       });
       void hasContentNow;
+      inputEl.addEventListener('focus', () => {
+        syncVisualViewport();
+        window.setTimeout(syncVisualViewport, 100);
+        window.setTimeout(syncVisualViewport, 280);
+        window.setTimeout(syncVisualViewport, 450);
+      });
+      inputEl.addEventListener('blur', () => {
+        window.setTimeout(syncVisualViewport, 120);
+        window.setTimeout(syncVisualViewport, 300);
+      });
       inputEl.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' && !ev.shiftKey && isDesktop()) {
           ev.preventDefault();

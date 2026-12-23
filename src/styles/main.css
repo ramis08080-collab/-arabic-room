@@ -4422,6 +4422,9 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   padding: 8px 12px max(14px, env(safe-area-inset-bottom, 14px));
   background: var(--surface);
 }
+.chat-kb-open .chat-composer {
+  padding-bottom: 8px !important;
+}
 
 .tg-standalone-sidebar {
   position: relative;
