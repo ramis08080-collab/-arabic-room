@@ -4115,3 +4115,32 @@ html[data-theme='dark'] .chat-wallpaper {
   background: transparent;
   color: var(--muted);
 }
+
+.chat-peer-modal-card {
+  width: min(400px, 100%);
+}
+
+.chat-peer-candidates-list {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-candidate-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.chat-candidate-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+  flex-shrink: 0;
+}

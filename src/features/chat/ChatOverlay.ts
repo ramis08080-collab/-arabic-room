@@ -1,16 +1,22 @@
 import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
 import {
+  addPeerGroupMembers,
+  createFemalePeerGroup,
   createTypingBroadcaster,
   deleteChatMessage,
   editChatMessage,
+  fetchCanCreateFemalePeerGroup,
   fetchChatContacts,
   fetchChatMessages,
   fetchChatRoomMembers,
+  fetchFemalePeerCandidates,
   fetchMyChatRooms,
   hideChatMessageForMe,
+  leavePeerGroup,
   markChatRoomRead,
   openDirectChat,
+  removePeerGroupMember,
   sendChatMessage,
   setChatRoomPinned,
   setChatRoomTeacherOnly,
@@ -21,6 +27,7 @@ import {
   type ChatMessage,
   type ChatRoom,
   type ChatRoomMember,
+  type FemalePeerCandidate,
   type TypingHandle
 } from './chatApi';
 import { chatText } from './chatI18n';
@@ -187,6 +194,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let contacts: ChatContact[] = [];
   let members: ChatRoomMember[] = [];
   let messages: ChatMessage[] = [];
+  let canCreatePeerGroup = false;
+  let showCreatePeerModal = false;
+  let showAddMembersModal = false;
+  let peerCandidates: FemalePeerCandidate[] = [];
+  let loadingCandidates = false;
+  let selectedCandidateIds = new Set<string>();
+  let newPeerGroupTitle = '';
+  let peerModalBusy = false;
   let activeRoomId: string | null = null;
   let roomFilter: RoomFilter = 'all';
   let searchQuery = '';
@@ -293,8 +308,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       render();
     }
     try {
-      rooms = await fetchMyChatRooms();
+      const [fetchedRooms, canCreate] = await Promise.all([
+        fetchMyChatRooms(),
+        silent ? Promise.resolve(canCreatePeerGroup) : fetchCanCreateFemalePeerGroup()
+      ]);
       if (closed) return;
+      rooms = fetchedRooms;
+      canCreatePeerGroup = canCreate;
       loadingRooms = false;
       if (!activeRoomId && isDesktop() && rooms.length > 0) {
         activeRoomId = rooms[0].room_id;
@@ -382,7 +402,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   const openMembersDrawer = async () => {
     const room = getActiveRoom();
-    if (!room || room.kind !== 'group') return;
+    if (!room || (room.kind !== 'group' && room.kind !== 'peer_group')) return;
     showMembers = true;
     loadingMembers = true;
     render();
@@ -392,6 +412,45 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       if (!closed) render();
     } catch (err) {
       loadingMembers = false;
+      errorBanner = (err as Error).message;
+      if (!closed) render();
+    }
+  };
+
+  const openCreatePeerGroupModal = async () => {
+    showCreatePeerModal = true;
+    showAddMembersModal = false;
+    newPeerGroupTitle = '';
+    selectedCandidateIds = new Set<string>();
+    loadingCandidates = true;
+    errorBanner = null;
+    render();
+    try {
+      peerCandidates = await fetchFemalePeerCandidates(null);
+      loadingCandidates = false;
+      if (!closed) render();
+    } catch (err) {
+      loadingCandidates = false;
+      errorBanner = (err as Error).message;
+      if (!closed) render();
+    }
+  };
+
+  const openAddPeerMembersModal = async () => {
+    const room = getActiveRoom();
+    if (!room || room.kind !== 'peer_group') return;
+    showAddMembersModal = true;
+    showCreatePeerModal = false;
+    selectedCandidateIds = new Set<string>();
+    loadingCandidates = true;
+    errorBanner = null;
+    render();
+    try {
+      peerCandidates = await fetchFemalePeerCandidates(room.room_id);
+      loadingCandidates = false;
+      if (!closed) render();
+    } catch (err) {
+      loadingCandidates = false;
       errorBanner = (err as Error).message;
       if (!closed) render();
     }
@@ -437,11 +496,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const q = searchQuery.trim().toLowerCase();
 
     const unreadTotalRooms = rooms.filter((r) => r.unread_count > 0).length;
-    const groupCount = rooms.filter((r) => r.kind === 'group').length;
+    const groupCount = rooms.filter((r) => r.kind === 'group' || r.kind === 'peer_group').length;
     const directCount = rooms.filter((r) => r.kind === 'direct').length;
 
     const filteredRooms = rooms.filter((r) => {
-      if (roomFilter === 'group' && r.kind !== 'group') return false;
+      if (roomFilter === 'group' && r.kind !== 'group' && r.kind !== 'peer_group') return false;
       if (roomFilter === 'direct' && r.kind !== 'direct') return false;
       if (roomFilter === 'unread' && r.unread_count <= 0) return false;
       if (q) {
@@ -459,15 +518,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const renderRoomItem = (r: ChatRoom): string => {
       const isActive = r.room_id === activeRoomId;
       const isTeacherPeer = r.peer_role === 'teacher' || r.peer_role === 'admin';
-      const avatarText = r.kind === 'group' ? '👥' : initials(r.title);
+      const isAnyGroup = r.kind === 'group' || r.kind === 'peer_group';
+      const avatarText = r.kind === 'peer_group' ? '🌸' : r.kind === 'group' ? '👥' : initials(r.title);
       const tone = avatarToneFor(r.peer_id || r.room_id);
       const avatarStyle =
-        r.kind === 'group' || isTeacherPeer
+        isAnyGroup || isTeacherPeer
           ? ''
           : `background:${tone.bg};color:${tone.fg};border-color:transparent`;
       return `
         <button type="button" class="chat-room-item ${isActive ? 'active' : ''}" data-open-room="${r.room_id}">
-          <div class="chat-avatar ${r.kind === 'group' ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''}" style="${avatarStyle}">
+          <div class="chat-avatar ${isAnyGroup ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''}" style="${avatarStyle}">
             ${esc(avatarText)}
           </div>
           <div class="chat-room-meta">
@@ -492,6 +552,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     };
 
     const groupRooms = filteredRooms.filter((r) => r.kind === 'group');
+    const peerRooms = filteredRooms.filter((r) => r.kind === 'peer_group');
     const directRooms = filteredRooms.filter((r) => r.kind === 'direct');
 
     return `
@@ -505,7 +566,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             ${
               showContacts
                 ? `<button type="button" class="chat-icon-btn" id="chat-contacts-back" title="${esc(L.back)}">←</button>`
-                : `<button type="button" class="btn sm" id="chat-new-dm-btn">${esc(L.newDirectBtn)}</button>`
+                : `${
+                    canCreatePeerGroup
+                      ? `<button type="button" class="btn outline sm" id="chat-create-peer-btn">${esc(L.createPeerGroupBtn)}</button>`
+                      : ''
+                  }
+                   <button type="button" class="btn sm" id="chat-new-dm-btn">${esc(L.newDirectBtn)}</button>`
             }
             <button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
           </div>
@@ -583,6 +649,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                     : ''
                 }
                 ${
+                  peerRooms.length > 0
+                    ? `<div class="chat-section-label">🌸 ${esc(L.peerGroupsSection)}</div>
+                       ${peerRooms.map(renderRoomItem).join('')}`
+                    : ''
+                }
+                ${
                   directRooms.length > 0
                     ? `<div class="chat-section-label">${esc(L.directChats)}</div>
                        ${directRooms.map(renderRoomItem).join('')}`
@@ -618,7 +690,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       `;
     }
 
-    const canSend = room.kind === 'direct' || !room.teacher_only || room.can_moderate;
+    const isAnyGroup = room.kind === 'group' || room.kind === 'peer_group';
+    const canSend = room.kind !== 'group' || !room.teacher_only || room.can_moderate;
     const isTeacherPeer = room.peer_role === 'teacher' || room.peer_role === 'admin';
 
     let lastDay = '';
@@ -652,7 +725,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           ([, uids]) => Array.isArray(uids) && uids.length > 0
         );
 
-        const showAvatarSlot = !isMine && room.kind === 'group';
+        const showAvatarSlot = !isMine && isAnyGroup;
         const showAvatarBadge = showAvatarSlot && !sameNext;
 
         return `
@@ -670,7 +743,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
               <div class="chat-msg-col ${isMine ? 'mine' : 'theirs'}">
                 <div class="chat-bubble ${isMine ? 'mine' : 'theirs'} ${isTeacherSender && !isMine ? 'is-teacher' : ''} ${isSelected ? 'selected' : ''}" data-select-msg="${m.id}">
                   ${
-                    !isMine && room.kind === 'group' && !samePrev
+                    !isMine && isAnyGroup && !samePrev
                       ? `<div class="chat-sender-line">
                            <span class="chat-sender-name" style="${isTeacherSender ? '' : `color:${tone.fg}`}">${esc(m.sender_name)}</span>
                            ${
@@ -753,7 +826,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const subTextHtml =
       typingNames.length > 0
         ? `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`
-        : room.kind === 'group'
+        : isAnyGroup
         ? `${room.member_count} ${esc(L.members)} · ${esc(room.subtitle)}`
         : esc(room.subtitle);
 
@@ -762,7 +835,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         <div class="chat-topbar">
           <div class="row" style="gap:8px;min-width:0;flex:1">
             <button type="button" class="chat-icon-btn chat-back-mobile" id="chat-back-list" title="${esc(L.back)}">←</button>
-            <div class="chat-header-info ${room.kind === 'group' ? 'clickable' : ''}" id="chat-header-info" style="min-width:0;flex:1">
+            <div class="chat-header-info ${isAnyGroup ? 'clickable' : ''}" id="chat-header-info" style="min-width:0;flex:1">
               <div class="chat-conv-title">
                 ${esc(room.title)}
                 ${
@@ -776,12 +849,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           </div>
           <div class="row" style="gap:6px;flex-shrink:0">
             ${
-              room.kind === 'group'
+              isAnyGroup
                 ? `<button type="button" class="chat-icon-btn ${showMembers ? 'active' : ''}" id="chat-members-btn" title="${esc(L.membersTitle)}">👥</button>`
                 : ''
             }
             ${
-              room.can_moderate
+              room.kind === 'group' && room.can_moderate
                 ? `<button type="button" class="chat-mod-btn ${room.teacher_only ? 'locked' : ''}" id="chat-toggle-lock">
                      ${esc(room.teacher_only ? L.teacherOnlyOn : L.teacherOnlyOff)}
                    </button>`
@@ -827,12 +900,21 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           <button type="button" class="chat-scroll-down ${showScrollDownBtn ? 'visible' : ''}" id="chat-scroll-down-btn" title="Вниз" aria-label="Вниз">↓</button>
 
           ${
-            showMembers && room.kind === 'group'
+            showMembers && isAnyGroup
               ? `<div class="chat-members-drawer" id="chat-members-drawer">
                    <div class="chat-members-head">
                      <strong>👥 ${esc(L.membersTitle)} (${members.length})</strong>
                      <button type="button" class="chat-unpin-btn" id="chat-members-close">✕</button>
                    </div>
+                   ${
+                     room.kind === 'peer_group' && room.can_moderate
+                       ? `<div style="padding:10px 12px 2px">
+                            <button type="button" class="btn sm" id="chat-add-peer-members-btn" style="width:100%">
+                              ${esc(L.addMembersBtn)}
+                            </button>
+                          </div>`
+                       : ''
+                   }
                    <div class="chat-members-list">
                      ${
                        loadingMembers
@@ -843,26 +925,48 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                                return `
                                  <div class="chat-member-row">
                                    <div class="row" style="gap:10px;min-width:0">
-                                     <div class="chat-avatar ${mb.is_teacher ? 'is-teacher' : ''}" style="width:36px;height:36px;font-size:13px;${mb.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(mb.full_name))}</div>
+                                     <div class="chat-avatar ${mb.is_teacher || mb.is_room_admin ? 'is-teacher' : ''}" style="width:36px;height:36px;font-size:13px;${mb.is_teacher || mb.is_room_admin ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(mb.full_name))}</div>
                                      <div style="min-width:0">
                                        <div class="chat-room-title">
                                          ${esc(mb.full_name)}
-                                         ${mb.is_teacher ? `<span class="chat-role-pill">${esc(L.teacherBadge)}</span>` : ''}
+                                         ${
+                                           mb.is_teacher
+                                             ? `<span class="chat-role-pill">${esc(L.teacherBadge)}</span>`
+                                             : mb.is_room_admin && room.kind === 'peer_group'
+                                             ? `<span class="chat-role-pill">${esc(L.adminBadge)}</span>`
+                                             : ''
+                                         }
                                          ${mb.is_me ? `<span class="small muted">(${esc(L.youBadge)})</span>` : ''}
                                        </div>
                                      </div>
                                    </div>
-                                   ${
-                                     !mb.is_me
-                                       ? `<button type="button" class="btn outline sm" data-start-dm="${mb.user_id}">💬 ${esc(L.writeDm)}</button>`
-                                       : ''
-                                   }
+                                   <div class="row" style="gap:4px;flex-shrink:0">
+                                     ${
+                                       !mb.is_me
+                                         ? `<button type="button" class="btn outline sm" data-start-dm="${mb.user_id}">💬</button>`
+                                         : ''
+                                     }
+                                     ${
+                                       room.kind === 'peer_group' && room.can_moderate && !mb.is_me
+                                         ? `<button type="button" class="chat-act-btn danger" data-remove-peer="${mb.user_id}" title="Исключить">✕</button>`
+                                         : ''
+                                     }
+                                   </div>
                                  </div>
                                `;
                              })
                              .join('')
                      }
                    </div>
+                   ${
+                     room.kind === 'peer_group'
+                       ? `<div style="padding:10px 12px;border-top:1px solid var(--border)">
+                            <button type="button" class="chat-modal-btn danger" id="chat-leave-peer-btn">
+                              🚪 ${esc(L.leaveGroupBtn)}
+                            </button>
+                          </div>`
+                       : ''
+                   }
                  </div>`
               : ''
           }
@@ -872,11 +976,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           !canSend
             ? `<div class="chat-locked-bar">${esc(L.teacherOnlyBanner)}</div>`
             : (() => {
-                const autoGender = detectRoomPhraseGender(
-                  room.title,
-                  rooms.filter((r) => r.kind === 'group').map((r) => r.title)
-                );
-                const activeGender = room.can_moderate && phraseGenderOverride ? phraseGenderOverride : autoGender;
+                const autoGender =
+                  room.kind === 'peer_group'
+                    ? 'f'
+                    : detectRoomPhraseGender(
+                        room.title,
+                        rooms.filter((r) => r.kind === 'group').map((r) => r.title)
+                      );
+                const activeGender = room.kind === 'group' && room.can_moderate && phraseGenderOverride ? phraseGenderOverride : autoGender;
                 const phrases = activeGender === 'f' ? CHAT_PHRASES_FEMALE : CHAT_PHRASES_MALE;
                 return `
                   ${
@@ -917,7 +1024,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                                </button>
                              </div>
                              ${
-                               trayTab === 'phrases' && room.can_moderate
+                               trayTab === 'phrases' && room.kind === 'group' && room.can_moderate
                                  ? `<div class="row" style="gap:4px">
                                       <button type="button" class="chat-gender-pill ${activeGender === 'm' ? 'active' : ''}" data-phrase-gender="m">Муж.</button>
                                       <button type="button" class="chat-gender-pill ${activeGender === 'f' ? 'active' : ''}" data-phrase-gender="f">Жен.</button>
@@ -1022,6 +1129,68 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${renderSidebar()}
         ${renderConversation()}
       </div>
+      ${
+        showCreatePeerModal || showAddMembersModal
+          ? (() => {
+              const L = chatText(settingsManager.prefs.lang);
+              const isCreate = showCreatePeerModal;
+              return `
+                <div class="chat-modal-backdrop" id="chat-peer-modal-backdrop">
+                  <div class="chat-modal-card chat-peer-modal-card">
+                    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+                      <h3 class="chat-modal-title" style="margin:0">
+                        🌸 ${esc(isCreate ? L.createPeerGroupTitle : L.addMembersBtn)}
+                      </h3>
+                      <button type="button" class="chat-unpin-btn" id="chat-peer-modal-close">✕</button>
+                    </div>
+                    ${
+                      isCreate
+                        ? `<input
+                             type="text"
+                             id="chat-peer-title-input"
+                             class="chat-search-input"
+                             maxlength="80"
+                             value="${esc(newPeerGroupTitle)}"
+                             placeholder="${esc(L.peerGroupNamePlaceholder)}"
+                             style="margin-bottom:10px"
+                           />`
+                        : ''
+                    }
+                    <p class="small muted" style="margin:0 0 8px">${esc(L.selectSistersLabel)}</p>
+                    <div class="chat-peer-candidates-list">
+                      ${
+                        loadingCandidates
+                          ? `<p class="small muted" style="text-align:center;padding:12px">${esc(L.loading)}</p>`
+                          : peerCandidates.length === 0
+                          ? `<p class="small muted" style="text-align:center;padding:12px">${esc(L.noCandidates)}</p>`
+                          : peerCandidates
+                              .map((c) => {
+                                const checked = selectedCandidateIds.has(c.user_id);
+                                return `
+                                  <label class="chat-candidate-row">
+                                    <input type="checkbox" data-peer-cand="${c.user_id}" ${checked ? 'checked' : ''} />
+                                    <span style="flex:1;font-weight:600">${esc(c.full_name)}</span>
+                                    <span class="small muted">${esc(c.group_name)}</span>
+                                  </label>
+                                `;
+                              })
+                              .join('')
+                      }
+                    </div>
+                    <div class="row" style="gap:8px;margin-top:12px">
+                      <button type="button" class="btn" id="chat-peer-modal-submit" style="flex:1" ${peerModalBusy ? 'disabled' : ''}>
+                        ${esc(isCreate ? L.createGroupSubmit : L.addSelectedSubmit)}
+                      </button>
+                      <button type="button" class="btn outline" id="chat-peer-modal-cancel">
+                        ${esc(L.cancel)}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()
+          : ''
+      }
     `;
 
     const feedEl = overlay.querySelector<HTMLElement>('#chat-feed');
@@ -1060,6 +1229,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     });
 
     // Sidebar actions
+    overlay.querySelector('#chat-create-peer-btn')?.addEventListener('click', () => void openCreatePeerGroupModal());
     overlay.querySelector('#chat-new-dm-btn')?.addEventListener('click', () => void openContactsPicker());
     overlay.querySelector('#chat-contacts-back')?.addEventListener('click', () => {
       showContacts = false;
@@ -1116,6 +1286,112 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     overlay.querySelector('#chat-members-close')?.addEventListener('click', () => {
       showMembers = false;
       render();
+    });
+
+    overlay.querySelector('#chat-add-peer-members-btn')?.addEventListener('click', () => {
+      void openAddPeerMembersModal();
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-remove-peer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const room = getActiveRoom();
+        const uid = btn.dataset.removePeer;
+        if (!room || !uid) return;
+        const L = chatText(settingsManager.prefs.lang);
+        if (!window.confirm(L.confirmRemoveMember)) return;
+        try {
+          await removePeerGroupMember(room.room_id, uid);
+          await Promise.all([openMembersDrawer(), loadRooms(true)]);
+        } catch (err) {
+          errorBanner = (err as Error).message;
+          render();
+        }
+      });
+    });
+
+    overlay.querySelector('#chat-leave-peer-btn')?.addEventListener('click', async () => {
+      const room = getActiveRoom();
+      if (!room || room.kind !== 'peer_group') return;
+      const L = chatText(settingsManager.prefs.lang);
+      if (!window.confirm(L.confirmLeaveGroup)) return;
+      try {
+        await leavePeerGroup(room.room_id);
+        teardownTyping();
+        activeRoomId = null;
+        showMembers = false;
+        await loadRooms(true);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+
+    // Create / Add members modal bindings
+    const closePeerModals = () => {
+      showCreatePeerModal = false;
+      showAddMembersModal = false;
+      peerModalBusy = false;
+      render();
+    };
+    overlay.querySelector('#chat-peer-modal-close')?.addEventListener('click', closePeerModals);
+    overlay.querySelector('#chat-peer-modal-cancel')?.addEventListener('click', closePeerModals);
+    overlay.querySelector('#chat-peer-modal-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === overlay.querySelector('#chat-peer-modal-backdrop')) closePeerModals();
+    });
+    const peerTitleInput = overlay.querySelector<HTMLInputElement>('#chat-peer-title-input');
+    peerTitleInput?.addEventListener('input', () => {
+      newPeerGroupTitle = peerTitleInput.value;
+    });
+    overlay.querySelectorAll<HTMLInputElement>('[data-peer-cand]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const id = cb.dataset.peerCand;
+        if (!id) return;
+        if (cb.checked) selectedCandidateIds.add(id);
+        else selectedCandidateIds.delete(id);
+      });
+    });
+    overlay.querySelector('#chat-peer-modal-submit')?.addEventListener('click', async () => {
+      if (peerModalBusy) return;
+      if (showCreatePeerModal) {
+        const cleanTitle = newPeerGroupTitle.trim();
+        if (cleanTitle.length < 2) {
+          errorBanner = 'Введите название группы (минимум 2 символа).';
+          render();
+          return;
+        }
+        peerModalBusy = true;
+        render();
+        try {
+          const rid = await createFemalePeerGroup(cleanTitle, [...selectedCandidateIds]);
+          showCreatePeerModal = false;
+          peerModalBusy = false;
+          await loadRooms(true);
+          await selectRoom(rid);
+        } catch (err) {
+          peerModalBusy = false;
+          errorBanner = (err as Error).message;
+          render();
+        }
+      } else if (showAddMembersModal) {
+        const room = getActiveRoom();
+        if (!room) return;
+        if (selectedCandidateIds.size === 0) {
+          closePeerModals();
+          return;
+        }
+        peerModalBusy = true;
+        render();
+        try {
+          await addPeerGroupMembers(room.room_id, [...selectedCandidateIds]);
+          showAddMembersModal = false;
+          peerModalBusy = false;
+          await Promise.all([openMembersDrawer(), loadRooms(true)]);
+        } catch (err) {
+          peerModalBusy = false;
+          errorBanner = (err as Error).message;
+          render();
+        }
+      }
     });
 
     overlay.querySelector('#chat-toggle-lock')?.addEventListener('click', async () => {

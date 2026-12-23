@@ -3,7 +3,7 @@ import { sb } from '../../core/supabase';
 
 export interface ChatRoom {
   room_id: string;
-  kind: 'group' | 'direct';
+  kind: 'group' | 'direct' | 'peer_group';
   group_id: string | null;
   title: string;
   subtitle: string;
@@ -33,7 +33,14 @@ export interface ChatRoomMember {
   full_name: string;
   role: string;
   is_teacher: boolean;
+  is_room_admin: boolean;
   is_me: boolean;
+}
+
+export interface FemalePeerCandidate {
+  user_id: string;
+  full_name: string;
+  group_name: string;
 }
 
 export interface ChatMessage {
@@ -68,6 +75,51 @@ export async function fetchChatRoomMembers(roomId: string): Promise<ChatRoomMemb
   const { data, error } = await sb.rpc('get_chat_room_members', { p_room_id: roomId });
   if (error) throw new Error(error.message);
   return (data ?? []) as ChatRoomMember[];
+}
+
+export async function fetchCanCreateFemalePeerGroup(): Promise<boolean> {
+  const { data, error } = await sb.rpc('can_create_female_peer_group');
+  if (error) return false;
+  return Boolean(data);
+}
+
+export async function fetchFemalePeerCandidates(roomId?: string | null): Promise<FemalePeerCandidate[]> {
+  const { data, error } = await sb.rpc('get_female_peer_candidates', {
+    p_room_id: roomId || null
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as FemalePeerCandidate[];
+}
+
+export async function createFemalePeerGroup(title: string, memberIds: string[]): Promise<string> {
+  const { data, error } = await sb.rpc('create_female_peer_group', {
+    p_title: title,
+    p_member_ids: memberIds
+  });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
+export async function addPeerGroupMembers(roomId: string, memberIds: string[]): Promise<number> {
+  const { data, error } = await sb.rpc('add_peer_group_members', {
+    p_room_id: roomId,
+    p_member_ids: memberIds
+  });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}
+
+export async function removePeerGroupMember(roomId: string, targetUserId: string): Promise<void> {
+  const { error } = await sb.rpc('remove_peer_group_member', {
+    p_room_id: roomId,
+    p_target_user_id: targetUserId
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function leavePeerGroup(roomId: string): Promise<void> {
+  const { error } = await sb.rpc('leave_peer_group', { p_room_id: roomId });
+  if (error) throw new Error(error.message);
 }
 
 export async function openDirectChat(targetUserId: string): Promise<string> {

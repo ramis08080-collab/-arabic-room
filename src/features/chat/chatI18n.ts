@@ -45,6 +45,18 @@ export interface ChatStrings {
   deleteForMe: string;
   deleteForAll: string;
   copyText: string;
+  createPeerGroupBtn: string;
+  createPeerGroupTitle: string;
+  peerGroupNamePlaceholder: string;
+  selectSistersLabel: string;
+  createGroupSubmit: string;
+  addMembersBtn: string;
+  addSelectedSubmit: string;
+  leaveGroupBtn: string;
+  confirmLeaveGroup: string;
+  confirmRemoveMember: string;
+  peerGroupsSection: string;
+  noCandidates: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -92,7 +104,19 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteModalTitle: 'Удалить сообщение?',
     deleteForMe: 'Удалить только у меня',
     deleteForAll: 'Удалить у всех',
-    copyText: 'Копировать'
+    copyText: 'Копировать',
+    createPeerGroupBtn: '+ Группа',
+    createPeerGroupTitle: 'Создать женскую группу (без учителя)',
+    peerGroupNamePlaceholder: 'Название группы (например: Повторение уроков)',
+    selectSistersLabel: 'Выберите участниц из вашей группы:',
+    createGroupSubmit: 'Создать группу',
+    addMembersBtn: '+ Добавить участниц',
+    addSelectedSubmit: 'Добавить выбранных',
+    leaveGroupBtn: 'Выйти из группы',
+    confirmLeaveGroup: 'Вы точно хотите выйти из этой группы?',
+    confirmRemoveMember: 'Исключить участницу из этой группы?',
+    peerGroupsSection: 'Свои женские группы',
+    noCandidates: 'Нет доступных участниц для добавления.'
   },
   tt: {
     chatTitle: 'Чат',
@@ -138,7 +162,19 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteModalTitle: 'Хәбәрне бетерергәме?',
     deleteForMe: 'Үземдә генә бетерү',
     deleteForAll: 'Барысында да бетерү',
-    copyText: 'Күчерү'
+    copyText: 'Күчерү',
+    createPeerGroupBtn: '+ Төркем',
+    createPeerGroupTitle: 'Хатын-кызлар төркеме төзү (укытучысыз)',
+    peerGroupNamePlaceholder: 'Төркем исеме',
+    selectSistersLabel: 'Төркемегездән катнашучыларны сайлагыз:',
+    createGroupSubmit: 'Төркем төзү',
+    addMembersBtn: '+ Катнашучылар өстәү',
+    addSelectedSubmit: 'Сайланганнарны өстәү',
+    leaveGroupBtn: 'Төркемнән чыгу',
+    confirmLeaveGroup: 'Бу төркемнән чыгарга телисезме?',
+    confirmRemoveMember: 'Катнашучыны бу төркемнән чыгарыргамы?',
+    peerGroupsSection: 'Үз хатын-кыз төркемнәре',
+    noCandidates: 'Өстәү өчен башка катнашучылар юк.'
   },
   uz: {
     chatTitle: 'Chat',
@@ -184,7 +220,19 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteModalTitle: 'Xabarni oʻchirasizmi?',
     deleteForMe: 'Faqat menda oʻchirish',
     deleteForAll: 'Hammada oʻchirish',
-    copyText: 'Nusxalash'
+    copyText: 'Nusxalash',
+    createPeerGroupBtn: '+ Guruh',
+    createPeerGroupTitle: 'Ayollar guruhini yaratish (ustozsiz)',
+    peerGroupNamePlaceholder: 'Guruh nomi',
+    selectSistersLabel: 'Guruhingizdan ishtirokchilarni tanlang:',
+    createGroupSubmit: 'Guruh yaratish',
+    addMembersBtn: '+ Aʼzo qoʻshish',
+    addSelectedSubmit: 'Tanlanganlarni qoʻshish',
+    leaveGroupBtn: 'Guruhdan chiqish',
+    confirmLeaveGroup: 'Ushbu guruhdan chiqmoqchimisiz?',
+    confirmRemoveMember: 'Ishtirokchini guruhdan chiqarasizmi?',
+    peerGroupsSection: 'Shaxsiy ayollar guruhlari',
+    noCandidates: 'Qoʻshish uchun boshqa ishtirokchilar yoʻq.'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -230,7 +278,19 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteModalTitle: 'Хабарни ўчирасизми?',
     deleteForMe: 'Фақат менда ўчириш',
     deleteForAll: 'Ҳаммада ўчириш',
-    copyText: 'Нусхалаш'
+    copyText: 'Нусхалаш',
+    createPeerGroupBtn: '+ Гуруҳ',
+    createPeerGroupTitle: 'Аёллар гуруҳини яратиш (устозсиз)',
+    peerGroupNamePlaceholder: 'Гуруҳ номи',
+    selectSistersLabel: 'Гуруҳингиздан иштирокчиларни танланг:',
+    createGroupSubmit: 'Гуруҳ яратиш',
+    addMembersBtn: '+ Аъзо қўшиш',
+    addSelectedSubmit: 'Танланганларни қўшиш',
+    leaveGroupBtn: 'Гуруҳдан чиқиш',
+    confirmLeaveGroup: 'Ушбу гуруҳдан чиқмоқчимисиз?',
+    confirmRemoveMember: 'Иштирокчини гуруҳдан чиқарасизми?',
+    peerGroupsSection: 'Шахсий аёллар гуруҳлари',
+    noCandidates: 'Қўшиш учун бошқа иштирокчилар йўқ.'
   },
   tg: {
     chatTitle: 'Чат',
@@ -276,7 +336,19 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteModalTitle: 'Паёмро нест мекунед?',
     deleteForMe: 'Танҳо барои худам нест кардан',
     deleteForAll: 'Барои ҳама нест кардан',
-    copyText: 'Нусхабардорӣ'
+    copyText: 'Нусхабардорӣ',
+    createPeerGroupBtn: '+ Гурӯҳ',
+    createPeerGroupTitle: 'Сохтани гурӯҳи занона (бе устод)',
+    peerGroupNamePlaceholder: 'Номи гурӯҳ',
+    selectSistersLabel: 'Иштирокчиёнро аз гурӯҳи худ интихоб кунед:',
+    createGroupSubmit: 'Сохтани гурӯҳ',
+    addMembersBtn: '+ Илова кардани аъзо',
+    addSelectedSubmit: 'Илова кардани интихобшудагон',
+    leaveGroupBtn: 'Баромадан аз гурӯҳ',
+    confirmLeaveGroup: 'Оё мехоҳед аз ин гурӯҳ бароед?',
+    confirmRemoveMember: 'Ин иштирокчиро аз гурӯҳ хориҷ мекунед?',
+    peerGroupsSection: 'Гурӯҳҳои занонаи худӣ',
+    noCandidates: 'Дигар иштирокчиён барои илова нестанд.'
   }
 };
 
