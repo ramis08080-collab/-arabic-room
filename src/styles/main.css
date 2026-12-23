@@ -4408,7 +4408,7 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   height: auto;
   min-height: 0;
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
   background: var(--surface);
 }
 
