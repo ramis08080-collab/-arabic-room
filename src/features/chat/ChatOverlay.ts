@@ -3391,6 +3391,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
               lpTimer = null;
               lpTriggered = true;
               try {
+                window.getSelection()?.removeAllRanges();
                 if (navigator.vibrate) navigator.vibrate(14);
               } catch {
                 // ignore

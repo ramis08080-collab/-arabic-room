@@ -6338,11 +6338,18 @@ html[data-theme='dark'] .tg-select-cancel-pill {
   background: rgba(0, 122, 255, 0.12);
 }
 
-@media (hover: none) and (pointer: coarse) {
-  .chat-bubble {
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
+  .chat-fullscreen,
+  .chat-fullscreen * {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+  }
+  .chat-fullscreen input,
+  .chat-fullscreen textarea {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
   }
 }
 
