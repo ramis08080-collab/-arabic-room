@@ -173,17 +173,14 @@ async function ensurePushListeners(): Promise<void> {
     const platform = getNativePlatform();
     if (platform === 'web' || !token?.value || !activePushUserId) return;
     lastSavedPushToken = token.value;
-    const { error } = await sb.from('device_tokens').upsert(
-      {
-        user_id: activePushUserId,
-        platform,
-        token: token.value,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: 'token' }
-    );
+    const { error } = await sb.rpc('register_device_token', {
+      p_token: token.value,
+      p_platform: platform,
+      p_apns_sandbox: false,
+      p_bundle_id: null
+    });
     if (error) {
-      console.warn('device_tokens upsert error:', error.message);
+      console.warn('device_tokens register error:', error.message);
     }
   });
 
@@ -236,9 +233,11 @@ export async function registerNativePush(userId: string, force = false): Promise
 
 export async function unregisterNativePush(userId: string): Promise<void> {
   if (!isNativeApp() || !userId) return;
+  pushRegisteredForUser = null;
+  activePushUserId = null;
   try {
     if (lastSavedPushToken) {
-      await sb.from('device_tokens').delete().eq('user_id', userId).eq('token', lastSavedPushToken);
+      await sb.rpc('unregister_device_tokens', { p_tokens: [lastSavedPushToken] });
     }
   } catch {
     // ignore

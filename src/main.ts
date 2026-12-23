@@ -12,6 +12,7 @@ import {
   initNativeBridge,
   registerNativePush,
   startOAuthSignIn,
+  unregisterNativePush,
   type PushTapPayload
 } from './core/nativeBridge';
 import {
@@ -24,6 +25,7 @@ import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domai
 import { AdminView } from './features/admin/AdminView';
 import { fetchTotalUnreadChatCount, subscribeChatRealtime } from './features/chat/chatApi';
 import { startGlobalIncomingCallWatcher } from './features/chat/CallModal';
+import { unregisterNativeVoipAndApnsTokens } from './features/chat/nativeCallBridge';
 import { closeChatOverlay, openChatOverlay } from './features/chat/ChatOverlay';
 import { ExamsView } from './features/exams/ExamsView';
 import { mountHomeView, rememberLastOpenedLesson } from './features/home/HomeView';
@@ -242,6 +244,12 @@ function openSettingsModal(): void {
       render();
     },
     onSignOut: async () => {
+      if (state.userId) {
+        await Promise.all([
+          unregisterNativePush(state.userId),
+          unregisterNativeVoipAndApnsTokens()
+        ]).catch(() => {});
+      }
       await sb.auth.signOut();
       state.userId = null;
       state.userEmail = null;
@@ -1373,6 +1381,12 @@ function renderProfileTab(slot: HTMLElement): void {
     progression: state.progression,
     flash: state.flash,
     onSignOut: async () => {
+      if (state.userId) {
+        await Promise.all([
+          unregisterNativePush(state.userId),
+          unregisterNativeVoipAndApnsTokens()
+        ]).catch(() => {});
+      }
       await sb.auth.signOut();
       state.userId = null;
       state.userEmail = null;

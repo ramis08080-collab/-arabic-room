@@ -2,6 +2,8 @@ import './styles/main.css';
 import { sb } from './core/supabase';
 import type { Profile } from './domain/types';
 import { startGlobalIncomingCallWatcher } from './features/chat/CallModal';
+import { unregisterNativeVoipAndApnsTokens } from './features/chat/nativeCallBridge';
+import { unregisterNativePush } from './core/nativeBridge';
 import { closeChatOverlay, openChatOverlay } from './features/chat/ChatOverlay';
 import { settingsManager } from './features/settings/SettingsManager';
 import { esc } from './ui/helpers';
@@ -104,6 +106,10 @@ async function bootStandaloneChat(): Promise<void> {
     userEmail: user.email || undefined,
     standalone: true,
     onSignOutStandalone: async () => {
+      await Promise.all([
+        unregisterNativePush(user.id),
+        unregisterNativeVoipAndApnsTokens()
+      ]).catch(() => {});
       await sb.auth.signOut();
       renderAuthScreen();
     },

@@ -40,44 +40,64 @@ interface VoipCallPluginInterface {
 }
 
 const VoipCall = registerPlugin<VoipCallPluginInterface>('VoipCall');
+let lastSavedVoipToken: string | null = null;
+let lastSavedApnsAlertToken: string | null = null;
 
-async function saveVoipTokenToDb(userId: string, payload: VoipTokenPayload): Promise<void> {
+async function saveVoipTokenToDb(_userId: string, payload: VoipTokenPayload): Promise<void> {
   const token = (payload.token || '').trim();
   if (!token || payload.platform !== 'ios') return;
+  lastSavedVoipToken = token;
   try {
-    await sb.from('user_voip_tokens').upsert(
-      {
-        user_id: userId,
-        token,
-        platform: 'ios',
-        sandbox: Boolean(payload.sandbox),
-        bundle_id: payload.bundleId || null,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: 'user_id,token' }
-    );
+    await sb.rpc('register_voip_token', {
+      p_token: token,
+      p_platform: 'ios',
+      p_sandbox: Boolean(payload.sandbox),
+      p_bundle_id: payload.bundleId || null
+    });
   } catch {
     // ignore transient DB error
   }
 }
 
-async function saveApnsAlertTokenToDb(userId: string, payload: VoipTokenPayload): Promise<void> {
+async function saveApnsAlertTokenToDb(_userId: string, payload: VoipTokenPayload): Promise<void> {
   const token = (payload.token || '').trim();
   if (!token) return;
+  lastSavedApnsAlertToken = token;
   try {
-    await sb.from('device_tokens').upsert(
-      {
-        token,
-        user_id: userId,
-        platform: 'ios_apns',
-        apns_sandbox: Boolean(payload.sandbox),
-        bundle_id: payload.bundleId || null,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: 'token' }
-    );
+    await sb.rpc('register_device_token', {
+      p_token: token,
+      p_platform: 'ios_apns',
+      p_apns_sandbox: Boolean(payload.sandbox),
+      p_bundle_id: payload.bundleId || null
+    });
   } catch {
     // ignore transient DB error
+  }
+}
+
+export async function unregisterNativeVoipAndApnsTokens(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  const tokens: string[] = [];
+  if (lastSavedVoipToken) tokens.push(lastSavedVoipToken);
+  if (lastSavedApnsAlertToken) tokens.push(lastSavedApnsAlertToken);
+  if (!tokens.length) {
+    try {
+      const [v, a] = await Promise.all([
+        VoipCall.getVoipToken().catch(() => null),
+        VoipCall.getApnsAlertToken().catch(() => null)
+      ]);
+      if (v?.token) tokens.push(v.token.trim());
+      if (a?.token) tokens.push(a.token.trim());
+    } catch {
+      // ignore
+    }
+  }
+  const clean = [...new Set(tokens.filter(Boolean))];
+  if (!clean.length) return;
+  try {
+    await sb.rpc('unregister_device_tokens', { p_tokens: clean });
+  } catch {
+    // ignore
   }
 }
 
