@@ -783,7 +783,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       const isActive = r.room_id === activeRoomId;
       const isTeacherPeer = r.peer_role === 'teacher' || r.peer_role === 'admin';
       const isAnyGroup = r.kind === 'group' || r.kind === 'peer_group';
-      const avatarText = r.kind === 'peer_group' ? '🌸' : r.kind === 'group' ? '👥' : initials(r.title);
+      const avatarText =
+        r.kind === 'peer_group'
+          ? r.subtitle?.toLowerCase().includes('муж')
+            ? '🤝'
+            : '🌸'
+          : r.kind === 'group'
+          ? '👥'
+          : initials(r.title);
       const tone = avatarToneFor(r.peer_id || r.room_id);
       const avatarStyle =
         isAnyGroup || isTeacherPeer
@@ -1369,7 +1376,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             : (() => {
                 const autoGender =
                   room.kind === 'peer_group'
-                    ? 'f'
+                    ? room.subtitle?.toLowerCase().includes('муж')
+                      ? 'm'
+                      : 'f'
                     : detectRoomPhraseGender(
                         room.title,
                         rooms.filter((r) => r.kind === 'group').map((r) => r.title)
@@ -1611,7 +1620,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   <div class="chat-modal-card chat-peer-modal-card">
                     <div class="row" style="justify-content:space-between;margin-bottom:10px">
                       <h3 class="chat-modal-title" style="margin:0">
-                        🌸 ${esc(isCreate ? L.createPeerGroupTitle : L.addMembersBtn)}
+                        👥 ${esc(isCreate ? L.createPeerGroupTitle : L.addMembersBtn)}
                       </h3>
                       <button type="button" class="chat-unpin-btn" id="chat-peer-modal-close">✕</button>
                     </div>

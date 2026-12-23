@@ -106,17 +106,17 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteForAll: 'Удалить у всех',
     copyText: 'Копировать',
     createPeerGroupBtn: '+ Группа',
-    createPeerGroupTitle: 'Создать женскую группу (без учителя)',
+    createPeerGroupTitle: 'Создать группу (без учителя)',
     peerGroupNamePlaceholder: 'Название группы (например: Повторение уроков)',
-    selectSistersLabel: 'Выберите участниц из вашей группы:',
+    selectSistersLabel: 'Выберите участников из вашей группы:',
     createGroupSubmit: 'Создать группу',
-    addMembersBtn: '+ Добавить участниц',
+    addMembersBtn: '+ Добавить участников',
     addSelectedSubmit: 'Добавить выбранных',
     leaveGroupBtn: 'Выйти из группы',
     confirmLeaveGroup: 'Вы точно хотите выйти из этой группы?',
-    confirmRemoveMember: 'Исключить участницу из этой группы?',
-    peerGroupsSection: 'Свои женские группы',
-    noCandidates: 'Нет доступных участниц для добавления.'
+    confirmRemoveMember: 'Исключить участника из этой группы?',
+    peerGroupsSection: 'Свои группы (без учителя)',
+    noCandidates: 'Нет доступных участников для добавления.'
   },
   tt: {
     chatTitle: 'Чат',
@@ -164,7 +164,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteForAll: 'Барысында да бетерү',
     copyText: 'Күчерү',
     createPeerGroupBtn: '+ Төркем',
-    createPeerGroupTitle: 'Хатын-кызлар төркеме төзү (укытучысыз)',
+    createPeerGroupTitle: 'Төркем төзү (укытучысыз)',
     peerGroupNamePlaceholder: 'Төркем исеме',
     selectSistersLabel: 'Төркемегездән катнашучыларны сайлагыз:',
     createGroupSubmit: 'Төркем төзү',
@@ -173,7 +173,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     leaveGroupBtn: 'Төркемнән чыгу',
     confirmLeaveGroup: 'Бу төркемнән чыгарга телисезме?',
     confirmRemoveMember: 'Катнашучыны бу төркемнән чыгарыргамы?',
-    peerGroupsSection: 'Үз хатын-кыз төркемнәре',
+    peerGroupsSection: 'Үз төркемнәр (укытучысыз)',
     noCandidates: 'Өстәү өчен башка катнашучылар юк.'
   },
   uz: {
@@ -222,7 +222,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteForAll: 'Hammada oʻchirish',
     copyText: 'Nusxalash',
     createPeerGroupBtn: '+ Guruh',
-    createPeerGroupTitle: 'Ayollar guruhini yaratish (ustozsiz)',
+    createPeerGroupTitle: 'Guruh yaratish (ustozsiz)',
     peerGroupNamePlaceholder: 'Guruh nomi',
     selectSistersLabel: 'Guruhingizdan ishtirokchilarni tanlang:',
     createGroupSubmit: 'Guruh yaratish',
@@ -231,7 +231,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     leaveGroupBtn: 'Guruhdan chiqish',
     confirmLeaveGroup: 'Ushbu guruhdan chiqmoqchimisiz?',
     confirmRemoveMember: 'Ishtirokchini guruhdan chiqarasizmi?',
-    peerGroupsSection: 'Shaxsiy ayollar guruhlari',
+    peerGroupsSection: 'Shaxsiy guruhlar (ustozsiz)',
     noCandidates: 'Qoʻshish uchun boshqa ishtirokchilar yoʻq.'
   },
   'uz-Cyrl': {
@@ -280,7 +280,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteForAll: 'Ҳаммада ўчириш',
     copyText: 'Нусхалаш',
     createPeerGroupBtn: '+ Гуруҳ',
-    createPeerGroupTitle: 'Аёллар гуруҳини яратиш (устозсиз)',
+    createPeerGroupTitle: 'Гуруҳ яратиш (устозсиз)',
     peerGroupNamePlaceholder: 'Гуруҳ номи',
     selectSistersLabel: 'Гуруҳингиздан иштирокчиларни танланг:',
     createGroupSubmit: 'Гуруҳ яратиш',
@@ -289,7 +289,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     leaveGroupBtn: 'Гуруҳдан чиқиш',
     confirmLeaveGroup: 'Ушбу гуруҳдан чиқмоқчимисиз?',
     confirmRemoveMember: 'Иштирокчини гуруҳдан чиқарасизми?',
-    peerGroupsSection: 'Шахсий аёллар гуруҳлари',
+    peerGroupsSection: 'Шахсий гуруҳлар (устозсиз)',
     noCandidates: 'Қўшиш учун бошқа иштирокчилар йўқ.'
   },
   tg: {
@@ -338,7 +338,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     deleteForAll: 'Барои ҳама нест кардан',
     copyText: 'Нусхабардорӣ',
     createPeerGroupBtn: '+ Гурӯҳ',
-    createPeerGroupTitle: 'Сохтани гурӯҳи занона (бе устод)',
+    createPeerGroupTitle: 'Сохтани гурӯҳ (бе устод)',
     peerGroupNamePlaceholder: 'Номи гурӯҳ',
     selectSistersLabel: 'Иштирокчиёнро аз гурӯҳи худ интихоб кунед:',
     createGroupSubmit: 'Сохтани гурӯҳ',
@@ -347,7 +347,7 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     leaveGroupBtn: 'Баромадан аз гурӯҳ',
     confirmLeaveGroup: 'Оё мехоҳед аз ин гурӯҳ бароед?',
     confirmRemoveMember: 'Ин иштирокчиро аз гурӯҳ хориҷ мекунед?',
-    peerGroupsSection: 'Гурӯҳҳои занонаи худӣ',
+    peerGroupsSection: 'Гурӯҳҳои худӣ (бе устод)',
     noCandidates: 'Дигар иштирокчиён барои илова нестанд.'
   }
 };
