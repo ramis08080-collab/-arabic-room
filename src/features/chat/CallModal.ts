@@ -182,34 +182,46 @@ export async function startAndOpenCall(params: {
   onEnded?: () => void;
 }): Promise<void> {
   if (isInActiveCall) return;
-  const requestedType: CallType = params.callType || 'audio';
-  const started = await startChatCall(params.roomId, requestedType);
-  await openActiveCall({
-    callId: started.id,
-    roomId: params.roomId,
-    roomTitle: params.roomTitle,
-    isGroup: params.isGroup,
-    callType: started.call_type,
-    // Like Telegram: voice call starts with camera OFF; user enables video inside the call anytime
-    startWithVideo: requestedType === 'video' && !params.isGroup,
-    isCaller: !started.joined_existing,
-    onEnded: params.onEnded
-  });
+  isInActiveCall = true;
+  try {
+    const requestedType: CallType = params.callType || 'audio';
+    const started = await startChatCall(params.roomId, requestedType);
+    await openActiveCall({
+      callId: started.id,
+      roomId: params.roomId,
+      roomTitle: params.roomTitle,
+      isGroup: params.isGroup,
+      callType: started.call_type,
+      // Like Telegram: voice call starts with camera OFF; user enables video inside the call anytime
+      startWithVideo: requestedType === 'video' && !params.isGroup,
+      isCaller: !started.joined_existing,
+      onEnded: params.onEnded
+    });
+  } catch (err) {
+    isInActiveCall = false;
+    throw err;
+  }
 }
 
 export async function answerAndOpenCall(call: ActiveChatCall, onEnded?: () => void): Promise<void> {
   if (isInActiveCall) return;
-  await joinChatCall(call.id);
-  await openActiveCall({
-    callId: call.id,
-    roomId: call.room_id,
-    roomTitle: call.room_title,
-    isGroup: call.room_kind !== 'direct',
-    callType: call.call_type,
-    startWithVideo: call.call_type === 'video' && call.room_kind === 'direct',
-    isCaller: false,
-    onEnded
-  });
+  isInActiveCall = true;
+  try {
+    await joinChatCall(call.id);
+    await openActiveCall({
+      callId: call.id,
+      roomId: call.room_id,
+      roomTitle: call.room_title,
+      isGroup: call.room_kind !== 'direct',
+      callType: call.call_type,
+      startWithVideo: call.call_type === 'video' && call.room_kind === 'direct',
+      isCaller: false,
+      onEnded
+    });
+  } catch (err) {
+    isInActiveCall = false;
+    throw err;
+  }
 }
 
 export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void> {
@@ -249,6 +261,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   let statusText = opts.isCaller ? 'Запрос …' : 'Подключение …';
   let errorText: string | null = null;
   let connectedAt: number | null = null;
+  let hasJoinedLiveKit = false;
   let timerId: number | null = null;
   let destroyed = false;
 
@@ -612,7 +625,9 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   room.on(RoomEvent.LocalTrackUnpublished, () => renderCallUi());
   room.on(RoomEvent.ActiveSpeakersChanged, () => renderCallUi());
   room.on(RoomEvent.Disconnected, () => {
-    void cleanup(false);
+    if (hasJoinedLiveKit) {
+      void cleanup(false);
+    }
   });
 
   const unsubCallStatus = subscribeChatCallsRealtime(() => {
@@ -648,6 +663,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     }
 
     await room.connect(url, token);
+    hasJoinedLiveKit = true;
     if (destroyed) {
       unsubCallStatus();
       await room.disconnect(true);
