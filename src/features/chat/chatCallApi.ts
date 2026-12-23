@@ -63,28 +63,33 @@ export async function startChatCall(roomId: string, callType: CallType): Promise
   const row = (Array.isArray(data) ? data[0] : data) as StartCallResult | undefined;
   if (!row) throw new Error('Не удалось начать звонок');
 
-  // Notify offline/locked participants via push notification (non-blocking)
+  // Notify locked/offline iPhones (APNs VoIP -> CallKit) and Androids (FCM Data -> Full-Screen Call)
   if (!row.joined_existing) {
-    const title = callType === 'video' ? '📹 Входящий видеозвонок' : '📞 Входящий звонок';
-    const body = callType === 'video' ? 'Нажмите, чтобы присоединиться к видеозвонку' : 'Нажмите, чтобы ответить на звонок';
     void sb.functions
-      .invoke('send-push', {
+      .invoke('send-call-push', {
         body: {
-          chat_room_id: roomId,
-          title,
-          body,
-          data: {
-            kind: 'chat_call',
-            chat_room_id: roomId,
-            call_id: row.id,
-            call_type: callType
-          }
+          room_id: roomId,
+          call_id: row.id,
+          call_type: callType,
+          action: 'incoming'
         }
       })
       .catch(() => {});
   }
 
   return row;
+}
+
+export function sendCallCancelPush(roomId: string, callId: string): void {
+  void sb.functions
+    .invoke('send-call-push', {
+      body: {
+        room_id: roomId,
+        call_id: callId,
+        action: 'cancel'
+      }
+    })
+    .catch(() => {});
 }
 
 export async function joinChatCall(callId: string): Promise<void> {

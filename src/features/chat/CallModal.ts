@@ -13,11 +13,13 @@ import {
   fetchLiveKitCallToken,
   joinChatCall,
   leaveChatCall,
+  sendCallCancelPush,
   startChatCall,
   subscribeChatCallsRealtime,
   type ActiveChatCall,
   type CallType
 } from './chatCallApi';
+import { initNativeVoipCalls, notifyNativeEndCall } from './nativeCallBridge';
 
 export interface ActiveCallSessionOpts {
   callId: string;
@@ -292,9 +294,13 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
       // ignore
     }
     void setCallWakeLock(false);
+    notifyNativeEndCall(opts.callId);
     overlay.remove();
     miniBar.remove();
     if (!skipLeaveRpc) {
+      if (opts.isCaller && connectedAt === null) {
+        sendCallCancelPush(opts.roomId, opts.callId);
+      }
       try {
         await leaveChatCall(opts.callId);
       } catch {
@@ -780,6 +786,34 @@ export function startGlobalIncomingCallWatcher(userId: string): () => void {
   });
   void checkCalls();
 
+  // Register native iOS PushKit/CallKit + Android Full-Screen Call bridge
+  const unsubNative = initNativeVoipCalls(userId, (payload) => {
+    if (payload.action === 'accept' && payload.call_id && payload.room_id) {
+      dismissedIds.add(payload.call_id);
+      hideBanner();
+      const syntheticCall: ActiveChatCall = {
+        id: payload.call_id,
+        room_id: payload.room_id,
+        room_kind: payload.is_group ? 'group' : 'direct',
+        room_title: payload.room_title || payload.caller_name || 'Звонок',
+        started_by: '',
+        caller_name: payload.caller_name || 'Собеседник',
+        call_type: payload.call_type === 'video' ? 'video' : 'audio',
+        status: 'ringing',
+        participant_count: 1,
+        is_in_call: false,
+        started_at: new Date().toISOString()
+      };
+      void answerAndOpenCall(syntheticCall).catch(() => {});
+    } else if (payload.action === 'decline' && payload.call_id) {
+      dismissedIds.add(payload.call_id);
+      hideBanner();
+      void declineChatCall(payload.call_id).catch(() => {});
+    } else if (payload.action === 'end' && activeCallDestroy) {
+      void activeCallDestroy();
+    }
+  });
+
   const pollId = window.setInterval(() => {
     void checkCalls();
   }, 15000);
@@ -787,6 +821,7 @@ export function startGlobalIncomingCallWatcher(userId: string): () => void {
   const stop = () => {
     stopped = true;
     unsub();
+    unsubNative();
     window.clearInterval(pollId);
     hideBanner();
   };

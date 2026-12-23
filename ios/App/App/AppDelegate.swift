@@ -2,12 +2,243 @@ import UIKit
 import Capacitor
 import FirebaseCore
 import FirebaseMessaging
+import PushKit
+import CallKit
+import AVFoundation
 
+// MARK: - Native PushKit (VoIP) + CallKit Manager for Locked-Screen iPhone Calls
+final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
+    static let shared = VoipCallCenter()
+
+    private let callController = CXCallController()
+    private let provider: CXProvider
+    private var voipRegistry: PKPushRegistry?
+    private var activeCalls: [UUID: [String: Any]] = [:]
+    private var answeredCallIds: Set<UUID> = []
+
+    private(set) var voipToken: String?
+    private(set) var pendingAction: [String: Any]?
+    weak var plugin: VoipCallPlugin?
+
+    var isSandbox: Bool {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    var bundleId: String {
+        Bundle.main.bundleIdentifier ?? "ru.darulmaarif.arabicroom"
+    }
+
+    private override init() {
+        let cfg = CXProviderConfiguration(localizedName: "Arabic Room")
+        cfg.supportsVideo = true
+        cfg.maximumCallsPerCallGroup = 1
+        cfg.maximumCallGroups = 1
+        cfg.supportedHandleTypes = [.generic]
+        cfg.includesCallsInRecents = true
+        self.provider = CXProvider(configuration: cfg)
+        super.init()
+        self.provider.setDelegate(self, queue: nil)
+    }
+
+    func start() {
+        guard voipRegistry == nil else { return }
+        let registry = PKPushRegistry(queue: .main)
+        registry.delegate = self
+        registry.desiredPushTypes = [.voIP]
+        self.voipRegistry = registry
+    }
+
+    func consumePendingAction() -> [String: Any]? {
+        let act = pendingAction
+        pendingAction = nil
+        return act
+    }
+
+    func endCallFromJs(callId: String?) {
+        let targetUuid: UUID? = callId.flatMap { UUID(uuidString: $0) } ?? activeCalls.keys.first
+        guard let uuid = targetUuid else { return }
+        let endAction = CXEndCallAction(call: uuid)
+        let tx = CXTransaction(action: endAction)
+        callController.request(tx) { [weak self] _ in
+            self?.activeCalls.removeValue(forKey: uuid)
+            self?.answeredCallIds.remove(uuid)
+        }
+    }
+
+    // MARK: PKPushRegistryDelegate
+    func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) {
+        guard type == .voIP else { return }
+        let hex = pushCredentials.token.map { String(format: "%02x", $0) }.joined()
+        self.voipToken = hex
+        plugin?.emitVoipToken(hex, sandbox: isSandbox, bundleId: bundleId)
+    }
+
+    func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
+        guard type == .voIP else { return }
+        self.voipToken = nil
+    }
+
+    func pushRegistry(
+        _ registry: PKPushRegistry,
+        didReceiveIncomingPushWith payload: PKPushPayload,
+        for type: PKPushType,
+        completion: @escaping () -> Void
+    ) {
+        guard type == .voIP else {
+            completion()
+            return
+        }
+
+        let raw = payload.dictionaryPayload
+        let action = (raw["action"] as? String) ?? "incoming"
+        let callIdStr = (raw["call_id"] as? String) ?? UUID().uuidString
+        let roomId = (raw["room_id"] as? String) ?? ""
+        let roomTitle = (raw["room_title"] as? String) ?? "Arabic Room"
+        let callerName = (raw["caller_name"] as? String) ?? roomTitle
+        let callType = (raw["call_type"] as? String) ?? "audio"
+        let isGroup = (raw["is_group"] as? Bool) ?? false
+
+        let uuid = UUID(uuidString: callIdStr) ?? UUID()
+
+        if action == "cancel" {
+            if activeCalls[uuid] != nil {
+                provider.reportCall(with: uuid, endedAt: Date(), reason: .remoteEnded)
+                activeCalls.removeValue(forKey: uuid)
+                answeredCallIds.remove(uuid)
+            }
+            completion()
+            return
+        }
+
+        let info: [String: Any] = [
+            "call_id": callIdStr,
+            "room_id": roomId,
+            "room_title": roomTitle,
+            "caller_name": callerName,
+            "call_type": callType,
+            "is_group": isGroup
+        ]
+        activeCalls[uuid] = info
+
+        let update = CXCallUpdate()
+        let displayTitle = isGroup ? "\(callerName) (\(roomTitle))" : callerName
+        update.remoteHandle = CXHandle(type: .generic, value: displayTitle)
+        update.localizedCallerName = displayTitle
+        update.hasVideo = (callType == "video")
+        update.supportsHolding = false
+        update.supportsGrouping = false
+        update.supportsUngrouping = false
+        update.supportsDTMF = false
+
+        provider.reportNewIncomingCall(with: uuid, update: update) { [weak self] error in
+            if error != nil {
+                self?.activeCalls.removeValue(forKey: uuid)
+            }
+            completion()
+        }
+    }
+
+    // MARK: CXProviderDelegate
+    func providerDidReset(_ provider: CXProvider) {
+        activeCalls.removeAll()
+        answeredCallIds.removeAll()
+    }
+
+    func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        let uuid = action.callUUID
+        answeredCallIds.insert(uuid)
+
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .defaultToSpeaker])
+            try session.setActive(true)
+        } catch {
+            // Audio session will also be configured by WebRTC/LiveKit
+        }
+
+        var payload = activeCalls[uuid] ?? ["call_id": uuid.uuidString]
+        payload["action"] = "accept"
+        pendingAction = payload
+        plugin?.emitCallAction(payload)
+        action.fulfill()
+    }
+
+    func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        let uuid = action.callUUID
+        let wasAnswered = answeredCallIds.contains(uuid)
+        var payload = activeCalls[uuid] ?? ["call_id": uuid.uuidString]
+        payload["action"] = wasAnswered ? "end" : "decline"
+        activeCalls.removeValue(forKey: uuid)
+        answeredCallIds.remove(uuid)
+        plugin?.emitCallAction(payload)
+        action.fulfill()
+    }
+}
+
+// MARK: - Capacitor 9 Plugin Bridge for VoIP + CallKit
+@objc(VoipCallPlugin)
+public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "VoipCallPlugin"
+    public let jsName = "VoipCall"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getVoipToken", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "consumePendingCallAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
+    ]
+
+    public override func load() {
+        VoipCallCenter.shared.plugin = self
+        VoipCallCenter.shared.start()
+    }
+
+    func emitVoipToken(_ token: String, sandbox: Bool, bundleId: String) {
+        notifyListeners("voipToken", data: [
+            "token": token,
+            "platform": "ios",
+            "sandbox": sandbox,
+            "bundleId": bundleId
+        ])
+    }
+
+    func emitCallAction(_ payload: [String: Any]) {
+        notifyListeners("callAction", data: payload)
+    }
+
+    @objc func getVoipToken(_ call: CAPPluginCall) {
+        call.resolve([
+            "token": VoipCallCenter.shared.voipToken ?? "",
+            "platform": "ios",
+            "sandbox": VoipCallCenter.shared.isSandbox,
+            "bundleId": VoipCallCenter.shared.bundleId
+        ])
+    }
+
+    @objc func consumePendingCallAction(_ call: CAPPluginCall) {
+        if let act = VoipCallCenter.shared.consumePendingAction() {
+            call.resolve(["action": act])
+        } else {
+            call.resolve([:])
+        }
+    }
+
+    @objc func endCall(_ call: CAPPluginCall) {
+        let callId = call.getString("callId")
+        VoipCallCenter.shared.endCallFromJs(callId: callId)
+        call.resolve()
+    }
+}
+
+// MARK: - AppDelegate
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
         }
+        VoipCallCenter.shared.start()
         return true
     }
 
