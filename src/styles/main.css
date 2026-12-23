@@ -3747,3 +3747,10 @@ html[data-theme='dark'] .chat-wallpaper {
   background: var(--bg);
   border: 1px solid var(--border);
 }
+
+/* На телефонах скрываем текстовое название в шапке, чтобы оно не обрезалось рядом с Эфиром и Чатом */
+@media (max-width: 600px) {
+  .topbar .brand-title {
+    display: none;
+  }
+}
