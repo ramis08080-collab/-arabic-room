@@ -97,6 +97,41 @@ Deno.serve(async (req) => {
         .in("id", expiredIds);
     }
 
+    // Per-room custom auto-delete timer cleanup (messages + attached storage files)
+    let autoDeletedMsgs = 0;
+    const { data: autoRooms } = await admin
+      .from("chat_rooms")
+      .select("id, auto_delete_days")
+      .not("auto_delete_days", "is", null);
+
+    for (const rm of autoRooms ?? []) {
+      const days = Number(rm.auto_delete_days);
+      if (!Number.isFinite(days) || days <= 0) continue;
+      const roomCutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+      const { data: oldMsgs } = await admin
+        .from("chat_messages")
+        .select("id, voice_url, attachment_url")
+        .eq("room_id", rm.id)
+        .lt("created_at", roomCutoff)
+        .limit(500);
+      if (!oldMsgs?.length) continue;
+
+      const rmVoice: string[] = [];
+      const rmImg: string[] = [];
+      const rmIds: string[] = [];
+      for (const m of oldMsgs) {
+        rmIds.push(String(m.id));
+        const vp = extractStoragePath(m.voice_url, "chat-voice");
+        if (vp) rmVoice.push(vp);
+        const ip = extractStoragePath(m.attachment_url, "chat-images");
+        if (ip) rmImg.push(ip);
+      }
+      if (rmVoice.length) await admin.storage.from("chat-voice").remove(rmVoice);
+      if (rmImg.length) await admin.storage.from("chat-images").remove(rmImg);
+      const { error: delErr } = await admin.from("chat_messages").delete().in("id", rmIds);
+      if (!delErr) autoDeletedMsgs += rmIds.length;
+    }
+
     const nowIso = new Date().toISOString();
     await admin
       .from("app_settings")

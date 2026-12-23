@@ -343,6 +343,21 @@ export async function clearChatHistory(roomId: string, forEveryone: boolean): Pr
   if (error) throw new Error(error.message);
 }
 
+export async function fetchRoomAutoDeleteDays(roomId: string): Promise<number | null> {
+  const { data, error } = await sb.rpc('get_chat_room_auto_delete', { p_room_id: roomId });
+  if (error || data === null || data === undefined) return null;
+  const n = Number(data);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export async function setRoomAutoDeleteDays(roomId: string, days: number | null): Promise<void> {
+  const { error } = await sb.rpc('set_chat_room_auto_delete', {
+    p_room_id: roomId,
+    p_days: days
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function setChatRoomPinned(roomId: string, messageId: string | null): Promise<void> {
   const { error } = await sb.rpc('set_chat_room_pinned', {
     p_room_id: roomId,

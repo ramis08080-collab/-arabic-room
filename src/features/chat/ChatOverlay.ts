@@ -16,6 +16,7 @@ import {
   fetchFemalePeerCandidates,
   fetchMyChatRooms,
   fetchProfileAvatars,
+  fetchRoomAutoDeleteDays,
   hideChatMessageForMe,
   leavePeerGroup,
   markChatRoomRead,
@@ -26,6 +27,7 @@ import {
   sendChatMessage,
   setChatRoomPinned,
   setChatRoomTeacherOnly,
+  setRoomAutoDeleteDays,
   subscribeChatRealtime,
   toggleChatReaction,
   triggerChatMediaCleanupIfDue,
@@ -176,6 +178,26 @@ const ICON_MIC = `
 
 const QUICK_REACTIONS = ['👍', '🔥', '❤️', '👎', '🥰', '👏', '😁'];
 const EXTRA_REACTIONS = ['🤲', '✅', '✨', '⭐', '😢', '🎉', '🙏'];
+
+const AUTO_DELETE_OPTIONS: Array<{ days: number | null; num: string; unit: string; label: string }> = [
+  { days: null, num: 'Выкл.', unit: '', label: 'Выкл.' },
+  { days: 1, num: '1', unit: 'день', label: '1 день' },
+  { days: 2, num: '2', unit: 'дня', label: '2 дня' },
+  { days: 3, num: '3', unit: 'дня', label: '3 дня' },
+  { days: 4, num: '4', unit: 'дня', label: '4 дня' },
+  { days: 5, num: '5', unit: 'дней', label: '5 дней' },
+  { days: 6, num: '6', unit: 'дней', label: '6 дней' },
+  { days: 7, num: '1', unit: 'неделя', label: '1 неделя' },
+  { days: 14, num: '2', unit: 'недели', label: '2 недели' },
+  { days: 21, num: '3', unit: 'недели', label: '3 недели' },
+  { days: 30, num: '1', unit: 'месяц', label: '1 месяц' },
+  { days: 60, num: '2', unit: 'месяца', label: '2 месяца' },
+  { days: 90, num: '3', unit: 'месяца', label: '3 месяца' },
+  { days: 120, num: '4', unit: 'месяца', label: '4 месяца' },
+  { days: 150, num: '5', unit: 'месяцев', label: '5 месяцев' },
+  { days: 180, num: '6', unit: 'месяцев', label: '6 месяцев' },
+  { days: 365, num: '1', unit: 'год', label: '1 год' }
+];
 
 const EMOJI_PALETTE = [
   '👋', '😊', '🙂', '😁', '😄', '😅', '🤗', '🤔',
@@ -452,6 +474,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let multiSelectedIds = new Set<string>();
   let bulkDeleteConfirmOpen = false;
   let clearChatConfirmOpen = false;
+  let autoDeleteSheetOpen = false;
+  let autoDeleteWheelIdx = 10; // default 1 month
+  let autoDeleteSaving = false;
+  let currentRoomAutoDeleteDays: number | null = null;
   let expandedReactions = false;
   const avatarCache = new Map<string, string>();
   const avatarRequested = new Set<string>();
@@ -780,6 +806,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     multiSelectedIds.clear();
     bulkDeleteConfirmOpen = false;
     clearChatConfirmOpen = false;
+    autoDeleteSheetOpen = false;
+    currentRoomAutoDeleteDays = null;
     expandedReactions = false;
     replyTo = null;
     editingMsg = null;
@@ -788,6 +816,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     clearPendingPhoto();
     errorBanner = null;
     setupTypingForRoom(roomId);
+    void fetchRoomAutoDeleteDays(roomId).then((d) => {
+      if (!closed && activeRoomId === roomId) {
+        currentRoomAutoDeleteDays = d;
+      }
+    });
     await loadMessages(roomId, false, true);
   };
 
@@ -2097,8 +2130,61 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             : ''
                         }
                         <button type="button" class="tg-clear-btn danger" id="chat-clear-me-btn">Удалить только у себя</button>
+                        ${
+                          canClearEveryone
+                            ? `<button type="button" class="tg-clear-btn" id="chat-open-autodel-btn">Настроить автоудаление${
+                                currentRoomAutoDeleteDays
+                                  ? ` (${esc(AUTO_DELETE_OPTIONS.find((o) => o.days === currentRoomAutoDeleteDays)?.label || `${currentRoomAutoDeleteDays} дн.`)})`
+                                  : ''
+                              }</button>`
+                            : ''
+                        }
                         <button type="button" class="tg-clear-btn" id="chat-clear-cancel-btn">${esc(L.cancel)}</button>
                       </div>
+                    </div>
+                  </div>
+                `;
+              })()
+            : ''
+        }
+        ${
+          autoDeleteSheetOpen
+            ? (() => {
+                const pickedOpt = AUTO_DELETE_OPTIONS[autoDeleteWheelIdx] || AUTO_DELETE_OPTIONS[0];
+                return `
+                  <div class="tg-ctx-backdrop tg-wheel-backdrop" id="chat-autodel-backdrop">
+                    <div class="tg-wheel-sheet">
+                      <div class="tg-wheel-header">
+                        <button type="button" class="tg-wheel-close" id="chat-autodel-close" aria-label="Закрыть">✕</button>
+                        <h3 class="tg-wheel-title">Автоудаление через…</h3>
+                        <span style="width:36px"></span>
+                      </div>
+                      <div class="tg-wheel-stage">
+                        <div class="tg-wheel-highlight" aria-hidden="true"></div>
+                        <div class="tg-wheel-list" id="tg-autodel-wheel">
+                          <div class="tg-wheel-spacer"></div>
+                          <div class="tg-wheel-spacer"></div>
+                          ${AUTO_DELETE_OPTIONS.map(
+                            (opt, idx) => `
+                              <button type="button" class="tg-wheel-item ${idx === autoDeleteWheelIdx ? 'active' : ''}" data-wheel-idx="${idx}">
+                                <span class="tg-wheel-num">${esc(opt.num)}</span>
+                                ${opt.unit ? `<span class="tg-wheel-unit">${esc(opt.unit)}</span>` : ''}
+                              </button>
+                            `
+                          ).join('')}
+                          <div class="tg-wheel-spacer"></div>
+                          <div class="tg-wheel-spacer"></div>
+                        </div>
+                      </div>
+                      <button type="button" class="tg-wheel-save-btn" id="chat-autodel-save" ${autoDeleteSaving ? 'disabled' : ''}>
+                        ${
+                          autoDeleteSaving
+                            ? 'Сохранение…'
+                            : pickedOpt.days === null
+                            ? 'Отключить автоудаление'
+                            : 'Включить автоудаление'
+                        }
+                      </button>
                     </div>
                   </div>
                 `;
@@ -3170,6 +3256,78 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     overlay.querySelector('#chat-clear-cancel-btn')?.addEventListener('click', () => {
       clearChatConfirmOpen = false;
       render();
+    });
+    overlay.querySelector('#chat-open-autodel-btn')?.addEventListener('click', () => {
+      clearChatConfirmOpen = false;
+      const foundIdx = AUTO_DELETE_OPTIONS.findIndex((o) => o.days === currentRoomAutoDeleteDays);
+      autoDeleteWheelIdx = foundIdx >= 0 ? foundIdx : 10; // default 1 month
+      autoDeleteSheetOpen = true;
+      render();
+    });
+
+    // iOS Wheel Picker for Auto-Delete
+    const wheelEl = overlay.querySelector<HTMLElement>('#tg-autodel-wheel');
+    if (wheelEl && autoDeleteSheetOpen) {
+      const ITEM_H = 44;
+      wheelEl.scrollTop = autoDeleteWheelIdx * ITEM_H;
+      const syncWheelVisual = () => {
+        const idx = Math.max(0, Math.min(AUTO_DELETE_OPTIONS.length - 1, Math.round(wheelEl.scrollTop / ITEM_H)));
+        autoDeleteWheelIdx = idx;
+        wheelEl.querySelectorAll<HTMLElement>('.tg-wheel-item').forEach((el) => {
+          const i = Number(el.dataset.wheelIdx);
+          const dist = Math.abs(i - idx);
+          el.classList.toggle('active', dist === 0);
+          el.classList.toggle('near', dist === 1);
+          el.classList.toggle('far', dist >= 2);
+        });
+        const saveBtn = overlay.querySelector<HTMLButtonElement>('#chat-autodel-save');
+        if (saveBtn && !autoDeleteSaving) {
+          const opt = AUTO_DELETE_OPTIONS[idx];
+          saveBtn.textContent = opt?.days === null ? 'Отключить автоудаление' : 'Включить автоудаление';
+        }
+      };
+      syncWheelVisual();
+      wheelEl.addEventListener('scroll', syncWheelVisual, { passive: true });
+      wheelEl.querySelectorAll<HTMLElement>('[data-wheel-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.wheelIdx);
+          if (!Number.isFinite(i)) return;
+          wheelEl.scrollTo({ top: i * ITEM_H, behavior: 'smooth' });
+        });
+      });
+    }
+
+    overlay.querySelector('#chat-autodel-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget && !autoDeleteSaving) {
+        autoDeleteSheetOpen = false;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-autodel-close')?.addEventListener('click', () => {
+      if (autoDeleteSaving) return;
+      autoDeleteSheetOpen = false;
+      render();
+    });
+    overlay.querySelector('#chat-autodel-save')?.addEventListener('click', async () => {
+      const room = getActiveRoom();
+      if (!room || autoDeleteSaving) return;
+      const pickedOpt = AUTO_DELETE_OPTIONS[autoDeleteWheelIdx] || AUTO_DELETE_OPTIONS[0];
+      autoDeleteSaving = true;
+      render();
+      try {
+        await setRoomAutoDeleteDays(room.room_id, pickedOpt.days);
+        currentRoomAutoDeleteDays = pickedOpt.days;
+        autoDeleteSaving = false;
+        autoDeleteSheetOpen = false;
+        multiSelectMode = false;
+        multiSelectedIds.clear();
+        await loadMessages(room.room_id, true, true);
+        void loadRooms(true);
+      } catch (err) {
+        autoDeleteSaving = false;
+        errorBanner = (err as Error).message;
+        render();
+      }
     });
     overlay.querySelector('#chat-clear-me-btn')?.addEventListener('click', async () => {
       const room = getActiveRoom();
