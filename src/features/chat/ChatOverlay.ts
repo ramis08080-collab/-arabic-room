@@ -125,6 +125,74 @@ const ICON_TAB_SETTINGS = `
 </svg>
 `;
 
+let sharedSendAudioCtx: AudioContext | null = null;
+
+function ensureSendAudioCtx(): AudioContext | null {
+  try {
+    const AC =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    if (!sharedSendAudioCtx || sharedSendAudioCtx.state === 'closed') {
+      sharedSendAudioCtx = new AC();
+    }
+    if (sharedSendAudioCtx.state === 'suspended') {
+      void sharedSendAudioCtx.resume().catch(() => {});
+    }
+    return sharedSendAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
+/** Variant #2: iMessage-style soft upward whoosh on outgoing message */
+function playOutgoingWhoosh(enabled: boolean): void {
+  if (!enabled) return;
+  try {
+    const ctx = ensureSendAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const bufLen = Math.floor(ctx.sampleRate * 0.12);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * 0.45;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 3.2;
+    bp.frequency.setValueAtTime(650, now);
+    bp.frequency.exponentialRampToValueAtTime(2800, now + 0.11);
+
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.28, now + 0.035);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.115);
+
+    noise.connect(bp);
+    bp.connect(ng);
+    ng.connect(ctx.destination);
+    noise.start(now);
+
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(1250, now + 0.095);
+    og.gain.setValueAtTime(0.001, now);
+    og.gain.linearRampToValueAtTime(0.16, now + 0.02);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.105);
+    osc.connect(og);
+    og.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  } catch {
+    // ignore audio unlock/playback errors
+  }
+}
+
 function formatCallMessageBody(rawBody: string, isMine: boolean): string {
   if (rawBody === '📞 Пропущенный звонок') {
     return isMine ? '📞 Отменённый звонок' : '📞 Пропущенный звонок';
@@ -722,12 +790,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       render();
       return;
     }
+    if (soundMsgOn) ensureSendAudioCtx();
     sending = true;
     errorBanner = null;
     render();
     try {
       const voiceUrl = await uploadChatVoice(opts.userId, room.room_id, rec.blob, rec.mimeType, rec.ext);
       await sendChatMessage(room.room_id, '', replyTo?.id ?? null, null, voiceUrl, rec.durationSec);
+      playOutgoingWhoosh(soundMsgOn);
       replyTo = null;
       sending = false;
       await Promise.all([loadMessages(room.room_id, true, true), loadRooms(true)]);
@@ -901,6 +971,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const photoToUpload = overrideText ? null : pendingPhotoFile;
     if (!text && !photoToUpload) return;
 
+    if (soundMsgOn && !(editingMsg && !overrideText)) {
+      ensureSendAudioCtx();
+    }
     sending = true;
     errorBanner = null;
     render();
@@ -915,6 +988,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           uploadedUrl = await uploadChatPhoto(opts.userId, room.room_id, photoToUpload);
         }
         await sendChatMessage(room.room_id, text, overrideText ? null : replyTo?.id ?? null, uploadedUrl);
+        playOutgoingWhoosh(soundMsgOn);
         replyTo = null;
         if (!overrideText) clearPendingPhoto();
       }
