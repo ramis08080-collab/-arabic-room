@@ -4264,3 +4264,33 @@ html[data-theme='dark'] .chat-wallpaper {
   font-weight: 700;
   cursor: pointer;
 }
+
+.chat-voice-ttl {
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.chat-photo-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.chat-media-ttl {
+  position: absolute;
+  left: 6px;
+  bottom: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.56);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.chat-media-expired {
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+  padding: 4px 2px;
+}

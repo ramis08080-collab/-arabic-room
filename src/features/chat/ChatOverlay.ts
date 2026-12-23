@@ -22,6 +22,7 @@ import {
   setChatRoomTeacherOnly,
   subscribeChatRealtime,
   toggleChatReaction,
+  triggerChatMediaCleanupIfDue,
   uploadChatPhoto,
   uploadChatVoice,
   type ChatContact,
@@ -133,6 +134,19 @@ function formatShortTime(iso: string | null): string {
       : d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
   } catch {
     return '';
+  }
+}
+
+function formatMediaDaysLeft(createdAtIso: string): string {
+  try {
+    const createdMs = new Date(createdAtIso).getTime();
+    const expiresMs = createdMs + 30 * 24 * 60 * 60 * 1000;
+    const diffMs = expiresMs - Date.now();
+    if (diffMs <= 0) return '<1 дн.';
+    const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+    return `${Math.min(30, days)} дн.`;
+  } catch {
+    return '30 дн.';
   }
 }
 
@@ -892,7 +906,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   }
                   ${
                     m.attachment_url
-                      ? `<img src="${esc(m.attachment_url)}" alt="Фото" class="chat-msg-photo" data-open-photo="${esc(m.attachment_url)}" loading="lazy" />`
+                      ? `<div class="chat-photo-wrap">
+                           <img src="${esc(m.attachment_url)}" alt="Фото" class="chat-msg-photo" data-open-photo="${esc(m.attachment_url)}" loading="lazy" />
+                           <span class="chat-media-ttl" title="Автоудаление через 30 дней">⏳ ${esc(formatMediaDaysLeft(m.created_at))}</span>
+                         </div>`
                       : ''
                   }
                   ${
@@ -915,12 +932,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                                 </div>
                                 <div class="chat-voice-meta">
                                   <span data-voice-time="${m.id}">${esc(shownTime)}</span>
-                                  <button type="button" class="chat-voice-speed" data-voice-speed="${m.id}">${playbackSpeed}×</button>
+                                  <div class="row" style="gap:5px">
+                                    <span class="chat-voice-ttl" title="Автоудаление через 30 дней">⏳ ${esc(formatMediaDaysLeft(m.created_at))}</span>
+                                    <button type="button" class="chat-voice-speed" data-voice-speed="${m.id}">${playbackSpeed}×</button>
+                                  </div>
                                 </div>
                               </div>
                             </div>
                           `;
                         })()
+                      : ''
+                  }
+                  ${
+                    m.media_expired && !m.voice_url && !m.attachment_url
+                      ? `<div class="chat-media-expired">⏳ Медиафайл удалён (срок хранения 30 дн.)</div>`
                       : ''
                   }
                   ${
@@ -2102,4 +2127,5 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   render();
   void loadRooms(false);
+  triggerChatMediaCleanupIfDue();
 }

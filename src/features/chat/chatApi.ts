@@ -53,6 +53,7 @@ export interface ChatMessage {
   attachment_url: string | null;
   voice_url: string | null;
   voice_duration_sec: number | null;
+  media_expired: boolean;
   reply_to_id: string | null;
   reply_body: string | null;
   reply_sender_name: string | null;
@@ -302,6 +303,13 @@ export async function fetchTotalUnreadChatCount(): Promise<number> {
   const { data, error } = await sb.rpc('get_total_unread_chat_count');
   if (error) return 0;
   return Number(data ?? 0);
+}
+
+let cleanupPingedThisSession = false;
+export function triggerChatMediaCleanupIfDue(): void {
+  if (cleanupPingedThisSession) return;
+  cleanupPingedThisSession = true;
+  void sb.functions.invoke('cleanup-chat-media', { body: {} });
 }
 
 export function subscribeChatRealtime(onChange: () => void): () => void {
