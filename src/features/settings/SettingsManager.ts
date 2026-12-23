@@ -278,7 +278,15 @@ class SettingsManager {
 
       backdrop.innerHTML = `
         <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="${esc(t('settings'))}">
-          <h2 class="settings-title">${esc(t('settings'))}</h2>
+          <div class="settings-sheet-head">
+            <h2 class="settings-title">${esc(t('settings'))}</h2>
+            <button type="button" class="settings-close-btn" id="settings-close-top" aria-label="${esc(t('set_done'))}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+              </svg>
+            </button>
+          </div>
 
           <div class="settings-section-label">${esc(t('set_color'))}</div>
           <div class="settings-color-grid">
@@ -598,6 +606,7 @@ class SettingsManager {
         await opts.onSignOut();
       });
 
+      backdrop.querySelector('#settings-close-top')?.addEventListener('click', () => this.closeModal());
       backdrop.querySelector('#settings-done')?.addEventListener('click', () => this.closeModal());
     };
 

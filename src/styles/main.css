@@ -2069,6 +2069,59 @@ html[data-theme='dark'] .canvas-wrap {
   }
 }
 
+.settings-sheet-head {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -20px -20px 12px;
+  padding: 18px 20px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+@media (min-width: 640px) {
+  .settings-sheet-head {
+    top: -22px;
+    margin: -22px -22px 12px;
+    padding: 20px 22px 12px;
+  }
+}
+
+.settings-sheet-head .settings-title {
+  margin: 0;
+}
+
+.settings-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+@media (hover: hover) {
+  .settings-close-btn:hover {
+    border-color: var(--gold);
+    background: var(--surface);
+  }
+}
+
+.settings-close-btn:active {
+  transform: scale(0.92);
+}
+
 .settings-title {
   margin: 0 0 12px;
   font-size: 23px;
