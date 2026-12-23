@@ -324,6 +324,19 @@ function handlePushNavigation(payload: PushTapPayload): void {
     return;
   }
   switch (payload.target) {
+    case 'chat':
+      if (state.userId) {
+        openChatOverlay({
+          userId: state.userId,
+          userName: state.profile?.full_name || undefined,
+          initialRoomId: payload.roomId,
+          onUnreadChanged: (cnt) => {
+            state.unreadChat = cnt;
+            updateChatBadgeDom(cnt);
+          }
+        });
+      }
+      return;
     case 'live':
       navigateToTab('live');
       return;

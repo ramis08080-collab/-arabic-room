@@ -147,6 +147,17 @@ export async function sendChatMessage(
     p_attachment_url: attachmentUrl || null
   });
   if (error) throw new Error(error.message);
+
+  // Fire-and-forget native lock-screen push notification (iOS/Android) to room recipients
+  const preview = body.trim()
+    ? attachmentUrl
+      ? `📷 ${body.trim().slice(0, 110)}`
+      : body.trim().slice(0, 120)
+    : '📷 Фото';
+  void sb.functions.invoke('send-push', {
+    body: { chat_room_id: roomId, body: preview }
+  });
+
   return String(data);
 }
 

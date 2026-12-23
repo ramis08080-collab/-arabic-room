@@ -78,19 +78,74 @@ Deno.serve(async (req) => {
     } = await userClient.auth.getUser();
     if (!user) return json({ error: "Необходима авторизация" }, 401);
 
-    const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).single();
-    if (prof?.role !== "admin" && prof?.role !== "teacher") {
-      return json({ error: "Отправка push-уведомлений доступна только преподавателям и администраторам" }, 403);
-    }
-
     const body = await req.json().catch(() => ({}));
-    const studentIds: string[] = Array.isArray(body.student_ids) ? body.student_ids.map(String).filter(Boolean) : [];
-    const title = String(body.title || "Arabic Room").trim();
-    const msgBody = String(body.body || "").trim();
+    const chatRoomId = typeof body.chat_room_id === "string" ? body.chat_room_id.trim() : "";
+
+    let studentIds: string[] = [];
+    let title = String(body.title || "Arabic Room").trim();
+    let msgBody = String(body.body || "").trim();
     const extraData: Record<string, string> = {};
-    if (body.data && typeof body.data === "object") {
-      for (const [k, v] of Object.entries(body.data)) {
-        extraData[String(k)] = String(v ?? "");
+
+    if (chatRoomId) {
+      // Verify caller has access to this chat room via their own RLS-scoped client
+      const { data: roomCheck, error: roomErr } = await userClient
+        .from("chat_rooms")
+        .select("id, kind, group_id, custom_title")
+        .eq("id", chatRoomId)
+        .maybeSingle();
+
+      if (roomErr || !roomCheck) {
+        return json({ error: "Нет доступа к этому чату" }, 403);
+      }
+
+      const { data: senderProf } = await admin
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      const senderName = String(senderProf?.full_name || "Участник").trim();
+
+      if (roomCheck.kind === "group" && roomCheck.group_id) {
+        const [{ data: grp }, { data: grpMembers }] = await Promise.all([
+          admin.from("groups").select("name, teacher_id").eq("id", roomCheck.group_id).maybeSingle(),
+          admin.from("group_members").select("student_id").eq("group_id", roomCheck.group_id),
+        ]);
+        const recipSet = new Set<string>();
+        if (grp?.teacher_id) recipSet.add(String(grp.teacher_id));
+        for (const m of grpMembers ?? []) recipSet.add(String(m.student_id));
+        recipSet.delete(user.id);
+        studentIds = [...recipSet];
+        title = grp?.name ? `${senderName} · ${grp.name}` : senderName;
+      } else {
+        // direct or peer_group — strictly participants in chat_participants ONLY
+        const { data: parts } = await admin
+          .from("chat_participants")
+          .select("user_id")
+          .eq("room_id", chatRoomId);
+        const recipSet = new Set<string>();
+        for (const p of parts ?? []) recipSet.add(String(p.user_id));
+        recipSet.delete(user.id);
+        studentIds = [...recipSet];
+        title =
+          roomCheck.kind === "peer_group" && roomCheck.custom_title
+            ? `${senderName} · ${roomCheck.custom_title}`
+            : senderName;
+      }
+
+      if (!msgBody) msgBody = "📷 Фото";
+      if (msgBody.length > 140) msgBody = `${msgBody.slice(0, 137)}…`;
+      extraData.target = "chat";
+      extraData.room_id = chatRoomId;
+    } else {
+      const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).single();
+      if (prof?.role !== "admin" && prof?.role !== "teacher") {
+        return json({ error: "Отправка push-уведомлений доступна только преподавателям и администраторам" }, 403);
+      }
+      studentIds = Array.isArray(body.student_ids) ? body.student_ids.map(String).filter(Boolean) : [];
+      if (body.data && typeof body.data === "object") {
+        for (const [k, v] of Object.entries(body.data)) {
+          extraData[String(k)] = String(v ?? "");
+        }
       }
     }
 

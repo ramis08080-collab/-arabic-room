@@ -55,9 +55,10 @@ export async function startOAuthSignIn(provider: 'google' | 'apple'): Promise<{ 
 }
 
 export interface PushTapPayload {
-  target?: 'live' | 'exams' | 'homework' | 'study' | 'practice' | 'profile' | 'notifications';
+  target?: 'live' | 'exams' | 'homework' | 'study' | 'practice' | 'profile' | 'notifications' | 'chat';
   lessonId?: number;
   examId?: string;
+  roomId?: string;
 }
 
 /**
@@ -78,16 +79,18 @@ export function initNativeBridge(opts: {
     PushNotifications.removeAllDeliveredNotifications().catch(() => {});
     const raw = (action?.notification?.data ?? {}) as Record<string, unknown>;
     const rawTarget = typeof raw.target === 'string' ? raw.target.trim().toLowerCase() : '';
-    const allowedTargets = new Set(['live', 'exams', 'homework', 'study', 'practice', 'profile', 'notifications']);
+    const allowedTargets = new Set(['live', 'exams', 'homework', 'study', 'practice', 'profile', 'notifications', 'chat']);
     const target = allowedTargets.has(rawTarget)
       ? (rawTarget as PushTapPayload['target'])
       : 'notifications';
     const lessonIdNum = Number(raw.lesson_id ?? raw.lessonId ?? 0);
     const examIdStr = typeof raw.exam_id === 'string' ? raw.exam_id : typeof raw.examId === 'string' ? raw.examId : '';
+    const roomIdStr = typeof raw.room_id === 'string' ? raw.room_id : typeof raw.roomId === 'string' ? raw.roomId : '';
     opts.onPushTapped?.({
       target,
       lessonId: Number.isFinite(lessonIdNum) && lessonIdNum > 0 ? lessonIdNum : undefined,
-      examId: examIdStr || undefined
+      examId: examIdStr || undefined,
+      roomId: roomIdStr || undefined
     });
   }).catch(() => {});
 

@@ -135,6 +135,7 @@ function initials(name: string): string {
 export interface OpenChatOptions {
   userId: string;
   userName?: string;
+  initialRoomId?: string;
   onUnreadChanged: (totalUnread: number) => void;
 }
 
@@ -316,7 +317,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       rooms = fetchedRooms;
       canCreatePeerGroup = canCreate;
       loadingRooms = false;
-      if (!activeRoomId && isDesktop() && rooms.length > 0) {
+      if (!activeRoomId && opts.initialRoomId && rooms.some((r) => r.room_id === opts.initialRoomId)) {
+        activeRoomId = opts.initialRoomId;
+        setupTypingForRoom(activeRoomId);
+        void loadMessages(activeRoomId, false, true);
+      } else if (!activeRoomId && isDesktop() && rooms.length > 0) {
         activeRoomId = rooms[0].room_id;
         setupTypingForRoom(activeRoomId);
         void loadMessages(activeRoomId, false, true);
