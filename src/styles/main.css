@@ -6375,3 +6375,48 @@ html[data-theme='dark'] .tg-select-bottom-hint {
   background: rgba(22, 26, 38, 0.62);
   color: #f8fafc;
 }
+
+/* Profile photo avatar inside circular badges */
+.chat-avatar.has-photo,
+.chat-msg-avatar.has-photo {
+  overflow: hidden;
+  padding: 0;
+  background: transparent !important;
+}
+.chat-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.tg-profile-avatar-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.tg-profile-avatar-btn:active {
+  transform: scale(0.96);
+}
+.tg-profile-cam-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+}

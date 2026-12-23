@@ -14,12 +14,14 @@ import {
   fetchChatRoomMembers,
   fetchFemalePeerCandidates,
   fetchMyChatRooms,
+  fetchProfileAvatars,
   hideChatMessageForMe,
   leavePeerGroup,
   markChatRoomRead,
   openDirectChat,
   openSavedMessagesChat,
   removePeerGroupMember,
+  removeProfileAvatar,
   sendChatMessage,
   setChatRoomPinned,
   setChatRoomTeacherOnly,
@@ -28,6 +30,7 @@ import {
   triggerChatMediaCleanupIfDue,
   uploadChatPhoto,
   uploadChatVoice,
+  uploadProfileAvatar,
   type ChatContact,
   type ChatMessage,
   type ChatRoom,
@@ -448,6 +451,37 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let multiSelectedIds = new Set<string>();
   let bulkDeleteConfirmOpen = false;
   let expandedReactions = false;
+  const avatarCache = new Map<string, string>();
+  const avatarRequested = new Set<string>();
+  let avatarUploading = false;
+
+  const ensureAvatars = async (ids: Array<string | null | undefined>) => {
+    const missing = [...new Set(ids.filter((x): x is string => Boolean(x) && !avatarRequested.has(x!)))];
+    if (!missing.length) return;
+    missing.forEach((id) => avatarRequested.add(id));
+    try {
+      const map = await fetchProfileAvatars(missing);
+      if (closed) return;
+      let changed = false;
+      for (const [uid, url] of Object.entries(map)) {
+        if (avatarCache.get(uid) !== url) {
+          avatarCache.set(uid, url);
+          changed = true;
+        }
+      }
+      if (changed) render();
+    } catch {
+      // ignore
+    }
+  };
+
+  const avatarHtml = (userId: string | null | undefined, fallbackText: string): string => {
+    const url = userId ? avatarCache.get(userId) : undefined;
+    if (url) {
+      return `<img src="${esc(url)}" class="chat-avatar-img" alt="" />`;
+    }
+    return esc(fallbackText);
+  };
   let voiceSession: VoiceRecorderSession | null = null;
   let isRecordingVoice = false;
   let recordingSec = 0;
@@ -568,6 +602,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       }
       notifyUnread();
       render();
+      void ensureAvatars([opts.userId, ...rooms.map((r) => r.peer_id)]);
     } catch (err) {
       if (closed) return;
       loadingRooms = false;
@@ -595,6 +630,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       const changed = !silent || sig !== lastMessagesSignature;
       lastMessagesSignature = sig;
       messages = rows;
+      void ensureAvatars(rows.map((m) => m.sender_id));
       loadingMessages = false;
 
       // Only mark read once per newest incoming message (prevents Realtime ping-pong loop!)
@@ -758,6 +794,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     render();
     try {
       contacts = await fetchChatContacts();
+      void ensureAvatars(contacts.map((c) => c.user_id));
       if (!closed) render();
     } catch (err) {
       errorBanner = (err as Error).message;
@@ -895,10 +932,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         isAnyGroup || isTeacherPeer
           ? ''
           : `background:${tone.bg};color:${tone.fg};border-color:transparent`;
+      const avatarContent = isAnyGroup ? esc(avatarText) : avatarHtml(r.peer_id, avatarText);
+      const hasPhoto = !isAnyGroup && Boolean(r.peer_id && avatarCache.has(r.peer_id));
       return `
         <button type="button" class="chat-room-item ${isActive ? 'active' : ''}" data-open-room="${r.room_id}">
-          <div class="chat-avatar ${isAnyGroup ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''}" style="${avatarStyle}">
-            ${esc(avatarText)}
+          <div class="chat-avatar ${isAnyGroup ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''} ${hasPhoto ? 'has-photo' : ''}" style="${avatarStyle}">
+            ${avatarContent}
           </div>
           <div class="chat-room-meta">
             <div class="chat-room-top">
@@ -1114,13 +1153,29 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                      }
                    </div>`
                 : settingsSubPage === 'profile'
-                ? `<div class="tg-settings-pane">
+                ? (() => {
+                    const myAvatarUrl = avatarCache.get(opts.userId);
+                    return `<div class="tg-settings-pane">
                      <div class="tg-settings-card" style="text-align:center">
-                       <div class="chat-avatar tg-avatar-lg" style="width:74px;height:74px;font-size:26px;margin:0 auto 10px;background:var(--brand);color:#fff;border-color:transparent">
-                         ${esc(initials(profileNameDraft || opts.userName || 'У'))}
-                       </div>
-                       <div style="font-size:18px;font-weight:800">${esc(profileNameDraft || opts.userName || 'Пользователь')}</div>
+                       <input type="file" id="chat-avatar-file" accept="image/*" hidden />
+                       <button type="button" class="tg-profile-avatar-btn" id="chat-avatar-pick-circle" ${avatarUploading ? 'disabled' : ''} title="Выбрать фото профиля" aria-label="Выбрать фото профиля">
+                         <div class="chat-avatar tg-avatar-lg ${myAvatarUrl ? 'has-photo' : ''}" style="width:86px;height:86px;font-size:28px;background:var(--brand);color:#fff;border-color:transparent">
+                           ${myAvatarUrl ? `<img src="${esc(myAvatarUrl)}" class="chat-avatar-img" alt="" />` : esc(initials(profileNameDraft || opts.userName || 'У'))}
+                         </div>
+                         <span class="tg-profile-cam-badge" aria-hidden="true">📷</span>
+                       </button>
+                       <div style="font-size:18px;font-weight:800;margin-top:8px">${esc(profileNameDraft || opts.userName || 'Пользователь')}</div>
                        ${opts.userEmail ? `<div class="small muted" style="margin-top:2px">${esc(opts.userEmail)}</div>` : ''}
+                       <div class="row" style="justify-content:center;gap:8px;margin-top:12px">
+                         <button type="button" class="btn sm ghost" id="chat-avatar-pick-btn" ${avatarUploading ? 'disabled' : ''}>
+                           ${avatarUploading ? 'Загрузка фото…' : myAvatarUrl ? 'Изменить фото' : 'Выбрать фото'}
+                         </button>
+                         ${
+                           myAvatarUrl && !avatarUploading
+                             ? `<button type="button" class="btn sm ghost" id="chat-avatar-remove-btn" style="color:var(--danger)">Удалить фото</button>`
+                             : ''
+                         }
+                       </div>
                      </div>
 
                      <div class="tg-settings-card">
@@ -1131,7 +1186,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        </div>
                        ${profileSaveFlash ? `<div class="small" style="color:var(--brand);margin-top:8px;font-weight:700">${esc(profileSaveFlash)}</div>` : ''}
                      </div>
-                   </div>`
+                   </div>`;
+                  })()
                 : settingsSubPage === 'notifications'
                 ? `<div class="tg-settings-pane">
                      <div class="tg-menu-group">
@@ -1307,7 +1363,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                              return `
                                <button type="button" class="tg-call-row" data-call-room="${c.room_id}" data-call-title="${esc(c.title)}" data-call-group="${isGrp ? '1' : '0'}">
                                  <span class="tg-call-dir-ic ${isMissed ? 'missed' : ''}" aria-hidden="true">${c.direction === 'outgoing' ? '↗' : '↙'}</span>
-                                 <div class="chat-avatar" style="background:${tone.bg};color:${tone.fg};border-color:transparent">${isGrp ? '👥' : esc(initials(c.title))}</div>
+                                 <div class="chat-avatar ${!isGrp && c.peer_id && avatarCache.has(c.peer_id) ? 'has-photo' : ''}" style="background:${tone.bg};color:${tone.fg};border-color:transparent">${isGrp ? '👥' : avatarHtml(c.peer_id, initials(c.title))}</div>
                                  <div class="tg-call-row-meta">
                                    <div class="tg-call-row-name ${isMissed ? 'is-missed' : ''}">${esc(c.title)}</div>
                                    <div class="tg-call-row-sub">${esc(formatCallMeta(c))}</div>
@@ -1327,7 +1383,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       const tone = avatarToneFor(c.user_id);
                       return `
                         <button type="button" class="chat-room-item tg-room-row" data-start-dm="${c.user_id}">
-                          <div class="chat-avatar tg-avatar-lg ${c.is_teacher ? 'is-teacher' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(c.full_name))}</div>
+                          <div class="chat-avatar tg-avatar-lg ${c.is_teacher ? 'is-teacher' : ''} ${avatarCache.has(c.user_id) ? 'has-photo' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${avatarHtml(c.user_id, initials(c.full_name))}</div>
                           <div class="chat-room-meta">
                             <div class="chat-room-top">
                               <span class="chat-room-title">
@@ -1467,7 +1523,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
               ${
                 showAvatarSlot
                   ? showAvatarBadge
-                    ? `<div class="chat-msg-avatar ${isTeacherSender ? 'is-teacher' : ''}" style="${isTeacherSender ? '' : `background:${tone.bg};color:${tone.fg}`}" title="${esc(m.sender_name)}">${esc(initials(m.sender_name))}</div>`
+                    ? `<div class="chat-msg-avatar ${isTeacherSender ? 'is-teacher' : ''} ${avatarCache.has(m.sender_id) ? 'has-photo' : ''}" style="${isTeacherSender ? '' : `background:${tone.bg};color:${tone.fg}`}" title="${esc(m.sender_name)}">${avatarHtml(m.sender_id, initials(m.sender_name))}</div>`
                     : `<div class="chat-msg-avatar-spacer"></div>`
                   : ''
               }
@@ -2347,6 +2403,51 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       void loadCallHistory();
     });
 
+    const triggerAvatarPicker = () => {
+      if (avatarUploading) return;
+      overlay.querySelector<HTMLInputElement>('#chat-avatar-file')?.click();
+    };
+    overlay.querySelector('#chat-avatar-pick-circle')?.addEventListener('click', triggerAvatarPicker);
+    overlay.querySelector('#chat-avatar-pick-btn')?.addEventListener('click', triggerAvatarPicker);
+    overlay.querySelector<HTMLInputElement>('#chat-avatar-file')?.addEventListener('change', async (ev) => {
+      const input = ev.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      avatarUploading = true;
+      profileSaveFlash = null;
+      render();
+      try {
+        const url = await uploadProfileAvatar(opts.userId, file);
+        avatarCache.set(opts.userId, url);
+        avatarRequested.add(opts.userId);
+        avatarUploading = false;
+        profileSaveFlash = 'Фото профиля обновлено ✓';
+        render();
+      } catch (err) {
+        avatarUploading = false;
+        profileSaveFlash = `Ошибка: ${(err as Error).message}`;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-avatar-remove-btn')?.addEventListener('click', async () => {
+      if (avatarUploading) return;
+      avatarUploading = true;
+      profileSaveFlash = null;
+      render();
+      try {
+        await removeProfileAvatar(opts.userId);
+        avatarCache.delete(opts.userId);
+        avatarUploading = false;
+        profileSaveFlash = 'Фото удалено ✓';
+        render();
+      } catch (err) {
+        avatarUploading = false;
+        profileSaveFlash = `Ошибка: ${(err as Error).message}`;
+        render();
+      }
+    });
+
     overlay.querySelector('#chat-profile-name-save')?.addEventListener('click', async () => {
       const inp = overlay.querySelector<HTMLInputElement>('#chat-profile-name-input');
       const nextName = (inp?.value || '').trim();
@@ -2423,6 +2524,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       render();
       try {
         callHistory = await fetchCallHistory(50);
+        void ensureAvatars(callHistory.map((c) => c.peer_id));
       } catch {
         // ignore
       } finally {

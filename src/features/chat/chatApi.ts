@@ -357,6 +357,68 @@ export async function fetchTotalUnreadChatCount(): Promise<number> {
   return Number(data ?? 0);
 }
 
+async function cropSquareAvatarBlob(file: File, size = 320): Promise<Blob> {
+  const objUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Не удалось прочитать изображение'));
+      el.src = objUrl;
+    });
+    const minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    const sx = Math.max(0, Math.floor(((img.naturalWidth || img.width) - minSide) / 2));
+    const sy = Math.max(0, Math.floor(((img.naturalHeight || img.height) - minSide) / 2));
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Не удалось подготовить фото');
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.86)
+    );
+    if (!blob) throw new Error('Не удалось сжать фото');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+
+export async function uploadProfileAvatar(userId: string, file: File): Promise<string> {
+  const cropped = await cropSquareAvatarBlob(file, 320);
+  const path = `${userId}/avatar.jpg`;
+  const { error: upErr } = await sb.storage.from('avatars').upload(path, cropped, {
+    contentType: 'image/jpeg',
+    cacheControl: '3600',
+    upsert: true
+  });
+  if (upErr) throw new Error(upErr.message);
+  const { data } = sb.storage.from('avatars').getPublicUrl(path);
+  const publicUrl = `${data.publicUrl}?t=${Date.now()}`;
+  const { error: profErr } = await sb.from('profiles').update({ avatar_url: publicUrl }).eq('id', userId);
+  if (profErr) throw new Error(profErr.message);
+  return publicUrl;
+}
+
+export async function removeProfileAvatar(userId: string): Promise<void> {
+  const { error } = await sb.from('profiles').update({ avatar_url: null }).eq('id', userId);
+  if (error) throw new Error(error.message);
+  void sb.storage.from('avatars').remove([`${userId}/avatar.jpg`]).catch(() => {});
+}
+
+export async function fetchProfileAvatars(userIds: string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(userIds.filter(Boolean))];
+  if (!unique.length) return {};
+  const { data, error } = await sb.rpc('get_profiles_avatars', { p_user_ids: unique });
+  if (error || !Array.isArray(data)) return {};
+  const map: Record<string, string> = {};
+  for (const row of data as Array<{ user_id: string; avatar_url: string }>) {
+    if (row.user_id && row.avatar_url) map[row.user_id] = row.avatar_url;
+  }
+  return map;
+}
+
 let cleanupPingedThisSession = false;
 export function triggerChatMediaCleanupIfDue(): void {
   if (cleanupPingedThisSession) return;
