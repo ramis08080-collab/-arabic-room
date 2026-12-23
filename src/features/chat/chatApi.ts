@@ -54,6 +54,7 @@ export interface ChatMessage {
   voice_url: string | null;
   voice_duration_sec: number | null;
   media_expired: boolean;
+  is_read: boolean;
   reply_to_id: string | null;
   reply_body: string | null;
   reply_sender_name: string | null;
@@ -326,6 +327,7 @@ export function subscribeChatRealtime(onChange: () => void): () => void {
     .channel(`chat-live-${Math.random().toString(36).slice(2, 9)}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, trigger)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_rooms' }, trigger)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_participants' }, trigger)
     .subscribe();
 
   return () => {

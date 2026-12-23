@@ -3779,8 +3779,17 @@ html[data-theme='dark'] .chat-wallpaper {
 }
 
 .chat-msg-check {
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: -2px;
+  padding-right: 2px;
+}
+.chat-msg-check.is-read {
   color: var(--brand);
   font-weight: 800;
+}
+html[data-theme='dark'] .chat-bubble.mine .chat-msg-check.is-read {
+  color: #7ef7d4;
 }
 
 .chat-reply-quote[data-jump-msg] {

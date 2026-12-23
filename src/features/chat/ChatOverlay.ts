@@ -1251,7 +1251,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   <div class="chat-msg-footer">
                     ${m.edited_at ? `<span class="chat-msg-edited">${esc(L.edited)}</span>` : ''}
                     <span class="chat-msg-time">${esc(formatTime(m.created_at))}</span>
-                    ${isMine ? `<span class="chat-msg-check" aria-hidden="true">✓</span>` : ''}
+                    ${
+                      isMine
+                        ? `<span class="chat-msg-check ${m.is_read ? 'is-read' : ''}" title="${m.is_read ? 'Прочитано' : 'Отправлено'}" aria-label="${m.is_read ? 'Прочитано' : 'Отправлено'}">${m.is_read ? '✓✓' : '✓'}</span>`
+                        : ''
+                    }
                   </div>
                 </div>
 
