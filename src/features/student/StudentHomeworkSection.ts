@@ -36,6 +36,7 @@ export async function mountStudentHomeworkSection(
   let activeQuizQuestions: Exercise[] = [];
   let signedFilesByAsg: Record<string, Array<{ path: string; url: string; name: string }>> = {};
   let flash: string | null = null;
+  let cardFlash: Record<string, string> = {};
 
   const loadAll = async (): Promise<void> => {
     bundle = await fetchStudentGroupsAndHomework(opts.studentId);
@@ -232,6 +233,14 @@ export async function mountStudentHomeworkSection(
                           : ''
                       }
 
+                      ${
+                        cardFlash[asg.id]
+                          ? `<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                               <b>${esc(cardFlash[asg.id])}</b>
+                             </div>`
+                          : ''
+                      }
+
                       <details ${!ws || ws.status === 'redo' ? 'open' : ''}>
                         <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
                           ${ws ? 'Обновить ответ или прикрепить новые фото тетради' : '✍️ Сдать письменную работу / фото тетради (+25 XP)'}
@@ -282,6 +291,13 @@ export async function mountStudentHomeworkSection(
                            </div>`
                         : ''
                     }
+                    ${
+                      cardFlash[asg.id]
+                        ? `<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                             <b>${esc(cardFlash[asg.id])}</b>
+                           </div>`
+                        : ''
+                    }
                     <button type="button" class="btn sm" data-start-hw-quiz="${asg.id}">
                       ${qz ? 'Пройти повторно для улучшения балла' : '▶ Начать выполнение (+25 XP)'}
                     </button>
@@ -317,9 +333,10 @@ export async function mountStudentHomeworkSection(
         btn.setAttribute('disabled', 'true');
         btn.textContent = 'Загрузка заданий…';
         try {
+          delete cardFlash[aid];
           const qs = await fetchHomeworkQuestions(aid);
           if (!qs.length) {
-            flash = 'В выбранном уроке пока нет опубликованных тестовых упражнений этого типа.';
+            cardFlash[aid] = 'В выбранном уроке пока нет опубликованных тестовых упражнений.';
             draw();
             return;
           }
@@ -327,7 +344,7 @@ export async function mountStudentHomeworkSection(
           activeQuizQuestions = qs;
           draw();
         } catch (err) {
-          flash = `Ошибка загрузки задания: ${(err as Error).message}`;
+          cardFlash[aid] = `Ошибка загрузки задания: ${(err as Error).message}`;
           draw();
         }
       });
@@ -345,7 +362,7 @@ export async function mountStudentHomeworkSection(
         const existingFiles = bundle.writtenSubs[aid]?.files ?? [];
 
         if (!note && (!selectedFiles || selectedFiles.length === 0) && existingFiles.length === 0) {
-          flash = 'Напишите ответ или прикрепите хотя бы одно фото тетради.';
+          cardFlash[aid] = 'Напишите ответ или прикрепите хотя бы одно фото тетради.';
           draw();
           return;
         }
@@ -366,12 +383,12 @@ export async function mountStudentHomeworkSection(
             note,
             files: finalPaths
           });
-          flash = '✓ Письменная работа успешно отправлена преподавателю (+25 XP за первую сдачу)!';
+          cardFlash[aid] = '✓ Письменная работа успешно отправлена преподавателю (+25 XP за первую сдачу)!';
           await loadAll();
           draw();
           await opts.onChanged();
         } catch (err) {
-          flash = `Не удалось отправить работу: ${(err as Error).message}`;
+          cardFlash[aid] = `Не удалось отправить работу: ${(err as Error).message}`;
           draw();
         }
       });
