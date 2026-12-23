@@ -19,6 +19,40 @@ function base64UrlEncode(input: Uint8Array | string): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function pemToDerBytes(pem: string): Uint8Array {
+  const clean = pem
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s+/g, "");
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function buildApnsJwt(keyId: string, teamId: string, p8Base64: string): Promise<string> {
+  const pem = atob(p8Base64.replace(/\s+/g, ""));
+  const der = pemToDerBytes(pem);
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    der,
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+  const header = base64UrlEncode(JSON.stringify({ alg: "ES256", kid: keyId }));
+  const payload = base64UrlEncode(
+    JSON.stringify({ iss: teamId, iat: Math.floor(Date.now() / 1000) })
+  );
+  const unsigned = `${header}.${payload}`;
+  const sigBuf = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    key,
+    new TextEncoder().encode(unsigned)
+  );
+  return `${unsigned}.${base64UrlEncode(new Uint8Array(sigBuf))}`;
+}
+
 async function getGoogleAccessToken(sa: { client_email: string; private_key: string }): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -170,44 +204,116 @@ Deno.serve(async (req) => {
 
     const { data: tokens, error: tokErr } = await admin
       .from("device_tokens")
-      .select("token, platform")
+      .select("user_id, token, platform, apns_sandbox, bundle_id")
       .in("user_id", studentIds);
 
     if (tokErr) return json({ error: tokErr.message }, 500);
     if (!tokens?.length) return json({ sent: 0, devices: 0 });
 
-    const accessToken = await getGoogleAccessToken(sa);
-    const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
-
     let sent = 0;
     const staleTokens: string[] = [];
     const errors: string[] = [];
+    const usersDeliveredDirectApns = new Set<string>();
 
-    for (const row of tokens) {
-      const resp = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token: row.token,
-            notification: { title, body: msgBody },
-            data: extraData,
-            apns: { payload: { aps: { sound: "default" } } },
-            android: { priority: "high" },
+    // 1. Direct Apple APNs alert delivery for iOS (works reliably on locked/closed iPhone)
+    const apnsKeyId = (Deno.env.get("APNS_KEY_ID") || "").trim();
+    const apnsTeamId = (Deno.env.get("APNS_TEAM_ID") || "").trim();
+    const apnsP8B64 = (Deno.env.get("APNS_P8_B64") || "").trim();
+    const defaultBundleId = (Deno.env.get("APNS_BUNDLE_ID") || "ru.darulmaarif.arabicroom").trim();
+
+    const directApnsRows = tokens.filter((r) => r.platform === "ios_apns");
+    if (directApnsRows.length && apnsKeyId && apnsTeamId && apnsP8B64) {
+      const apnsJwt = await buildApnsJwt(apnsKeyId, apnsTeamId, apnsP8B64);
+      for (const row of directApnsRows) {
+        const host = row.apns_sandbox
+          ? "https://api.sandbox.push.apple.com"
+          : "https://api.push.apple.com";
+        const topic = String(row.bundle_id || defaultBundleId).trim();
+        const resp = await fetch(`${host}/3/device/${encodeURIComponent(row.token)}`, {
+          method: "POST",
+          headers: {
+            authorization: `bearer ${apnsJwt}`,
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": topic,
+            "content-type": "application/json",
           },
-        }),
-      });
-      if (resp.ok) {
-        sent++;
-      } else {
-        const errTxt = await resp.text();
-        if (resp.status === 404 || errTxt.includes("UNREGISTERED")) {
-          staleTokens.push(row.token);
+          body: JSON.stringify({
+            aps: {
+              alert: { title, body: msgBody },
+              sound: "default",
+              badge: 1,
+              "mutable-content": 1,
+            },
+            ...extraData,
+          }),
+        });
+        if (resp.ok) {
+          sent++;
+          usersDeliveredDirectApns.add(String(row.user_id));
         } else {
-          errors.push(`${row.platform}: HTTP ${resp.status} ${errTxt.slice(0, 100)}`);
+          const errTxt = await resp.text();
+          if (resp.status === 410 || errTxt.includes("BadDeviceToken") || errTxt.includes("Unregistered")) {
+            staleTokens.push(row.token);
+          } else {
+            errors.push(`APNs(${row.apns_sandbox ? "sbx" : "prod"}): ${resp.status} ${errTxt.slice(0, 120)}`);
+          }
+        }
+      }
+    }
+
+    // 2. FCM HTTP v1 delivery for Android + iOS fallback (skip iOS FCM if direct APNs already delivered for that user)
+    const fcmRows = tokens.filter(
+      (r) =>
+        r.platform !== "ios_apns" &&
+        !(r.platform === "ios" && usersDeliveredDirectApns.has(String(r.user_id)))
+    );
+
+    if (fcmRows.length) {
+      const accessToken = await getGoogleAccessToken(sa);
+      const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
+
+      for (const row of fcmRows) {
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              token: row.token,
+              notification: { title, body: msgBody },
+              data: extraData,
+              apns: {
+                headers: {
+                  "apns-push-type": "alert",
+                  "apns-priority": "10",
+                },
+                payload: {
+                  aps: {
+                    sound: "default",
+                    badge: 1,
+                    "mutable-content": 1,
+                  },
+                },
+              },
+              android: {
+                priority: "HIGH",
+                notification: { sound: "default" },
+              },
+            },
+          }),
+        });
+        if (resp.ok) {
+          sent++;
+        } else {
+          const errTxt = await resp.text();
+          if (resp.status === 404 || errTxt.includes("UNREGISTERED")) {
+            staleTokens.push(row.token);
+          } else {
+            errors.push(`${row.platform}: HTTP ${resp.status} ${errTxt.slice(0, 100)}`);
+          }
         }
       }
     }

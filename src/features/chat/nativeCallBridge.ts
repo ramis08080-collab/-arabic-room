@@ -14,17 +14,22 @@ export interface NativeCallActionPayload {
 
 interface VoipTokenPayload {
   token: string;
-  platform: 'ios' | 'android';
+  platform: 'ios' | 'android' | 'ios_apns';
   sandbox?: boolean;
   bundleId?: string;
 }
 
 interface VoipCallPluginInterface {
   getVoipToken(): Promise<VoipTokenPayload>;
+  getApnsAlertToken(): Promise<VoipTokenPayload>;
   consumePendingCallAction(): Promise<{ action?: NativeCallActionPayload }>;
   endCall(options: { callId?: string }): Promise<void>;
   addListener(
     eventName: 'voipToken',
+    listenerFunc: (data: VoipTokenPayload) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'apnsAlertToken',
     listenerFunc: (data: VoipTokenPayload) => void
   ): Promise<PluginListenerHandle>;
   addListener(
@@ -49,6 +54,26 @@ async function saveVoipTokenToDb(userId: string, payload: VoipTokenPayload): Pro
         updated_at: new Date().toISOString()
       },
       { onConflict: 'user_id,token' }
+    );
+  } catch {
+    // ignore transient DB error
+  }
+}
+
+async function saveApnsAlertTokenToDb(userId: string, payload: VoipTokenPayload): Promise<void> {
+  const token = (payload.token || '').trim();
+  if (!token) return;
+  try {
+    await sb.from('device_tokens').upsert(
+      {
+        token,
+        user_id: userId,
+        platform: 'ios_apns',
+        apns_sandbox: Boolean(payload.sandbox),
+        bundle_id: payload.bundleId || null,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'token' }
     );
   } catch {
     // ignore transient DB error
@@ -82,11 +107,30 @@ export function initNativeVoipCalls(
     }
 
     try {
+      const apnsTok = await VoipCall.getApnsAlertToken();
+      if (!disposed && apnsTok?.token) {
+        await saveApnsAlertTokenToDb(userId, apnsTok);
+      }
+    } catch {
+      // ignore
+    }
+
+    try {
       const h1 = await VoipCall.addListener('voipToken', (data) => {
         if (!disposed) void saveVoipTokenToDb(userId, data);
       });
       if (disposed) void h1.remove();
       else handles.push(h1);
+    } catch {
+      // ignore
+    }
+
+    try {
+      const hApns = await VoipCall.addListener('apnsAlertToken', (data) => {
+        if (!disposed) void saveApnsAlertTokenToDb(userId, data);
+      });
+      if (disposed) void hApns.remove();
+      else handles.push(hApns);
     } catch {
       // ignore
     }

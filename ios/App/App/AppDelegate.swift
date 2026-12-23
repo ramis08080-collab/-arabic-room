@@ -17,6 +17,7 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
     private var answeredCallIds: Set<UUID> = []
 
     private(set) var voipToken: String?
+    private(set) var apnsAlertToken: String?
     private(set) var pendingAction: [String: Any]?
     weak var plugin: VoipCallPlugin?
 
@@ -50,6 +51,11 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         registry.delegate = self
         registry.desiredPushTypes = [.voIP]
         self.voipRegistry = registry
+    }
+
+    func setApnsAlertToken(_ hex: String) {
+        self.apnsAlertToken = hex
+        plugin?.emitApnsAlertToken(hex, sandbox: isSandbox, bundleId: bundleId)
     }
 
     func consumePendingAction() -> [String: Any]? {
@@ -186,6 +192,7 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "VoipCall"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getVoipToken", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getApnsAlertToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumePendingCallAction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
     ]
@@ -204,6 +211,15 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         ])
     }
 
+    func emitApnsAlertToken(_ token: String, sandbox: Bool, bundleId: String) {
+        notifyListeners("apnsAlertToken", data: [
+            "token": token,
+            "platform": "ios_apns",
+            "sandbox": sandbox,
+            "bundleId": bundleId
+        ])
+    }
+
     func emitCallAction(_ payload: [String: Any]) {
         notifyListeners("callAction", data: payload)
     }
@@ -212,6 +228,15 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve([
             "token": VoipCallCenter.shared.voipToken ?? "",
             "platform": "ios",
+            "sandbox": VoipCallCenter.shared.isSandbox,
+            "bundleId": VoipCallCenter.shared.bundleId
+        ])
+    }
+
+    @objc func getApnsAlertToken(_ call: CAPPluginCall) {
+        call.resolve([
+            "token": VoipCallCenter.shared.apnsAlertToken ?? "",
+            "platform": "ios_apns",
             "sandbox": VoipCallCenter.shared.isSandbox,
             "bundleId": VoipCallCenter.shared.bundleId
         ])
@@ -243,6 +268,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let apnsHex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        VoipCallCenter.shared.setApnsAlertToken(apnsHex)
+
         Messaging.messaging().apnsToken = deviceToken
         Messaging.messaging().token { token, error in
             if let error = error {
