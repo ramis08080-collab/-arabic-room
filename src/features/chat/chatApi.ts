@@ -43,6 +43,7 @@ export interface ChatMessage {
   sender_name: string;
   sender_role: string;
   body: string;
+  attachment_url: string | null;
   reply_to_id: string | null;
   reply_body: string | null;
   reply_sender_name: string | null;
@@ -81,14 +82,84 @@ export async function fetchChatMessages(roomId: string, limit = 100): Promise<Ch
   return (data ?? []) as ChatMessage[];
 }
 
-export async function sendChatMessage(roomId: string, body: string, replyToId?: string | null): Promise<string> {
+export async function sendChatMessage(
+  roomId: string,
+  body: string,
+  replyToId?: string | null,
+  attachmentUrl?: string | null
+): Promise<string> {
   const { data, error } = await sb.rpc('send_chat_message', {
     p_room_id: roomId,
     p_body: body,
-    p_reply_to_id: replyToId || null
+    p_reply_to_id: replyToId || null,
+    p_attachment_url: attachmentUrl || null
   });
   if (error) throw new Error(error.message);
   return String(data);
+}
+
+async function compressChatImage(file: File): Promise<Blob> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Можно прикреплять только изображения (фото тетради, книги и т.д.).');
+  }
+  if (file.size <= 350 * 1024 && (file.type === 'image/jpeg' || file.type === 'image/webp')) {
+    return file;
+  }
+  return new Promise<Blob>((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1400;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          resolve(blob || file);
+        },
+        'image/jpeg',
+        0.82
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+export async function uploadChatPhoto(userId: string, roomId: string, file: File): Promise<string> {
+  const blob = await compressChatImage(file);
+  if (blob.size > 5 * 1024 * 1024) {
+    throw new Error('Фотография слишком большая (максимум 5 МБ).');
+  }
+  const path = `${userId}/${roomId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await sb.storage.from('chat-images').upload(path, blob, {
+    contentType: blob.type || 'image/jpeg',
+    upsert: false
+  });
+  if (error) throw new Error(error.message);
+  const { data } = sb.storage.from('chat-images').getPublicUrl(path);
+  return data.publicUrl;
 }
 
 export async function markChatRoomRead(roomId: string): Promise<void> {

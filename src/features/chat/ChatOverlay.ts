@@ -15,6 +15,7 @@ import {
   setChatRoomTeacherOnly,
   subscribeChatRealtime,
   toggleChatReaction,
+  uploadChatPhoto,
   type ChatContact,
   type ChatMessage,
   type ChatRoom,
@@ -22,10 +23,24 @@ import {
   type TypingHandle
 } from './chatApi';
 import { chatText } from './chatI18n';
+import { CHAT_PHRASES_FEMALE, CHAT_PHRASES_MALE, detectRoomPhraseGender } from './chatPhrases';
 
 export const ICON_CHAT = `
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+</svg>
+`;
+
+const ICON_PAPERCLIP = `
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+</svg>
+`;
+
+const ICON_STICKER_CURL = `
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 22a10 10 0 1 1 10-10c0 2.5-1.2 4.5-3.2 6.2-1.7 1.5-3.8 3.8-6.8 3.8z"/>
+  <path d="M21.5 13.5c-3.5 0-6 2.5-6 6"/>
 </svg>
 `;
 
@@ -151,7 +166,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let selectedMsgId: string | null = null;
   let replyTo: ChatMessage | null = null;
   let editingMsg: ChatMessage | null = null;
-  let emojiOpen = false;
+  let trayOpen = false;
+  let trayTab: 'phrases' | 'emoji' = 'phrases';
+  let phraseGenderOverride: 'm' | 'f' | null = null;
+  let pendingPhotoFile: File | null = null;
+  let pendingPhotoPreview: string | null = null;
+  let lightboxUrl: string | null = null;
   let draftText = '';
   let errorBanner: string | null = null;
   let typingNames: string[] = [];
@@ -290,6 +310,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     }
   };
 
+  const clearPendingPhoto = () => {
+    if (pendingPhotoPreview) {
+      URL.revokeObjectURL(pendingPhotoPreview);
+      pendingPhotoPreview = null;
+    }
+    pendingPhotoFile = null;
+  };
+
   const selectRoom = async (roomId: string) => {
     activeRoomId = roomId;
     showContacts = false;
@@ -297,7 +325,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     selectedMsgId = null;
     replyTo = null;
     editingMsg = null;
-    emojiOpen = false;
+    trayOpen = false;
+    phraseGenderOverride = null;
+    clearPendingPhoto();
     errorBanner = null;
     setupTypingForRoom(roomId);
     await loadMessages(roomId, false, true);
@@ -337,7 +367,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const room = getActiveRoom();
     if (!room || sending) return;
     const text = (overrideText ?? draftText).trim();
-    if (!text) return;
+    const photoToUpload = overrideText ? null : pendingPhotoFile;
+    if (!text && !photoToUpload) return;
 
     sending = true;
     errorBanner = null;
@@ -348,11 +379,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         await editChatMessage(editingMsg.id, text);
         editingMsg = null;
       } else {
-        await sendChatMessage(room.room_id, text, overrideText ? null : replyTo?.id ?? null);
+        let uploadedUrl: string | null = null;
+        if (photoToUpload) {
+          uploadedUrl = await uploadChatPhoto(opts.userId, room.room_id, photoToUpload);
+        }
+        await sendChatMessage(room.room_id, text, overrideText ? null : replyTo?.id ?? null, uploadedUrl);
         replyTo = null;
+        if (!overrideText) clearPendingPhoto();
       }
       if (!overrideText) draftText = '';
-      emojiOpen = false;
+      trayOpen = false;
       sending = false;
       await Promise.all([loadMessages(room.room_id, true, true), loadRooms(true)]);
     } catch (err) {
@@ -618,7 +654,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                          </div>`
                       : ''
                   }
-                  <div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(m.body)}</div>
+                  ${
+                    m.attachment_url
+                      ? `<img src="${esc(m.attachment_url)}" alt="Фото" class="chat-msg-photo" data-open-photo="${esc(m.attachment_url)}" loading="lazy" />`
+                      : ''
+                  }
+                  ${
+                    m.body
+                      ? `<div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(m.body)}</div>`
+                      : ''
+                  }
                   <div class="chat-msg-footer">
                     ${m.edited_at ? `<span class="chat-msg-edited">${esc(L.edited)}</span>` : ''}
                     <span class="chat-msg-time">${esc(formatTime(m.created_at))}</span>
@@ -804,41 +849,114 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${
           !canSend
             ? `<div class="chat-locked-bar">${esc(L.teacherOnlyBanner)}</div>`
-            : `
-              ${
-                replyTo || editingMsg
-                  ? `<div class="chat-context-bar">
-                       <div style="min-width:0;flex:1">
-                         <div class="chat-context-title">
-                           ${editingMsg ? `✏️ ${esc(L.editingMsg)}` : `↩ ${esc(L.replyingTo)} ${esc(replyTo!.sender_name)}`}
-                         </div>
-                         <div class="chat-context-preview">${esc((editingMsg ? editingMsg.body : replyTo!.body).slice(0, 100))}</div>
-                       </div>
-                       <button type="button" class="chat-unpin-btn" id="chat-cancel-ctx" title="${esc(L.cancel)}">✕</button>
-                     </div>`
-                  : ''
-              }
-              ${
-                emojiOpen
-                  ? `<div class="chat-emoji-drawer" id="chat-emoji-drawer">
-                       ${EMOJI_PALETTE.map((em) => `<button type="button" class="chat-emoji-btn" data-insert-emoji="${em}">${em}</button>`).join('')}
-                     </div>`
-                  : ''
-              }
-              <form class="chat-composer" id="chat-composer-form">
-                <button type="button" class="chat-icon-btn ${emojiOpen ? 'active' : ''}" id="chat-emoji-toggle" title="Emoji">😊</button>
-                <textarea
-                  id="chat-input"
-                  class="chat-input"
-                  rows="1"
-                  maxlength="2000"
-                  placeholder="${esc(L.placeholder)}"
-                >${esc(draftText)}</textarea>
-                <button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
-                  ➤
-                </button>
-              </form>
-            `
+            : (() => {
+                const autoGender = detectRoomPhraseGender(
+                  room.title,
+                  rooms.filter((r) => r.kind === 'group').map((r) => r.title)
+                );
+                const activeGender = room.can_moderate && phraseGenderOverride ? phraseGenderOverride : autoGender;
+                const phrases = activeGender === 'f' ? CHAT_PHRASES_FEMALE : CHAT_PHRASES_MALE;
+                return `
+                  ${
+                    replyTo || editingMsg
+                      ? `<div class="chat-context-bar">
+                           <div style="min-width:0;flex:1">
+                             <div class="chat-context-title">
+                               ${editingMsg ? `✏️ ${esc(L.editingMsg)}` : `↩ ${esc(L.replyingTo)} ${esc(replyTo!.sender_name)}`}
+                             </div>
+                             <div class="chat-context-preview">${esc((editingMsg ? editingMsg.body : replyTo!.body || '📷 Фото').slice(0, 100))}</div>
+                           </div>
+                           <button type="button" class="chat-unpin-btn" id="chat-cancel-ctx" title="${esc(L.cancel)}">✕</button>
+                         </div>`
+                      : ''
+                  }
+                  ${
+                    pendingPhotoPreview
+                      ? `<div class="chat-photo-preview-bar">
+                           <img src="${pendingPhotoPreview}" alt="Фото" class="chat-photo-thumb" />
+                           <div style="flex:1;min-width:0">
+                             <div class="chat-context-title">📷 Фото готово к отправке</div>
+                             <div class="chat-context-preview">${esc(pendingPhotoFile?.name || 'Изображение')}</div>
+                           </div>
+                           <button type="button" class="chat-unpin-btn" id="chat-cancel-photo" title="${esc(L.cancel)}">✕</button>
+                         </div>`
+                      : ''
+                  }
+                  ${
+                    trayOpen
+                      ? `<div class="chat-tray" id="chat-tray">
+                           <div class="chat-tray-head">
+                             <div class="row" style="gap:6px">
+                               <button type="button" class="chat-folder-tab ${trayTab === 'phrases' ? 'active' : ''}" data-tray-tab="phrases">
+                                 عِبَارَاتٌ · Фразы
+                               </button>
+                               <button type="button" class="chat-folder-tab ${trayTab === 'emoji' ? 'active' : ''}" data-tray-tab="emoji">
+                                 😊 Эмодзи
+                               </button>
+                             </div>
+                             ${
+                               trayTab === 'phrases' && room.can_moderate
+                                 ? `<div class="row" style="gap:4px">
+                                      <button type="button" class="chat-gender-pill ${activeGender === 'm' ? 'active' : ''}" data-phrase-gender="m">للرجال</button>
+                                      <button type="button" class="chat-gender-pill ${activeGender === 'f' ? 'active' : ''}" data-phrase-gender="f">للنساء</button>
+                                    </div>`
+                                 : trayTab === 'phrases'
+                                 ? `<span class="small muted" style="font-weight:700">${activeGender === 'f' ? 'للنساء' : 'للرجال'}</span>`
+                                 : ''
+                             }
+                           </div>
+                           ${
+                             trayTab === 'phrases'
+                               ? `<div class="chat-phrases-grid">
+                                    ${phrases
+                                      .map(
+                                        (ph) => `
+                                          <button type="button" class="chat-phrase-card" data-send-phrase="${esc(ph.ar)}">
+                                            <div class="chat-phrase-ar" dir="rtl">${esc(ph.ar)}</div>
+                                            <div class="chat-phrase-ru">${esc(ph.ru)}</div>
+                                          </button>
+                                        `
+                                      )
+                                      .join('')}
+                                  </div>`
+                               : `<div class="chat-emoji-drawer" id="chat-emoji-drawer">
+                                    ${EMOJI_PALETTE.map((em) => `<button type="button" class="chat-emoji-btn" data-insert-emoji="${em}">${em}</button>`).join('')}
+                                  </div>`
+                           }
+                         </div>`
+                      : ''
+                  }
+                  <form class="chat-composer tg-composer" id="chat-composer-form">
+                    <input type="file" id="chat-photo-input" accept="image/*" hidden />
+                    <button type="button" class="tg-circle-btn ${pendingPhotoFile ? 'active' : ''}" id="chat-attach-btn" title="Прикрепить фото" aria-label="Прикрепить фото">
+                      ${ICON_PAPERCLIP}
+                    </button>
+                    <div class="tg-input-pill">
+                      <textarea
+                        id="chat-input"
+                        class="tg-textarea"
+                        rows="1"
+                        maxlength="2000"
+                        placeholder="${esc(L.placeholder)}"
+                      >${esc(draftText)}</textarea>
+                      <button type="button" class="tg-sticker-btn ${trayOpen ? 'active' : ''}" id="chat-tray-toggle" title="Готовые фразы и эмодзи" aria-label="Готовые фразы">
+                        ${ICON_STICKER_CURL}
+                      </button>
+                    </div>
+                    <button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
+                      ➤
+                    </button>
+                  </form>
+                `;
+              })()
+        }
+        ${
+          lightboxUrl
+            ? `<div class="chat-lightbox" id="chat-lightbox">
+                 <button type="button" class="chat-close-btn chat-lightbox-close" id="chat-lightbox-close">✕</button>
+                 <img src="${esc(lightboxUrl)}" alt="Фото" class="chat-lightbox-img" />
+               </div>`
+            : ''
         }
       </main>
     `;
@@ -935,7 +1053,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       selectedMsgId = null;
       replyTo = null;
       editingMsg = null;
-      emojiOpen = false;
+      trayOpen = false;
+      clearPendingPhoto();
       render();
     });
 
@@ -1093,7 +1212,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       });
     });
 
-    // Context cancel
+    // Context cancel & photo cancel
     overlay.querySelector('#chat-cancel-ctx')?.addEventListener('click', () => {
       if (editingMsg) draftText = '';
       replyTo = null;
@@ -1101,10 +1220,74 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       render();
     });
 
-    // Emoji picker
-    overlay.querySelector('#chat-emoji-toggle')?.addEventListener('click', () => {
-      emojiOpen = !emojiOpen;
+    overlay.querySelector('#chat-cancel-photo')?.addEventListener('click', () => {
+      clearPendingPhoto();
       render();
+    });
+
+    // Paperclip photo picker
+    const photoInput = overlay.querySelector<HTMLInputElement>('#chat-photo-input');
+    overlay.querySelector('#chat-attach-btn')?.addEventListener('click', () => {
+      photoInput?.click();
+    });
+    photoInput?.addEventListener('change', () => {
+      const f = photoInput.files?.[0];
+      if (!f) return;
+      if (!f.type.startsWith('image/')) {
+        errorBanner = 'Можно прикреплять только изображения (фото тетради, книги).';
+        render();
+        return;
+      }
+      clearPendingPhoto();
+      pendingPhotoFile = f;
+      pendingPhotoPreview = URL.createObjectURL(f);
+      errorBanner = null;
+      render();
+    });
+
+    // Photo lightbox
+    overlay.querySelectorAll<HTMLElement>('[data-open-photo]').forEach((img) => {
+      img.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        lightboxUrl = img.dataset.openPhoto || null;
+        render();
+      });
+    });
+    overlay.querySelector('#chat-lightbox')?.addEventListener('click', () => {
+      lightboxUrl = null;
+      render();
+    });
+    overlay.querySelector('#chat-lightbox-close')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      lightboxUrl = null;
+      render();
+    });
+
+    // Sticker-curl tray (Phrases & Emoji)
+    overlay.querySelector('#chat-tray-toggle')?.addEventListener('click', () => {
+      trayOpen = !trayOpen;
+      render();
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-tray-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        trayTab = (btn.dataset.trayTab as 'phrases' | 'emoji') || 'phrases';
+        render();
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-phrase-gender]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        phraseGenderOverride = (btn.dataset.phraseGender as 'm' | 'f') || 'm';
+        render();
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-send-phrase]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const phrase = btn.dataset.sendPhrase;
+        if (phrase) void handleSend(phrase);
+      });
     });
 
     overlay.querySelectorAll<HTMLElement>('[data-insert-emoji]').forEach((btn) => {
@@ -1180,6 +1363,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   activeOverlayCleanup = () => {
     closed = true;
+    clearPendingPhoto();
     teardownTyping();
     unsubRealtime();
     window.removeEventListener('keydown', onKeyDown);
