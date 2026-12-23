@@ -19,6 +19,7 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
     private(set) var voipToken: String?
     private(set) var apnsAlertToken: String?
     private(set) var pendingAction: [String: Any]?
+    private(set) var pendingPushTap: [String: Any]?
     weak var plugin: VoipCallPlugin?
 
     var isSandbox: Bool {
@@ -56,6 +57,24 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
     func setApnsAlertToken(_ hex: String) {
         self.apnsAlertToken = hex
         plugin?.emitApnsAlertToken(hex, sandbox: isSandbox, bundleId: bundleId)
+    }
+
+    func setPendingPushTap(_ userInfo: [AnyHashable: Any]) {
+        var out: [String: Any] = [:]
+        if let t = userInfo["target"] as? String { out["target"] = t }
+        if let r = userInfo["room_id"] as? String { out["room_id"] = r }
+        if let r2 = userInfo["roomId"] as? String, out["room_id"] == nil { out["room_id"] = r2 }
+        if let e = userInfo["exam_id"] as? String { out["exam_id"] = e }
+        if let l = userInfo["lesson_id"] { out["lesson_id"] = "\(l)" }
+        if !out.isEmpty {
+            self.pendingPushTap = out
+        }
+    }
+
+    func consumePendingPushTap() -> [String: Any]? {
+        let tap = pendingPushTap
+        pendingPushTap = nil
+        return tap
     }
 
     func consumePendingAction() -> [String: Any]? {
@@ -194,6 +213,7 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getVoipToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getApnsAlertToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumePendingCallAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "consumePendingPushTap", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
     ]
 
@@ -250,6 +270,14 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func consumePendingPushTap(_ call: CAPPluginCall) {
+        if let tap = VoipCallCenter.shared.consumePendingPushTap() {
+            call.resolve(["data": tap])
+        } else {
+            call.resolve([:])
+        }
+    }
+
     @objc func endCall(_ call: CAPPluginCall) {
         let callId = call.getString("callId")
         VoipCallCenter.shared.endCallFromJs(callId: callId)
@@ -262,6 +290,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
+        }
+        if let remoteNotif = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
+            VoipCallCenter.shared.setPendingPushTap(remoteNotif)
         }
         VoipCallCenter.shared.start()
         return true

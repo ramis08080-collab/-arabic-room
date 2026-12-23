@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -61,6 +61,36 @@ export interface PushTapPayload {
   roomId?: string;
 }
 
+const VoipCallNative = registerPlugin<{
+  consumePendingPushTap(): Promise<{ data?: Record<string, unknown> }>;
+}>('VoipCall');
+
+function parsePushPayload(raw: Record<string, unknown>): PushTapPayload {
+  const rawTarget = typeof raw.target === 'string' ? raw.target.trim().toLowerCase() : '';
+  const roomIdStr =
+    typeof raw.room_id === 'string'
+      ? raw.room_id
+      : typeof raw.roomId === 'string'
+      ? raw.roomId
+      : typeof raw.chat_room_id === 'string'
+      ? raw.chat_room_id
+      : '';
+  const allowedTargets = new Set(['live', 'exams', 'homework', 'study', 'practice', 'profile', 'notifications', 'chat']);
+  const target: PushTapPayload['target'] = allowedTargets.has(rawTarget)
+    ? (rawTarget as PushTapPayload['target'])
+    : roomIdStr
+    ? 'chat'
+    : 'notifications';
+  const lessonIdNum = Number(raw.lesson_id ?? raw.lessonId ?? 0);
+  const examIdStr = typeof raw.exam_id === 'string' ? raw.exam_id : typeof raw.examId === 'string' ? raw.examId : '';
+  return {
+    target,
+    lessonId: Number.isFinite(lessonIdNum) && lessonIdNum > 0 ? lessonIdNum : undefined,
+    examId: examIdStr || undefined,
+    roomId: roomIdStr || undefined
+  };
+}
+
 /**
  * Инициализация нативного статус-бара, перехватчика Deep Link (OAuth + ?invite=)
  * и перехода по нажатию на Push-уведомление с заблокированного экрана.
@@ -75,23 +105,19 @@ export function initNativeBridge(opts: {
 
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
 
+  // Cold-start push tap captured by iOS AppDelegate.didFinishLaunchingWithOptions
+  void VoipCallNative.consumePendingPushTap()
+    .then((res) => {
+      if (res?.data && Object.keys(res.data).length > 0) {
+        opts.onPushTapped?.(parsePushPayload(res.data));
+      }
+    })
+    .catch(() => {});
+
   PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
     PushNotifications.removeAllDeliveredNotifications().catch(() => {});
     const raw = (action?.notification?.data ?? {}) as Record<string, unknown>;
-    const rawTarget = typeof raw.target === 'string' ? raw.target.trim().toLowerCase() : '';
-    const allowedTargets = new Set(['live', 'exams', 'homework', 'study', 'practice', 'profile', 'notifications', 'chat']);
-    const target = allowedTargets.has(rawTarget)
-      ? (rawTarget as PushTapPayload['target'])
-      : 'notifications';
-    const lessonIdNum = Number(raw.lesson_id ?? raw.lessonId ?? 0);
-    const examIdStr = typeof raw.exam_id === 'string' ? raw.exam_id : typeof raw.examId === 'string' ? raw.examId : '';
-    const roomIdStr = typeof raw.room_id === 'string' ? raw.room_id : typeof raw.roomId === 'string' ? raw.roomId : '';
-    opts.onPushTapped?.({
-      target,
-      lessonId: Number.isFinite(lessonIdNum) && lessonIdNum > 0 ? lessonIdNum : undefined,
-      examId: examIdStr || undefined,
-      roomId: roomIdStr || undefined
-    });
+    opts.onPushTapped?.(parsePushPayload(raw));
   }).catch(() => {});
 
   App.addListener('appUrlOpen', async ({ url }) => {
