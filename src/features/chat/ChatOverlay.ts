@@ -66,6 +66,27 @@ const ICON_SEND_PLANE = `
 </svg>
 `;
 
+const ICON_COMPOSE = `
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+</svg>
+`;
+
+const ICON_TAB_CONTACTS = `
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="8" r="4"/>
+  <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+</svg>
+`;
+
+const ICON_TAB_SETTINGS = `
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="3"/>
+  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+</svg>
+`;
+
 const ICON_MIC = `
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -232,14 +253,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   const overlay = document.createElement('div');
   const appearance = loadChatAppearance();
-  overlay.className = `chat-fullscreen chat-wp-${appearance.wallpaper} chat-fs-${appearance.fontScale}`;
+  const buildRootClass = () =>
+    `chat-fullscreen${opts.standalone ? ' chat-standalone' : ''} chat-wp-${appearance.wallpaper} chat-fs-${appearance.fontScale}`;
+  overlay.className = buildRootClass();
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   document.body.appendChild(overlay);
   syncThemeColorMeta();
 
   const applyAppearanceClasses = () => {
-    overlay.className = `chat-fullscreen chat-wp-${appearance.wallpaper} chat-fs-${appearance.fontScale}`;
+    overlay.className = buildRootClass();
     saveChatAppearance(appearance);
     syncThemeColorMeta();
   };
@@ -293,6 +316,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let showCreatePeerModal = false;
   let showAddMembersModal = false;
   let showAppearanceModal = false;
+  let standaloneTab: 'chats' | 'contacts' | 'settings' = 'chats';
   let peerCandidates: FemalePeerCandidate[] = [];
   let loadingCandidates = false;
   let selectedCandidateIds = new Set<string>();
@@ -761,6 +785,171 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const groupRooms = filteredRooms.filter((r) => r.kind === 'group');
     const peerRooms = filteredRooms.filter((r) => r.kind === 'peer_group');
     const directRooms = filteredRooms.filter((r) => r.kind === 'direct');
+    const totalUnreadAll = rooms.reduce((acc, r) => acc + (r.unread_count || 0), 0);
+
+    if (opts.standalone) {
+      const curTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const isContactsTab = standaloneTab === 'contacts' || showContacts;
+      const isSettingsTab = standaloneTab === 'settings';
+      const headerTitle = isSettingsTab ? 'Настройки' : isContactsTab ? 'Контакты' : 'Чаты';
+
+      return `
+        <aside class="chat-sidebar tg-standalone-sidebar ${activeRoomId ? 'mobile-hidden' : ''}">
+          <div class="chat-topbar tg-list-topbar">
+            <div style="width:40px;display:flex;align-items:center">
+              ${
+                canCreatePeerGroup && !isSettingsTab
+                  ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">+ Гр.</button>`
+                  : ''
+              }
+            </div>
+            <h2 class="tg-list-title">${esc(headerTitle)}</h2>
+            <div style="width:40px;display:flex;justify-content:flex-end">
+              ${
+                !isSettingsTab
+                  ? `<button type="button" class="tg-compose-fab" id="chat-new-dm-btn" title="${esc(L.newDirectBtn)}" aria-label="${esc(L.newDirectBtn)}">${ICON_COMPOSE}</button>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          ${
+            !isSettingsTab
+              ? `<div class="chat-search-wrap tg-search-wrap">
+                   <input
+                     type="search"
+                     id="chat-search-input"
+                     class="chat-search-input tg-search-pill"
+                     value="${esc(searchQuery)}"
+                     placeholder="🔍 Поиск"
+                     autocomplete="off"
+                   />
+                 </div>`
+              : ''
+          }
+
+          ${
+            !isContactsTab && !isSettingsTab
+              ? `<div class="tg-folder-track-wrap">
+                   <div class="tg-folder-track" role="tablist">
+                     <button type="button" class="tg-folder-pill ${roomFilter === 'all' ? 'active' : ''}" data-chat-filter="all">
+                       ${esc(L.tabAll)}
+                     </button>
+                     <button type="button" class="tg-folder-pill ${roomFilter === 'group' ? 'active' : ''}" data-chat-filter="group">
+                       ${esc(L.tabGroups)}
+                     </button>
+                     <button type="button" class="tg-folder-pill ${roomFilter === 'direct' ? 'active' : ''}" data-chat-filter="direct">
+                       ${esc(L.tabDirect)}
+                     </button>
+                     <button type="button" class="tg-folder-pill ${roomFilter === 'unread' ? 'active' : ''}" data-chat-filter="unread">
+                       ${esc(L.tabUnread)}${unreadTotalRooms > 0 ? ` <span class="tg-tab-badge">${unreadTotalRooms}</span>` : ''}
+                     </button>
+                   </div>
+                 </div>`
+              : ''
+          }
+
+          ${errorBanner && !activeRoomId ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
+
+          <div class="chat-sidebar-scroll tg-standalone-scroll">
+            ${
+              isSettingsTab
+                ? `<div class="tg-settings-pane">
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Тема экрана</div>
+                       <div class="row" style="gap:8px">
+                         <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
+                         <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+                       </div>
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Фон переписки</div>
+                       <div class="chat-wp-grid">
+                         ${CHAT_WALLPAPERS.map(
+                           (wp) => `
+                             <button type="button" class="chat-wp-card ${appearance.wallpaper === wp.id ? 'active' : ''}" data-chat-wp="${wp.id}">
+                               <span class="chat-wp-swatch" style="background:${wp.swatch}"></span>
+                               <span>${esc(wp.label)}</span>
+                             </button>
+                           `
+                         ).join('')}
+                       </div>
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <div class="tg-settings-label">Размер шрифта сообщений</div>
+                       <div class="row" style="gap:6px">
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'md' ? 'active-choice' : ''}" data-chat-fs="md">Обычный</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'lg' ? 'active-choice' : ''}" data-chat-fs="lg">Крупный</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'xl' ? 'active-choice' : ''}" data-chat-fs="xl">Большой</button>
+                       </div>
+                     </div>
+
+                     <div class="tg-settings-card">
+                       <button type="button" class="chat-modal-btn danger" id="chat-standalone-signout">
+                         Выйти из аккаунта
+                       </button>
+                     </div>
+                   </div>`
+                : isContactsTab
+                ? filteredContacts.length === 0
+                  ? `<p class="small muted" style="padding:28px;text-align:center">${esc(q ? L.noSearchResults : L.contactsEmpty)}</p>`
+                  : filteredContacts
+                      .map((c) => {
+                        const tone = avatarToneFor(c.user_id);
+                        return `
+                          <button type="button" class="chat-room-item tg-room-row" data-start-dm="${c.user_id}">
+                            <div class="chat-avatar tg-avatar-lg ${c.is_teacher ? 'is-teacher' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${esc(initials(c.full_name))}</div>
+                            <div class="chat-room-meta">
+                              <div class="chat-room-top">
+                                <span class="chat-room-title">
+                                  ${esc(c.full_name)}
+                                  ${c.is_teacher ? `<span class="chat-role-pill">${esc(L.teacherBadge)}</span>` : ''}
+                                </span>
+                              </div>
+                              <div class="chat-room-bottom">
+                                <span class="chat-room-preview">${esc(c.group_name)}</span>
+                              </div>
+                            </div>
+                          </button>
+                        `;
+                      })
+                      .join('')
+                : loadingRooms
+                ? `<p class="small muted" style="padding:28px;text-align:center">${esc(L.loading)}</p>`
+                : rooms.length === 0
+                ? `<p class="small muted" style="padding:28px;text-align:center">${esc(L.emptyRooms)}</p>`
+                : filteredRooms.length === 0
+                ? `<p class="small muted" style="padding:28px;text-align:center">${esc(L.noSearchResults)}</p>`
+                : `
+                  ${groupRooms.map(renderRoomItem).join('')}
+                  ${peerRooms.map(renderRoomItem).join('')}
+                  ${directRooms.map(renderRoomItem).join('')}
+                `
+            }
+          </div>
+
+          <nav class="tg-floating-dock" aria-label="Навигация чата">
+            <button type="button" class="tg-dock-btn ${isContactsTab && !isSettingsTab ? 'active' : ''}" data-sa-tab="contacts">
+              ${ICON_TAB_CONTACTS}
+              <span>Контакты</span>
+            </button>
+            <button type="button" class="tg-dock-btn ${!isContactsTab && !isSettingsTab ? 'active' : ''}" data-sa-tab="chats">
+              <span class="tg-dock-icon-wrap">
+                ${ICON_CHAT}
+                ${totalUnreadAll > 0 ? `<span class="tg-dock-badge">${totalUnreadAll > 99 ? '99+' : totalUnreadAll}</span>` : ''}
+              </span>
+              <span>Чаты</span>
+            </button>
+            <button type="button" class="tg-dock-btn ${isSettingsTab ? 'active' : ''}" data-sa-tab="settings">
+              ${ICON_TAB_SETTINGS}
+              <span>Настройки</span>
+            </button>
+          </nav>
+        </aside>
+      `;
+    }
 
     return `
       <aside class="chat-sidebar ${activeRoomId ? 'mobile-hidden' : ''}">
@@ -1601,9 +1790,27 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       });
     });
 
+    // Standalone floating bottom dock tabs (Contacts / Chats / Settings)
+    overlay.querySelectorAll<HTMLElement>('[data-sa-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = (btn.dataset.saTab as 'chats' | 'contacts' | 'settings') || 'chats';
+        standaloneTab = next;
+        showContacts = next === 'contacts';
+        searchQuery = '';
+        if (next === 'contacts') {
+          void openContactsPicker();
+        } else {
+          render();
+        }
+      });
+    });
+
     // Sidebar actions
     overlay.querySelector('#chat-create-peer-btn')?.addEventListener('click', () => void openCreatePeerGroupModal());
-    overlay.querySelector('#chat-new-dm-btn')?.addEventListener('click', () => void openContactsPicker());
+    overlay.querySelector('#chat-new-dm-btn')?.addEventListener('click', () => {
+      if (opts.standalone) standaloneTab = 'contacts';
+      void openContactsPicker();
+    });
     overlay.querySelector('#chat-contacts-back')?.addEventListener('click', () => {
       showContacts = false;
       searchQuery = '';
