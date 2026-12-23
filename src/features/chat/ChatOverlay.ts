@@ -967,7 +967,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             ${
               opts.standalone
                 ? ''
-                : `<button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+                : `<button type="button" class="chat-close-pill chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">${esc(L.close)}</button>`
             }
           </div>
         </div>
@@ -1359,7 +1359,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             ${
               opts.standalone
                 ? ''
-                : `<button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+                : `<button type="button" class="chat-close-pill" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">${esc(L.close)}</button>`
             }
           </div>
           <div class="chat-feed chat-wallpaper">
@@ -1599,7 +1599,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             ${
               opts.standalone
                 ? ''
-                : `<button type="button" class="chat-close-btn" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>`
+                : `<button type="button" class="chat-close-pill" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">${esc(L.close)}</button>`
             }
           </div>
         </div>

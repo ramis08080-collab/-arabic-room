@@ -2984,6 +2984,29 @@ button.is-locked,
   font-weight: 800;
 }
 
+.chat-close-pill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chat-close-pill:active {
+  transform: scale(0.95);
+}
+
 .chat-close-btn,
 .chat-icon-btn {
   width: 36px;
