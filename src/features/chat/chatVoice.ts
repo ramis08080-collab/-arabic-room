@@ -1,0 +1,147 @@
+export const MAX_VOICE_SECONDS = 240; // 4 minutes
+
+export interface RecordedVoice {
+  blob: Blob;
+  mimeType: string;
+  ext: string;
+  durationSec: number;
+}
+
+export interface VoiceRecorderSession {
+  stop: () => Promise<RecordedVoice>;
+  cancel: () => void;
+}
+
+function pickBestMime(): { mimeType: string; ext: string } {
+  if (typeof MediaRecorder === 'undefined') {
+    return { mimeType: 'audio/mp4', ext: 'm4a' };
+  }
+  // Prefer AAC/MP4 first for universal iOS + Android + Desktop playback, then Opus/WebM, then Ogg
+  const candidates = [
+    { mimeType: 'audio/mp4;codecs=mp4a.40.2', ext: 'm4a' },
+    { mimeType: 'audio/mp4', ext: 'm4a' },
+    { mimeType: 'audio/webm;codecs=opus', ext: 'webm' },
+    { mimeType: 'audio/webm', ext: 'webm' },
+    { mimeType: 'audio/ogg;codecs=opus', ext: 'ogg' }
+  ];
+  for (const c of candidates) {
+    if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(c.mimeType)) {
+      return c;
+    }
+  }
+  return { mimeType: '', ext: 'm4a' };
+}
+
+export async function startVoiceRecording(opts: {
+  onTick: (elapsedSec: number) => void;
+  onAutoLimitReached: (result: RecordedVoice) => void;
+}): Promise<VoiceRecorderSession> {
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    throw new Error('Запись голоса не поддерживается в этом браузере.');
+  }
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    }
+  });
+
+  const picked = pickBestMime();
+  const recorderOpts: MediaRecorderOptions = { audioBitsPerSecond: 32000 };
+  if (picked.mimeType) recorderOpts.mimeType = picked.mimeType;
+
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, recorderOpts);
+  } catch {
+    recorder = new MediaRecorder(stream);
+  }
+
+  const chunks: BlobPart[] = [];
+  const startedAt = Date.now();
+  let cancelled = false;
+  let finished = false;
+  let resolveStop: ((r: RecordedVoice) => void) | null = null;
+
+  const stopTracks = () => {
+    stream.getTracks().forEach((t) => {
+      try {
+        t.stop();
+      } catch {
+        // ignore
+      }
+    });
+  };
+
+  recorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+
+  recorder.onstop = () => {
+    window.clearInterval(timer);
+    stopTracks();
+    if (cancelled) return;
+    const rawMime = (recorder.mimeType || picked.mimeType || 'audio/mp4').split(';')[0].trim();
+    const ext = rawMime.includes('webm') ? 'webm' : rawMime.includes('ogg') ? 'ogg' : 'm4a';
+    const blob = new Blob(chunks, { type: rawMime });
+    const durationSec = Math.max(1, Math.min(MAX_VOICE_SECONDS, Math.round((Date.now() - startedAt) / 1000)));
+    const result: RecordedVoice = { blob, mimeType: rawMime, ext, durationSec };
+    if (resolveStop) {
+      resolveStop(result);
+      resolveStop = null;
+    } else if (!finished) {
+      finished = true;
+      opts.onAutoLimitReached(result);
+    }
+  };
+
+  const timer = window.setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    opts.onTick(Math.min(elapsed, MAX_VOICE_SECONDS));
+    if (elapsed >= MAX_VOICE_SECONDS && recorder.state === 'recording') {
+      recorder.stop();
+    }
+  }, 250);
+
+  recorder.start(250);
+  opts.onTick(0);
+
+  return {
+    stop: () =>
+      new Promise<RecordedVoice>((resolve) => {
+        finished = true;
+        resolveStop = resolve;
+        if (recorder.state === 'recording') {
+          recorder.stop();
+        } else {
+          window.clearInterval(timer);
+          stopTracks();
+          const rawMime = (recorder.mimeType || picked.mimeType || 'audio/mp4').split(';')[0].trim();
+          const ext = rawMime.includes('webm') ? 'webm' : rawMime.includes('ogg') ? 'ogg' : 'm4a';
+          const blob = new Blob(chunks, { type: rawMime });
+          const durationSec = Math.max(1, Math.min(MAX_VOICE_SECONDS, Math.round((Date.now() - startedAt) / 1000)));
+          resolve({ blob, mimeType: rawMime, ext, durationSec });
+        }
+      }),
+    cancel: () => {
+      cancelled = true;
+      finished = true;
+      window.clearInterval(timer);
+      try {
+        if (recorder.state === 'recording') recorder.stop();
+      } catch {
+        // ignore
+      }
+      stopTracks();
+    }
+  };
+}
+
+export function formatVoiceDuration(sec: number | null | undefined): string {
+  const s = Math.max(0, Math.floor(sec ?? 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+}

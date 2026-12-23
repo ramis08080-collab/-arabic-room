@@ -51,6 +51,8 @@ export interface ChatMessage {
   sender_role: string;
   body: string;
   attachment_url: string | null;
+  voice_url: string | null;
+  voice_duration_sec: number | null;
   reply_to_id: string | null;
   reply_body: string | null;
   reply_sender_name: string | null;
@@ -138,18 +140,24 @@ export async function sendChatMessage(
   roomId: string,
   body: string,
   replyToId?: string | null,
-  attachmentUrl?: string | null
+  attachmentUrl?: string | null,
+  voiceUrl?: string | null,
+  voiceDurationSec?: number | null
 ): Promise<string> {
   const { data, error } = await sb.rpc('send_chat_message', {
     p_room_id: roomId,
     p_body: body,
     p_reply_to_id: replyToId || null,
-    p_attachment_url: attachmentUrl || null
+    p_attachment_url: attachmentUrl || null,
+    p_voice_url: voiceUrl || null,
+    p_voice_duration_sec: voiceDurationSec ?? null
   });
   if (error) throw new Error(error.message);
 
   // Fire-and-forget native lock-screen push notification (iOS/Android) to room recipients
-  const preview = body.trim()
+  const preview = voiceUrl
+    ? '🎤 Голосовое сообщение'
+    : body.trim()
     ? attachmentUrl
       ? `📷 ${body.trim().slice(0, 110)}`
       : body.trim().slice(0, 120)
@@ -159,6 +167,27 @@ export async function sendChatMessage(
   });
 
   return String(data);
+}
+
+export async function uploadChatVoice(
+  userId: string,
+  roomId: string,
+  blob: Blob,
+  mimeType: string,
+  ext: string
+): Promise<string> {
+  if (blob.size > 4 * 1024 * 1024) {
+    throw new Error('Голосовое сообщение слишком большое (максимум 4 МБ).');
+  }
+  const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
+  const path = `${userId}/${roomId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext || 'm4a'}`;
+  const { error } = await sb.storage.from('chat-voice').upload(path, blob, {
+    contentType: cleanMime,
+    upsert: false
+  });
+  if (error) throw new Error(error.message);
+  const { data } = sb.storage.from('chat-voice').getPublicUrl(path);
+  return data.publicUrl;
 }
 
 async function compressChatImage(file: File): Promise<Blob> {

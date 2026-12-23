@@ -23,6 +23,7 @@ import {
   subscribeChatRealtime,
   toggleChatReaction,
   uploadChatPhoto,
+  uploadChatVoice,
   type ChatContact,
   type ChatMessage,
   type ChatRoom,
@@ -32,6 +33,12 @@ import {
 } from './chatApi';
 import { chatText } from './chatI18n';
 import { CHAT_PHRASES_FEMALE, CHAT_PHRASES_MALE, detectRoomPhraseGender } from './chatPhrases';
+import {
+  formatVoiceDuration,
+  startVoiceRecording,
+  type RecordedVoice,
+  type VoiceRecorderSession
+} from './chatVoice';
 
 export const ICON_CHAT = `
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -55,6 +62,15 @@ const ICON_STICKER_CURL = `
 const ICON_SEND_PLANE = `
 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
   <path d="M3.4 20.4L20.85 12.92C21.66 12.57 21.66 11.43 20.85 11.08L3.4 3.6C2.74 3.31 2.01 3.8 2.01 4.51L2 9.12C2 9.62 2.37 10.05 2.87 10.11L15 12L2.87 13.88C2.37 13.95 2 14.38 2 14.88L2.01 19.49C2.01 20.2 2.74 20.69 3.4 20.4Z" fill="currentColor"/>
+</svg>
+`;
+
+const ICON_MIC = `
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+  <line x1="12" y1="19" x2="12" y2="23"/>
+  <line x1="8" y1="23" x2="16" y2="23"/>
 </svg>
 `;
 
@@ -222,6 +238,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let pendingPhotoPreview: string | null = null;
   let lightboxUrl: string | null = null;
   let deleteTargetMsg: ChatMessage | null = null;
+  let voiceSession: VoiceRecorderSession | null = null;
+  let isRecordingVoice = false;
+  let recordingSec = 0;
+  let activeAudio: HTMLAudioElement | null = null;
+  let playingMsgId: string | null = null;
+  let playingProgress = 0;
+  let playingCurrentSec = 0;
+  let playbackSpeed: 1 | 1.5 | 2 = 1;
   let draftText = '';
   let errorBanner: string | null = null;
   let typingNames: string[] = [];
@@ -369,6 +393,103 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     }
   };
 
+  const stopVoicePlayback = () => {
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.src = '';
+      } catch {
+        // ignore
+      }
+      activeAudio = null;
+    }
+    playingMsgId = null;
+    playingProgress = 0;
+    playingCurrentSec = 0;
+  };
+
+  const cancelVoiceRecording = () => {
+    if (voiceSession) {
+      voiceSession.cancel();
+      voiceSession = null;
+    }
+    isRecordingVoice = false;
+    recordingSec = 0;
+  };
+
+  const finishAndSendVoice = async (rec: RecordedVoice) => {
+    const room = getActiveRoom();
+    voiceSession = null;
+    isRecordingVoice = false;
+    recordingSec = 0;
+    if (!room || !rec.blob || rec.blob.size < 200) {
+      render();
+      return;
+    }
+    sending = true;
+    errorBanner = null;
+    render();
+    try {
+      const voiceUrl = await uploadChatVoice(opts.userId, room.room_id, rec.blob, rec.mimeType, rec.ext);
+      await sendChatMessage(room.room_id, '', replyTo?.id ?? null, null, voiceUrl, rec.durationSec);
+      replyTo = null;
+      sending = false;
+      await Promise.all([loadMessages(room.room_id, true, true), loadRooms(true)]);
+    } catch (err) {
+      sending = false;
+      errorBanner = (err as Error).message;
+      render();
+    }
+  };
+
+  const toggleVoicePlay = (msg: ChatMessage) => {
+    if (!msg.voice_url) return;
+    if (playingMsgId === msg.id && activeAudio) {
+      if (activeAudio.paused) {
+        void activeAudio.play();
+      } else {
+        activeAudio.pause();
+        playingMsgId = null;
+      }
+      render();
+      return;
+    }
+    stopVoicePlayback();
+    const audio = new Audio(msg.voice_url);
+    audio.playbackRate = playbackSpeed;
+    activeAudio = audio;
+    playingMsgId = msg.id;
+    playingProgress = 0;
+    playingCurrentSec = 0;
+    render();
+
+    audio.addEventListener('timeupdate', () => {
+      if (activeAudio !== audio || closed) return;
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : msg.voice_duration_sec || 1;
+      playingCurrentSec = Math.floor(audio.currentTime);
+      playingProgress = Math.min(100, (audio.currentTime / dur) * 100);
+      const fillEl = overlay.querySelector<HTMLElement>(`[data-voice-fill="${msg.id}"]`);
+      const timeEl = overlay.querySelector<HTMLElement>(`[data-voice-time="${msg.id}"]`);
+      if (fillEl) fillEl.style.width = `${playingProgress}%`;
+      if (timeEl) timeEl.textContent = formatVoiceDuration(playingCurrentSec);
+    });
+    audio.addEventListener('ended', () => {
+      if (activeAudio !== audio || closed) return;
+      stopVoicePlayback();
+      render();
+    });
+    audio.addEventListener('error', () => {
+      if (activeAudio !== audio || closed) return;
+      stopVoicePlayback();
+      errorBanner = 'Не удалось воспроизвести голосовое сообщение.';
+      render();
+    });
+    audio.play().catch(() => {
+      stopVoicePlayback();
+      render();
+    });
+  };
+
   const clearPendingPhoto = () => {
     if (pendingPhotoPreview) {
       URL.revokeObjectURL(pendingPhotoPreview);
@@ -378,6 +499,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   };
 
   const selectRoom = async (roomId: string) => {
+    cancelVoiceRecording();
+    stopVoicePlayback();
     activeRoomId = roomId;
     showContacts = false;
     showMembers = false;
@@ -773,6 +896,34 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       : ''
                   }
                   ${
+                    m.voice_url
+                      ? (() => {
+                          const isPlaying = playingMsgId === m.id && Boolean(activeAudio && !activeAudio.paused);
+                          const pct = playingMsgId === m.id ? playingProgress : 0;
+                          const shownTime =
+                            playingMsgId === m.id && playingCurrentSec > 0
+                              ? formatVoiceDuration(playingCurrentSec)
+                              : formatVoiceDuration(m.voice_duration_sec);
+                          return `
+                            <div class="chat-voice-player" data-voice-wrap="${m.id}">
+                              <button type="button" class="chat-voice-play ${isPlaying ? 'playing' : ''}" data-voice-toggle="${m.id}" aria-label="${isPlaying ? 'Пауза' : 'Воспроизвести'}">
+                                ${isPlaying ? '⏸' : '▶'}
+                              </button>
+                              <div class="chat-voice-track-col">
+                                <div class="chat-voice-track" data-voice-seek="${m.id}">
+                                  <div class="chat-voice-fill" data-voice-fill="${m.id}" style="width:${pct}%"></div>
+                                </div>
+                                <div class="chat-voice-meta">
+                                  <span data-voice-time="${m.id}">${esc(shownTime)}</span>
+                                  <button type="button" class="chat-voice-speed" data-voice-speed="${m.id}">${playbackSpeed}×</button>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        })()
+                      : ''
+                  }
+                  ${
                     m.body
                       ? `<div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(m.body)}</div>`
                       : ''
@@ -1058,27 +1209,51 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                          </div>`
                       : ''
                   }
-                  <form class="chat-composer tg-composer" id="chat-composer-form">
-                    <input type="file" id="chat-photo-input" accept="image/*" hidden />
-                    <button type="button" class="tg-circle-btn ${pendingPhotoFile ? 'active' : ''}" id="chat-attach-btn" title="Прикрепить фото" aria-label="Прикрепить фото">
-                      ${ICON_PAPERCLIP}
-                    </button>
-                    <div class="tg-input-pill">
-                      <textarea
-                        id="chat-input"
-                        class="tg-textarea"
-                        rows="1"
-                        maxlength="2000"
-                        placeholder="${esc(L.placeholder)}"
-                      >${esc(draftText)}</textarea>
-                      <button type="button" class="tg-sticker-btn ${trayOpen ? 'active' : ''}" id="chat-tray-toggle" title="Готовые фразы и эмодзи" aria-label="Готовые фразы">
-                        ${ICON_STICKER_CURL}
-                      </button>
-                    </div>
-                    <button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
-                      ${ICON_SEND_PLANE}
-                    </button>
-                  </form>
+                  ${
+                    isRecordingVoice
+                      ? `<div class="chat-composer chat-rec-bar">
+                           <button type="button" class="tg-circle-btn" id="chat-rec-cancel" title="Отмена" aria-label="Отмена">✕</button>
+                           <div class="chat-rec-status">
+                             <span class="chat-rec-dot"></span>
+                             <span class="chat-rec-timer" id="chat-rec-timer">${esc(formatVoiceDuration(recordingSec))} / 4:00</span>
+                           </div>
+                           <button type="button" class="chat-send-btn" id="chat-rec-send" aria-label="Отправить голосовое">
+                             ${ICON_SEND_PLANE}
+                           </button>
+                         </div>`
+                      : (() => {
+                          const hasContent = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
+                          return `
+                            <form class="chat-composer tg-composer" id="chat-composer-form">
+                              <input type="file" id="chat-photo-input" accept="image/*" hidden />
+                              <button type="button" class="tg-circle-btn ${pendingPhotoFile ? 'active' : ''}" id="chat-attach-btn" title="Прикрепить фото" aria-label="Прикрепить фото">
+                                ${ICON_PAPERCLIP}
+                              </button>
+                              <div class="tg-input-pill">
+                                <textarea
+                                  id="chat-input"
+                                  class="tg-textarea"
+                                  rows="1"
+                                  maxlength="2000"
+                                  placeholder="${esc(L.placeholder)}"
+                                >${esc(draftText)}</textarea>
+                                <button type="button" class="tg-sticker-btn ${trayOpen ? 'active' : ''}" id="chat-tray-toggle" title="Готовые фразы и эмодзи" aria-label="Готовые фразы">
+                                  ${ICON_STICKER_CURL}
+                                </button>
+                              </div>
+                              ${
+                                hasContent
+                                  ? `<button type="submit" class="chat-send-btn" id="chat-send-btn" ${sending ? 'disabled' : ''} aria-label="Отправить">
+                                       ${ICON_SEND_PLANE}
+                                     </button>`
+                                  : `<button type="button" class="tg-circle-btn chat-mic-btn" id="chat-mic-btn" ${sending ? 'disabled' : ''} title="Голосовое сообщение (до 4 мин)" aria-label="Голосовое сообщение">
+                                       ${ICON_MIC}
+                                     </button>`
+                              }
+                            </form>
+                          `;
+                        })()
+                  }
                 `;
               })()
         }
@@ -1781,13 +1956,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         inputEl.style.height = `${Math.min(inputEl.scrollHeight, 112)}px`;
       };
       autoResize();
+      const hasContentNow = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
       inputEl.addEventListener('input', () => {
+        const hadContent = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
         draftText = inputEl.value;
         autoResize();
         if (draftText.trim().length > 0) {
           typingHandle?.notifyTyping();
         }
+        const nowHasContent = draftText.trim().length > 0 || Boolean(pendingPhotoFile);
+        if (hadContent !== nowHasContent) {
+          render();
+        }
       });
+      void hasContentNow;
       inputEl.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' && !ev.shiftKey && isDesktop()) {
           ev.preventDefault();
@@ -1807,6 +1989,73 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     overlay.querySelector('#chat-composer-form')?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       void handleSend();
+    });
+
+    // Voice recording controls
+    overlay.querySelector('#chat-mic-btn')?.addEventListener('click', async () => {
+      if (isRecordingVoice || sending) return;
+      stopVoicePlayback();
+      errorBanner = null;
+      try {
+        voiceSession = await startVoiceRecording({
+          onTick: (sec) => {
+            recordingSec = sec;
+            const tEl = overlay.querySelector<HTMLElement>('#chat-rec-timer');
+            if (tEl) tEl.textContent = `${formatVoiceDuration(sec)} / 4:00`;
+          },
+          onAutoLimitReached: (rec) => {
+            void finishAndSendVoice(rec);
+          }
+        });
+        isRecordingVoice = true;
+        trayOpen = false;
+        render();
+      } catch (err) {
+        errorBanner = (err as Error).message || 'Не удалось получить доступ к микрофону.';
+        render();
+      }
+    });
+
+    overlay.querySelector('#chat-rec-cancel')?.addEventListener('click', () => {
+      cancelVoiceRecording();
+      render();
+    });
+
+    overlay.querySelector('#chat-rec-send')?.addEventListener('click', async () => {
+      if (!voiceSession) return;
+      const rec = await voiceSession.stop();
+      await finishAndSendVoice(rec);
+    });
+
+    // Voice playback controls inside message bubbles
+    overlay.querySelectorAll<HTMLElement>('[data-voice-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const m = messages.find((x) => x.id === btn.dataset.voiceToggle);
+        if (m) toggleVoicePlay(m);
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-voice-speed]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        playbackSpeed = playbackSpeed === 1 ? 1.5 : playbackSpeed === 1.5 ? 2 : 1;
+        if (activeAudio) activeAudio.playbackRate = playbackSpeed;
+        render();
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-voice-seek]').forEach((track) => {
+      track.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const mid = track.dataset.voiceSeek;
+        if (!mid || playingMsgId !== mid || !activeAudio) return;
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        if (Number.isFinite(activeAudio.duration) && activeAudio.duration > 0) {
+          activeAudio.currentTime = ratio * activeAudio.duration;
+        }
+      });
     });
   };
 
@@ -1832,6 +2081,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   activeOverlayCleanup = () => {
     closed = true;
+    cancelVoiceRecording();
+    stopVoicePlayback();
     clearPendingPhoto();
     teardownTyping();
     unsubRealtime();
