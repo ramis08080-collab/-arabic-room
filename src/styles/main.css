@@ -3965,3 +3965,66 @@ html[data-theme='dark'] .chat-wallpaper {
   top: calc(14px + env(safe-area-inset-top, 0px));
   right: 16px;
 }
+
+.chat-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 265;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.chat-modal-card {
+  width: min(340px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px 16px 14px;
+  box-shadow: var(--shadow);
+}
+
+.chat-modal-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.chat-modal-snippet {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-modal-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+.chat-modal-btn.danger {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.chat-modal-btn.muted {
+  background: transparent;
+  color: var(--muted);
+}

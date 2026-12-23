@@ -8,6 +8,7 @@ import {
   fetchChatMessages,
   fetchChatRoomMembers,
   fetchMyChatRooms,
+  hideChatMessageForMe,
   markChatRoomRead,
   openDirectChat,
   sendChatMessage,
@@ -172,6 +173,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let pendingPhotoFile: File | null = null;
   let pendingPhotoPreview: string | null = null;
   let lightboxUrl: string | null = null;
+  let deleteTargetMsg: ChatMessage | null = null;
   let draftText = '';
   let errorBanner: string | null = null;
   let typingNames: string[] = [];
@@ -696,17 +698,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                          </div>
                          <div class="chat-action-btns">
                            <button type="button" class="chat-act-btn" data-reply-msg="${m.id}">↩ ${esc(L.reply)}</button>
-                           ${isMine ? `<button type="button" class="chat-act-btn" data-edit-msg="${m.id}">✏️ ${esc(L.edit)}</button>` : ''}
+                           ${m.body ? `<button type="button" class="chat-act-btn" data-copy-msg="${m.id}">📋 ${esc(L.copyText)}</button>` : ''}
+                           ${isMine && m.body ? `<button type="button" class="chat-act-btn" data-edit-msg="${m.id}">✏️ ${esc(L.edit)}</button>` : ''}
                            ${
                              room.can_moderate
                                ? `<button type="button" class="chat-act-btn" data-pin-msg="${m.id}">📌 ${esc(L.pin)}</button>`
                                : ''
                            }
-                           ${
-                             isMine || room.can_moderate
-                               ? `<button type="button" class="chat-act-btn danger" data-del-msg="${m.id}">🗑 ${esc(L.deleteMsg)}</button>`
-                               : ''
-                           }
+                           <button type="button" class="chat-act-btn danger" data-del-msg="${m.id}">🗑 ${esc(L.deleteMsg)}</button>
                          </div>
                        </div>`
                     : ''
@@ -958,6 +957,31 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                </div>`
             : ''
         }
+        ${
+          deleteTargetMsg
+            ? (() => {
+                const canDeleteAll = deleteTargetMsg.sender_id === opts.userId || room.can_moderate;
+                const snippet = (deleteTargetMsg.body || '📷 Фото').slice(0, 90);
+                return `
+                  <div class="chat-modal-backdrop" id="chat-delete-backdrop">
+                    <div class="chat-modal-card" id="chat-delete-card">
+                      <h3 class="chat-modal-title">${esc(L.deleteModalTitle)}</h3>
+                      <p class="chat-modal-snippet">${esc(snippet)}</p>
+                      <div class="chat-modal-actions">
+                        ${
+                          canDeleteAll
+                            ? `<button type="button" class="chat-modal-btn danger" id="chat-del-all-btn">🗑 ${esc(L.deleteForAll)}</button>`
+                            : ''
+                        }
+                        <button type="button" class="chat-modal-btn" id="chat-del-me-btn">🙈 ${esc(L.deleteForMe)}</button>
+                        <button type="button" class="chat-modal-btn muted" id="chat-del-cancel-btn">${esc(L.cancel)}</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })()
+            : ''
+        }
       </main>
     `;
   };
@@ -1192,24 +1216,69 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       });
     });
 
-    overlay.querySelectorAll<HTMLElement>('[data-del-msg]').forEach((btn) => {
+    overlay.querySelectorAll<HTMLElement>('[data-copy-msg]').forEach((btn) => {
       btn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
-        const L = chatText(settingsManager.prefs.lang);
-        const mid = btn.dataset.delMsg;
-        if (!mid) return;
-        if (!window.confirm(L.confirmDelete)) return;
-        selectedMsgId = null;
+        const m = messages.find((x) => x.id === btn.dataset.copyMsg);
+        if (!m?.body) return;
         try {
-          await deleteChatMessage(mid);
-          messages = messages.filter((m) => m.id !== mid);
-          render();
-          void loadRooms(true);
-        } catch (err) {
-          errorBanner = (err as Error).message;
-          render();
+          await navigator.clipboard.writeText(m.body);
+        } catch {
+          // ignore
         }
+        selectedMsgId = null;
+        render();
       });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-del-msg]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const m = messages.find((x) => x.id === btn.dataset.delMsg);
+        if (!m) return;
+        selectedMsgId = null;
+        deleteTargetMsg = m;
+        render();
+      });
+    });
+
+    // Delete confirmation modal handlers (For Everyone / For Me / Cancel)
+    overlay.querySelector('#chat-delete-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === overlay.querySelector('#chat-delete-backdrop')) {
+        deleteTargetMsg = null;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-del-cancel-btn')?.addEventListener('click', () => {
+      deleteTargetMsg = null;
+      render();
+    });
+    overlay.querySelector('#chat-del-me-btn')?.addEventListener('click', async () => {
+      const target = deleteTargetMsg;
+      if (!target) return;
+      deleteTargetMsg = null;
+      try {
+        await hideChatMessageForMe(target.id);
+        messages = messages.filter((m) => m.id !== target.id);
+        render();
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-del-all-btn')?.addEventListener('click', async () => {
+      const target = deleteTargetMsg;
+      if (!target) return;
+      deleteTargetMsg = null;
+      try {
+        await deleteChatMessage(target.id);
+        messages = messages.filter((m) => m.id !== target.id);
+        render();
+        void loadRooms(true);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
     });
 
     // Context cancel & photo cancel

@@ -41,6 +41,10 @@ export interface ChatStrings {
   youBadge: string;
   typingSuffix: string;
   noSearchResults: string;
+  deleteModalTitle: string;
+  deleteForMe: string;
+  deleteForAll: string;
+  copyText: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -84,7 +88,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     writeDm: 'Написать',
     youBadge: 'Вы',
     typingSuffix: 'печатает…',
-    noSearchResults: 'Ничего не найдено'
+    noSearchResults: 'Ничего не найдено',
+    deleteModalTitle: 'Удалить сообщение?',
+    deleteForMe: 'Удалить только у меня',
+    deleteForAll: 'Удалить у всех',
+    copyText: 'Копировать'
   },
   tt: {
     chatTitle: 'Чат',
@@ -126,7 +134,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     writeDm: 'Язу',
     youBadge: 'Сез',
     typingSuffix: 'яза…',
-    noSearchResults: 'Берни дә табылмады'
+    noSearchResults: 'Берни дә табылмады',
+    deleteModalTitle: 'Хәбәрне бетерергәме?',
+    deleteForMe: 'Үземдә генә бетерү',
+    deleteForAll: 'Барысында да бетерү',
+    copyText: 'Күчерү'
   },
   uz: {
     chatTitle: 'Chat',
@@ -168,7 +180,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     writeDm: 'Yozish',
     youBadge: 'Siz',
     typingSuffix: 'yozmoqda…',
-    noSearchResults: 'Hech narsa topilmadi'
+    noSearchResults: 'Hech narsa topilmadi',
+    deleteModalTitle: 'Xabarni oʻchirasizmi?',
+    deleteForMe: 'Faqat menda oʻchirish',
+    deleteForAll: 'Hammada oʻchirish',
+    copyText: 'Nusxalash'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -210,7 +226,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     writeDm: 'Ёзиш',
     youBadge: 'Сиз',
     typingSuffix: 'ёзмоқда…',
-    noSearchResults: 'Ҳеч нарса топилмади'
+    noSearchResults: 'Ҳеч нарса топилмади',
+    deleteModalTitle: 'Хабарни ўчирасизми?',
+    deleteForMe: 'Фақат менда ўчириш',
+    deleteForAll: 'Ҳаммада ўчириш',
+    copyText: 'Нусхалаш'
   },
   tg: {
     chatTitle: 'Чат',
@@ -252,7 +272,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     writeDm: 'Навиштан',
     youBadge: 'Шумо',
     typingSuffix: 'менависад…',
-    noSearchResults: 'Чизе ёфт нашуд'
+    noSearchResults: 'Чизе ёфт нашуд',
+    deleteModalTitle: 'Паёмро нест мекунед?',
+    deleteForMe: 'Танҳо барои худам нест кардан',
+    deleteForAll: 'Барои ҳама нест кардан',
+    copyText: 'Нусхабардорӣ'
   }
 };
 

@@ -185,6 +185,11 @@ export async function deleteChatMessage(messageId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+export async function hideChatMessageForMe(messageId: string): Promise<void> {
+  const { error } = await sb.rpc('hide_chat_message_for_me', { p_message_id: messageId });
+  if (error) throw new Error(error.message);
+}
+
 export async function setChatRoomPinned(roomId: string, messageId: string | null): Promise<void> {
   const { error } = await sb.rpc('set_chat_room_pinned', {
     p_room_id: roomId,
