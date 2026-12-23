@@ -119,6 +119,22 @@ const ICON_TAB_SETTINGS = `
 </svg>
 `;
 
+function formatCallMessageBody(rawBody: string, isMine: boolean): string {
+  if (rawBody === '📞 Пропущенный звонок') {
+    return isMine ? '📞 Отменённый звонок' : '📞 Пропущенный звонок';
+  }
+  if (rawBody === '📹 Пропущенный видеозвонок') {
+    return isMine ? '📹 Отменённый видеозвонок' : '📹 Пропущенный видеозвонок';
+  }
+  if (rawBody.startsWith('📞 Звонок · ')) {
+    return `${isMine ? '📞 Исходящий звонок · ' : '📞 Входящий звонок · '}${rawBody.slice('📞 Звонок · '.length)}`;
+  }
+  if (rawBody.startsWith('📹 Видеозвонок · ')) {
+    return `${isMine ? '📹 Исходящий видеозвонок · ' : '📹 Входящий видеозвонок · '}${rawBody.slice('📹 Видеозвонок · '.length)}`;
+  }
+  return rawBody;
+}
+
 const ICON_VOICE_PLAY = `
 <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px" aria-hidden="true">
   <path d="M5.5 3.8a1.65 1.65 0 0 1 2.48-1.42l12.6 8.2a1.65 1.65 0 0 1 0 2.84l-12.6 8.2A1.65 1.65 0 0 1 5.5 20.2V3.8z"/>
@@ -930,12 +946,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       : 'Чаты';
     const filteredCallHistory =
       callsFilter === 'missed'
-        ? callHistory.filter((c) => c.status === 'missed' || c.status === 'declined')
+        ? callHistory.filter((c) => c.direction === 'incoming' && c.status === 'missed')
         : callHistory;
 
     const formatCallMeta = (c: CallHistoryItem): string => {
-      if (c.status === 'missed') return 'Пропущенный';
-      if (c.status === 'declined') return 'Отклонён';
+      if (c.status === 'missed') {
+        return c.direction === 'outgoing' ? 'Отменённый звонок' : 'Пропущенный';
+      }
+      if (c.status === 'declined') return 'Звонок отклонён';
       const dir = c.direction === 'outgoing' ? 'Исходящий' : 'Входящий';
       if (c.duration_sec > 0) {
         const mins = Math.max(1, Math.round(c.duration_sec / 60));
@@ -1275,7 +1293,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        : filteredCallHistory
                            .map((c) => {
                              const tone = avatarToneFor(c.peer_id || c.room_id);
-                             const isMissed = c.status === 'missed' || c.status === 'declined';
+                             const isMissed = c.direction === 'incoming' && c.status === 'missed';
                              const isGrp = c.room_kind !== 'direct';
                              return `
                                <button type="button" class="tg-call-row" data-call-room="${c.room_id}" data-call-title="${esc(c.title)}" data-call-group="${isGrp ? '1' : '0'}">
@@ -1504,7 +1522,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   }
                   ${
                     m.body
-                      ? `<div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(m.body)}</div>`
+                      ? `<div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(formatCallMessageBody(m.body, isMine))}</div>`
                       : ''
                   }
                   <div class="chat-msg-footer">
