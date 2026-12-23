@@ -751,14 +751,54 @@ export class TeacherView {
     });
 
     slot.querySelectorAll<HTMLElement>('[data-kick-student]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         if (!currentGroup) return;
         const sid = btn.dataset.kickStudent || '';
         const sname = btn.dataset.kickName || 'Ученик';
-        if (!window.confirm(`Исключить ученика «${sname}» из группы «${currentGroup.name}»?`)) return;
-        await removeStudentFromGroup(currentGroup.id, sid);
-        this.flash = `Ученик «${sname}» удалён из группы.`;
-        await reload();
+        if (!sid) return;
+
+        document.getElementById('kick-student-overlay')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'kick-student-overlay';
+        overlay.className = 'settings-backdrop';
+        overlay.innerHTML = `
+          <div class="settings-modal" style="max-width:420px">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px">
+              <h3 style="margin:0;color:var(--danger)">Исключить из группы?</h3>
+              <button type="button" class="btn outline sm" id="kick-close">✕</button>
+            </div>
+            <p class="small" style="margin:0 0 10px;line-height:1.5">
+              Вы точно хотите исключить ученика <b>«${esc(sname)}»</b> из группы <b>«${esc(currentGroup.name)}»</b>?
+            </p>
+            <p class="small muted" style="margin:0 0 16px">
+              Его пройденные уроки и слова останутся в профиле, но он больше не будет видеть задания и рейтинг этой группы.
+            </p>
+            <div class="row" style="justify-content:flex-end;gap:8px">
+              <button type="button" class="btn outline sm" id="kick-cancel">Отмена</button>
+              <button type="button" class="btn sm" id="kick-confirm" style="background:var(--danger);border-color:var(--danger);color:#fff">Да, исключить</button>
+            </div>
+          </div>
+        `;
+        const close = (): void => overlay.remove();
+        overlay.addEventListener('click', (ev) => {
+          if (ev.target === overlay) close();
+        });
+        overlay.querySelector('#kick-close')?.addEventListener('click', close);
+        overlay.querySelector('#kick-cancel')?.addEventListener('click', close);
+        overlay.querySelector('#kick-confirm')?.addEventListener('click', async (ev) => {
+          const confirmBtn = ev.currentTarget as HTMLButtonElement;
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'Исключение…';
+          try {
+            await removeStudentFromGroup(currentGroup.id, sid);
+            this.flash = `Ученик «${sname}» исключён из группы «${currentGroup.name}».`;
+          } catch (err) {
+            this.flash = `Ошибка исключения: ${(err as Error).message}`;
+          }
+          close();
+          await reload();
+        });
+        document.body.appendChild(overlay);
       });
     });
   }
