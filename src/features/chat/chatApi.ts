@@ -138,6 +138,28 @@ export async function openSavedMessagesChat(): Promise<string> {
   return String(data);
 }
 
+export interface FamilyChatCandidate {
+  user_id: string;
+  full_name: string;
+  group_name: string;
+  section: 'male' | 'female' | string;
+}
+
+export async function fetchFamilyChatCandidates(): Promise<FamilyChatCandidate[]> {
+  const { data, error } = await sb.rpc('admin_get_family_chat_candidates');
+  if (error) throw new Error(error.message);
+  return (data || []) as FamilyChatCandidate[];
+}
+
+export async function createFamilyChat(title: string, memberIds: string[]): Promise<string> {
+  const { data, error } = await sb.rpc('admin_create_family_chat', {
+    p_title: title,
+    p_member_ids: memberIds
+  });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
 export async function fetchChatMessages(roomId: string, limit = 100): Promise<ChatMessage[]> {
   const { data, error } = await sb.rpc('get_chat_messages', { p_room_id: roomId, p_limit: limit });
   if (error) throw new Error(error.message);

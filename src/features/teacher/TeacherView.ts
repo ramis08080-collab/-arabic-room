@@ -1,6 +1,11 @@
 import type { CurriculumOverview } from '../../core/api';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
+import {
+  createFamilyChat,
+  fetchFamilyChatCandidates,
+  type FamilyChatCandidate
+} from '../chat/chatApi';
 import { mountLiveAudiencePanel } from '../live/LiveAudiencePanel';
 import {
   createGroupAssignment,
@@ -206,7 +211,7 @@ export class TeacherView {
       if (!subSlot) return;
 
       if (this.subTab === 'groups') {
-        this.renderGroupsTab(subSlot, groups, levels, opts.userId, reload);
+        this.renderGroupsTab(subSlot, groups, levels, opts.userId, isAdmin, reload);
       } else if (this.subTab === 'gradebook') {
         this.renderGradebookTab(subSlot, groups, currentGroup, levels, gradebook, reload);
       } else if (this.subTab === 'homework') {
@@ -239,6 +244,7 @@ export class TeacherView {
     groups: StudyGroup[],
     levels: NonNullable<CurriculumOverview['levels']>,
     teacherId: string,
+    isAdmin: boolean,
     reload: () => Promise<void>
   ): void {
     slot.innerHTML = `
@@ -281,6 +287,17 @@ export class TeacherView {
             <li>Ученик вводит код в разделе <b>«Личный кабинет»</b> и сразу попадает в ваш журнал успеваемости.</li>
             <li>Вы видите выученные слова, золотые уроки, результаты экзаменов и можете назначать интерактивные или письменные ДЗ с загрузкой фото тетради.</li>
           </ul>
+          ${
+            isAdmin
+              ? `<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+                   <h4 style="margin:0 0 6px">👨‍👩‍👧 Приватный семейный чат</h4>
+                   <p class="small muted" style="margin:0 0 10px">
+                     Объедините членов одной семьи из мужской и женской групп в отдельный закрытый чат с аудио- и видеозвонками. Ни учитель, ни администратор, ни посторонние переписку не увидят.
+                   </p>
+                   <button type="button" class="btn outline" id="btn-open-family-chat-modal">👨‍👩‍👧 Создать семейный чат</button>
+                 </div>`
+              : ''
+          }
         </section>
       </div>
 
@@ -332,6 +349,10 @@ export class TeacherView {
       `
       }
     `;
+
+    slot.querySelector('#btn-open-family-chat-modal')?.addEventListener('click', () => {
+      void this.openFamilyChatModal(reload);
+    });
 
     slot.querySelector('#form-create-group')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -1510,5 +1531,174 @@ export class TeacherView {
       this.flash = `✓ Уведомление «${title}» отправлено (получателей: ${count}).`;
       await reload();
     });
+  }
+
+  private async openFamilyChatModal(reload: () => Promise<void>): Promise<void> {
+    document.getElementById('ar-family-chat-modal')?.remove();
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'ar-family-chat-modal';
+    backdrop.className = 'settings-backdrop';
+
+    let candidates: FamilyChatCandidate[] = [];
+    let loading = true;
+    let busy = false;
+    let errorMsg: string | null = null;
+    let titleDraft = '';
+    let searchDraft = '';
+    const selectedIds = new Set<string>();
+
+    const close = () => backdrop.remove();
+
+    const draw = () => {
+      const q = searchDraft.trim().toLowerCase();
+      const filtered = q
+        ? candidates.filter(
+            (c) =>
+              c.full_name.toLowerCase().includes(q) ||
+              c.group_name.toLowerCase().includes(q)
+          )
+        : candidates;
+      const males = filtered.filter((c) => c.section === 'male');
+      const females = filtered.filter((c) => c.section === 'female');
+      const others = filtered.filter((c) => c.section !== 'male' && c.section !== 'female');
+
+      const renderList = (label: string, items: FamilyChatCandidate[]) => {
+        if (!items.length) return '';
+        return `
+          <div class="small muted" style="font-weight:700;margin:10px 0 6px">${esc(label)}</div>
+          <div style="display:grid;gap:6px">
+            ${items
+              .map((c) => {
+                const checked = selectedIds.has(c.user_id);
+                return `
+                  <label style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;border:1.5px solid ${checked ? 'var(--brand)' : 'var(--border)'};background:var(--surface-alt);cursor:pointer">
+                    <input type="checkbox" data-fam-uid="${c.user_id}" ${checked ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--brand)" />
+                    <div style="min-width:0;flex:1">
+                      <div style="font-weight:700;font-size:14.5px">${esc(c.full_name)}</div>
+                      <div class="small muted">${esc(c.group_name)}</div>
+                    </div>
+                  </label>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      };
+
+      backdrop.innerHTML = `
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Создать семейный чат">
+          <div class="settings-sheet-head">
+            <h2 class="settings-title">👨‍👩‍👧 Семейный чат</h2>
+            <button type="button" class="settings-close-btn" id="fam-modal-close" aria-label="Закрыть">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <p class="small muted" style="margin:0 0 12px;line-height:1.45">
+            🔒 <b>Полная приватность:</b> после создания чат и звонки будут доступны <b>только</b> выбранным членам семьи. Администратор, учителя и другие ученики туда попасть не смогут.
+          </p>
+
+          ${errorMsg ? `<div class="chat-error-bar" style="border-radius:10px;margin-bottom:10px">${esc(errorMsg)}</div>` : ''}
+
+          <div class="field" style="margin-bottom:10px">
+            <label class="small">Название семейного чата *</label>
+            <input type="text" id="fam-title-input" value="${esc(titleDraft)}" maxlength="80" placeholder="Например: Семья Ахмадовых" style="font-size:16px" />
+          </div>
+
+          <div class="field" style="margin-bottom:8px">
+            <input type="search" id="fam-search-input" value="${esc(searchDraft)}" placeholder="🔍 Поиск ученика по имени или группе…" style="font-size:16px" />
+          </div>
+
+          <div style="max-height:260px;overflow-y:auto;padding-right:2px;margin-bottom:14px">
+            ${
+              loading
+                ? `<p class="small muted" style="text-align:center;padding:18px 0">Загрузка учеников…</p>`
+                : filtered.length === 0
+                ? `<p class="small muted" style="text-align:center;padding:18px 0">Учеников не найдено</p>`
+                : `${renderList('Мужские группы', males)}${renderList('Женские группы', females)}${renderList('Другие группы', others)}`
+            }
+          </div>
+
+          <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+            <span class="small muted">Выбрано: <b>${selectedIds.size}</b></span>
+            <button type="button" class="btn" id="fam-create-submit" ${busy ? 'disabled' : ''}>
+              ${busy ? 'Создание…' : 'Создать семейный чат'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      backdrop.querySelector('#fam-modal-close')?.addEventListener('click', close);
+      backdrop.querySelector<HTMLInputElement>('#fam-title-input')?.addEventListener('input', (ev) => {
+        titleDraft = (ev.target as HTMLInputElement).value;
+      });
+      const searchEl = backdrop.querySelector<HTMLInputElement>('#fam-search-input');
+      searchEl?.addEventListener('input', (ev) => {
+        searchDraft = (ev.target as HTMLInputElement).value;
+        draw();
+        const nextSearch = backdrop.querySelector<HTMLInputElement>('#fam-search-input');
+        if (nextSearch) {
+          nextSearch.focus();
+          nextSearch.setSelectionRange(searchDraft.length, searchDraft.length);
+        }
+      });
+
+      backdrop.querySelectorAll<HTMLInputElement>('[data-fam-uid]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const uid = cb.dataset.famUid;
+          if (!uid) return;
+          if (cb.checked) selectedIds.add(uid);
+          else selectedIds.delete(uid);
+          draw();
+        });
+      });
+
+      backdrop.querySelector('#fam-create-submit')?.addEventListener('click', async () => {
+        const cleanTitle = titleDraft.trim();
+        if (cleanTitle.length < 2) {
+          errorMsg = 'Введите название чата (минимум 2 символа)';
+          draw();
+          return;
+        }
+        if (selectedIds.size < 2) {
+          errorMsg = 'Выберите минимум 2 членов семьи';
+          draw();
+          return;
+        }
+        busy = true;
+        errorMsg = null;
+        draw();
+        try {
+          await createFamilyChat(cleanTitle, [...selectedIds]);
+          close();
+          this.flash = `✓ Приватный семейный чат «${cleanTitle}» создан (участников: ${selectedIds.size}). Он уже появился в их чатах.`;
+          await reload();
+        } catch (err) {
+          busy = false;
+          errorMsg = (err as Error).message;
+          draw();
+        }
+      });
+    };
+
+    backdrop.addEventListener('click', (ev) => {
+      if (ev.target === backdrop) close();
+    });
+
+    document.body.appendChild(backdrop);
+    draw();
+
+    try {
+      candidates = await fetchFamilyChatCandidates();
+    } catch (err) {
+      errorMsg = (err as Error).message;
+    } finally {
+      loading = false;
+      draw();
+    }
   }
 }
