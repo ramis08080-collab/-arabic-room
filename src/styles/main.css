@@ -5711,3 +5711,78 @@ html[data-theme='dark'] .tg-floating-dock {
 .tg-switch.on::after {
   transform: translateX(18px);
 }
+
+
+/* Landscape phone optimization for Call Screen (iPhone Dynamic Island & full video visibility) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .call-overlay.tg-call {
+    padding-top: 4px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .call-shell {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+
+  .tg-call-topbar {
+    padding: 2px 2px 4px;
+  }
+
+  .tg-voice-center {
+    margin-top: 0;
+  }
+
+  .tg-voice-avatar-ring {
+    padding: 7px;
+    margin-bottom: 8px;
+  }
+
+  .tg-voice-avatar {
+    width: 74px;
+    height: 74px;
+    font-size: 34px;
+  }
+
+  .tg-voice-name {
+    font-size: 20px;
+  }
+
+  .tg-voice-status {
+    font-size: 13.5px;
+    margin-top: 2px;
+  }
+
+  .call-remote-full .call-tile {
+    background: #0b111a;
+  }
+
+  .call-remote-full .call-tile video {
+    object-fit: contain;
+  }
+
+  .call-local-pip {
+    width: 118px;
+    height: 82px;
+    right: 10px;
+    bottom: 10px;
+    border-radius: 12px;
+  }
+
+  .tg-call-controls {
+    padding: 8px 8px 0;
+  }
+
+  .tg-call-circle {
+    width: 48px;
+    height: 48px;
+  }
+
+  .tg-call-btn {
+    gap: 4px;
+  }
+
+  .tg-call-btn small {
+    font-size: 11.5px;
+  }
+}
