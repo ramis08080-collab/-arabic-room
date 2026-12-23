@@ -2854,13 +2854,12 @@ button.is-locked,
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
+  max-width: 100%;
   background: var(--surface);
 }
 
 .chat-sidebar {
-  width: 330px;
+  width: clamp(280px, 28vw, 380px);
   flex-shrink: 0;
   border-right: 1px solid var(--border);
   display: flex;
@@ -2925,7 +2924,8 @@ button.is-locked,
   background: var(--brand-soft);
 }
 
-.chat-back-mobile {
+.chat-back-mobile,
+.chat-close-mobile-only {
   display: none;
 }
 
@@ -3429,8 +3429,20 @@ button.is-locked,
   .chat-main.mobile-hidden {
     display: none;
   }
-  .chat-back-mobile {
+  .chat-back-mobile,
+  .chat-close-mobile-only {
     display: inline-flex;
+  }
+  .chat-topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .chat-mod-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .chat-feed {
+    padding: 12px 10px;
   }
   .chat-msg-row {
     max-width: 90%;

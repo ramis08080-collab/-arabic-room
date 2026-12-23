@@ -303,9 +303,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                 ? `<button type="button" class="chat-icon-btn" id="chat-contacts-back" title="${esc(L.back)}">←</button>`
                 : `<button type="button" class="btn sm" id="chat-new-dm-btn">${esc(L.newDirectBtn)}</button>`
             }
-            <button type="button" class="chat-close-btn" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
+            <button type="button" class="chat-close-btn chat-close-mobile-only" id="chat-close-sidebar" title="${esc(L.close)}" aria-label="${esc(L.close)}">✕</button>
           </div>
         </div>
+
+        ${errorBanner && !activeRoomId ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
 
         <div class="chat-sidebar-scroll">
           ${
