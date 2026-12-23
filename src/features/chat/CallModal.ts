@@ -636,14 +636,18 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
   });
 
   const unsubCallStatus = subscribeChatCallsRealtime(() => {
-    if (destroyed || !opts.isCaller || opts.isGroup || connectedAt !== null) return;
+    if (destroyed || opts.isGroup) return;
     void fetchActiveChatCalls()
       .then((list) => {
         const stillAlive = list.some((c) => c.id === opts.callId);
-        if (!stillAlive && connectedAt === null && !destroyed) {
-          statusText = 'Звонок отклонён';
-          renderCallUi();
-          window.setTimeout(() => void cleanup(true), 900);
+        if (!stillAlive && !destroyed) {
+          if (connectedAt === null && opts.isCaller) {
+            statusText = 'Звонок отклонён';
+            renderCallUi();
+            window.setTimeout(() => void cleanup(true), 700);
+          } else {
+            void cleanup(true);
+          }
         }
       })
       .catch(() => {});

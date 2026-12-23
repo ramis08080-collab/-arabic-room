@@ -1605,6 +1605,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         </div>
 
         ${(() => {
+          if (room.kind === 'direct') return '';
           const liveCall = activeCalls.find((c) => c.room_id === room.room_id);
           if (!liveCall) return '';
           return `
