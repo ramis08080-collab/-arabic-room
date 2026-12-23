@@ -170,7 +170,8 @@ const ICON_MIC = `
 </svg>
 `;
 
-const QUICK_REACTIONS = ['👍', '❤️', '🤲', '✅', '👏', '✨'];
+const QUICK_REACTIONS = ['👍', '🔥', '❤️', '👎', '🥰', '👏', '😁'];
+const EXTRA_REACTIONS = ['🤲', '✅', '✨', '⭐', '😢', '🎉', '🙏'];
 
 const EMOJI_PALETTE = [
   '👋', '😊', '🙂', '😁', '😄', '😅', '🤗', '🤔',
@@ -443,6 +444,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let pendingPhotoPreview: string | null = null;
   let lightboxUrl: string | null = null;
   let deleteTargetMsg: ChatMessage | null = null;
+  let multiSelectMode = false;
+  let multiSelectedIds = new Set<string>();
+  let bulkDeleteConfirmOpen = false;
+  let expandedReactions = false;
   let voiceSession: VoiceRecorderSession | null = null;
   let isRecordingVoice = false;
   let recordingSec = 0;
@@ -733,6 +738,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     showContacts = false;
     showMembers = false;
     selectedMsgId = null;
+    multiSelectMode = false;
+    multiSelectedIds.clear();
+    bulkDeleteConfirmOpen = false;
+    expandedReactions = false;
     replyTo = null;
     editingMsg = null;
     trayOpen = false;
@@ -1428,6 +1437,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         const isMine = m.sender_id === opts.userId;
         const isTeacherSender = m.sender_role === 'teacher' || m.sender_role === 'admin';
         const isSelected = selectedMsgId === m.id;
+        const isMultiChecked = multiSelectMode && multiSelectedIds.has(m.id);
         const arDir = isArabicHeavy(m.body) ? 'rtl' : 'auto';
         const tone = avatarToneFor(m.sender_id);
 
@@ -1440,7 +1450,18 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
         return `
           ${daySep}
-          <div class="chat-msg-row ${isMine ? 'mine' : 'theirs'} ${samePrev ? 'grouped-prev' : ''} ${sameNext ? 'grouped-next' : ''}" data-msg-wrap="${m.id}" data-swipe-msg="${m.id}">
+          <div class="chat-msg-row ${isMine ? 'mine' : 'theirs'} ${samePrev ? 'grouped-prev' : ''} ${sameNext ? 'grouped-next' : ''} ${multiSelectMode ? 'select-mode' : ''} ${isMultiChecked ? 'is-multi-checked' : ''}" data-msg-wrap="${m.id}" data-swipe-msg="${m.id}">
+            ${
+              multiSelectMode
+                ? `<button type="button" class="tg-select-circle ${isMultiChecked ? 'checked' : ''}" data-toggle-multi="${m.id}" aria-label="Выбрать сообщение">
+                     ${
+                       isMultiChecked
+                         ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`
+                         : ''
+                     }
+                   </button>`
+                : ''
+            }
             <div class="chat-swipe-reply-badge" aria-hidden="true">↩</div>
             <div class="chat-msg-line ${isMine ? 'mine' : 'theirs'}">
               ${
@@ -1550,29 +1571,6 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        </div>`
                     : ''
                 }
-
-                ${
-                  isSelected
-                    ? `<div class="chat-msg-actions ${isMine ? 'mine' : ''}">
-                         <div class="chat-quick-emojis">
-                           ${QUICK_REACTIONS.map(
-                             (em) => `<button type="button" class="chat-quick-em" data-react-msg="${m.id}" data-react-emoji="${em}">${em}</button>`
-                           ).join('')}
-                         </div>
-                         <div class="chat-action-btns">
-                           <button type="button" class="chat-act-btn" data-reply-msg="${m.id}">↩ ${esc(L.reply)}</button>
-                           ${m.body ? `<button type="button" class="chat-act-btn" data-copy-msg="${m.id}">📋 ${esc(L.copyText)}</button>` : ''}
-                           ${isMine && m.body ? `<button type="button" class="chat-act-btn" data-edit-msg="${m.id}">✏️ ${esc(L.edit)}</button>` : ''}
-                           ${
-                             room.can_moderate
-                               ? `<button type="button" class="chat-act-btn" data-pin-msg="${m.id}">📌 ${esc(L.pin)}</button>`
-                               : ''
-                           }
-                           <button type="button" class="chat-act-btn danger" data-del-msg="${m.id}">🗑 ${esc(L.deleteMsg)}</button>
-                         </div>
-                       </div>`
-                    : ''
-                }
               </div>
             </div>
           </div>
@@ -1596,7 +1594,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     return `
       <main class="chat-main chat-wallpaper">
-        <div class="chat-topbar">
+        ${
+          multiSelectMode
+            ? `<div class="chat-topbar tg-select-topbar">
+                 <div style="min-width:72px"></div>
+                 <div class="tg-select-count-pill">Выбрано ${multiSelectedIds.size}</div>
+                 <button type="button" class="tg-select-cancel-pill" id="tg-select-cancel">${esc(L.cancel)}</button>
+               </div>`
+            : `<div class="chat-topbar">
           <div class="row" style="gap:8px;min-width:0;flex:1">
             <button type="button" class="chat-icon-btn chat-back-mobile" id="chat-back-list" title="${esc(L.back)}" aria-label="${esc(L.back)}">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1639,7 +1644,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                 : `<button type="button" class="chat-close-pill" id="chat-close-main" title="${esc(L.close)}" aria-label="${esc(L.close)}">${esc(L.close)}</button>`
             }
           </div>
-        </div>
+        </div>`
+        }
 
         ${(() => {
           if (room.kind === 'direct') return '';
@@ -1853,7 +1859,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       : ''
                   }
                   ${
-                    isRecordingVoice
+                    multiSelectMode
+                      ? `<div class="chat-composer tg-select-bottom-bar">
+                           <button type="button" class="tg-circle-btn tg-bulk-trash-btn" id="tg-bulk-delete-btn" ${multiSelectedIds.size === 0 ? 'disabled' : ''} title="Удалить выбранные" aria-label="Удалить выбранные">
+                             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                               <polyline points="3 6 5 6 21 6"/>
+                               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                               <path d="M10 11v6"/>
+                               <path d="M14 11v6"/>
+                               <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                             </svg>
+                           </button>
+                           <span class="tg-select-bottom-hint">${multiSelectedIds.size > 0 ? `Выбрано: ${multiSelectedIds.size}` : 'Выберите сообщения'}</span>
+                         </div>`
+                      : isRecordingVoice
                       ? `<div class="chat-composer chat-rec-bar">
                            <button type="button" class="tg-circle-btn" id="chat-rec-cancel" title="Отмена" aria-label="Отмена">✕</button>
                            <div class="chat-rec-status">
@@ -1908,6 +1927,116 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                  <button type="button" class="chat-close-btn chat-lightbox-close" id="chat-lightbox-close">✕</button>
                  <img src="${esc(lightboxUrl)}" alt="Фото" class="chat-lightbox-img" />
                </div>`
+            : ''
+        }
+        ${
+          selectedMsgId && !multiSelectMode
+            ? (() => {
+                const sm = messages.find((x) => x.id === selectedMsgId);
+                if (!sm) return '';
+                const smIsMine = sm.sender_id === opts.userId;
+                const smPreview = sm.body
+                  ? formatCallMessageBody(sm.body, smIsMine)
+                  : sm.voice_url
+                  ? '🎤 Голосовое сообщение'
+                  : sm.attachment_url
+                  ? '📷 Фото'
+                  : '';
+                const shownReactions = expandedReactions ? [...QUICK_REACTIONS, ...EXTRA_REACTIONS] : QUICK_REACTIONS;
+                return `
+                  <div class="tg-ctx-backdrop" id="tg-ctx-backdrop">
+                    <div class="tg-ctx-sheet ${smIsMine ? 'mine' : 'theirs'}" id="tg-ctx-sheet">
+                      <div class="tg-ctx-emoji-pill ${expandedReactions ? 'expanded' : ''}">
+                        ${shownReactions
+                          .map(
+                            (em) =>
+                              `<button type="button" class="tg-ctx-em" data-react-msg="${sm.id}" data-react-emoji="${em}">${em}</button>`
+                          )
+                          .join('')}
+                        <button type="button" class="tg-ctx-em-more ${expandedReactions ? 'open' : ''}" id="tg-ctx-more-emoji" aria-label="Ещё эмодзи">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                      </div>
+                      ${
+                        smPreview
+                          ? `<div class="tg-ctx-preview ${smIsMine ? 'mine' : 'theirs'}">${esc(smPreview.slice(0, 140))}</div>`
+                          : ''
+                      }
+                      <div class="tg-ctx-menu">
+                        ${
+                          smIsMine && sm.is_read
+                            ? `<div class="tg-ctx-read-row"><span>✓✓</span><span>Прочитано</span></div>`
+                            : ''
+                        }
+                        <button type="button" class="tg-ctx-item" data-reply-msg="${sm.id}">
+                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+                          <span>${esc(L.reply)}</span>
+                        </button>
+                        ${
+                          sm.body
+                            ? `<button type="button" class="tg-ctx-item" data-copy-msg="${sm.id}">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                 <span>${esc(L.copyText)}</span>
+                               </button>`
+                            : ''
+                        }
+                        ${
+                          smIsMine && sm.body
+                            ? `<button type="button" class="tg-ctx-item" data-edit-msg="${sm.id}">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                 <span>${esc(L.edit)}</span>
+                               </button>`
+                            : ''
+                        }
+                        ${
+                          room.can_moderate
+                            ? `<button type="button" class="tg-ctx-item" data-pin-msg="${sm.id}">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                                 <span>${esc(L.pin)}</span>
+                               </button>`
+                            : ''
+                        }
+                        <button type="button" class="tg-ctx-item danger" data-del-msg="${sm.id}">
+                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          <span>${esc(L.deleteMsg)}</span>
+                        </button>
+                        <div class="tg-ctx-sep"></div>
+                        <button type="button" class="tg-ctx-item" data-start-select="${sm.id}">
+                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
+                          <span>Выбрать</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })()
+            : ''
+        }
+        ${
+          bulkDeleteConfirmOpen && multiSelectedIds.size > 0
+            ? (() => {
+                const pickedMsgs = messages.filter((m) => multiSelectedIds.has(m.id));
+                const count = pickedMsgs.length;
+                const canDeleteAll =
+                  count > 0 && pickedMsgs.every((m) => m.sender_id === opts.userId || room.can_moderate);
+                return `
+                  <div class="chat-modal-backdrop" id="chat-bulk-del-backdrop">
+                    <div class="chat-modal-card">
+                      <h3 class="chat-modal-title">Удалить сообщения (${count})?</h3>
+                      <p class="chat-modal-snippet">Выбрано сообщений: ${count}</p>
+                      <div class="chat-modal-actions">
+                        ${
+                          canDeleteAll
+                            ? `<button type="button" class="chat-modal-btn danger" id="chat-bulk-del-all">🗑 ${esc(L.deleteForAll)} (${count})</button>`
+                            : ''
+                        }
+                        <button type="button" class="chat-modal-btn" id="chat-bulk-del-me">🙈 ${esc(L.deleteForMe)} (${count})</button>
+                        <button type="button" class="chat-modal-btn muted" id="chat-bulk-del-cancel">${esc(L.cancel)}</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })()
             : ''
         }
         ${
@@ -2755,17 +2884,115 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       row.addEventListener('touchcancel', finishSwipe, { passive: true });
     });
 
-    overlay.querySelectorAll<HTMLElement>('[data-select-msg]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const mid = el.dataset.selectMsg || null;
-        selectedMsgId = selectedMsgId === mid ? null : mid;
+    if (multiSelectMode) {
+      overlay.querySelectorAll<HTMLElement>('[data-msg-wrap]').forEach((row) => {
+        row.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const mid = row.dataset.msgWrap;
+          if (!mid) return;
+          if (multiSelectedIds.has(mid)) multiSelectedIds.delete(mid);
+          else multiSelectedIds.add(mid);
+          render();
+        });
+      });
+    } else {
+      overlay.querySelectorAll<HTMLElement>('[data-select-msg]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const mid = el.dataset.selectMsg || null;
+          selectedMsgId = selectedMsgId === mid ? null : mid;
+          expandedReactions = false;
+          render();
+        });
+        el.addEventListener('dblclick', (ev) => {
+          ev.stopPropagation();
+          const mid = el.dataset.selectMsg;
+          if (mid) triggerReplyFor(mid);
+        });
+      });
+    }
+
+    overlay.querySelector('#tg-ctx-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget) {
+        selectedMsgId = null;
+        expandedReactions = false;
+        render();
+      }
+    });
+
+    overlay.querySelector('#tg-ctx-more-emoji')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      expandedReactions = !expandedReactions;
+      render();
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-start-select]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const mid = btn.dataset.startSelect;
+        selectedMsgId = null;
+        expandedReactions = false;
+        multiSelectMode = true;
+        multiSelectedIds.clear();
+        if (mid) multiSelectedIds.add(mid);
         render();
       });
-      el.addEventListener('dblclick', (ev) => {
-        ev.stopPropagation();
-        const mid = el.dataset.selectMsg;
-        if (mid) triggerReplyFor(mid);
-      });
+    });
+
+    overlay.querySelector('#tg-select-cancel')?.addEventListener('click', () => {
+      multiSelectMode = false;
+      multiSelectedIds.clear();
+      bulkDeleteConfirmOpen = false;
+      render();
+    });
+
+    overlay.querySelector('#tg-bulk-delete-btn')?.addEventListener('click', () => {
+      if (multiSelectedIds.size === 0) return;
+      bulkDeleteConfirmOpen = true;
+      render();
+    });
+
+    overlay.querySelector('#chat-bulk-del-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget) {
+        bulkDeleteConfirmOpen = false;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-bulk-del-cancel')?.addEventListener('click', () => {
+      bulkDeleteConfirmOpen = false;
+      render();
+    });
+    overlay.querySelector('#chat-bulk-del-me')?.addEventListener('click', async () => {
+      const ids = [...multiSelectedIds];
+      if (!ids.length) return;
+      bulkDeleteConfirmOpen = false;
+      multiSelectMode = false;
+      multiSelectedIds.clear();
+      try {
+        await Promise.all(ids.map((id) => hideChatMessageForMe(id)));
+        const idSet = new Set(ids);
+        messages = messages.filter((m) => !idSet.has(m.id));
+        render();
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-bulk-del-all')?.addEventListener('click', async () => {
+      const ids = [...multiSelectedIds];
+      if (!ids.length) return;
+      bulkDeleteConfirmOpen = false;
+      multiSelectMode = false;
+      multiSelectedIds.clear();
+      try {
+        await Promise.all(ids.map((id) => deleteChatMessage(id)));
+        const idSet = new Set(ids);
+        messages = messages.filter((m) => !idSet.has(m.id));
+        render();
+        void loadRooms(true);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
     });
 
     overlay.querySelectorAll<HTMLElement>('[data-react-msg]').forEach((btn) => {

@@ -6069,3 +6069,309 @@ html[data-theme='dark'] .tg-dock-btn.active {
     font-size: 11.5px;
   }
 }
+
+
+/* ============================================================================
+   TELEGRAM iOS 26 LIQUID GLASS CONTEXT MENU & MULTI-SELECT MODE
+   ============================================================================ */
+.tg-ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  background: rgba(8, 12, 20, 0.34);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  animation: tgCtxFade 0.16s ease-out;
+}
+@keyframes tgCtxFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tg-ctx-sheet {
+  width: min(336px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: tgCtxPop 0.18s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+}
+.tg-ctx-sheet.mine {
+  align-items: flex-end;
+}
+.tg-ctx-sheet.theirs {
+  align-items: flex-start;
+}
+@keyframes tgCtxPop {
+  from { opacity: 0; transform: scale(0.93) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.tg-ctx-emoji-pill {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tg-ctx-emoji-pill.expanded {
+  flex-wrap: wrap;
+  border-radius: 22px;
+  justify-content: center;
+}
+html[data-theme='dark'] .tg-ctx-emoji-pill {
+  background: rgba(26, 31, 46, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.tg-ctx-em {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 25px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease;
+}
+.tg-ctx-em:active {
+  transform: scale(1.25);
+}
+
+.tg-ctx-em-more {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.12);
+  color: #111827;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+.tg-ctx-em-more.open {
+  transform: rotate(180deg);
+}
+html[data-theme='dark'] .tg-ctx-em-more {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+.tg-ctx-preview {
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.35;
+  background: rgba(255, 255, 255, 0.9);
+  color: #111827;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  word-break: break-word;
+}
+.tg-ctx-preview.mine {
+  background: var(--chat-mine-bg, #3b37a8);
+  color: #ffffff;
+}
+html[data-theme='dark'] .tg-ctx-preview.theirs {
+  background: rgba(30, 35, 48, 0.94);
+  color: #f8fafc;
+}
+
+.tg-ctx-menu {
+  width: min(252px, 100%);
+  border-radius: 22px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+}
+html[data-theme='dark'] .tg-ctx-menu {
+  background: rgba(26, 31, 46, 0.8);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.tg-ctx-read-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(17, 24, 39, 0.65);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  margin-bottom: 4px;
+}
+html[data-theme='dark'] .tg-ctx-read-row {
+  color: rgba(241, 245, 249, 0.72);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.tg-ctx-item {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: #111827;
+  padding: 11px 14px;
+  font-size: 16px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+.tg-ctx-item:hover,
+.tg-ctx-item:active {
+  background: rgba(15, 23, 42, 0.08);
+}
+.tg-ctx-item.danger {
+  color: #ff3b30;
+}
+html[data-theme='dark'] .tg-ctx-item {
+  color: #f8fafc;
+}
+html[data-theme='dark'] .tg-ctx-item:hover,
+html[data-theme='dark'] .tg-ctx-item:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+html[data-theme='dark'] .tg-ctx-item.danger {
+  color: #ff5c52;
+}
+
+.tg-ctx-sep {
+  height: 1px;
+  margin: 5px 10px;
+  background: rgba(15, 23, 42, 0.1);
+}
+html[data-theme='dark'] .tg-ctx-sep {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Multi-select mode (Telegram iOS 26 circles + glass top/bottom bars) */
+.tg-select-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tg-select-count-pill,
+.tg-select-cancel-pill {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #111827;
+}
+.tg-select-cancel-pill {
+  cursor: pointer;
+}
+html[data-theme='dark'] .tg-select-count-pill,
+html[data-theme='dark'] .tg-select-cancel-pill {
+  background: rgba(22, 26, 38, 0.68);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+.chat-msg-row.select-mode {
+  position: relative;
+  padding-left: 38px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 14px;
+  transition: background 0.14s ease;
+}
+.chat-msg-row.select-mode.is-multi-checked {
+  background: rgba(0, 122, 255, 0.12);
+}
+
+.tg-select-circle {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.8px solid rgba(255, 255, 255, 0.85);
+  background: rgba(15, 23, 42, 0.18);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+.tg-select-circle.checked {
+  background: #007aff;
+  border-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.45);
+}
+
+.tg-select-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tg-bulk-trash-btn {
+  color: #ff3b30 !important;
+}
+.tg-bulk-trash-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.tg-select-bottom-hint {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  color: #111827;
+}
+html[data-theme='dark'] .tg-select-bottom-hint {
+  background: rgba(22, 26, 38, 0.62);
+  color: #f8fafc;
+}
