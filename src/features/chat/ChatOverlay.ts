@@ -1668,7 +1668,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             }
           </div>
 
-          <button type="button" class="chat-scroll-down ${showScrollDownBtn ? 'visible' : ''}" id="chat-scroll-down-btn" title="Вниз" aria-label="Вниз">↓</button>
+          <button type="button" class="chat-scroll-down ${showScrollDownBtn ? 'visible' : ''}" id="chat-scroll-down-btn" title="Вниз" aria-label="Вниз">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
 
           ${
             showMembers && isAnyGroup

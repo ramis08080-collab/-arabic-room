@@ -4836,7 +4836,8 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   .chat-kb-open .chat-composer {
     padding-bottom: 10px !important;
   }
-  .chat-composer .tg-circle-btn {
+  .chat-composer .tg-circle-btn,
+  .chat-scroll-down {
     width: 44px;
     height: 44px;
     background: rgba(255, 255, 255, 0.72);
@@ -4845,6 +4846,10 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
     border: 1px solid rgba(255, 255, 255, 0.68);
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
     color: #111827;
+  }
+  .chat-scroll-down {
+    right: 14px;
+    bottom: 10px;
   }
   .chat-composer .tg-input-pill {
     min-height: 44px;
@@ -4871,7 +4876,8 @@ html[data-theme='dark'] .chat-wp-plain .chat-wallpaper {
   }
   html[data-theme='dark'] .chat-composer .tg-circle-btn,
   html[data-theme='dark'] .chat-composer .tg-input-pill,
-  html[data-theme='dark'] .chat-composer.chat-rec-bar .chat-rec-status {
+  html[data-theme='dark'] .chat-composer.chat-rec-bar .chat-rec-status,
+  html[data-theme='dark'] .chat-scroll-down {
     background: rgba(22, 26, 38, 0.62);
     border-color: rgba(255, 255, 255, 0.18);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
