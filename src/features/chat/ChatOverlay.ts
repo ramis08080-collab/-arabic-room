@@ -4,6 +4,7 @@ import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
 import {
   addPeerGroupMembers,
+  clearChatHistory,
   createFemalePeerGroup,
   createTypingBroadcaster,
   deleteChatMessage,
@@ -450,6 +451,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let multiSelectMode = false;
   let multiSelectedIds = new Set<string>();
   let bulkDeleteConfirmOpen = false;
+  let clearChatConfirmOpen = false;
   let expandedReactions = false;
   const avatarCache = new Map<string, string>();
   const avatarRequested = new Set<string>();
@@ -777,6 +779,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     multiSelectMode = false;
     multiSelectedIds.clear();
     bulkDeleteConfirmOpen = false;
+    clearChatConfirmOpen = false;
     expandedReactions = false;
     replyTo = null;
     editingMsg = null;
@@ -1653,7 +1656,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${
           multiSelectMode
             ? `<div class="chat-topbar tg-select-topbar">
-                 <div style="min-width:72px"></div>
+                 <button type="button" class="tg-select-clear-pill" id="tg-clear-chat-btn">Удалить чат</button>
                  <div class="tg-select-count-pill">Выбрано ${multiSelectedIds.size}</div>
                  <button type="button" class="tg-select-cancel-pill" id="tg-select-cancel">${esc(L.cancel)}</button>
                </div>`
@@ -2061,6 +2064,40 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
                           <span>Выбрать</span>
                         </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })()
+            : ''
+        }
+        ${
+          clearChatConfirmOpen
+            ? (() => {
+                const canClearEveryone = room.kind === 'direct' || room.can_moderate;
+                const clearAllLabel =
+                  room.kind === 'direct'
+                    ? `Удалить у меня и ${room.title}`
+                    : 'Удалить у всех участников';
+                const tone = avatarToneFor(room.peer_id || room.room_id);
+                const hasPhoto = !isAnyGroup && Boolean(room.peer_id && avatarCache.has(room.peer_id));
+                const avHtml = isAnyGroup ? '👥' : avatarHtml(room.peer_id, initials(room.title));
+                return `
+                  <div class="tg-ctx-backdrop" id="chat-clear-backdrop">
+                    <div class="tg-clear-card">
+                      <div class="chat-avatar tg-avatar-lg ${hasPhoto ? 'has-photo' : ''}" style="width:68px;height:68px;font-size:24px;margin:0 auto 14px;background:${tone.bg};color:${tone.fg};border-color:transparent">
+                        ${avHtml}
+                      </div>
+                      <h3 class="tg-clear-title">Очистить историю</h3>
+                      <p class="tg-clear-sub">Вы точно хотите удалить все сообщения в чате ${room.kind === 'direct' ? `с <strong>${esc(room.title)}</strong>` : `«<strong>${esc(room.title)}</strong>»`}?</p>
+                      <div class="tg-clear-actions">
+                        ${
+                          canClearEveryone
+                            ? `<button type="button" class="tg-clear-btn danger" id="chat-clear-all-btn">${esc(clearAllLabel)}</button>`
+                            : ''
+                        }
+                        <button type="button" class="tg-clear-btn danger" id="chat-clear-me-btn">Удалить только у себя</button>
+                        <button type="button" class="tg-clear-btn" id="chat-clear-cancel-btn">${esc(L.cancel)}</button>
                       </div>
                     </div>
                   </div>
@@ -2998,17 +3035,88 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         });
       });
     } else {
+      const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
       overlay.querySelectorAll<HTMLElement>('[data-select-msg]').forEach((el) => {
-        el.addEventListener('click', () => {
-          const mid = el.dataset.selectMsg || null;
-          selectedMsgId = selectedMsgId === mid ? null : mid;
+        const mid = el.dataset.selectMsg || null;
+        if (!mid) return;
+
+        // Long-press (~350ms) on touchscreens (like Telegram) so light tap/scroll never triggers menu
+        let lpTimer: number | null = null;
+        let lpStartX = 0;
+        let lpStartY = 0;
+        let lpTriggered = false;
+
+        const cancelLp = () => {
+          if (lpTimer !== null) {
+            window.clearTimeout(lpTimer);
+            lpTimer = null;
+          }
+        };
+
+        el.addEventListener(
+          'touchstart',
+          (ev) => {
+            if (ev.touches.length !== 1) return;
+            const target = ev.target as HTMLElement | null;
+            if (target?.closest('button, a, audio, input')) return;
+            lpStartX = ev.touches[0].clientX;
+            lpStartY = ev.touches[0].clientY;
+            lpTriggered = false;
+            cancelLp();
+            lpTimer = window.setTimeout(() => {
+              lpTimer = null;
+              lpTriggered = true;
+              try {
+                if (navigator.vibrate) navigator.vibrate(14);
+              } catch {
+                // ignore
+              }
+              selectedMsgId = mid;
+              expandedReactions = false;
+              render();
+            }, 350);
+          },
+          { passive: true }
+        );
+
+        el.addEventListener(
+          'touchmove',
+          (ev) => {
+            if (lpTimer === null || ev.touches.length !== 1) return;
+            const dx = Math.abs(ev.touches[0].clientX - lpStartX);
+            const dy = Math.abs(ev.touches[0].clientY - lpStartY);
+            if (dx > 10 || dy > 10) cancelLp();
+          },
+          { passive: true }
+        );
+
+        el.addEventListener('touchend', cancelLp, { passive: true });
+        el.addEventListener('touchcancel', cancelLp, { passive: true });
+
+        el.addEventListener('contextmenu', (ev) => {
+          ev.preventDefault();
+          selectedMsgId = mid;
           expandedReactions = false;
           render();
         });
+
+        el.addEventListener('click', (ev) => {
+          if (lpTriggered) {
+            ev.preventDefault();
+            lpTriggered = false;
+            return;
+          }
+          // On desktop (mouse), allow click to open menu; on phones, only long-press opens it
+          if (!isTouchDevice) {
+            selectedMsgId = selectedMsgId === mid ? null : mid;
+            expandedReactions = false;
+            render();
+          }
+        });
+
         el.addEventListener('dblclick', (ev) => {
           ev.stopPropagation();
-          const mid = el.dataset.selectMsg;
-          if (mid) triggerReplyFor(mid);
+          triggerReplyFor(mid);
         });
       });
     }
@@ -3044,7 +3152,56 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       multiSelectMode = false;
       multiSelectedIds.clear();
       bulkDeleteConfirmOpen = false;
+      clearChatConfirmOpen = false;
       render();
+    });
+
+    overlay.querySelector('#tg-clear-chat-btn')?.addEventListener('click', () => {
+      clearChatConfirmOpen = true;
+      render();
+    });
+
+    overlay.querySelector('#chat-clear-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === ev.currentTarget) {
+        clearChatConfirmOpen = false;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-clear-cancel-btn')?.addEventListener('click', () => {
+      clearChatConfirmOpen = false;
+      render();
+    });
+    overlay.querySelector('#chat-clear-me-btn')?.addEventListener('click', async () => {
+      const room = getActiveRoom();
+      if (!room) return;
+      clearChatConfirmOpen = false;
+      multiSelectMode = false;
+      multiSelectedIds.clear();
+      try {
+        await clearChatHistory(room.room_id, false);
+        messages = [];
+        render();
+        void loadRooms(true);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-clear-all-btn')?.addEventListener('click', async () => {
+      const room = getActiveRoom();
+      if (!room) return;
+      clearChatConfirmOpen = false;
+      multiSelectMode = false;
+      multiSelectedIds.clear();
+      try {
+        await clearChatHistory(room.room_id, true);
+        messages = [];
+        render();
+        void loadRooms(true);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
     });
 
     overlay.querySelector('#tg-bulk-delete-btn')?.addEventListener('click', () => {

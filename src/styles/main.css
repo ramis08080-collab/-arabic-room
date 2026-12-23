@@ -6279,18 +6279,20 @@ html[data-theme='dark'] .tg-ctx-sep {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
+.tg-select-clear-pill,
 .tg-select-count-pill,
 .tg-select-cancel-pill {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 14px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
   background: rgba(255, 255, 255, 0.78);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
   backdrop-filter: blur(26px) saturate(190%);
@@ -6298,9 +6300,11 @@ html[data-theme='dark'] .tg-ctx-sep {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   color: #111827;
 }
+.tg-select-clear-pill,
 .tg-select-cancel-pill {
   cursor: pointer;
 }
+html[data-theme='dark'] .tg-select-clear-pill,
 html[data-theme='dark'] .tg-select-count-pill,
 html[data-theme='dark'] .tg-select-cancel-pill {
   background: rgba(22, 26, 38, 0.68);
@@ -6311,14 +6315,98 @@ html[data-theme='dark'] .tg-select-cancel-pill {
 
 .chat-msg-row.select-mode {
   position: relative;
+  width: 100%;
+  max-width: 100% !important;
+  align-self: stretch !important;
   padding-left: 38px;
+  box-sizing: border-box;
   cursor: pointer;
   user-select: none;
   border-radius: 14px;
   transition: background 0.14s ease;
 }
+.chat-msg-row.select-mode .chat-msg-line {
+  width: 100%;
+}
+.chat-msg-row.select-mode.mine .chat-msg-line {
+  justify-content: flex-end;
+}
+.chat-msg-row.select-mode .chat-msg-col {
+  max-width: 86%;
+}
 .chat-msg-row.select-mode.is-multi-checked {
   background: rgba(0, 122, 255, 0.12);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .chat-bubble {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Telegram iOS 26 Liquid Glass "Clear Chat History" modal */
+.tg-clear-card {
+  width: min(312px, 100%);
+  padding: 24px 18px 18px;
+  border-radius: 28px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  color: #111827;
+  animation: tgCtxPop 0.18s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+}
+html[data-theme='dark'] .tg-clear-card {
+  background: rgba(26, 31, 46, 0.86);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+.tg-clear-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.tg-clear-sub {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.82;
+}
+.tg-clear-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tg-clear-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: #111827;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+.tg-clear-btn:active {
+  transform: scale(0.98);
+}
+.tg-clear-btn.danger {
+  color: #ff3b30;
+}
+html[data-theme='dark'] .tg-clear-btn {
+  background: rgba(255, 255, 255, 0.11);
+  color: #f8fafc;
+}
+html[data-theme='dark'] .tg-clear-btn.danger {
+  color: #ff5c52;
 }
 
 .tg-select-circle {
