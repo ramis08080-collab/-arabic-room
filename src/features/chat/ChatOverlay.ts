@@ -142,8 +142,40 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   document.body.appendChild(overlay);
-  const prevOverflow = document.body.style.overflow;
+
+  // Fully isolate underlying #app so iOS keyboard / rubber-band can never scroll or peek through
+  const appEl = document.getElementById('app');
+  const prevScrollY = window.scrollY || window.pageYOffset || 0;
+  const prevAppDisplay = appEl ? appEl.style.display : '';
+  const prevHtmlOverflow = document.documentElement.style.overflow;
+  const prevBodyOverflow = document.body.style.overflow;
+  const prevBodyPosition = document.body.style.position;
+  const prevBodyInset = document.body.style.inset;
+  const prevBodyWidth = document.body.style.width;
+  const prevBodyHeight = document.body.style.height;
+
+  if (appEl) appEl.style.display = 'none';
+  document.documentElement.style.overflow = 'hidden';
   document.body.style.overflow = 'hidden';
+  document.body.style.position = 'fixed';
+  document.body.style.inset = '0';
+  document.body.style.width = '100%';
+  document.body.style.height = '100%';
+  window.scrollTo(0, 0);
+
+  const syncVisualViewport = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    overlay.style.height = `${Math.round(vv.height)}px`;
+    overlay.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
+    overlay.style.bottom = 'auto';
+    if (window.scrollY !== 0 || window.scrollX !== 0) {
+      window.scrollTo(0, 0);
+    }
+  };
+  syncVisualViewport();
+  window.visualViewport?.addEventListener('resize', syncVisualViewport);
+  window.visualViewport?.addEventListener('scroll', syncVisualViewport);
 
   let rooms: ChatRoom[] = [];
   let contacts: ChatContact[] = [];
@@ -1517,8 +1549,17 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     teardownTyping();
     unsubRealtime();
     window.removeEventListener('keydown', onKeyDown);
-    document.body.style.overflow = prevOverflow;
+    window.visualViewport?.removeEventListener('resize', syncVisualViewport);
+    window.visualViewport?.removeEventListener('scroll', syncVisualViewport);
     overlay.remove();
+    document.documentElement.style.overflow = prevHtmlOverflow;
+    document.body.style.overflow = prevBodyOverflow;
+    document.body.style.position = prevBodyPosition;
+    document.body.style.inset = prevBodyInset;
+    document.body.style.width = prevBodyWidth;
+    document.body.style.height = prevBodyHeight;
+    if (appEl) appEl.style.display = prevAppDisplay;
+    window.scrollTo(0, prevScrollY);
   };
 
   render();
