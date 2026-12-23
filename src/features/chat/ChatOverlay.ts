@@ -838,7 +838,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         <div class="chat-topbar tg-list-topbar">
           <div style="min-width:44px;display:flex;align-items:center">
             ${
-              canCreatePeerGroup && !isSettingsTab
+              isSettingsTab || isContactsTab
+                ? `<button type="button" class="chat-icon-btn" id="chat-subtab-back" title="${esc(L.back)}" aria-label="${esc(L.back)}">←</button>`
+                : canCreatePeerGroup
                 ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">+ Гр.</button>`
                 : ''
             }
@@ -1772,6 +1774,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         roomFilter = (btn.dataset.chatFilter as RoomFilter) || 'all';
         render();
       });
+    });
+
+    // Back arrow from Settings / Contacts sub-tabs to Chats list
+    overlay.querySelector('#chat-subtab-back')?.addEventListener('click', () => {
+      standaloneTab = 'chats';
+      showContacts = false;
+      searchQuery = '';
+      render();
     });
 
     // Standalone floating bottom dock tabs (Contacts / Chats / Settings)
