@@ -193,6 +193,18 @@ function playOutgoingWhoosh(enabled: boolean): void {
   }
 }
 
+function isCallLogMessage(body: string | null | undefined): boolean {
+  if (!body) return false;
+  return (
+    body === '📞 Пропущенный звонок' ||
+    body === '📹 Пропущенный видеозвонок' ||
+    body === '📞 Звонок отклонён' ||
+    body === '📹 Видеозвонок отклонён' ||
+    body.startsWith('📞 Звонок · ') ||
+    body.startsWith('📹 Видеозвонок · ')
+  );
+}
+
 function formatCallMessageBody(rawBody: string, isMine: boolean): string {
   if (rawBody === '📞 Пропущенный звонок') {
     return isMine ? '📞 Отменённый звонок' : '📞 Пропущенный звонок';
@@ -2101,6 +2113,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                 const sm = messages.find((x) => x.id === selectedMsgId);
                 if (!sm) return '';
                 const smIsMine = sm.sender_id === opts.userId;
+                const smIsCallLog = isCallLogMessage(sm.body);
                 const smPreview = sm.body
                   ? formatCallMessageBody(sm.body, smIsMine)
                   : sm.voice_url
@@ -2130,7 +2143,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       }
                       <div class="tg-ctx-menu">
                         ${
-                          smIsMine && sm.is_read
+                          !smIsCallLog && smIsMine && sm.is_read
                             ? `<div class="tg-ctx-read-row"><span>✓✓</span><span>Прочитано</span></div>`
                             : ''
                         }
@@ -2139,7 +2152,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                           <span>${esc(L.reply)}</span>
                         </button>
                         ${
-                          sm.body
+                          !smIsCallLog && sm.body
                             ? `<button type="button" class="tg-ctx-item" data-copy-msg="${sm.id}">
                                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                                  <span>${esc(L.copyText)}</span>
@@ -2147,7 +2160,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             : ''
                         }
                         ${
-                          smIsMine && sm.body
+                          !smIsCallLog && smIsMine && sm.body
                             ? `<button type="button" class="tg-ctx-item" data-edit-msg="${sm.id}">
                                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                                  <span>${esc(L.edit)}</span>
@@ -2155,7 +2168,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             : ''
                         }
                         ${
-                          room.can_moderate
+                          !smIsCallLog && room.can_moderate
                             ? `<button type="button" class="tg-ctx-item" data-pin-msg="${sm.id}">
                                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
                                  <span>${esc(L.pin)}</span>
@@ -2166,11 +2179,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                           <span>${esc(L.deleteMsg)}</span>
                         </button>
-                        <div class="tg-ctx-sep"></div>
-                        <button type="button" class="tg-ctx-item" data-start-select="${sm.id}">
-                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
-                          <span>Выбрать</span>
-                        </button>
+                        ${
+                          !smIsCallLog
+                            ? `<div class="tg-ctx-sep"></div>
+                               <button type="button" class="tg-ctx-item" data-start-select="${sm.id}">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
+                                 <span>Выбрать</span>
+                               </button>`
+                            : ''
+                        }
                       </div>
                     </div>
                   </div>
