@@ -13,8 +13,14 @@ import { esc } from '../../ui/helpers';
 import { ICON_LOCK } from '../../ui/navIcons';
 import { settingsManager } from '../settings/SettingsManager';
 import {
+  fetchTeacherGroups,
+  sendTeacherAnnouncement,
+  type StudyGroup
+} from '../teacher/teacherApi';
+import {
   applyRecommendedLevel,
   createCustomExam,
+  deleteCustomExam,
   evaluatePlacementDiagnostic,
   fetchExamQuestions,
   fetchExamsAndAttempts,
@@ -55,6 +61,16 @@ export class ExamsView {
 
     try {
       let { exams, attempts, levels } = await fetchExamsAndAttempts(opts.studentId);
+      const isTeacherOrAdmin = opts.profile?.role === 'admin' || opts.profile?.role === 'teacher';
+      let teacherGroups: StudyGroup[] = [];
+      if (isTeacherOrAdmin && opts.studentId) {
+        try {
+          const gs = await fetchTeacherGroups(opts.studentId, opts.profile?.role === 'admin');
+          teacherGroups = gs.filter((g) => !g.archived_at);
+        } catch {
+          teacherGroups = [];
+        }
+      }
 
       const reloadAll = async (): Promise<void> => {
         await opts.onProfileUpdated();
@@ -345,6 +361,59 @@ export class ExamsView {
           this.scopeFilter === 'all' ? regularExams : regularExams.filter((e) => e.scope === this.scopeFilter);
 
         const canAuthor = opts.profile?.role === 'admin' || opts.profile?.role === 'teacher';
+        const sortedLevels = [...levels].sort((a, b) => a.number - b.number);
+        const levelNumById = new Map(sortedLevels.map((lv) => [lv.id, lv.number]));
+        const allModules = [...(opts.overview?.modules ?? [])]
+          .filter((m) => m.status === 'published')
+          .sort((a, b) => {
+            const la = levelNumById.get(a.level_id) ?? 99;
+            const lb = levelNumById.get(b.level_id) ?? 99;
+            return la !== lb ? la - lb : (a.sort ?? a.number) - (b.sort ?? b.number);
+          });
+        const modById = new Map(allModules.map((m) => [m.id, m]));
+        const allChapters = [...(opts.overview?.chapters ?? [])]
+          .filter((c) => c.status === 'published')
+          .sort((a, b) => {
+            const ma = modById.get(a.module_id);
+            const mb = modById.get(b.module_id);
+            const la = ma ? (levelNumById.get(ma.level_id) ?? 99) : 99;
+            const lb = mb ? (levelNumById.get(mb.level_id) ?? 99) : 99;
+            if (la !== lb) return la - lb;
+            const msA = ma ? (ma.sort ?? ma.number) : 99;
+            const msB = mb ? (mb.sort ?? mb.number) : 99;
+            if (msA !== msB) return msA - msB;
+            return (a.sort ?? a.number) - (b.sort ?? b.number);
+          });
+
+        const buildModuleOptions = (lvId: number | null): string => {
+          const list = lvId ? allModules.filter((m) => m.level_id === lvId) : allModules;
+          return [
+            `<option value="">Все модули</option>`,
+            ...list.map((m) => {
+              const lvNum = levelNumById.get(m.level_id);
+              const prefix = !lvId && lvNum !== undefined ? `L${lvNum} · ` : '';
+              return `<option value="${m.id}">${esc(prefix + m.title)}</option>`;
+            })
+          ].join('');
+        };
+
+        const buildChapterOptions = (lvId: number | null, modId: number | null): string => {
+          const list = allChapters.filter((c) => {
+            const m = modById.get(c.module_id);
+            if (modId && c.module_id !== modId) return false;
+            if (lvId && m?.level_id !== lvId) return false;
+            return true;
+          });
+          return [
+            `<option value="">Все главы выбранного уровня/модуля</option>`,
+            ...list.map((c) => {
+              const m = modById.get(c.module_id);
+              const lvNum = m ? levelNumById.get(m.level_id) : undefined;
+              const prefix = !lvId && lvNum !== undefined ? `L${lvNum} · ` : '';
+              return `<option value="${c.id}">${esc(prefix + c.title)}</option>`;
+            })
+          ].join('');
+        };
 
         const focusedExam = opts.focusExamId ? regularExams.find((e) => e.id === opts.focusExamId) : undefined;
         const focusedGate = focusedExam
@@ -408,26 +477,31 @@ export class ExamsView {
                   <div class="field">
                     <label class="small">Вид экзамена</label>
                     <select name="scope" class="admin-select">
-                      <option value="chapter">Экзамен после главы (chapter)</option>
-                      <option value="module">Экзамен после модуля (module)</option>
-                      <option value="level">Итоговый экзамен уровня (level)</option>
-                      <option value="group_custom">Авторский экзамен преподавателя (group_custom)</option>
+                      <option value="group_custom" selected>Авторский экзамен преподавателя</option>
+                      <option value="chapter">Экзамен после главы</option>
+                      <option value="module">Экзамен после модуля</option>
+                      <option value="level">Итоговый экзамен уровня</option>
                     </select>
                   </div>
                   <div class="field">
                     <label class="small">Привязка к уровню</label>
-                    <select name="level_id" class="admin-select">
+                    <select name="level_id" id="ex-create-level" class="admin-select">
                       <option value="">Любой уровень</option>
-                      ${levels.map((lv) => `<option value="${lv.id}">${esc(lv.title)}</option>`).join('')}
+                      ${sortedLevels.map((lv) => `<option value="${lv.id}">${esc(lv.title)}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="grid" style="margin-top:0">
+                  <div class="field">
+                    <label class="small">Привязка к модулю (необязательно)</label>
+                    <select name="module_id" id="ex-create-module" class="admin-select">
+                      ${buildModuleOptions(null)}
                     </select>
                   </div>
                   <div class="field">
                     <label class="small">Привязка к главе (необязательно)</label>
-                    <select name="chapter_id" class="admin-select">
-                      <option value="">Все главы выбранного уровня</option>
-                      ${(opts.overview?.chapters ?? [])
-                        .map((c) => `<option value="${c.id}">${esc(c.title)}</option>`)
-                        .join('')}
+                    <select name="chapter_id" id="ex-create-chapter" class="admin-select">
+                      ${buildChapterOptions(null, null)}
                     </select>
                   </div>
                 </div>
@@ -449,6 +523,21 @@ export class ExamsView {
                     <input name="pass_pct" type="number" min="50" max="100" value="80" required />
                   </div>
                 </div>
+                ${
+                  teacherGroups.length > 0
+                    ? `
+                  <div class="grid" style="margin-top:0;align-items:end">
+                    <div class="field">
+                      <label class="small">Уведомить учебную группу (необязательно)</label>
+                      <select name="notify_group_id" class="admin-select">
+                        <option value="">Не отправлять уведомление</option>
+                        ${teacherGroups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                `
+                    : ''
+                }
                 <button type="submit" class="btn sm">Опубликовать экзамен</button>
               </form>
             </details>
@@ -471,15 +560,22 @@ export class ExamsView {
                     <div>
                       <div class="row" style="justify-content:space-between">
                         <span class="badge">${esc(scopeLabel(ex.scope))}</span>
-                        ${
-                          !gate.unlocked
-                            ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
-                            : isPassed
-                              ? `<span class="badge ok">${esc(t('ex_passed_badge'))}${bestScore > 0 ? ` · ${bestScore}%` : ''}</span>`
-                              : myAtts.length > 0
-                                ? `<span class="badge warn">${esc(t('ex_best_badge'))}: ${bestScore}%</span>`
-                                : ''
-                        }
+                        <div class="row" style="gap:6px">
+                          ${
+                            !gate.unlocked
+                              ? `<span class="badge lock-badge">${ICON_LOCK} <span>${esc(t('home_in_order'))}</span></span>`
+                              : isPassed
+                                ? `<span class="badge ok">${esc(t('ex_passed_badge'))}${bestScore > 0 ? ` · ${bestScore}%` : ''}</span>`
+                                : myAtts.length > 0
+                                  ? `<span class="badge warn">${esc(t('ex_best_badge'))}: ${bestScore}%</span>`
+                                  : ''
+                          }
+                          ${
+                            canAuthor && ex.scope === 'group_custom'
+                              ? `<button type="button" class="btn outline sm" style="padding:2px 8px" title="Удалить авторский экзамен" data-del-exam="${esc(ex.id)}" data-del-exam-title="${esc(ex.title)}">🗑</button>`
+                              : ''
+                          }
+                        </div>
                       </div>
                       <h3 style="margin:10px 0 6px">${esc(ex.title)}</h3>
                       <p class="small muted" style="margin:0 0 12px">
@@ -586,19 +682,60 @@ export class ExamsView {
           });
         });
 
+        const exLvSel = container.querySelector<HTMLSelectElement>('#ex-create-level');
+        const exModSel = container.querySelector<HTMLSelectElement>('#ex-create-module');
+        const exChSel = container.querySelector<HTMLSelectElement>('#ex-create-chapter');
+
+        exLvSel?.addEventListener('change', () => {
+          const lvId = Number(exLvSel.value) || null;
+          if (exModSel) exModSel.innerHTML = buildModuleOptions(lvId);
+          if (exChSel) exChSel.innerHTML = buildChapterOptions(lvId, null);
+        });
+
+        exModSel?.addEventListener('change', () => {
+          const lvId = Number(exLvSel?.value || 0) || null;
+          const modId = Number(exModSel.value) || null;
+          if (exChSel) exChSel.innerHTML = buildChapterOptions(lvId, modId);
+        });
+
+        container.querySelectorAll<HTMLElement>('[data-del-exam]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const eid = btn.dataset.delExam || '';
+            const etitle = btn.dataset.delExamTitle || 'экзамен';
+            if (!eid) return;
+            if (!window.confirm(`Удалить авторский экзамен «${etitle}»?`)) return;
+            try {
+              await deleteCustomExam(eid);
+              this.flash = `Экзамен «${etitle}» удалён.`;
+              await reloadAll();
+            } catch (err) {
+              this.flash = `Ошибка удаления экзамена: ${(err as Error).message}`;
+              drawHub();
+            }
+          });
+        });
+
         container.querySelector<HTMLFormElement>('#form-create-exam')?.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           const fd = new FormData(ev.currentTarget as HTMLFormElement);
           try {
             const chId = fd.get('chapter_id') ? Number(fd.get('chapter_id')) : null;
-            let modId: number | null = null;
+            let modId: number | null = fd.get('module_id') ? Number(fd.get('module_id')) : null;
+            let lvId: number | null = fd.get('level_id') ? Number(fd.get('level_id')) : null;
             if (chId && opts.overview) {
-              modId = opts.overview.chapters.find((c) => c.id === chId)?.module_id ?? null;
+              const chObj = opts.overview.chapters.find((c) => c.id === chId);
+              if (chObj) modId = chObj.module_id;
             }
+            if (modId && !lvId && opts.overview) {
+              const modObj = opts.overview.modules.find((m) => m.id === modId);
+              if (modObj) lvId = modObj.level_id;
+            }
+            const examTitle = String(fd.get('title') || '').trim();
+            const notifyGroupId = String(fd.get('notify_group_id') || '').trim();
             await createCustomExam({
               scope: String(fd.get('scope') || 'group_custom') as ExamScope,
-              title: String(fd.get('title') || '').trim(),
-              level_id: fd.get('level_id') ? Number(fd.get('level_id')) : null,
+              title: examTitle,
+              level_id: lvId,
               module_id: modId,
               chapter_id: chId,
               question_count: Number(fd.get('question_count') || 10),
@@ -607,7 +744,21 @@ export class ExamsView {
               status: 'published',
               created_by: opts.studentId
             });
-            this.flash = '✓ Новый экзамен создан и опубликован!';
+            if (notifyGroupId) {
+              try {
+                await sendTeacherAnnouncement({
+                  title: `Новый экзамен: ${examTitle}`,
+                  body: `Преподаватель открыл экзамен «${examTitle}». Перейдите во вкладку «Экзамен», чтобы пройти его.`,
+                  audience: 'group',
+                  audienceRef: notifyGroupId
+                });
+              } catch {
+                // ignore notification failure so exam creation still succeeds
+              }
+            }
+            this.flash = notifyGroupId
+              ? '✓ Новый экзамен опубликован и уведомление отправлено группе!'
+              : '✓ Новый экзамен создан и опубликован!';
             await reloadAll();
           } catch (err) {
             this.flash = `Ошибка создания экзамена: ${(err as Error).message}`;

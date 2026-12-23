@@ -202,20 +202,30 @@ export async function createCustomExam(input: {
   pass_pct: number;
   status: 'draft' | 'published';
   created_by: string | null;
-}): Promise<void> {
-  const { error } = await sb.from('exams').insert({
-    scope: input.scope,
-    title: input.title,
-    level_id: input.level_id,
-    module_id: input.module_id,
-    chapter_id: input.chapter_id,
-    config: { question_count: input.question_count },
-    time_limit_min: input.time_limit_min,
-    pass_pct: input.pass_pct,
-    status: input.status,
-    created_by: input.created_by,
-    show_results: true
-  });
+}): Promise<string | null> {
+  const { data, error } = await sb
+    .from('exams')
+    .insert({
+      scope: input.scope,
+      title: input.title,
+      level_id: input.level_id,
+      module_id: input.module_id,
+      chapter_id: input.chapter_id,
+      config: { question_count: input.question_count },
+      time_limit_min: input.time_limit_min,
+      pass_pct: input.pass_pct,
+      status: input.status,
+      created_by: input.created_by,
+      show_results: true
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return (data as { id?: string } | null)?.id ?? null;
+}
+
+export async function deleteCustomExam(examId: string): Promise<void> {
+  const { error } = await sb.from('exams').delete().eq('id', examId);
   if (error) throw error;
 }
 
