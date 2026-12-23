@@ -979,7 +979,7 @@ export class TeacherView {
             </div>
 
             <div class="grid" style="margin-top:0">
-              <div class="field">
+              <div class="field" id="hw-qcount-field" style="display:none">
                 <label class="small">Кол-во вопросов (для теста)</label>
                 <input name="question_count" type="number" min="3" max="30" value="8" />
               </div>
@@ -1022,7 +1022,7 @@ export class TeacherView {
               <textarea name="instructions" rows="2" class="admin-textarea" placeholder="Опишите, что нужно сделать (например: перепишите слова с огласовками 3 раза и составьте 3 именных предложения)..."></textarea>
             </div>
 
-            <div class="field">
+            <div class="field" id="hw-ref-field">
               <label class="small">Эталонный ответ / ключ самопроверки (откроется ученику только после сдачи письменной работы)</label>
               <textarea name="ref_body" rows="2" class="admin-textarea" placeholder="Необязательно: правильный образец текста для сверки после отправки..."></textarea>
             </div>
@@ -1188,6 +1188,17 @@ export class TeacherView {
       });
       updateLessonsSummary();
     });
+
+    const hwTypeSel = slot.querySelector<HTMLSelectElement>('#hw-type-select');
+    const hwQCountField = slot.querySelector<HTMLElement>('#hw-qcount-field');
+    const hwRefField = slot.querySelector<HTMLElement>('#hw-ref-field');
+    const syncHwFormatFields = (): void => {
+      const isWritten = (hwTypeSel?.value || 'written') === 'written';
+      if (hwQCountField) hwQCountField.style.display = isWritten ? 'none' : '';
+      if (hwRefField) hwRefField.style.display = isWritten ? '' : 'none';
+    };
+    syncHwFormatFields();
+    hwTypeSel?.addEventListener('change', syncHwFormatFields);
 
     slot.querySelector('#hw-target-groups-all')?.addEventListener('click', () => {
       const cbs = Array.from(slot.querySelectorAll<HTMLInputElement>('.hw-target-group-cb'));
