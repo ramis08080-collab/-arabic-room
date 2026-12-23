@@ -195,6 +195,23 @@ export async function removeStudentFromGroup(groupId: string, studentId: string)
   if (error) throw error;
 }
 
+export async function setStudentLevel(studentId: string, levelId: number): Promise<void> {
+  const { error } = await sb.rpc('teacher_set_student_level', {
+    p_student_id: studentId,
+    p_level_id: levelId
+  });
+  if (error) throw error;
+}
+
+export async function setGroupStudentsLevel(groupId: string, levelId: number): Promise<number> {
+  const { data, error } = await sb.rpc('teacher_set_group_students_level', {
+    p_group_id: groupId,
+    p_level_id: levelId
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function fetchGroupGradebook(groupId: string): Promise<GradebookStudentRow[]> {
   const { data, error } = await sb.rpc('get_group_gradebook', { p_group_id: groupId });
   if (error) throw error;

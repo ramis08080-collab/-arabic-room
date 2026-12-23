@@ -37,6 +37,7 @@ export interface ExamsViewOptions {
   harakatMode: HarakatMode;
   onRequireSignIn: () => void;
   onProfileUpdated: () => Promise<void> | void;
+  onPlacementApplied?: (levelId: number | null, levelTitle: string) => void;
 }
 
 export class ExamsView {
@@ -222,18 +223,25 @@ export class ExamsView {
               recordLocalPlacementLevelNumber(diag.recommendedLevelNumber);
               await applyRecommendedLevel(diag.recommendedLevelNumber);
               this.activeExam = null;
-              this.flash = `${t('ex_diag_applied')}: ${
-                recLv ? recLv.title : `L${diag.recommendedLevelNumber}`
-              }!`;
+              const lvTitle = recLv ? recLv.title : `L${diag.recommendedLevelNumber}`;
+              await opts.onProfileUpdated();
+              if (opts.onPlacementApplied) {
+                opts.onPlacementApplied(recLv?.id ?? null, lvTitle);
+                return;
+              }
+              this.flash = `${t('ex_diag_applied')}: ${lvTitle}!`;
               await reloadAll();
             });
 
             diagCard.querySelector('#exam-guest-apply-level')?.addEventListener('click', async () => {
               recordLocalPlacementLevelNumber(diag.recommendedLevelNumber);
               this.activeExam = null;
-              this.flash = `${t('ex_diag_guest_applied')}: ${
-                recLv ? recLv.title : `L${diag.recommendedLevelNumber}`
-              }!`;
+              const lvTitle = recLv ? recLv.title : `L${diag.recommendedLevelNumber}`;
+              if (opts.onPlacementApplied) {
+                opts.onPlacementApplied(recLv?.id ?? null, lvTitle);
+                return;
+              }
+              this.flash = `${t('ex_diag_guest_applied')}: ${lvTitle}!`;
               await reloadAll();
             });
 

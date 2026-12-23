@@ -887,6 +887,14 @@ function render(): void {
       onRequireSignIn: () => navigateToTab('profile'),
       onProfileUpdated: async () => {
         await refreshProgressionAndProfile();
+      },
+      onPlacementApplied: (levelId, levelTitle) => {
+        if (levelId) {
+          state.selectedLevelId = levelId;
+          state.activeModuleId = null;
+        }
+        state.flash = `${uiText(settingsManager.prefs.lang, 'ex_diag_applied')}: ${levelTitle}!`;
+        navigateToTab('study');
       }
     });
   } else if (state.tab === 'live') {

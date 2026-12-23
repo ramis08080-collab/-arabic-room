@@ -187,7 +187,11 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
       return false;
     }
   })();
-  const showPlacementBtn = !p?.placement_completed_at && !localPlacementDone;
+  const showPlacementBtn =
+    !p?.placement_completed_at &&
+    !localPlacementDone &&
+    p?.study_mode !== 'group' &&
+    completedIds.size === 0;
 
   // Рекомендация по следующему действию
   let recLabel = 'Следующий шаг';

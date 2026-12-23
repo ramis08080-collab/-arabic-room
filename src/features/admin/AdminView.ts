@@ -13,6 +13,7 @@ import type {
   UserRole
 } from '../../domain/types';
 import { esc, ICON_VOLUME, posLabel } from '../../ui/helpers';
+import { setStudentLevel } from '../teacher/teacherApi';
 import {
   bumpLessonVersion,
   commitBulkImport,
@@ -161,7 +162,7 @@ export class AdminView {
         } else if (this.tab === 'import') {
           this.renderImportTab(slot, freshTree.lessons, opts, drawShell);
         } else if (this.tab === 'stats') {
-          await this.renderStatsTab(slot, opts.profile?.id || '', drawShell);
+          await this.renderStatsTab(slot, opts.profile?.id || '', freshTree.levels, drawShell);
         }
       };
 
@@ -1766,9 +1767,13 @@ export class AdminView {
   private async renderStatsTab(
     slot: HTMLElement,
     currentAdminId: string,
+    allLevels: Array<{ id: number; number: number; title: string; status: string }>,
     redraw: () => Promise<void>
   ): Promise<void> {
     const { profiles, counts } = await fetchAdminStatsAndUsers();
+    const pubLevels = allLevels
+      .filter((lv) => lv.status === 'published')
+      .sort((a, b) => a.number - b.number);
 
     slot.innerHTML = `
       <div class="grid" style="margin-top:0;margin-bottom:18px">
@@ -1800,13 +1805,23 @@ export class AdminView {
                 <b>${esc(u.full_name || 'Без имени')}</b>
                 <div class="small muted">ID: ${esc(u.id.slice(0, 8))}… · XP: ${u.xp} · Серия: ${u.streak} дн.</div>
               </div>
-              <select class="admin-select" data-role-user="${esc(u.id)}" style="width:auto" ${
-                u.id === currentAdminId ? 'disabled title="Нельзя снять роль администратора с самого себя"' : ''
-              }>
-                <option value="student" ${u.role === 'student' ? 'selected' : ''}>Ученик (student)</option>
-                <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Преподаватель (teacher)</option>
-                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор (admin)</option>
-              </select>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <select class="admin-select" data-level-user="${esc(u.id)}" data-level-uname="${esc(u.full_name || 'Ученик')}" style="width:auto">
+                  ${pubLevels
+                    .map(
+                      (lv) =>
+                        `<option value="${lv.id}" ${lv.id === u.current_level_id ? 'selected' : ''}>${esc(lv.title)}</option>`
+                    )
+                    .join('')}
+                </select>
+                <select class="admin-select" data-role-user="${esc(u.id)}" style="width:auto" ${
+                  u.id === currentAdminId ? 'disabled title="Нельзя снять роль администратора с самого себя"' : ''
+                }>
+                  <option value="student" ${u.role === 'student' ? 'selected' : ''}>Ученик (student)</option>
+                  <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Преподаватель (teacher)</option>
+                  <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор (admin)</option>
+                </select>
+              </div>
             </div>
           `
             )
@@ -1814,6 +1829,27 @@ export class AdminView {
         </div>
       </section>
     `;
+
+    slot.querySelectorAll<HTMLSelectElement>('[data-level-user]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const uid = sel.dataset.levelUser || '';
+        const uname = sel.dataset.levelUname || 'Ученик';
+        const levelId = Number(sel.value || 0);
+        const lvTitle = pubLevels.find((l) => l.id === levelId)?.title || 'выбранный уровень';
+        if (!uid || !levelId) return;
+        if (!window.confirm(`Перевести пользователя «${uname}» на «${lvTitle}»?`)) {
+          redraw();
+          return;
+        }
+        try {
+          await setStudentLevel(uid, levelId);
+          this.flash = `✓ Пользователь «${uname}» переведён на «${lvTitle}».`;
+        } catch (err) {
+          this.flash = `Ошибка изменения уровня: ${(err as Error).message}`;
+        }
+        redraw();
+      });
+    });
 
     slot.querySelectorAll<HTMLSelectElement>('[data-role-user]').forEach((sel) => {
       sel.addEventListener('change', async () => {

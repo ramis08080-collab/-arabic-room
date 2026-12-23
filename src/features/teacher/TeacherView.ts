@@ -19,6 +19,8 @@ import {
   reviewWrittenHomework,
   sectionLabel,
   sendTeacherAnnouncement,
+  setGroupStudentsLevel,
+  setStudentLevel,
   updateQuizSubmissionComment,
   updateStudyGroup,
   type GradebookStudentRow,
@@ -204,7 +206,7 @@ export class TeacherView {
       if (this.subTab === 'groups') {
         this.renderGroupsTab(subSlot, groups, levels, opts.userId, reload);
       } else if (this.subTab === 'gradebook') {
-        this.renderGradebookTab(subSlot, groups, currentGroup, gradebook, reload);
+        this.renderGradebookTab(subSlot, groups, currentGroup, levels, gradebook, reload);
       } else if (this.subTab === 'homework') {
         this.renderHomeworkTab(
           subSlot,
@@ -428,9 +430,13 @@ export class TeacherView {
     slot: HTMLElement,
     groups: StudyGroup[],
     currentGroup: StudyGroup | null,
+    allLevels: CurriculumOverview['levels'],
     gradebook: GradebookStudentRow[],
     reload: () => Promise<void>
   ): void {
+    const pubLevels = allLevels
+      .filter((lv) => lv.status === 'published')
+      .sort((a, b) => a.number - b.number);
     if (!groups.length) {
       slot.innerHTML = `<div class="card"><p class="small muted" style="margin:0">Сначала создайте учебную группу во вкладке «Учебные группы».</p></div>`;
       return;
@@ -464,6 +470,24 @@ export class TeacherView {
               : ''
           }
         </div>
+        ${
+          currentGroup && gradebook.length > 0 && pubLevels.length > 0
+            ? `
+          <div class="row" style="gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap">
+            <span class="small muted" style="font-weight:700">Перевести всю группу на уровень:</span>
+            <select id="gb-bulk-level" class="admin-select" style="width:auto">
+              ${pubLevels
+                .map(
+                  (lv) =>
+                    `<option value="${lv.id}" ${lv.id === currentGroup.current_level_id ? 'selected' : ''}>${esc(lv.title)}</option>`
+                )
+                .join('')}
+            </select>
+            <button type="button" class="btn outline sm" id="gb-apply-group-level">Перевести всех (${gradebook.length})</button>
+          </div>
+        `
+            : ''
+        }
       </section>
 
       <div class="grid" style="margin-top:0;margin-bottom:16px">
@@ -514,7 +538,18 @@ export class TeacherView {
                     <b>${esc(st.full_name || 'Ученик')}</b>
                     <div class="small muted">В группе с ${new Date(st.joined_at).toLocaleDateString('ru-RU')}</div>
                   </td>
-                  <td><span class="badge">${esc(st.level_title || 'Уровень 0')}</span></td>
+                  <td>
+                    <select class="admin-select" style="width:auto;min-width:155px;padding:4px 8px;font-size:13px" data-st-level="${st.student_id}" data-st-name="${esc(
+                      st.full_name || 'Ученик'
+                    )}">
+                      ${pubLevels
+                        .map(
+                          (lv) =>
+                            `<option value="${lv.id}" ${lv.id === st.current_level_id ? 'selected' : ''}>${esc(lv.title)}</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </td>
                   <td>
                     <b>${st.lessons_completed}</b> (${st.golden_lessons} ⭐)
                     ${st.avg_lesson_score > 0 ? `<div class="small muted">ср. балл ${st.avg_lesson_score}%</div>` : ''}
@@ -562,6 +597,45 @@ export class TeacherView {
     slot.querySelector<HTMLSelectElement>('#gb-group-select')?.addEventListener('change', (ev) => {
       this.selectedGroupId = (ev.target as HTMLSelectElement).value || null;
       reload();
+    });
+
+    slot.querySelector('#gb-apply-group-level')?.addEventListener('click', async () => {
+      if (!currentGroup) return;
+      const sel = slot.querySelector<HTMLSelectElement>('#gb-bulk-level');
+      const levelId = Number(sel?.value || 0);
+      const lvTitle = pubLevels.find((l) => l.id === levelId)?.title || 'выбранный уровень';
+      if (!levelId) return;
+      if (!window.confirm(`Перевести всех учеников группы «${currentGroup.name}» (${gradebook.length} чел.) на «${lvTitle}»?`)) {
+        return;
+      }
+      try {
+        const cnt = await setGroupStudentsLevel(currentGroup.id, levelId);
+        this.flash = `✓ Группа «${currentGroup.name}» (${cnt} уч.) переведена на «${lvTitle}»!`;
+      } catch (err) {
+        this.flash = `Ошибка перевода группы: ${(err as Error).message}`;
+      }
+      await reload();
+    });
+
+    slot.querySelectorAll<HTMLSelectElement>('[data-st-level]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const sid = sel.dataset.stLevel || '';
+        const sname = sel.dataset.stName || 'Ученик';
+        const levelId = Number(sel.value || 0);
+        const lvTitle = pubLevels.find((l) => l.id === levelId)?.title || 'выбранный уровень';
+        if (!sid || !levelId) return;
+        if (!window.confirm(`Перевести ученика «${sname}» на «${lvTitle}»?`)) {
+          await reload();
+          return;
+        }
+        try {
+          await setStudentLevel(sid, levelId);
+          this.flash = `✓ Ученик «${sname}» переведён на «${lvTitle}»!`;
+        } catch (err) {
+          this.flash = `Ошибка смены уровня: ${(err as Error).message}`;
+        }
+        await reload();
+      });
     });
 
     slot.querySelectorAll<HTMLElement>('[data-dm-student]').forEach((btn) => {
