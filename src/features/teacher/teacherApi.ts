@@ -221,6 +221,19 @@ export async function renameStudent(studentId: string, fullName: string): Promis
   return String(data ?? fullName);
 }
 
+export async function transferStudentGroup(
+  studentId: string,
+  fromGroupId: string,
+  toGroupId: string
+): Promise<void> {
+  const { error } = await sb.rpc('teacher_transfer_student_group', {
+    p_student_id: studentId,
+    p_from_group_id: fromGroupId,
+    p_to_group_id: toGroupId
+  });
+  if (error) throw error;
+}
+
 export async function fetchGroupGradebook(groupId: string): Promise<GradebookStudentRow[]> {
   const { data, error } = await sb.rpc('get_group_gradebook', { p_group_id: groupId });
   if (error) throw error;

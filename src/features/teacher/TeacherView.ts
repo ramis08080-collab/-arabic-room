@@ -22,6 +22,7 @@ import {
   sendTeacherAnnouncement,
   setGroupStudentsLevel,
   setStudentLevel,
+  transferStudentGroup,
   updateQuizSubmissionComment,
   updateStudyGroup,
   type GradebookStudentRow,
@@ -579,6 +580,13 @@ export class TeacherView {
                       <button type="button" class="btn outline sm" title="Изменить имя ученика" data-rename-student="${st.student_id}" data-rename-name="${esc(
                         st.full_name || 'Ученик'
                       )}">✏️</button>
+                      ${
+                        groups.filter((g) => !g.archived_at && g.id !== currentGroup?.id).length > 0
+                          ? `<button type="button" class="btn outline sm" title="Перевести в другую группу" data-transfer-student="${st.student_id}" data-transfer-name="${esc(
+                              st.full_name || 'Ученик'
+                            )}">⇄</button>`
+                          : ''
+                      }
                       <button type="button" class="btn outline sm" title="Написать сообщение" data-dm-student="${st.student_id}" data-dm-name="${esc(
                         st.full_name || 'Ученик'
                       )}">✉️</button>
@@ -658,6 +666,76 @@ export class TeacherView {
           this.flash = `Ошибка изменения имени: ${(err as Error).message}`;
         }
         await reload();
+      });
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-transfer-student]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!currentGroup) return;
+        const sid = btn.dataset.transferStudent || '';
+        const sname = btn.dataset.transferName || 'Ученик';
+        const targetGroups = groups.filter((g) => !g.archived_at && g.id !== currentGroup.id);
+        if (!sid || !targetGroups.length) return;
+
+        document.getElementById('transfer-student-overlay')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'transfer-student-overlay';
+        overlay.className = 'settings-backdrop';
+        overlay.innerHTML = `
+          <div class="settings-modal" style="max-width:440px">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px">
+              <h3 style="margin:0">⇄ Перевести ученика</h3>
+              <button type="button" class="btn outline sm" id="tr-close">✕</button>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">
+              Ученик: <b style="color:var(--ink)">${esc(sname)}</b><br/>
+              Текущая группа: <b style="color:var(--ink)">${esc(currentGroup.name)}</b>
+            </p>
+            <div class="field">
+              <label class="small">Выберите новую группу</label>
+              <select id="tr-target-group" class="admin-select">
+                ${targetGroups
+                  .map(
+                    (g) =>
+                      `<option value="${g.id}">${esc(g.name)} (${esc(sectionLabel(g.section))})</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+            <p class="small muted" style="margin:0 0 14px">
+              Весь прогресс ученика (уроки, слова, XP, экзамены) сохранится полностью.
+            </p>
+            <div class="row" style="justify-content:flex-end;gap:8px">
+              <button type="button" class="btn outline sm" id="tr-cancel">Отмена</button>
+              <button type="button" class="btn sm" id="tr-confirm">Перевести</button>
+            </div>
+          </div>
+        `;
+        const close = (): void => overlay.remove();
+        overlay.addEventListener('click', (ev) => {
+          if (ev.target === overlay) close();
+        });
+        overlay.querySelector('#tr-close')?.addEventListener('click', close);
+        overlay.querySelector('#tr-cancel')?.addEventListener('click', close);
+        overlay.querySelector('#tr-confirm')?.addEventListener('click', async (ev) => {
+          const confirmBtn = ev.currentTarget as HTMLButtonElement;
+          const toId = overlay.querySelector<HTMLSelectElement>('#tr-target-group')?.value || '';
+          const toName = targetGroups.find((g) => g.id === toId)?.name || 'новую группу';
+          if (!toId) return;
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'Перевод…';
+          try {
+            await transferStudentGroup(sid, currentGroup.id, toId);
+            this.flash = `✓ Ученик «${sname}» переведён в группу «${toName}»!`;
+            close();
+            await reload();
+          } catch (err) {
+            this.flash = `Ошибка перевода: ${(err as Error).message}`;
+            close();
+            await reload();
+          }
+        });
+        document.body.appendChild(overlay);
       });
     });
 
