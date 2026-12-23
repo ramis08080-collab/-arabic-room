@@ -113,7 +113,7 @@ export async function mountStudentHomeworkSection(
                     <div class="admin-item-row" style="padding:10px 12px">
                       <div>
                         <b>${esc(g.name)}</b>
-                        <div class="small muted">${esc(sectionLabel(g.section))} · код ${esc(g.invite_code)}</div>
+                        <div class="small muted">${esc(sectionLabel(g.section))}</div>
                       </div>
                       <button type="button" class="btn outline sm" data-leave-group="${g.id}" data-group-name="${esc(
                         g.name
