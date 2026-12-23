@@ -23,6 +23,7 @@ import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { AdminView } from './features/admin/AdminView';
 import { fetchTotalUnreadChatCount, subscribeChatRealtime } from './features/chat/chatApi';
+import { startGlobalIncomingCallWatcher } from './features/chat/CallModal';
 import { closeChatOverlay, ICON_CHAT, openChatOverlay } from './features/chat/ChatOverlay';
 import { ExamsView } from './features/exams/ExamsView';
 import { mountHomeView, rememberLastOpenedLesson } from './features/home/HomeView';
@@ -64,16 +65,23 @@ function updateChatBadgeDom(cnt: number): void {
   }
 }
 
+let incomingCallUnsub: (() => void) | null = null;
+
 function stopChatBadgeRealtime(): void {
   if (chatBadgeUnsub) {
     chatBadgeUnsub();
     chatBadgeUnsub = null;
+  }
+  if (incomingCallUnsub) {
+    incomingCallUnsub();
+    incomingCallUnsub = null;
   }
 }
 
 function startChatBadgeRealtime(): void {
   stopChatBadgeRealtime();
   if (!state.userId) return;
+  incomingCallUnsub = startGlobalIncomingCallWatcher(state.userId);
   chatBadgeUnsub = subscribeChatRealtime(async () => {
     if (!state.userId) return;
     const cnt = await fetchTotalUnreadChatCount();

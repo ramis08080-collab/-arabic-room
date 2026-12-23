@@ -32,6 +32,15 @@ import {
   type FemalePeerCandidate,
   type TypingHandle
 } from './chatApi';
+import {
+  answerAndOpenCall,
+  startAndOpenCall
+} from './CallModal';
+import {
+  fetchActiveChatCalls,
+  subscribeChatCallsRealtime,
+  type ActiveChatCall
+} from './chatCallApi';
 import { chatText } from './chatI18n';
 import { CHAT_PHRASES_FEMALE, CHAT_PHRASES_MALE, detectRoomPhraseGender } from './chatPhrases';
 import {
@@ -328,6 +337,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let contacts: ChatContact[] = [];
   let members: ChatRoomMember[] = [];
   let messages: ChatMessage[] = [];
+  let activeCalls: ActiveChatCall[] = [];
   let canCreatePeerGroup = false;
   let showCreatePeerModal = false;
   let showAddMembersModal = false;
@@ -1244,6 +1254,17 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             </div>
           </div>
           <div class="row" style="gap:6px;flex-shrink:0">
+            <button type="button" class="chat-icon-btn chat-call-btn" id="chat-call-audio" title="Аудиозвонок" aria-label="Аудиозвонок">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </button>
+            <button type="button" class="chat-icon-btn chat-call-btn" id="chat-call-video" title="Видеозвонок" aria-label="Видеозвонок">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="23 7 16 12 23 17 23 7"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+            </button>
             ${
               isAnyGroup
                 ? `<button type="button" class="chat-icon-btn ${showMembers ? 'active' : ''}" id="chat-members-btn" title="${esc(L.membersTitle)}">👥</button>`
@@ -1263,6 +1284,21 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             }
           </div>
         </div>
+
+        ${(() => {
+          const liveCall = activeCalls.find((c) => c.room_id === room.room_id);
+          if (!liveCall) return '';
+          return `
+            <div class="chat-live-call-banner">
+              <div class="chat-live-call-info">
+                <span class="chat-live-call-dot"></span>
+                <strong>${liveCall.call_type === 'video' ? '📹 Идёт видеозвонок' : '📞 Идёт звонок'}</strong>
+                <span>· ${liveCall.participant_count} участн.</span>
+              </div>
+              <button type="button" class="chat-live-call-join" id="chat-join-live-call">Присоединиться</button>
+            </div>
+          `;
+        })()}
 
         ${
           room.pinned_body
@@ -1855,6 +1891,56 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         void openMembersDrawer();
       }
     };
+    overlay.querySelector('#chat-call-audio')?.addEventListener('click', () => {
+      const room = getActiveRoom();
+      if (!room) return;
+      void startAndOpenCall({
+        roomId: room.room_id,
+        roomTitle: room.title,
+        isGroup: room.kind !== 'direct',
+        callType: 'audio',
+        onEnded: () => {
+          void refreshActiveCalls();
+          if (activeRoomId) void loadMessages(activeRoomId, true, false);
+        }
+      }).catch((err) => {
+        errorBanner = (err as Error).message;
+        render();
+      });
+    });
+
+    overlay.querySelector('#chat-call-video')?.addEventListener('click', () => {
+      const room = getActiveRoom();
+      if (!room) return;
+      void startAndOpenCall({
+        roomId: room.room_id,
+        roomTitle: room.title,
+        isGroup: room.kind !== 'direct',
+        callType: 'video',
+        onEnded: () => {
+          void refreshActiveCalls();
+          if (activeRoomId) void loadMessages(activeRoomId, true, false);
+        }
+      }).catch((err) => {
+        errorBanner = (err as Error).message;
+        render();
+      });
+    });
+
+    overlay.querySelector('#chat-join-live-call')?.addEventListener('click', () => {
+      const room = getActiveRoom();
+      if (!room) return;
+      const liveCall = activeCalls.find((c) => c.room_id === room.room_id);
+      if (!liveCall) return;
+      void answerAndOpenCall(liveCall, () => {
+        void refreshActiveCalls();
+        if (activeRoomId) void loadMessages(activeRoomId, true, false);
+      }).catch((err) => {
+        errorBanner = (err as Error).message;
+        render();
+      });
+    });
+
     overlay.querySelector('#chat-members-btn')?.addEventListener('click', toggleMembers);
     overlay.querySelector('#chat-header-info.clickable')?.addEventListener('click', toggleMembers);
     overlay.querySelector('#chat-members-close')?.addEventListener('click', () => {
@@ -2483,6 +2569,24 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   };
   window.addEventListener('keydown', onKeyDown);
 
+  const refreshActiveCalls = async (): Promise<void> => {
+    try {
+      const next = await fetchActiveChatCalls();
+      if (closed) return;
+      const sig = next.map((c) => `${c.id}:${c.status}:${c.participant_count}`).join('|');
+      const prevSig = activeCalls.map((c) => `${c.id}:${c.status}:${c.participant_count}`).join('|');
+      activeCalls = next;
+      if (sig !== prevSig) render();
+    } catch {
+      // ignore transient errors
+    }
+  };
+
+  const unsubCalls = subscribeChatCallsRealtime(() => {
+    if (closed) return;
+    void refreshActiveCalls();
+  });
+
   const unsubRealtime = subscribeChatRealtime(() => {
     if (closed) return;
     void loadRooms(true);
@@ -2497,6 +2601,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     stopVoicePlayback();
     clearPendingPhoto();
     teardownTyping();
+    unsubCalls();
     unsubRealtime();
     window.removeEventListener('keydown', onKeyDown);
     window.visualViewport?.removeEventListener('resize', syncVisualViewport);
@@ -2514,5 +2619,6 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   render();
   void loadRooms(false);
+  void refreshActiveCalls();
   triggerChatMediaCleanupIfDue();
 }

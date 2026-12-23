@@ -1,6 +1,7 @@
 import './styles/main.css';
 import { sb } from './core/supabase';
 import type { Profile } from './domain/types';
+import { startGlobalIncomingCallWatcher } from './features/chat/CallModal';
 import { closeChatOverlay, openChatOverlay } from './features/chat/ChatOverlay';
 import { settingsManager } from './features/settings/SettingsManager';
 import { esc } from './ui/helpers';
@@ -95,6 +96,7 @@ async function bootStandaloneChat(): Promise<void> {
   settingsManager.syncFromProfile(profile);
 
   if (root) root.innerHTML = '';
+  startGlobalIncomingCallWatcher(user.id);
 
   openChatOverlay({
     userId: user.id,

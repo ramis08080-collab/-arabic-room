@@ -1,4 +1,4 @@
-import{s as i,a as u,o as p,c as g,e as h}from"./ChatOverlay-d9LKuf1r.js";const a=document.getElementById("chat-standalone-root");let n=null;function s(){a&&(g(),a.innerHTML=`
+import{s as i,a as u,b as p,o as g,c as h,e as f}from"./ChatOverlay-Bsv6je1w.js";const a=document.getElementById("chat-standalone-root");let n=null;function s(){a&&(h(),a.innerHTML=`
     <div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg)">
       <section class="card" style="width:min(400px,100%);padding:24px 20px">
         <div style="text-align:center;margin-bottom:18px">
@@ -7,7 +7,7 @@ import{s as i,a as u,o as p,c as g,e as h}from"./ChatOverlay-d9LKuf1r.js";const 
           <p class="small muted" style="margin:0">Войдите в свой аккаунт Arabic Room</p>
         </div>
 
-        ${n?`<div class="chat-error-bar" style="border-radius:10px;margin-bottom:12px">${h(n)}</div>`:""}
+        ${n?`<div class="chat-error-bar" style="border-radius:10px;margin-bottom:12px">${f(n)}</div>`:""}
 
         <button class="btn-google" type="button" id="chat-google-btn" style="margin-bottom:12px">
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -34,4 +34,4 @@ import{s as i,a as u,o as p,c as g,e as h}from"./ChatOverlay-d9LKuf1r.js";const 
         </form>
       </section>
     </div>
-  `,a.querySelector("#chat-google-btn")?.addEventListener("click",async()=>{const e=`${window.location.origin}${window.location.pathname}`,{error:t}=await i.auth.signInWithOAuth({provider:"google",options:{redirectTo:e,queryParams:{prompt:"select_account"}}});t&&(n=t.message,s())}),a.querySelector("#chat-login-form")?.addEventListener("submit",async e=>{e.preventDefault();const t=e.currentTarget,o=new FormData(t),l=String(o.get("email")||"").trim(),r=String(o.get("password")||""),d=t.querySelector('button[type="submit"]');d&&(d.disabled=!0);const{error:m}=await i.auth.signInWithPassword({email:l,password:r});if(m){n=m.message,s();return}n=null,await c()}))}async function c(){u.init();const{data:e}=await i.auth.getSession(),t=e.session?.user??null;if(!t){s();return}const{data:o}=await i.from("profiles").select("*").eq("id",t.id).maybeSingle(),l=o??null;u.syncFromProfile(l),a&&(a.innerHTML=""),p({userId:t.id,userName:l?.full_name||t.email||void 0,standalone:!0,onSignOutStandalone:async()=>{await i.auth.signOut(),s()},onUnreadChanged:r=>{document.title=r>0?`(${r}) Chat`:"Chat"}})}i.auth.onAuthStateChange(e=>{e==="SIGNED_IN"?c():e==="SIGNED_OUT"&&s()});"serviceWorker"in navigator&&navigator.serviceWorker.register("./sw.js").catch(()=>{});c();
+  `,a.querySelector("#chat-google-btn")?.addEventListener("click",async()=>{const e=`${window.location.origin}${window.location.pathname}`,{error:t}=await i.auth.signInWithOAuth({provider:"google",options:{redirectTo:e,queryParams:{prompt:"select_account"}}});t&&(n=t.message,s())}),a.querySelector("#chat-login-form")?.addEventListener("submit",async e=>{e.preventDefault();const t=e.currentTarget,o=new FormData(t),l=String(o.get("email")||"").trim(),r=String(o.get("password")||""),d=t.querySelector('button[type="submit"]');d&&(d.disabled=!0);const{error:m}=await i.auth.signInWithPassword({email:l,password:r});if(m){n=m.message,s();return}n=null,await c()}))}async function c(){u.init();const{data:e}=await i.auth.getSession(),t=e.session?.user??null;if(!t){s();return}const{data:o}=await i.from("profiles").select("*").eq("id",t.id).maybeSingle(),l=o??null;u.syncFromProfile(l),a&&(a.innerHTML=""),p(t.id),g({userId:t.id,userName:l?.full_name||t.email||void 0,standalone:!0,onSignOutStandalone:async()=>{await i.auth.signOut(),s()},onUnreadChanged:r=>{document.title=r>0?`(${r}) Chat`:"Chat"}})}i.auth.onAuthStateChange(e=>{e==="SIGNED_IN"?c():e==="SIGNED_OUT"&&s()});"serviceWorker"in navigator&&navigator.serviceWorker.register("./sw.js").catch(()=>{});c();

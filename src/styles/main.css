@@ -4748,3 +4748,433 @@ html[data-theme='dark'] .tg-floating-dock {
   color: var(--muted);
   margin-bottom: 10px;
 }
+
+
+/* ============================================================================
+   Audio & Video Calls (LiveKit + Telegram-style Call Overlay & Incoming Banner)
+   ============================================================================ */
+.chat-call-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-live-call-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background: linear-gradient(135deg, #0d9466, #0a7a54);
+  color: #ffffff;
+  font-size: 13.5px;
+  flex-shrink: 0;
+}
+
+.chat-live-call-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-live-call-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 0 4px rgba(110, 231, 183, 0.28);
+  flex-shrink: 0;
+}
+
+.chat-live-call-join {
+  border: 0;
+  background: #ffffff;
+  color: #065f46;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.call-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: radial-gradient(circle at 30% 15%, #192638 0%, #0b111a 75%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+}
+
+.call-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.call-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6px 0 10px;
+  flex-shrink: 0;
+}
+
+.call-room-title {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.call-room-status {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 2px;
+}
+
+.call-error-banner {
+  background: rgba(220, 38, 38, 0.25);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.call-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 22px;
+}
+
+.call-waiting-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.call-waiting-pulse {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981, #047857);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 800;
+  box-shadow: 0 0 0 14px rgba(16, 185, 129, 0.16), 0 0 0 28px rgba(16, 185, 129, 0.08);
+}
+
+.call-waiting-name {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.call-waiting-sub {
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.call-remote-full {
+  width: 100%;
+  height: 100%;
+}
+
+.call-remote-full .call-tile {
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+}
+
+.call-local-pip {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 112px;
+  height: 158px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  z-index: 5;
+}
+
+.call-local-pip .call-tile {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+}
+
+.call-local-pip .call-tile-label {
+  display: none;
+}
+
+.call-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.call-grid.count-1 {
+  grid-template-columns: 1fr;
+}
+
+.call-grid.count-2 {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 680px) {
+  .call-grid.count-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .call-grid.count-5,
+  .call-grid.count-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.call-tile {
+  position: relative;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.call-tile.speaking {
+  border-color: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35);
+}
+
+.call-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.call-tile video.mirrored {
+  transform: scaleX(-1);
+}
+
+.call-tile-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.call-tile-label {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  max-width: calc(100% - 20px);
+}
+
+.call-tile-label span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.call-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 6px 4px;
+  flex-shrink: 0;
+}
+
+.call-ctrl-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0;
+}
+
+.call-ctrl-btn > span {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.call-ctrl-btn.off > span {
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0.78;
+}
+
+.call-ctrl-btn.active-cam > span {
+  background: rgba(16, 185, 129, 0.32);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+}
+
+.call-ctrl-btn.hangup > span {
+  background: #ef4444;
+  transform: rotate(135deg);
+}
+
+.call-ctrl-btn:active > span {
+  transform: scale(0.92);
+}
+
+.call-ctrl-btn.hangup:active > span {
+  transform: rotate(135deg) scale(0.92);
+}
+
+.call-ctrl-btn > small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Incoming Call Modal */
+.call-incoming-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  background: rgba(8, 13, 22, 0.78);
+  backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.call-incoming-card {
+  width: min(340px, 100%);
+  background: linear-gradient(180deg, #1b283a 0%, #111927 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 28px;
+  padding: 28px 22px 24px;
+  text-align: center;
+  color: #ffffff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.call-incoming-pulse {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981, #059669);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 800;
+  box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.22);
+}
+
+.call-incoming-kind {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.74);
+  margin-bottom: 6px;
+}
+
+.call-incoming-name {
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 24px;
+}
+
+.call-incoming-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 16px;
+}
+
+.call-inc-btn {
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.call-inc-btn > span {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.call-inc-btn.decline > span {
+  background: #ef4444;
+}
+
+.call-inc-btn.accept > span {
+  background: #10b981;
+}
+
+.call-inc-btn > small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
