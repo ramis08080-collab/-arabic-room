@@ -137,7 +137,6 @@ export class TeacherView {
 
     const draw = (): void => {
       const levels = opts.overview?.levels ?? [];
-      const lessons = (opts.overview?.lessons ?? []).filter((l) => l.status === 'published');
       const currentGroup = groups.find((g) => g.id === this.selectedGroupId) ?? null;
 
       container.innerHTML = `
@@ -211,7 +210,7 @@ export class TeacherView {
           subSlot,
           groups,
           currentGroup,
-          lessons,
+          opts.overview,
           assignments,
           activeSubs,
           signedUrlMap,
@@ -593,7 +592,7 @@ export class TeacherView {
     slot: HTMLElement,
     groups: StudyGroup[],
     currentGroup: StudyGroup | null,
-    lessons: NonNullable<CurriculumOverview['lessons']>,
+    overview: CurriculumOverview | null,
     assignments: HomeworkAssignment[],
     activeSubs: { quiz: QuizSubmissionRow[]; written: WrittenSubmissionRow[] },
     signedUrlMap: Record<string, Array<{ path: string; url: string; name: string }>>,
@@ -603,6 +602,98 @@ export class TeacherView {
       slot.innerHTML = `<div class="card"><p class="small muted" style="margin:0">Сначала создайте учебную группу во вкладке «Учебные группы».</p></div>`;
       return;
     }
+
+    const levels = (overview?.levels ?? [])
+      .filter((lv) => lv.status === 'published')
+      .sort((a, b) => a.number - b.number);
+    const modules = (overview?.modules ?? []).filter((m) => m.status === 'published');
+    const chapters = (overview?.chapters ?? []).filter((c) => c.status === 'published');
+    const lessons = (overview?.lessons ?? []).filter((l) => l.status === 'published');
+    const lessonById = new Map(lessons.map((l) => [l.id, l]));
+
+    const defaultLevelId =
+      (currentGroup?.current_level_id && levels.some((lv) => lv.id === currentGroup.current_level_id)
+        ? currentGroup.current_level_id
+        : levels[0]?.id) ?? null;
+
+    const renderLevelLessonCheckboxes = (levelId: number | null, selectedIds: Set<number>): string => {
+      if (!levelId) {
+        return `<p class="small muted" style="margin:6px 0">Нет доступных опубликованных уроков.</p>`;
+      }
+      const lvModules = modules
+        .filter((m) => m.level_id === levelId)
+        .sort((a, b) => (a.sort ?? a.number) - (b.sort ?? b.number));
+
+      if (!lvModules.length) {
+        return `<p class="small muted" style="margin:6px 0">В этом уровне пока нет опубликованных модулей.</p>`;
+      }
+
+      return lvModules
+        .map((mod) => {
+          const modChapters = chapters
+            .filter((c) => c.module_id === mod.id)
+            .sort((a, b) => (a.sort ?? a.number) - (b.sort ?? b.number));
+          const chaptersHtml = modChapters
+            .map((ch) => {
+              const chLessons = lessons
+                .filter((l) => l.chapter_id === ch.id)
+                .sort((a, b) => (a.sort ?? a.number) - (b.sort ?? b.number));
+              if (!chLessons.length) return '';
+              const chLessonIds = chLessons.map((l) => l.id).join(',');
+              return `
+                <div style="margin:8px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg)">
+                  <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px">
+                    <span class="small" style="font-weight:700;color:var(--brand)">${esc(ch.title)}</span>
+                    <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" data-hw-toggle-ch="${chLessonIds}">
+                      Вся глава
+                    </button>
+                  </div>
+                  <div style="display:grid;gap:5px">
+                    ${chLessons
+                      .map(
+                        (l) => `
+                          <label class="row small" style="gap:8px;cursor:pointer;align-items:flex-start;line-height:1.35">
+                            <input type="checkbox" class="hw-lesson-cb" value="${l.id}" ${
+                              selectedIds.has(l.id) ? 'checked' : ''
+                            } style="margin-top:2px;width:16px;height:16px;accent-color:var(--brand);flex-shrink:0" />
+                            <span>${esc(l.title)}</span>
+                          </label>
+                        `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          if (!chaptersHtml) return '';
+          return `
+            <div style="margin-bottom:10px">
+              <div class="small muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">
+                ${esc(mod.title)}
+              </div>
+              ${chaptersHtml}
+            </div>
+          `;
+        })
+        .join('');
+    };
+
+    const formatAssignmentLessons = (a: HomeworkAssignment): string => {
+      const ids = a.lesson_ids?.length ? a.lesson_ids : a.lesson_id ? [a.lesson_id] : [];
+      if (!ids.length) return '';
+      if (ids.length === 1) {
+        const les = lessonById.get(ids[0]);
+        return les ? `<div class="small muted">Урок: ${esc(les.title)}</div>` : '';
+      }
+      const nums = ids
+        .map((id) => lessonById.get(id))
+        .filter(Boolean)
+        .map((l) => `Ур. ${l!.number}`);
+      const label = nums.length ? nums.join(', ') : `${ids.length} ур.`;
+      return `<div class="small muted">Уроки (${ids.length}): ${esc(label)}</div>`;
+    };
 
     const activeAssignment = assignments.find((a) => a.id === this.selectedAssignmentId) ?? null;
 
@@ -645,13 +736,6 @@ export class TeacherView {
 
             <div class="grid" style="margin-top:0">
               <div class="field">
-                <label class="small">Привязка к уроку (необязательно)</label>
-                <select name="lesson_id" class="admin-select">
-                  <option value="">По всему уровню группы</option>
-                  ${lessons.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('')}
-                </select>
-              </div>
-              <div class="field">
                 <label class="small">Кол-во вопросов (для теста)</label>
                 <input name="question_count" type="number" min="3" max="30" value="8" />
               </div>
@@ -659,6 +743,34 @@ export class TeacherView {
                 <label class="small">Срок сдачи (необязательно)</label>
                 <input name="due_date" type="date" />
               </div>
+            </div>
+
+            <div class="field">
+              <label class="small">Привязка к урокам (необязательно — можно отметить несколько галочками)</label>
+              <details id="hw-lessons-picker" style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--surface)">
+                <summary id="hw-lessons-summary" class="small" style="cursor:pointer;font-weight:700;color:var(--text)">
+                  По всему уровню группы (нажмите, чтобы выбрать конкретные уроки)
+                </summary>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+                  <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                    <select id="hw-level-filter" class="admin-select" style="max-width:280px">
+                      ${levels
+                        .map(
+                          (lv) =>
+                            `<option value="${lv.id}" ${lv.id === defaultLevelId ? 'selected' : ''}>${esc(lv.title)}</option>`
+                        )
+                        .join('')}
+                    </select>
+                    <div class="row" style="gap:6px">
+                      <button type="button" class="btn outline sm" id="hw-lessons-clear">По всему уровню</button>
+                      <button type="button" class="btn outline sm" id="hw-lessons-all">Выбрать все</button>
+                    </div>
+                  </div>
+                  <div id="hw-lessons-list" style="max-height:300px;overflow-y:auto;padding-right:4px">
+                    ${renderLevelLessonCheckboxes(defaultLevelId, new Set())}
+                  </div>
+                </div>
+              </details>
             </div>
 
             <div class="field">
@@ -693,7 +805,6 @@ export class TeacherView {
               ${assignments
                 .map((a) => {
                   const isSel = a.id === activeAssignment?.id;
-                  const les = lessons.find((l) => l.id === a.lesson_id);
                   return `
                     <div class="admin-item-row" style="cursor:pointer;border-color:${
                       isSel ? 'var(--brand)' : 'var(--border)'
@@ -704,7 +815,7 @@ export class TeacherView {
                           ${a.due_date ? `<span class="small muted">до ${esc(a.due_date)}</span>` : ''}
                         </div>
                         <b>${esc(a.title)}</b>
-                        ${les ? `<div class="small muted">Урок: ${esc(les.title)}</div>` : ''}
+                        ${formatAssignmentLessons(a)}
                       </div>
                       <button type="button" class="btn outline sm" title="Удалить задание" data-del-asg="${a.id}">🗑</button>
                     </div>
@@ -754,14 +865,94 @@ export class TeacherView {
       reload();
     });
 
+    const selectedLessonIds = new Set<number>();
+    const lessonsSummaryEl = slot.querySelector<HTMLElement>('#hw-lessons-summary');
+    const lessonsListEl = slot.querySelector<HTMLElement>('#hw-lessons-list');
+    const levelFilterEl = slot.querySelector<HTMLSelectElement>('#hw-level-filter');
+
+    const updateLessonsSummary = (): void => {
+      if (!lessonsSummaryEl) return;
+      if (selectedLessonIds.size === 0) {
+        lessonsSummaryEl.textContent = 'По всему уровню группы (нажмите, чтобы выбрать конкретные уроки)';
+        lessonsSummaryEl.style.color = 'var(--text)';
+        return;
+      }
+      const picked = [...selectedLessonIds]
+        .map((id) => lessonById.get(id))
+        .filter(Boolean)
+        .sort((a, b) => (a!.sort ?? a!.number) - (b!.sort ?? b!.number));
+      const preview = picked
+        .slice(0, 6)
+        .map((l) => `Ур. ${l!.number}`)
+        .join(', ');
+      const suffix = picked.length > 6 ? ` и ещё ${picked.length - 6}` : '';
+      lessonsSummaryEl.textContent = `✓ Выбрано уроков: ${selectedLessonIds.size} (${preview}${suffix})`;
+      lessonsSummaryEl.style.color = 'var(--brand)';
+    };
+
+    const wireLessonCheckboxes = (): void => {
+      if (!lessonsListEl) return;
+      lessonsListEl.querySelectorAll<HTMLInputElement>('.hw-lesson-cb').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const lid = Number(cb.value);
+          if (cb.checked) selectedLessonIds.add(lid);
+          else selectedLessonIds.delete(lid);
+          updateLessonsSummary();
+        });
+      });
+      lessonsListEl.querySelectorAll<HTMLButtonElement>('[data-hw-toggle-ch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ids = (btn.dataset.hwToggleCh || '')
+            .split(',')
+            .map(Number)
+            .filter((n) => Number.isFinite(n) && n > 0);
+          const allChecked = ids.every((id) => selectedLessonIds.has(id));
+          for (const id of ids) {
+            if (allChecked) selectedLessonIds.delete(id);
+            else selectedLessonIds.add(id);
+          }
+          lessonsListEl.querySelectorAll<HTMLInputElement>('.hw-lesson-cb').forEach((cb) => {
+            cb.checked = selectedLessonIds.has(Number(cb.value));
+          });
+          updateLessonsSummary();
+        });
+      });
+    };
+
+    wireLessonCheckboxes();
+
+    levelFilterEl?.addEventListener('change', () => {
+      const lvId = Number(levelFilterEl.value) || null;
+      if (lessonsListEl) {
+        lessonsListEl.innerHTML = renderLevelLessonCheckboxes(lvId, selectedLessonIds);
+        wireLessonCheckboxes();
+      }
+    });
+
+    slot.querySelector('#hw-lessons-clear')?.addEventListener('click', () => {
+      selectedLessonIds.clear();
+      lessonsListEl?.querySelectorAll<HTMLInputElement>('.hw-lesson-cb').forEach((cb) => {
+        cb.checked = false;
+      });
+      updateLessonsSummary();
+    });
+
+    slot.querySelector('#hw-lessons-all')?.addEventListener('click', () => {
+      lessonsListEl?.querySelectorAll<HTMLInputElement>('.hw-lesson-cb').forEach((cb) => {
+        cb.checked = true;
+        selectedLessonIds.add(Number(cb.value));
+      });
+      updateLessonsSummary();
+    });
+
     slot.querySelector('#form-create-hw')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!currentGroup) return;
       const fd = new FormData(ev.target as HTMLFormElement);
       const title = String(fd.get('title') || '').trim();
       const type = (String(fd.get('type') || 'written') as HomeworkType) || 'written';
-      const lessonRaw = String(fd.get('lesson_id') || '');
-      const lessonId = lessonRaw ? Number(lessonRaw) : null;
+      const lessonIds = [...selectedLessonIds];
+      const lessonId = lessonIds.length > 0 ? lessonIds[0] : null;
       const questionCount = Number(fd.get('question_count') || 8);
       const dueDate = String(fd.get('due_date') || '').trim() || null;
       const instructions = String(fd.get('instructions') || '').trim();
@@ -772,6 +963,7 @@ export class TeacherView {
       const created = await createGroupAssignment({
         groupId: currentGroup.id,
         lessonId,
+        lessonIds,
         title,
         type,
         questionCount,

@@ -51,6 +51,7 @@ export interface HomeworkAssignment {
   id: string;
   group_id: string;
   lesson_id: number | null;
+  lesson_ids?: number[] | null;
   title: string;
   type: HomeworkType;
   question_count: number;
@@ -213,6 +214,7 @@ export async function fetchGroupAssignments(groupId: string): Promise<HomeworkAs
 export async function createGroupAssignment(params: {
   groupId: string;
   lessonId: number | null;
+  lessonIds?: number[] | null;
   title: string;
   type: HomeworkType;
   questionCount: number;
@@ -230,7 +232,8 @@ export async function createGroupAssignment(params: {
     p_instructions: params.instructions || null,
     p_due_date: params.dueDate || null,
     p_ref_body: params.refBody || null,
-    p_notify: params.notify
+    p_notify: params.notify,
+    p_lesson_ids: params.lessonIds && params.lessonIds.length > 0 ? params.lessonIds : null
   });
   if (error) throw error;
   return data as HomeworkAssignment;
