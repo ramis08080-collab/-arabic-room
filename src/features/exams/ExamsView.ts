@@ -13,6 +13,7 @@ import { esc } from '../../ui/helpers';
 import { ICON_LOCK } from '../../ui/navIcons';
 import { settingsManager } from '../settings/SettingsManager';
 import {
+  fetchGroupGradebook,
   fetchTeacherGroups,
   sendTeacherAnnouncement,
   type StudyGroup
@@ -528,14 +529,26 @@ export class ExamsView {
                 ${
                   teacherGroups.length > 0
                     ? `
-                  <div class="grid" style="margin-top:0;align-items:end">
-                    <div class="field">
-                      <label class="small">Уведомить учебную группу (необязательно)</label>
-                      <select name="notify_group_id" class="admin-select">
-                        <option value="">Не отправлять уведомление</option>
-                        ${teacherGroups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}
-                      </select>
+                  <div class="field">
+                    <label class="small">Кому назначить экзамен</label>
+                    <select name="group_id" id="ex-create-group" class="admin-select">
+                      <option value="">Всем ученикам (общий экзамен)</option>
+                      ${teacherGroups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div id="ex-create-students-wrap" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg)">
+                    <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                      <span class="small" id="ex-students-summary" style="font-weight:700">Вся группа (или отметьте конкретных учеников)</span>
+                      <div class="row" style="gap:6px">
+                        <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" id="ex-students-clear">Вся группа</button>
+                        <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" id="ex-students-all">Отметить всех</button>
+                      </div>
                     </div>
+                    <div id="ex-create-students-list" style="display:grid;gap:6px;max-height:200px;overflow-y:auto"></div>
+                    <label class="row small" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);cursor:pointer;gap:8px">
+                      <input type="checkbox" name="notify_students" checked />
+                      <span>Отправить уведомление в колокольчик выбранным ученикам / группе</span>
+                    </label>
                   </div>
                 `
                     : ''
@@ -580,6 +593,17 @@ export class ExamsView {
                         </div>
                       </div>
                       <h3 style="margin:10px 0 6px">${esc(ex.title)}</h3>
+                      ${
+                        canAuthor && ex.group_id
+                          ? `<div class="small muted" style="margin:0 0 6px">👥 ${esc(
+                              teacherGroups.find((g) => g.id === ex.group_id)?.name || 'Учебная группа'
+                            )}${
+                              ex.student_ids && ex.student_ids.length > 0
+                                ? ` · лично для ${ex.student_ids.length} уч.`
+                                : ' · вся группа'
+                            }</div>`
+                          : ''
+                      }
                       <p class="small muted" style="margin:0 0 12px">
                         ${esc(
                           t('ex_card_meta')
@@ -735,6 +759,83 @@ export class ExamsView {
           void refreshPoolHint();
         });
 
+        const exGroupSel = container.querySelector<HTMLSelectElement>('#ex-create-group');
+        const exStudentsWrap = container.querySelector<HTMLElement>('#ex-create-students-wrap');
+        const exStudentsList = container.querySelector<HTMLElement>('#ex-create-students-list');
+        const exStudentsSummary = container.querySelector<HTMLElement>('#ex-students-summary');
+        const selectedStudentIds = new Set<string>();
+
+        const updateStudentsSummary = (): void => {
+          if (!exStudentsSummary) return;
+          if (selectedStudentIds.size === 0) {
+            exStudentsSummary.textContent = 'Вся группа (или отметьте конкретных 1, 2, 3… учеников)';
+            exStudentsSummary.style.color = 'var(--ink)';
+          } else {
+            exStudentsSummary.textContent = `✓ Назначено лично выбранным ученикам: ${selectedStudentIds.size} чел.`;
+            exStudentsSummary.style.color = 'var(--brand)';
+          }
+        };
+
+        exGroupSel?.addEventListener('change', async () => {
+          const gid = exGroupSel.value;
+          selectedStudentIds.clear();
+          updateStudentsSummary();
+          if (!gid) {
+            if (exStudentsWrap) exStudentsWrap.style.display = 'none';
+            if (exStudentsList) exStudentsList.innerHTML = '';
+            return;
+          }
+          if (exStudentsWrap) exStudentsWrap.style.display = '';
+          if (exStudentsList) exStudentsList.innerHTML = `<span class="small muted">Загрузка списка учеников…</span>`;
+          try {
+            const roster = await fetchGroupGradebook(gid);
+            if (!exStudentsList) return;
+            if (!roster.length) {
+              exStudentsList.innerHTML = `<span class="small muted">В этой группе пока нет учеников.</span>`;
+              return;
+            }
+            exStudentsList.innerHTML = roster
+              .map(
+                (st) => `
+                  <label class="row small" style="gap:8px;cursor:pointer">
+                    <input type="checkbox" class="ex-student-cb" value="${esc(st.student_id)}" style="width:16px;height:16px;accent-color:var(--brand)" />
+                    <span><b>${esc(st.full_name || 'Ученик')}</b> <span class="muted">(${esc(st.level_title || 'L0')})</span></span>
+                  </label>
+                `
+              )
+              .join('');
+            exStudentsList.querySelectorAll<HTMLInputElement>('.ex-student-cb').forEach((cb) => {
+              cb.addEventListener('change', () => {
+                if (cb.checked) selectedStudentIds.add(cb.value);
+                else selectedStudentIds.delete(cb.value);
+                updateStudentsSummary();
+              });
+            });
+          } catch (err) {
+            if (exStudentsList) {
+              exStudentsList.innerHTML = `<span class="small" style="color:var(--danger)">Не удалось загрузить учеников: ${esc(
+                (err as Error).message
+              )}</span>`;
+            }
+          }
+        });
+
+        container.querySelector('#ex-students-clear')?.addEventListener('click', () => {
+          selectedStudentIds.clear();
+          exStudentsList?.querySelectorAll<HTMLInputElement>('.ex-student-cb').forEach((cb) => {
+            cb.checked = false;
+          });
+          updateStudentsSummary();
+        });
+
+        container.querySelector('#ex-students-all')?.addEventListener('click', () => {
+          exStudentsList?.querySelectorAll<HTMLInputElement>('.ex-student-cb').forEach((cb) => {
+            cb.checked = true;
+            selectedStudentIds.add(cb.value);
+          });
+          updateStudentsSummary();
+        });
+
         container.querySelectorAll<HTMLElement>('[data-del-exam]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const eid = btn.dataset.delExam || '';
@@ -768,34 +869,54 @@ export class ExamsView {
               if (modObj) lvId = modObj.level_id;
             }
             const examTitle = String(fd.get('title') || '').trim();
-            const notifyGroupId = String(fd.get('notify_group_id') || '').trim();
+            const groupId = String(fd.get('group_id') || '').trim() || null;
+            const studentIds = groupId && selectedStudentIds.size > 0 ? [...selectedStudentIds] : null;
+            const notifyStudents = fd.get('notify_students') !== null;
+
             await createCustomExam({
               scope: String(fd.get('scope') || 'group_custom') as ExamScope,
               title: examTitle,
               level_id: lvId,
               module_id: modId,
               chapter_id: chId,
+              group_id: groupId,
+              student_ids: studentIds,
               question_count: Number(fd.get('question_count') || 10),
               time_limit_min: Number(fd.get('time_limit_min') || 15),
               pass_pct: Number(fd.get('pass_pct') || 80),
               status: 'published',
               created_by: opts.studentId
             });
-            if (notifyGroupId) {
+
+            if (groupId && notifyStudents) {
               try {
-                await sendTeacherAnnouncement({
-                  title: `Новый экзамен: ${examTitle}`,
-                  body: `Преподаватель открыл экзамен «${examTitle}». Перейдите во вкладку «Экзамен», чтобы пройти его.`,
-                  audience: 'group',
-                  audienceRef: notifyGroupId
-                });
+                if (studentIds && studentIds.length > 0) {
+                  for (const sid of studentIds) {
+                    await sendTeacherAnnouncement({
+                      title: `Назначен экзамен: ${examTitle}`,
+                      body: `Преподаватель назначил вам экзамен «${examTitle}». Перейдите во вкладку «Экзамен», чтобы пройти его.`,
+                      audience: 'student',
+                      audienceRef: sid
+                    });
+                  }
+                } else {
+                  await sendTeacherAnnouncement({
+                    title: `Новый экзамен: ${examTitle}`,
+                    body: `Преподаватель открыл экзамен «${examTitle}». Перейдите во вкладку «Экзамен», чтобы пройти его.`,
+                    audience: 'group',
+                    audienceRef: groupId
+                  });
+                }
               } catch {
                 // ignore notification failure so exam creation still succeeds
               }
             }
-            this.flash = notifyGroupId
-              ? '✓ Новый экзамен опубликован и уведомление отправлено группе!'
-              : '✓ Новый экзамен создан и опубликован!';
+            this.flash =
+              studentIds && studentIds.length > 0
+                ? `✓ Экзамен назначен лично выбранным ученикам (${studentIds.length} чел.)!`
+                : groupId
+                  ? '✓ Экзамен опубликован для выбранной группы!'
+                  : '✓ Новый экзамен создан и опубликован!';
             await reloadAll();
           } catch (err) {
             this.flash = `Ошибка создания экзамена: ${(err as Error).message}`;

@@ -13,6 +13,7 @@ export interface ExamRow {
   module_id: number | null;
   chapter_id: number | null;
   group_id: string | null;
+  student_ids?: string[] | null;
   created_by: string | null;
   title: string;
   config: {
@@ -197,6 +198,8 @@ export async function createCustomExam(input: {
   level_id: number | null;
   module_id: number | null;
   chapter_id: number | null;
+  group_id?: string | null;
+  student_ids?: string[] | null;
   question_count: number;
   time_limit_min: number;
   pass_pct: number;
@@ -211,6 +214,8 @@ export async function createCustomExam(input: {
       level_id: input.level_id,
       module_id: input.module_id,
       chapter_id: input.chapter_id,
+      group_id: input.group_id ?? null,
+      student_ids: input.student_ids && input.student_ids.length > 0 ? input.student_ids : null,
       config: { question_count: input.question_count },
       time_limit_min: input.time_limit_min,
       pass_pct: input.pass_pct,
