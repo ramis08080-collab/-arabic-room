@@ -4381,9 +4381,13 @@ html[data-theme='dark'] .chat-wp-graphite .chat-wallpaper {
    ============================================================================ */
 .chat-fullscreen.chat-standalone {
   position: fixed;
-  inset: 0;
-  height: 100vh;
-  min-height: -webkit-fill-available;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: auto;
+  min-height: 0;
+  box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   background: var(--surface);
 }
