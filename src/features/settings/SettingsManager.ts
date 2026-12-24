@@ -166,11 +166,17 @@ class SettingsManager {
     const arFontCss =
       AR_FONT_OPTIONS.find((f) => f.id === this.prefs.arFont)?.cssFont || AR_FONT_OPTIONS[2].cssFont;
     const scaleNum =
-      this.prefs.textScale === 'xlarge' ? '1.24' : this.prefs.textScale === 'large' ? '1.12' : '1';
+      this.prefs.textScale === 'xlarge' ? '1.36' : this.prefs.textScale === 'large' ? '1.18' : '1';
+    const arBoost =
+      this.prefs.arFont === 'scheherazade' ? '1.18' : this.prefs.arFont === 'amiri' ? '1.1' : '1';
+    const arLineHeight =
+      this.prefs.arFont === 'scheherazade' ? '2.15' : this.prefs.arFont === 'amiri' ? '2.0' : '1.85';
 
     html.style.setProperty('--font-lesson', uiFontCss);
     html.style.setProperty('--font-ar', arFontCss);
     html.style.setProperty('--lesson-scale', scaleNum);
+    html.style.setProperty('--ar-font-boost', arBoost);
+    html.style.setProperty('--ar-line-height', arLineHeight);
 
     // Обновляем цвет системной строки браузера / мобильного WebView
     requestAnimationFrame(() => {
@@ -362,6 +368,11 @@ class SettingsManager {
               >${esc(scaleLabel(sc.id))}</button>
             `
             ).join('')}
+          </div>
+
+          <div class="settings-font-preview" aria-label="Пример текста урока">
+            <div class="settings-preview-ar ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ</div>
+            <div class="settings-preview-ru">Мир вам и милость Аллаха. Так будет выглядеть текст в уроках.</div>
           </div>
 
           <div class="settings-section-label">${esc(t('set_lang_label'))}</div>

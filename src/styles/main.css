@@ -1,8 +1,11 @@
 :root {
   color-scheme: light;
+  --font-ui: 'Manrope', system-ui, -apple-system, sans-serif;
   --font-lesson: 'Manrope', system-ui, -apple-system, sans-serif;
   --font-ar: 'Noto Naskh Arabic', 'Amiri', serif;
   --lesson-scale: 1;
+  --ar-font-boost: 1;
+  --ar-line-height: 1.85;
   --bg: #f6f9f8;
   --surface: #ffffff;
   --surface-alt: #ebf3f0;
@@ -202,7 +205,7 @@ body {
   overflow-x: hidden;
   background: var(--bg);
   color: var(--ink);
-  font: 16px/1.55 var(--font-lesson);
+  font: 16px/1.55 var(--font-ui);
 }
 
 button,
@@ -227,7 +230,7 @@ button:disabled {
   font-family: var(--font-ar);
   direction: rtl;
   unicode-bidi: isolate;
-  line-height: 1.9;
+  line-height: var(--ar-line-height);
 }
 
 /* Topbar & Main Nav */
@@ -1231,12 +1234,14 @@ button:disabled {
 
 .source-ar {
   font-family: var(--font-ar);
-  font-size: calc(clamp(23px, 3vw, 29px) * var(--lesson-scale));
+  font-size: calc(clamp(23px, 3vw, 29px) * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
   margin: 10px 0 6px;
   text-align: center;
 }
 
 .source-ru {
+  font-family: var(--font-lesson);
   text-align: center;
   font-weight: 600;
   font-size: calc(16px * var(--lesson-scale));
@@ -1292,11 +1297,13 @@ button:disabled {
 }
 
 .dlg-ar {
-  font-size: calc(24px * var(--lesson-scale));
+  font-size: calc(24px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
   text-align: right;
 }
 
 .dlg-ru {
+  font-family: var(--font-lesson);
   margin-top: 4px;
   color: var(--muted);
   font-size: calc(16px * var(--lesson-scale));
@@ -1317,8 +1324,8 @@ button:disabled {
 
 .reading-prose {
   font-family: var(--font-ar);
-  font-size: calc(clamp(25px, 3vw, 31px) * var(--lesson-scale));
-  line-height: 2.15;
+  font-size: calc(clamp(25px, 3vw, 31px) * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: calc(var(--ar-line-height) + 0.15);
   text-align: justify;
   text-align-last: right;
   direction: rtl;
@@ -1361,6 +1368,7 @@ button:disabled {
 }
 
 .reading-tr-prose {
+  font-family: var(--font-lesson);
   font-size: calc(16.5px * var(--lesson-scale));
   line-height: 1.75;
   color: var(--muted);
@@ -1419,12 +1427,13 @@ button:disabled {
 }
 
 .reading-ar-line {
-  font-size: calc(25px * var(--lesson-scale));
-  line-height: 1.95;
+  font-size: calc(25px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
   text-align: right;
 }
 
 .reading-ru-line {
+  font-family: var(--font-lesson);
   margin-top: 4px;
   color: var(--muted);
   font-size: calc(16px * var(--lesson-scale));
@@ -1443,23 +1452,26 @@ button:disabled {
 }
 
 .vocab-ar {
-  font-size: calc(32px * var(--lesson-scale));
+  font-size: calc(32px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
   text-align: center;
   margin: 4px 0 2px;
   color: var(--brand);
 }
 
 .vocab-ru {
+  font-family: var(--font-lesson);
   font-weight: 800;
   font-size: calc(17px * var(--lesson-scale));
   margin-top: 4px;
 }
 
 .vocab-meta {
+  font-family: var(--font-lesson);
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size: calc(14px * var(--lesson-scale));
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
@@ -1482,6 +1494,9 @@ button:disabled {
 }
 
 /* Grammar */
+.gram-prose {
+  font-family: var(--font-lesson);
+}
 .gram-prose p {
   margin: 0 0 10px;
   font-size: calc(16px * var(--lesson-scale));
@@ -1495,10 +1510,11 @@ button:disabled {
 }
 
 .gram-table {
+  font-family: var(--font-lesson);
   width: 100%;
   min-width: 340px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: calc(14px * var(--lesson-scale));
 }
 
 .gram-table th,
@@ -1624,8 +1640,8 @@ button:disabled {
 }
 
 .form-glyph {
-  font-size: 32px;
-  line-height: 1.4;
+  font-size: calc(32px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: 1.5;
 }
 
 .syllable-btn {
@@ -1633,7 +1649,7 @@ button:disabled {
   background: var(--bg);
   border-radius: 12px;
   padding: 6px 18px;
-  font-size: 26px;
+  font-size: calc(26px * var(--lesson-scale) * var(--ar-font-boost));
 }
 
 .canvas-wrap {
@@ -1682,7 +1698,8 @@ html[data-theme='dark'] .canvas-wrap {
 }
 
 .ex-prompt {
-  font-size: 19px;
+  font-family: var(--font-lesson);
+  font-size: calc(19px * var(--lesson-scale));
   margin: 0 0 14px;
 }
 
@@ -1696,7 +1713,8 @@ html[data-theme='dark'] .canvas-wrap {
   border-radius: 15px;
   background: var(--bg);
   border: 1px solid var(--border);
-  font-size: 34px;
+  font-size: calc(34px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
 }
 
 .listen-box,
@@ -1723,6 +1741,8 @@ html[data-theme='dark'] .canvas-wrap {
 }
 
 .opt-btn {
+  font-family: var(--font-lesson);
+  font-size: calc(15.5px * var(--lesson-scale));
   text-align: left;
   padding: 13px 16px;
   border-radius: 13px;
@@ -1770,7 +1790,8 @@ html[data-theme='dark'] .canvas-wrap {
   border-radius: 11px;
   border: 1.5px solid var(--border);
   background: var(--surface);
-  font-size: 22px;
+  font-size: calc(22px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
 }
 
 .word-tile.active {
@@ -1800,6 +1821,8 @@ html[data-theme='dark'] .canvas-wrap {
 }
 
 .match-item {
+  font-family: var(--font-lesson);
+  font-size: calc(15px * var(--lesson-scale));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1836,8 +1859,8 @@ html[data-theme='dark'] .canvas-wrap {
   border-radius: 13px;
   border: 1.5px solid var(--border);
   background: var(--bg);
-  font-size: 26px;
-  line-height: 1.9;
+  font-size: calc(26px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
   word-spacing: 6px;
 }
 
@@ -1863,6 +1886,8 @@ html[data-theme='dark'] .canvas-wrap {
 }
 
 .feedback-box {
+  font-family: var(--font-lesson);
+  font-size: calc(15px * var(--lesson-scale));
   margin-top: 16px;
   padding: 13px 16px;
   border-radius: 13px;
@@ -1888,7 +1913,7 @@ html[data-theme='dark'] .canvas-wrap {
   }
 
   .ex-prompt {
-    font-size: 16px;
+    font-size: calc(16px * var(--lesson-scale));
     margin: 0 0 10px;
   }
 
@@ -2245,6 +2270,28 @@ html[data-theme='dark'] .canvas-wrap {
 .settings-font-card.active {
   border-color: var(--gold);
   box-shadow: 0 0 0 1px var(--gold);
+}
+
+.settings-font-preview {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+}
+.settings-preview-ar {
+  font-family: var(--font-ar);
+  font-size: calc(24px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  text-align: right;
+  color: var(--ink);
+}
+.settings-preview-ru {
+  font-family: var(--font-lesson);
+  font-size: calc(15px * var(--lesson-scale));
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 6px;
 }
 
 .settings-name-row {
