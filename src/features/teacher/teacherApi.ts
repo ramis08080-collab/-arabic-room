@@ -178,6 +178,14 @@ export async function updateStudyGroup(
 ): Promise<void> {
   const { error } = await sb.from('groups').update(patch).eq('id', groupId);
   if (error) throw error;
+  if (patch.name) {
+    await sb.from('chat_rooms').update({ title: patch.name.trim() }).eq('group_id', groupId);
+  }
+}
+
+export async function deleteStudyGroup(groupId: string): Promise<void> {
+  const { error } = await sb.from('groups').delete().eq('id', groupId);
+  if (error) throw error;
 }
 
 export async function regenerateInviteCode(groupId: string): Promise<string> {

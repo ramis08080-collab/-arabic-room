@@ -15,6 +15,7 @@ import {
   createHomeworkSignedUrls,
   createStudyGroup,
   deleteGroupAssignment,
+  deleteStudyGroup,
   fetchAssignmentSubmissions,
   fetchGroupAssignments,
   fetchGroupGradebook,
@@ -337,13 +338,50 @@ export class TeacherView {
                     </div>
                   </div>
 
-                  <div class="row" style="gap:8px">
+                  <div class="row" style="gap:8px;flex-wrap:wrap">
                     <button type="button" class="btn sm" data-open-gradebook="${g.id}">📊 Журнал</button>
                     <button type="button" class="btn outline sm" data-open-hw="${g.id}">✍️ Задания</button>
+                    <button type="button" class="btn outline sm" data-edit-group="${g.id}">✏️ Изменить</button>
                     <button type="button" class="btn outline sm" data-toggle-archive="${g.id}" data-archived="${archived ? '1' : '0'}">
                       ${archived ? 'Вернуть из архива' : 'В архив'}
                     </button>
+                    <button type="button" class="btn outline sm" data-delete-group="${g.id}" style="color:var(--danger);border-color:color-mix(in srgb, var(--danger) 40%, var(--border))">
+                      🗑 Удалить
+                    </button>
                   </div>
+
+                  <form class="form-edit-group" data-edit-form="${g.id}" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);gap:8px">
+                    <label class="field" style="margin:0">
+                      <span class="small muted">Название группы</span>
+                      <input type="text" name="name" required maxlength="80" value="${esc(g.name)}" />
+                    </label>
+                    <div class="row" style="gap:8px;flex-wrap:wrap">
+                      <label class="field" style="margin:0;flex:1;min-width:140px">
+                        <span class="small muted">Раздел</span>
+                        <select name="section">
+                          <option value="male" ${g.section === 'male' ? 'selected' : ''}>Мужская группа</option>
+                          <option value="female" ${g.section === 'female' ? 'selected' : ''}>Женская группа</option>
+                          <option value="" ${!g.section ? 'selected' : ''}>Общая группа</option>
+                        </select>
+                      </label>
+                      <label class="field" style="margin:0;flex:1;min-width:160px">
+                        <span class="small muted">Уровень</span>
+                        <select name="level_id">
+                          <option value="">Любой уровень</option>
+                          ${levels
+                            .map(
+                              (l) =>
+                                `<option value="${l.id}" ${g.current_level_id === l.id ? 'selected' : ''}>${esc(l.title)}</option>`
+                            )
+                            .join('')}
+                        </select>
+                      </label>
+                    </div>
+                    <div class="row" style="gap:8px">
+                      <button type="submit" class="btn sm">Сохранить</button>
+                      <button type="button" class="btn outline sm" data-cancel-edit-group="${g.id}">Отмена</button>
+                    </div>
+                  </form>
                 </article>
               `;
             })
@@ -448,6 +486,70 @@ export class TeacherView {
         });
         this.flash = wasArchived ? 'Группа возвращена из архива.' : 'Группа перенесена в архив.';
         await reload();
+      });
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-edit-group]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gid = btn.dataset.editGroup || '';
+        const form = slot.querySelector<HTMLFormElement>(`[data-edit-form="${gid}"]`);
+        if (!form) return;
+        const willOpen = form.style.display === 'none';
+        form.style.display = willOpen ? 'grid' : 'none';
+        if (willOpen) {
+          form.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+        }
+      });
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-cancel-edit-group]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gid = btn.dataset.cancelEditGroup || '';
+        const form = slot.querySelector<HTMLFormElement>(`[data-edit-form="${gid}"]`);
+        if (form) form.style.display = 'none';
+      });
+    });
+
+    slot.querySelectorAll<HTMLFormElement>('[data-edit-form]').forEach((form) => {
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const gid = form.dataset.editForm || '';
+        const fd = new FormData(form);
+        const name = String(fd.get('name') || '').trim();
+        const secRaw = String(fd.get('section') || '');
+        const section: GroupSection = secRaw === 'male' || secRaw === 'female' ? secRaw : null;
+        const lvRaw = String(fd.get('level_id') || '');
+        const current_level_id = lvRaw ? Number(lvRaw) : null;
+        if (!gid || !name) return;
+        try {
+          await updateStudyGroup(gid, { name, section, current_level_id });
+          this.flash = `✓ Группа «${name}» обновлена.`;
+          await reload();
+        } catch (err) {
+          this.flash = `Ошибка обновления группы: ${(err as Error).message}`;
+          await reload();
+        }
+      });
+    });
+
+    slot.querySelectorAll<HTMLElement>('[data-delete-group]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const gid = btn.dataset.deleteGroup || '';
+        const grp = groups.find((x) => x.id === gid);
+        if (!gid || !grp) return;
+        const ok = window.confirm(
+          `Удалить группу «${grp.name}» навсегда?\n\nЧат группы, задания и список участников этой группы также будут удалены.`
+        );
+        if (!ok) return;
+        try {
+          await deleteStudyGroup(gid);
+          if (this.selectedGroupId === gid) this.selectedGroupId = null;
+          this.flash = `✓ Группа «${grp.name}» удалена.`;
+          await reload();
+        } catch (err) {
+          this.flash = `Ошибка удаления группы: ${(err as Error).message}`;
+          await reload();
+        }
       });
     });
   }
