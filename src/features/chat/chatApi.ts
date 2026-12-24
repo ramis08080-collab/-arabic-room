@@ -545,3 +545,22 @@ export async function fetchMessageReadReceipts(messageId: string): Promise<Messa
   if (error) throw new Error(error.message);
   return (data ?? []) as MessageReadReceipt[];
 }
+
+export interface UserPresenceRow {
+  user_id: string;
+  last_seen_at: string | null;
+  hide_online_status: boolean;
+}
+
+export async function fetchUsersPresence(userIds: string[]): Promise<UserPresenceRow[]> {
+  const clean = [...new Set(userIds.filter(Boolean))];
+  if (clean.length === 0) return [];
+  const { data, error } = await sb.rpc('get_users_presence', { p_user_ids: clean });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as UserPresenceRow[];
+}
+
+export async function setHideOnlineStatus(hide: boolean): Promise<void> {
+  const { error } = await sb.rpc('set_hide_online_status', { p_hide: hide });
+  if (error) throw new Error(error.message);
+}

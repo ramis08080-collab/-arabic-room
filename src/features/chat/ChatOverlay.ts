@@ -1,5 +1,12 @@
 import { APP_LANGUAGES, type AppLang } from '../../core/i18n';
 import { isBrowserOnline } from '../../core/offlineManager';
+import {
+  isPresenceHidden,
+  isUserOnline,
+  setPresenceHidden,
+  startPresence,
+  subscribePresence
+} from '../../core/presence';
 import { sb } from '../../core/supabase';
 import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
@@ -19,6 +26,7 @@ import {
   fetchMyChatRooms,
   fetchProfileAvatars,
   fetchRoomAutoDeleteDays,
+  fetchUsersPresence,
   hideChatMessageForMe,
   leavePeerGroup,
   markChatRoomRead,
@@ -29,6 +37,7 @@ import {
   sendChatMessage,
   setChatRoomPinned,
   setChatRoomTeacherOnly,
+  setHideOnlineStatus,
   setRoomAutoDeleteDays,
   subscribeChatRealtime,
   toggleChatReaction,
@@ -577,6 +586,95 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let ctxReceipts: MessageReadReceipt[] | null = null;
   let ctxReceiptsLoading = false;
   let ctxReceiptsExpanded = false;
+  const presenceMap = new Map<string, { last_seen_at: string | null; hide_online_status: boolean }>();
+
+  const formatLastSeenStatus = (peerId: string | null | undefined): { text: string; isOnline: boolean } => {
+    const L = chatText(settingsManager.prefs.lang);
+    if (!peerId) return { text: '', isOnline: false };
+    const rec = presenceMap.get(peerId);
+    if (rec?.hide_online_status) {
+      return { text: L.statusRecently, isOnline: false };
+    }
+    if (isUserOnline(peerId)) {
+      return { text: L.statusOnline, isOnline: true };
+    }
+    if (!rec?.last_seen_at) {
+      return { text: '', isOnline: false };
+    }
+    const d = new Date(rec.last_seen_at);
+    if (!Number.isFinite(d.getTime())) return { text: '', isOnline: false };
+    const diffMs = Date.now() - d.getTime();
+    const diffMin = Math.floor(diffMs / 60_000);
+    if (diffMin < 2) return { text: L.statusJustNow, isOnline: false };
+    if (diffMin < 60 && settingsManager.prefs.lang === 'ru') {
+      return { text: `был(а) ${diffMin} мин. назад`, isOnline: false };
+    }
+    const tStr = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) {
+      return { text: settingsManager.prefs.lang === 'ru' ? `был(а) сегодня в ${tStr}` : `${tStr}`, isOnline: false };
+    }
+    const yest = new Date(now);
+    yest.setDate(yest.getDate() - 1);
+    if (d.toDateString() === yest.toDateString()) {
+      return { text: settingsManager.prefs.lang === 'ru' ? `был(а) вчера в ${tStr}` : `${tStr}`, isOnline: false };
+    }
+    const dStr = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    return { text: settingsManager.prefs.lang === 'ru' ? `был(а) ${dStr} в ${tStr}` : `${dStr}, ${tStr}`, isOnline: false };
+  };
+
+  const renderConvSubHtml = (room: ChatRoom): string => {
+    const L = chatText(settingsManager.prefs.lang);
+    if (typingNames.length > 0) {
+      return `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`;
+    }
+    if (room.kind === 'group' || room.kind === 'peer_group') {
+      return '';
+    }
+    if (room.kind === 'direct' && room.peer_id && room.peer_id !== opts.userId) {
+      const st = formatLastSeenStatus(room.peer_id);
+      if (st.text) {
+        return `<span class="${st.isOnline ? 'chat-status-online' : 'chat-status-lastseen'}">${esc(st.text)}</span>`;
+      }
+      if (room.peer_role === 'admin' || room.peer_role === 'teacher') {
+        return '';
+      }
+    }
+    return esc(room.subtitle);
+  };
+
+  const syncPresenceInDom = () => {
+    overlay.querySelectorAll<HTMLElement>('[data-presence-uid]').forEach((dot) => {
+      const uid = dot.dataset.presenceUid || '';
+      const rec = presenceMap.get(uid);
+      const show = Boolean(uid && uid !== opts.userId && !rec?.hide_online_status && isUserOnline(uid));
+      dot.classList.toggle('online', show);
+    });
+    const subEl = overlay.querySelector<HTMLElement>('#chat-conv-sub');
+    const room = getActiveRoom();
+    if (subEl && room) {
+      subEl.innerHTML = renderConvSubHtml(room);
+    }
+  };
+
+  const ensurePresenceForUsers = async (ids: Array<string | null | undefined>) => {
+    if (!isBrowserOnline()) return;
+    const clean = [...new Set(ids.filter((x): x is string => Boolean(x)))];
+    if (clean.length === 0) return;
+    try {
+      const rows = await fetchUsersPresence(clean);
+      if (closed) return;
+      for (const row of rows) {
+        presenceMap.set(row.user_id, {
+          last_seen_at: row.last_seen_at,
+          hide_online_status: row.hide_online_status
+        });
+      }
+      syncPresenceInDom();
+    } catch {
+      // ignore offline/transient errors
+    }
+  };
   let deleteTargetMsg: ChatMessage | null = null;
   let multiSelectMode = false;
   let multiSelectedIds = new Set<string>();
@@ -666,16 +764,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         const subEl = overlay.querySelector<HTMLElement>('#chat-conv-sub');
         const room = getActiveRoom();
         if (subEl && room) {
-          const L = chatText(settingsManager.prefs.lang);
-          if (typingNames.length > 0) {
-            subEl.innerHTML = `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`;
-          } else {
-            const hideSub =
-              room.kind === 'group' ||
-              room.kind === 'peer_group' ||
-              (room.kind === 'direct' && (room.peer_role === 'admin' || room.peer_role === 'teacher'));
-            subEl.textContent = hideSub ? '' : room.subtitle;
-          }
+          subEl.innerHTML = renderConvSubHtml(room);
         }
       }
     );
@@ -780,6 +869,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       notifyUnread();
       render();
       void ensureAvatars([opts.userId, ...rooms.map((r) => r.peer_id)]);
+      void ensurePresenceForUsers(rooms.filter((r) => r.kind === 'direct').map((r) => r.peer_id));
     } catch (err) {
       if (closed) return;
       loadingRooms = false;
@@ -1125,6 +1215,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     try {
       contacts = await fetchChatContacts();
       void ensureAvatars(contacts.map((c) => c.user_id));
+      void ensurePresenceForUsers(contacts.map((c) => c.user_id));
       if (!closed) render();
     } catch (err) {
       errorBanner = isOfflineErr(err) ? null : (err as Error).message;
@@ -1291,10 +1382,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           : `background:${tone.bg};color:${tone.fg};border-color:transparent`;
       const avatarContent = isAnyGroup ? esc(avatarText) : avatarHtml(r.peer_id, avatarText);
       const hasPhoto = !isAnyGroup && Boolean(r.peer_id && avatarCache.has(r.peer_id));
+      const peerOnline =
+        r.kind === 'direct' &&
+        Boolean(r.peer_id && r.peer_id !== opts.userId && !presenceMap.get(r.peer_id)?.hide_online_status && isUserOnline(r.peer_id));
       return `
         <button type="button" class="chat-room-item ${isActive ? 'active' : ''}" data-open-room="${r.room_id}">
-          <div class="chat-avatar ${isAnyGroup ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''} ${hasPhoto ? 'has-photo' : ''}" style="${avatarStyle}">
-            ${avatarContent}
+          <div class="chat-avatar-wrap">
+            <div class="chat-avatar ${isAnyGroup ? 'is-group' : isTeacherPeer ? 'is-teacher' : ''} ${hasPhoto ? 'has-photo' : ''}" style="${avatarStyle}">
+              ${avatarContent}
+            </div>
+            ${
+              r.kind === 'direct' && r.peer_id && r.peer_id !== opts.userId
+                ? `<span class="tg-online-dot ${peerOnline ? 'online' : ''}" data-presence-uid="${esc(r.peer_id)}" aria-hidden="true"></span>`
+                : ''
+            }
           </div>
           <div class="chat-room-meta">
             <div class="chat-room-top">
@@ -1612,6 +1713,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                    </div>`
                 : settingsSubPage === 'privacy'
                 ? `<div class="tg-settings-pane">
+                     <div class="tg-menu-group" style="margin-bottom:14px">
+                       <button type="button" class="tg-menu-row" id="chat-toggle-online-status">
+                         <span class="tg-menu-text">
+                           <strong>${esc(L.showOnlineStatus)}</strong>
+                           <small>${esc(L.showOnlineStatusSub)}</small>
+                         </span>
+                         <span class="tg-switch ${!isPresenceHidden() ? 'on' : ''}"></span>
+                       </button>
+                     </div>
                      <div class="tg-settings-card">
                        <div class="tg-settings-label">Безопасность и приватность</div>
                        <p class="small" style="margin:0 0 8px;line-height:1.5;color:var(--ink-soft)">
@@ -1752,9 +1862,21 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                 : filteredContacts
                     .map((c) => {
                       const tone = avatarToneFor(c.user_id);
+                      const cOnline = Boolean(
+                        c.user_id !== opts.userId &&
+                          !presenceMap.get(c.user_id)?.hide_online_status &&
+                          isUserOnline(c.user_id)
+                      );
                       return `
                         <button type="button" class="chat-room-item tg-room-row" data-start-dm="${c.user_id}">
-                          <div class="chat-avatar tg-avatar-lg ${c.is_teacher ? 'is-teacher' : ''} ${avatarCache.has(c.user_id) ? 'has-photo' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${avatarHtml(c.user_id, initials(c.full_name))}</div>
+                          <div class="chat-avatar-wrap">
+                            <div class="chat-avatar tg-avatar-lg ${c.is_teacher ? 'is-teacher' : ''} ${avatarCache.has(c.user_id) ? 'has-photo' : ''}" style="${c.is_teacher ? '' : `background:${tone.bg};color:${tone.fg};border-color:transparent`}">${avatarHtml(c.user_id, initials(c.full_name))}</div>
+                            ${
+                              c.user_id !== opts.userId
+                                ? `<span class="tg-online-dot ${cOnline ? 'online' : ''}" data-presence-uid="${esc(c.user_id)}" aria-hidden="true"></span>`
+                                : ''
+                            }
+                          </div>
                           <div class="chat-room-meta">
                             <div class="chat-room-top">
                               <span class="chat-room-title">
@@ -2043,18 +2165,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       })
       .join('');
 
-    const hideHeaderSub =
-      isAnyGroup ||
-      (room.kind === 'direct' &&
-        isTeacherPeer &&
-        (room.peer_role === 'admin' || room.peer_role === 'teacher'));
-
-    const subTextHtml =
-      typingNames.length > 0
-        ? `<span class="chat-typing-live">${esc(typingNames.slice(0, 2).join(', '))} ${esc(L.typingSuffix)}</span>`
-        : hideHeaderSub
-        ? ''
-        : esc(room.subtitle);
+    const subTextHtml = renderConvSubHtml(room);
 
     return `
       <main class="chat-main chat-wallpaper">
@@ -3108,6 +3219,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         // ignore
       }
       render();
+    });
+
+    overlay.querySelector('#chat-toggle-online-status')?.addEventListener('click', () => {
+      const nextHide = !isPresenceHidden();
+      setPresenceHidden(nextHide);
+      render();
+      if (isBrowserOnline()) {
+        void setHideOnlineStatus(nextHide).catch(() => {});
+      }
     });
 
     overlay.querySelectorAll<HTMLElement>('[data-chat-lang]').forEach((btn) => {
@@ -4635,6 +4755,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   window.addEventListener('offline', onChatNetOffline);
   window.addEventListener('online', onChatNetOnline);
 
+  startPresence(opts.userId);
+  const unsubPresence = subscribePresence(() => {
+    if (closed) return;
+    syncPresenceInDom();
+  });
+
   const unsubCalls = subscribeChatCallsRealtime(() => {
     if (closed) return;
     void refreshActiveCalls();
@@ -4749,6 +4875,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     stopVoicePlayback();
     clearPendingPhoto();
     teardownTyping();
+    unsubPresence();
     unsubCalls();
     unsubRealtime();
     window.removeEventListener('offline', onChatNetOffline);

@@ -129,6 +129,11 @@ export interface ChatStrings {
   viewedByTitle: string;
   noViewsYet: string;
   viewedAtPrefix: string;
+  statusOnline: string;
+  statusJustNow: string;
+  statusRecently: string;
+  showOnlineStatus: string;
+  showOnlineStatusSub: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -260,7 +265,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     savePhoto: 'Сохранить фото',
     viewedByTitle: 'Просмотры',
     noViewsYet: 'Пока не просмотрено',
-    viewedAtPrefix: 'Просмотрено'
+    viewedAtPrefix: 'Просмотрено',
+    statusOnline: 'в сети',
+    statusJustNow: 'был(а) только что',
+    statusRecently: 'был(а) недавно',
+    showOnlineStatus: 'Показывать статус «в сети»',
+    showOnlineStatusSub: 'Зелёная точка и время последнего визита'
   },
   tt: {
     chatTitle: 'Чат',
@@ -390,7 +400,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     savePhoto: 'Фотоны саклау',
     viewedByTitle: 'Караулар',
     noViewsYet: 'Әлегә каралмаган',
-    viewedAtPrefix: 'Каралды'
+    viewedAtPrefix: 'Каралды',
+    statusOnline: 'онлайн',
+    statusJustNow: 'әле генә булды',
+    statusRecently: 'күптән түгел булды',
+    showOnlineStatus: '«Онлайн» статусын күрсәтү',
+    showOnlineStatusSub: 'Яшел нокта һәм соңгы керү вакыты'
   },
   uz: {
     chatTitle: 'Chat',
@@ -520,7 +535,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     savePhoto: 'Rasmni saqlash',
     viewedByTitle: 'Koʻrishlar',
     noViewsYet: 'Hali koʻrilmagan',
-    viewedAtPrefix: 'Koʻrildi'
+    viewedAtPrefix: 'Koʻrildi',
+    statusOnline: 'onlayn',
+    statusJustNow: 'hozirgina edi',
+    statusRecently: 'yaqinda edi',
+    showOnlineStatus: '«Onlayn» holatini koʻrsatish',
+    showOnlineStatusSub: 'Yashil nuqta va oxirgi kirish vaqti'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -650,7 +670,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     savePhoto: 'Расмни сақлаш',
     viewedByTitle: 'Кўришлар',
     noViewsYet: 'Ҳали кўрилмаган',
-    viewedAtPrefix: 'Кўрилди'
+    viewedAtPrefix: 'Кўрилди',
+    statusOnline: 'онлайн',
+    statusJustNow: 'ҳозиргина эди',
+    statusRecently: 'яқинда эди',
+    showOnlineStatus: '«Онлайн» ҳолатини кўрсатиш',
+    showOnlineStatusSub: 'Яшил нуқта ва охирги кириш вақти'
   },
   tg: {
     chatTitle: 'Чат',
@@ -780,7 +805,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     savePhoto: 'Захира кардани акс',
     viewedByTitle: 'Диданд',
     noViewsYet: 'Ҳанӯз дида нашудааст',
-    viewedAtPrefix: 'Дида шуд'
+    viewedAtPrefix: 'Дида шуд',
+    statusOnline: 'онлайн',
+    statusJustNow: 'ҳоло буд',
+    statusRecently: 'ба наздикӣ буд',
+    showOnlineStatus: 'Нишон додани ҳолати «онлайн»',
+    showOnlineStatusSub: 'Нуқтаи сабз ва вақти охирин воридшавӣ'
   }
 };
 

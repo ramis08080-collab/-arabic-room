@@ -27,6 +27,7 @@ import {
   startOfflineSyncWatcher,
   subscribeOfflineStatus
 } from './core/offlineManager';
+import { startPresence, stopPresence } from './core/presence';
 import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { AdminView } from './features/admin/AdminView';
@@ -77,6 +78,7 @@ function updateChatBadgeDom(cnt: number): void {
 let incomingCallUnsub: (() => void) | null = null;
 
 function stopChatBadgeRealtime(): void {
+  stopPresence();
   if (chatBadgeUnsub) {
     chatBadgeUnsub();
     chatBadgeUnsub = null;
@@ -90,6 +92,8 @@ function stopChatBadgeRealtime(): void {
 function startChatBadgeRealtime(): void {
   stopChatBadgeRealtime();
   if (!state.userId) return;
+  const hideOnline = (state.profile as (Profile & { hide_online_status?: boolean }) | null)?.hide_online_status;
+  startPresence(state.userId, hideOnline);
   incomingCallUnsub = startGlobalIncomingCallWatcher(state.userId);
   chatBadgeUnsub = subscribeChatRealtime(async () => {
     if (!state.userId) return;
