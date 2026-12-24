@@ -21,6 +21,10 @@
 	<string>Arabic Room использует микрофон для голосовых сообщений, аудио- и видеозвонков и тренировки произношения.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Arabic Room использует камеру для видеозвонков и отправки фото тетрадей в чат.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Arabic Room использует фотогалерею для выбора фото профиля и отправки фото тетрадей в чат.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
