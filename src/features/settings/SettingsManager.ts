@@ -813,9 +813,13 @@ class SettingsManager {
     };
     window.addEventListener('keydown', onEsc);
 
-    const unsubDownload = subscribeCourseDownload((p) => {
+    document.body.appendChild(backdrop);
+    draw();
+
+    let unsubDownload: (() => void) | null = null;
+    unsubDownload = subscribeCourseDownload((p) => {
       if (!document.getElementById('arabic-room-settings-overlay')) {
-        unsubDownload();
+        unsubDownload?.();
         return;
       }
       offlineProgress = p;
@@ -829,8 +833,6 @@ class SettingsManager {
       }
     });
 
-    document.body.appendChild(backdrop);
-    draw();
     void Promise.all([getOfflineCourseStats(), getPendingSyncCount()]).then(([st, pend]) => {
       offlineStats = st;
       offlinePendingSync = pend;
