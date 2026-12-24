@@ -606,6 +606,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let recordingSec = 0;
   let activeAudio: HTMLAudioElement | null = null;
   let playingMsgId: string | null = null;
+  let isVoicePlaying = false;
   let playingProgress = 0;
   let playingCurrentSec = 0;
   let playbackSpeed: 1 | 1.5 | 2 = 1;
@@ -837,6 +838,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       activeAudio = null;
     }
     playingMsgId = null;
+    isVoicePlaying = false;
     playingProgress = 0;
     playingCurrentSec = 0;
   };
@@ -891,15 +893,20 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const toggleVoicePlay = (msg: ChatMessage) => {
     if (!msg.voice_url) return;
     if (playingMsgId === msg.id && activeAudio) {
-      if (activeAudio.paused) {
+      if (!isVoicePlaying || activeAudio.paused) {
         activeAudio.playbackRate = playbackSpeed;
-        void activeAudio.play().then(() => {
-          if (!closed) render();
-        }).catch(() => {});
+        isVoicePlaying = true;
+        render();
+        void activeAudio.play().catch(() => {
+          if (closed) return;
+          isVoicePlaying = false;
+          render();
+        });
       } else {
         activeAudio.pause();
+        isVoicePlaying = false;
+        render();
       }
-      render();
       return;
     }
     stopVoicePlayback();
@@ -907,6 +914,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     audio.playbackRate = playbackSpeed;
     activeAudio = audio;
     playingMsgId = msg.id;
+    isVoicePlaying = true;
     playingProgress = 0;
     playingCurrentSec = 0;
     render();
@@ -1804,7 +1812,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   ${
                     m.voice_url
                       ? (() => {
-                          const isPlaying = playingMsgId === m.id && Boolean(activeAudio && !activeAudio.paused);
+                          const isPlaying = playingMsgId === m.id && isVoicePlaying;
                           const pct = playingMsgId === m.id ? playingProgress : 0;
                           const shownTime =
                             playingMsgId === m.id && playingCurrentSec > 0
