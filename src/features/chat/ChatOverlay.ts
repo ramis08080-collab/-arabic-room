@@ -907,22 +907,48 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     }
   };
 
+  const syncVoiceUiInDom = () => {
+    overlay.querySelectorAll<HTMLElement>('[data-voice-toggle]').forEach((btn) => {
+      const mid = btn.dataset.voiceToggle || '';
+      const active = playingMsgId === mid && isVoicePlaying;
+      btn.classList.toggle('playing', active);
+      btn.setAttribute('aria-label', active ? 'Пауза' : 'Воспроизвести');
+      btn.innerHTML = active ? ICON_VOICE_PAUSE : ICON_VOICE_PLAY;
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-voice-fill]').forEach((fillEl) => {
+      const mid = fillEl.dataset.voiceFill || '';
+      fillEl.style.width = `${playingMsgId === mid ? playingProgress : 0}%`;
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-voice-time]').forEach((timeEl) => {
+      const mid = timeEl.dataset.voiceTime || '';
+      const m = messages.find((x) => x.id === mid);
+      const shown =
+        playingMsgId === mid && playingCurrentSec > 0
+          ? formatVoiceDuration(playingCurrentSec)
+          : formatVoiceDuration(m?.voice_duration_sec ?? 0);
+      timeEl.textContent = shown;
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-voice-speed]').forEach((spBtn) => {
+      spBtn.textContent = `${playbackSpeed}×`;
+    });
+  };
+
   const toggleVoicePlay = (msg: ChatMessage) => {
     if (!msg.voice_url) return;
     if (playingMsgId === msg.id && activeAudio) {
       if (!isVoicePlaying || activeAudio.paused) {
         activeAudio.playbackRate = playbackSpeed;
         isVoicePlaying = true;
-        render();
+        syncVoiceUiInDom();
         void activeAudio.play().catch(() => {
           if (closed) return;
           isVoicePlaying = false;
-          render();
+          syncVoiceUiInDom();
         });
       } else {
         activeAudio.pause();
         isVoicePlaying = false;
-        render();
+        syncVoiceUiInDom();
       }
       return;
     }
@@ -934,7 +960,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     isVoicePlaying = true;
     playingProgress = 0;
     playingCurrentSec = 0;
-    render();
+    syncVoiceUiInDom();
 
     audio.addEventListener('timeupdate', () => {
       if (activeAudio !== audio || closed) return;
@@ -949,7 +975,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     audio.addEventListener('ended', () => {
       if (activeAudio !== audio || closed) return;
       stopVoicePlayback();
-      render();
+      syncVoiceUiInDom();
     });
     audio.addEventListener('error', () => {
       if (activeAudio !== audio || closed) return;
@@ -959,7 +985,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     });
     audio.play().catch(() => {
       stopVoicePlayback();
-      render();
+      syncVoiceUiInDom();
     });
   };
 
@@ -4548,7 +4574,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ev.stopPropagation();
         playbackSpeed = playbackSpeed === 1 ? 1.5 : playbackSpeed === 1.5 ? 2 : 1;
         if (activeAudio) activeAudio.playbackRate = playbackSpeed;
-        render();
+        syncVoiceUiInDom();
       });
     });
 
