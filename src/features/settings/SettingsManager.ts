@@ -14,6 +14,7 @@ import {
   getCourseDownloadProgress,
   getOfflineCourseStats,
   getPendingSyncCount,
+  isBrowserOnline,
   subscribeCourseDownload,
   syncOfflineQueue,
   type CourseDownloadProgress,
@@ -202,15 +203,19 @@ class SettingsManager {
   }
 
   private async persistThemeToProfile(userId: string | null): Promise<void> {
-    if (!userId) return;
-    await sb
-      .from('profiles')
-      .update({
-        lang: this.prefs.lang,
-        theme: this.prefs.color,
-        theme_mode: this.prefs.mode
-      })
-      .eq('id', userId);
+    if (!userId || !isBrowserOnline()) return;
+    try {
+      await sb
+        .from('profiles')
+        .update({
+          lang: this.prefs.lang,
+          theme: this.prefs.color,
+          theme_mode: this.prefs.mode
+        })
+        .eq('id', userId);
+    } catch {
+      // ignore offline/network errors
+    }
   }
 
   async openModal(opts: {
@@ -224,22 +229,24 @@ class SettingsManager {
   }): Promise<void> {
     this.closeModal();
 
-    let groupLabel = opts.profile?.study_mode === 'group' ? 'Учебная группа' : 'Самостоятельно';
-    if (opts.userId) {
-      const { data: gm } = await sb
-        .from('group_members')
-        .select('groups(name)')
-        .eq('student_id', opts.userId)
-        .limit(1);
-      const firstGroup = (gm as unknown as Array<{ groups?: { name?: string } | null }> | null)?.[0]?.groups?.name;
-      if (firstGroup) {
-        groupLabel = firstGroup;
-      } else if (opts.profile?.role === 'admin') {
-        groupLabel = 'Администратор';
-      } else if (opts.profile?.role === 'teacher') {
-        groupLabel = 'Преподаватель';
+    const groupCacheKey = opts.userId ? `ar_group_label_${opts.userId}` : null;
+    let cachedGroup: string | null = null;
+    if (groupCacheKey) {
+      try {
+        cachedGroup = localStorage.getItem(groupCacheKey);
+      } catch {
+        cachedGroup = null;
       }
     }
+    let groupLabel =
+      cachedGroup ||
+      (opts.profile?.role === 'admin'
+        ? 'Администратор'
+        : opts.profile?.role === 'teacher'
+          ? 'Преподаватель'
+          : opts.profile?.study_mode === 'group'
+            ? 'Учебная группа'
+            : 'Самостоятельно');
 
     const backdrop = document.createElement('div');
     backdrop.className = 'settings-backdrop';
@@ -512,7 +519,7 @@ class SettingsManager {
               <button type="button" class="settings-outline-gold" id="settings-save-name">${esc(t('set_save'))}</button>
             </div>
             <div class="small muted" style="margin:6px 0 14px">
-              ${esc(t('set_group'))}: <b style="color:var(--ink)">${esc(groupLabel)}</b> · ${esc(opts.userEmail)}
+              ${esc(t('set_group'))}: <b id="settings-group-label" style="color:var(--ink)">${esc(groupLabel)}</b> · ${esc(opts.userEmail)}
             </div>
           `
               : ''
@@ -657,7 +664,7 @@ class SettingsManager {
           this.prefs.lang = nextLang;
           this.saveLocal();
           this.applyToDocument();
-          await this.persistThemeToProfile(opts.userId);
+          void this.persistThemeToProfile(opts.userId);
           statusFlash = `✓ ${uiText(nextLang, 'set_lang_changed')} (${APP_LANGUAGES.find((l) => l.code === nextLang)?.native || nextLang}).`;
           draw();
           if (opts.onLanguageChanged) {
@@ -776,6 +783,11 @@ class SettingsManager {
       });
 
       backdrop.querySelector('#settings-offline-download')?.addEventListener('click', () => {
+        if (!isBrowserOnline()) {
+          statusFlash = 'Нет интернета. Подключитесь к сети, чтобы скачать курс.';
+          draw();
+          return;
+        }
         void downloadFullCourseForOffline(
           this.prefs.lang,
           (l) => fetchCurriculumOverview(l),
@@ -850,9 +862,35 @@ class SettingsManager {
     void Promise.all([getOfflineCourseStats(), getPendingSyncCount()]).then(([st, pend]) => {
       offlineStats = st;
       offlinePendingSync = pend;
-      if (pend > 0) void syncOfflineQueue();
-      if (document.getElementById('arabic-room-settings-overlay')) draw();
+      if (pend > 0 && isBrowserOnline()) void syncOfflineQueue();
+      if (backdrop.isConnected) draw();
     });
+    if (opts.userId && isBrowserOnline()) {
+      void (async () => {
+        try {
+          const { data: gm } = await sb
+            .from('group_members')
+            .select('groups(name)')
+            .eq('student_id', opts.userId!)
+            .limit(1);
+          const firstGroup = (gm as unknown as Array<{ groups?: { name?: string } | null }> | null)?.[0]?.groups?.name;
+          if (firstGroup && firstGroup !== groupLabel) {
+            groupLabel = firstGroup;
+            if (groupCacheKey) {
+              try {
+                localStorage.setItem(groupCacheKey, firstGroup);
+              } catch {
+                // ignore
+              }
+            }
+            const labelEl = backdrop.querySelector<HTMLElement>('#settings-group-label');
+            if (labelEl) labelEl.textContent = firstGroup;
+          }
+        } catch {
+          // ignore offline/network errors
+        }
+      })();
+    }
     if (isNativeApp()) {
       void getNativePushPermission().then((perm) => {
         nativePushPerm = perm;
@@ -860,13 +898,13 @@ class SettingsManager {
           this.prefs.notificationsOn = true;
           this.saveLocal();
         }
-        draw();
+        if (backdrop.isConnected) draw();
       });
     }
   }
 
   closeModal(): void {
-    document.getElementById('arabic-room-settings-overlay')?.remove();
+    document.querySelectorAll('#arabic-room-settings-overlay, .settings-backdrop').forEach((el) => el.remove());
   }
 }
 
