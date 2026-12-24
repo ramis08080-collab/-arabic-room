@@ -255,6 +255,7 @@ class SettingsManager {
     };
 
     const draw = (): void => {
+      const prevSheetScroll = backdrop.querySelector<HTMLElement>('.settings-sheet')?.scrollTop ?? 0;
       const lg = this.prefs.lang;
       const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
       const notifActive = isNativeApp()
@@ -619,6 +620,11 @@ class SettingsManager {
 
       backdrop.querySelector('#settings-close-top')?.addEventListener('click', () => this.closeModal());
       backdrop.querySelector('#settings-done')?.addEventListener('click', () => this.closeModal());
+
+      const nextSheet = backdrop.querySelector<HTMLElement>('.settings-sheet');
+      if (nextSheet && prevSheetScroll > 0) {
+        nextSheet.scrollTop = prevSheetScroll;
+      }
     };
 
     backdrop.addEventListener('click', (ev) => {
