@@ -195,6 +195,98 @@ const state: AppState = {
   flash: null
 };
 
+const NET_STATUS_I18N: Record<
+  AppLang,
+  { online: string; offline: string; onlineMsg: string; offlineMsg: string }
+> = {
+  ru: {
+    online: 'Онлайн',
+    offline: 'Офлайн',
+    onlineMsg: 'Всё в порядке, интернет есть',
+    offlineMsg: 'Работает в офлайн-режиме'
+  },
+  tt: {
+    online: 'Онлайн',
+    offline: 'Офлайн',
+    onlineMsg: 'Барысы да тәртиптә, интернет бар',
+    offlineMsg: 'Офлайн-режимда эшли'
+  },
+  uz: {
+    online: 'Onlayn',
+    offline: 'Oflayn',
+    onlineMsg: 'Hammasi joyida, internet bor',
+    offlineMsg: 'Oflayn rejimda ishlayapti'
+  },
+  'uz-Cyrl': {
+    online: 'Онлайн',
+    offline: 'Офлайн',
+    onlineMsg: 'Ҳаммаси жойида, интернет бор',
+    offlineMsg: 'Офлайн режимда ишлаяпти'
+  },
+  tg: {
+    online: 'Онлайн',
+    offline: 'Офлайн',
+    onlineMsg: 'Ҳамааш хуб, интернет ҳаст',
+    offlineMsg: 'Дар режими офлайн кор мекунад'
+  }
+};
+
+let netToastTimer: number | null = null;
+let netToastDismissCleanup: (() => void) | null = null;
+
+function dismissNetStatusToast(): void {
+  if (netToastTimer !== null) {
+    window.clearTimeout(netToastTimer);
+    netToastTimer = null;
+  }
+  if (netToastDismissCleanup) {
+    netToastDismissCleanup();
+    netToastDismissCleanup = null;
+  }
+  document.getElementById('ar-net-toast')?.remove();
+}
+
+function showNetStatusToast(online: boolean): void {
+  dismissNetStatusToast();
+  const ns = NET_STATUS_I18N[settingsManager.prefs.lang] || NET_STATUS_I18N.ru;
+  const el = document.createElement('div');
+  el.id = 'ar-net-toast';
+  el.className = `ar-net-toast ${online ? 'online' : 'offline'}`;
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="topbar-net-dot" aria-hidden="true"></span><span>${esc(
+    online ? ns.onlineMsg : ns.offlineMsg
+  )}</span>`;
+  document.body.appendChild(el);
+
+  const onAnyTap = (ev: Event) => {
+    const target = ev.target as HTMLElement | null;
+    if (target?.closest('#ar-net-status-btn')) return;
+    dismissNetStatusToast();
+  };
+  window.setTimeout(() => {
+    document.addEventListener('pointerdown', onAnyTap, { capture: true, passive: true });
+    netToastDismissCleanup = () => {
+      document.removeEventListener('pointerdown', onAnyTap, { capture: true });
+    };
+  }, 40);
+
+  netToastTimer = window.setTimeout(() => {
+    dismissNetStatusToast();
+  }, 3000);
+}
+
+function syncTopbarNetPill(online: boolean, syncing: boolean): void {
+  const btn = document.getElementById('ar-net-status-btn');
+  if (!btn) return;
+  const ns = NET_STATUS_I18N[settingsManager.prefs.lang] || NET_STATUS_I18N.ru;
+  btn.classList.toggle('online', online);
+  btn.classList.toggle('offline', !online);
+  btn.classList.toggle('syncing', syncing);
+  const lbl = btn.querySelector<HTMLElement>('.topbar-net-label');
+  if (lbl) lbl.textContent = online ? ns.online : ns.offline;
+  btn.setAttribute('aria-label', online ? ns.onlineMsg : ns.offlineMsg);
+}
+
 function roleLabel(role?: string, lang?: string): string {
   if (role === 'admin') return uiText(lang, 'role_admin');
   if (role === 'teacher') return uiText(lang, 'role_teacher');
@@ -423,29 +515,8 @@ async function bootstrap(): Promise<void> {
       });
     }
   });
-  subscribeOfflineStatus(({ online, pendingCount, syncing }) => {
-    let pill = document.getElementById('ar-offline-pill');
-    const shouldShow = !online || syncing || pendingCount > 0;
-    if (!shouldShow) {
-      pill?.remove();
-      return;
-    }
-    if (!pill) {
-      pill = document.createElement('div');
-      pill.id = 'ar-offline-pill';
-      pill.className = 'ar-offline-pill';
-      document.body.appendChild(pill);
-    }
-    if (!online) {
-      pill.textContent =
-        pendingCount > 0
-          ? `✈ Офлайн-режим · к синхронизации: ${pendingCount}`
-          : '✈ Офлайн-режим';
-    } else if (syncing) {
-      pill.textContent = '↻ Синхронизация прогресса…';
-    } else {
-      pill.textContent = `↻ Ожидает синхронизации: ${pendingCount}`;
-    }
+  subscribeOfflineStatus(({ online, syncing }) => {
+    syncTopbarNetPill(online, syncing);
   });
   state.loading = true;
   render();
@@ -693,6 +764,24 @@ function render(): void {
         </div>
 
         ${
+          hideAppChrome
+            ? ''
+            : (() => {
+                const onlineNow = isBrowserOnline();
+                const ns = NET_STATUS_I18N[lg] || NET_STATUS_I18N.ru;
+                return `<button
+                  type="button"
+                  class="topbar-net-pill ${onlineNow ? 'online' : 'offline'}"
+                  id="ar-net-status-btn"
+                  aria-label="${esc(onlineNow ? ns.onlineMsg : ns.offlineMsg)}"
+                >
+                  <span class="topbar-net-dot" aria-hidden="true"></span>
+                  <span class="topbar-net-label">${esc(onlineNow ? ns.online : ns.offline)}</span>
+                </button>`;
+              })()
+        }
+
+        ${
           hideAppChrome || !hasGroupFeatures
             ? ''
             : `<button
@@ -813,6 +902,11 @@ function render(): void {
 
   root.querySelector('#brand-home')?.addEventListener('click', () => {
     navigateToTab('home', { resetModule: true });
+  });
+
+  root.querySelector('#ar-net-status-btn')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    showNetStatusToast(isBrowserOnline());
   });
 
   root.querySelector('#chat-open-btn')?.addEventListener('click', () => {
