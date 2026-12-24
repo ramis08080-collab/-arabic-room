@@ -569,3 +569,13 @@ export async function markNotificationRead(messageId: string): Promise<void> {
 export async function markAllNotificationsRead(): Promise<void> {
   await sb.rpc('mark_all_messages_read');
 }
+
+export async function deleteNotification(messageId: string): Promise<void> {
+  const { error } = await sb.rpc('delete_my_notification', { p_message_id: messageId });
+  if (error) throw error;
+}
+
+export async function clearAllNotifications(): Promise<void> {
+  const { error } = await sb.rpc('clear_my_notifications');
+  if (error) throw error;
+}

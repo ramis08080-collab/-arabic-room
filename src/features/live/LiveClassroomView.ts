@@ -1,3 +1,4 @@
+import { isBrowserOnline } from '../../core/offlineManager';
 import { sb } from '../../core/supabase';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
@@ -131,6 +132,23 @@ export class LiveClassroomView {
       return;
     }
 
+    if (!isBrowserOnline()) {
+      container.innerHTML = `
+        <section class="card" style="max-width:560px;margin:0 auto;text-align:center;padding:28px 20px">
+          <div style="font-size:38px;margin-bottom:8px">📡</div>
+          <h2 style="margin:0 0 8px">Нет подключения к интернету</h2>
+          <p class="small muted" style="margin:0 0 16px;line-height:1.5">
+            Прямой эфир (Видеокласс) работает только при наличии интернета. Подключитесь к сети и обновите страницу.
+          </p>
+          <button type="button" class="btn" id="live-offline-retry">Повторить</button>
+        </section>
+      `;
+      container.querySelector('#live-offline-retry')?.addEventListener('click', () => {
+        void this.mount(container, opts);
+      });
+      return;
+    }
+
     container.innerHTML = `<div class="card"><p class="muted" style="margin:0">Подключение к Видеоклассу…</p></div>`;
 
     const isAdmin = opts.profile.role === 'admin';
@@ -142,12 +160,28 @@ export class LiveClassroomView {
     try {
       [serverUrl, whoami] = await Promise.all([fetchLiveServerUrl(), fetchLiveWhoami()]);
     } catch (err) {
-      container.innerHTML = `
-        <div class="card">
-          <h3 style="margin:0 0 6px">Не удалось загрузить данные Видеокласса</h3>
-          <p class="small muted" style="margin:0">${esc((err as Error).message)}</p>
-        </div>
-      `;
+      const msg = String((err as Error)?.message || '').toLowerCase();
+      const offline = !isBrowserOnline() || msg.includes('load failed') || msg.includes('failed to fetch');
+      container.innerHTML = offline
+        ? `
+          <section class="card" style="max-width:560px;margin:0 auto;text-align:center;padding:28px 20px">
+            <div style="font-size:38px;margin-bottom:8px">📡</div>
+            <h2 style="margin:0 0 8px">Нет подключения к интернету</h2>
+            <p class="small muted" style="margin:0 0 16px;line-height:1.5">
+              Прямой эфир (Видеокласс) работает только при наличии интернета. Подключитесь к сети и повторите попытку.
+            </p>
+            <button type="button" class="btn" id="live-offline-retry">Повторить</button>
+          </section>
+        `
+        : `
+          <div class="card">
+            <h3 style="margin:0 0 6px">Не удалось загрузить данные Видеокласса</h3>
+            <p class="small muted" style="margin:0">${esc((err as Error).message)}</p>
+          </div>
+        `;
+      container.querySelector('#live-offline-retry')?.addEventListener('click', () => {
+        void this.mount(container, opts);
+      });
       return;
     }
 
