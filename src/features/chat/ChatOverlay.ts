@@ -1,4 +1,5 @@
 import { APP_LANGUAGES, type AppLang } from '../../core/i18n';
+import { isBrowserOnline } from '../../core/offlineManager';
 import { sb } from '../../core/supabase';
 import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
@@ -692,7 +693,49 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     window.setTimeout(() => target.classList.remove('chat-jump-flash'), 1600);
   };
 
+  const isOfflineErr = (err: unknown): boolean => {
+    if (!isBrowserOnline()) return true;
+    const msg = String((err as Error)?.message || err || '').toLowerCase();
+    return msg.includes('load failed') || msg.includes('failed to fetch') || msg.includes('networkerror');
+  };
+
+  let offlineToastTimer: number | null = null;
+  const dismissChatOfflineToast = () => {
+    if (offlineToastTimer !== null) {
+      window.clearTimeout(offlineToastTimer);
+      offlineToastTimer = null;
+    }
+    overlay.querySelector('#chat-offline-toast')?.remove();
+  };
+
+  const showOfflineNotice = (kind: 'call' | 'send' | 'action') => {
+    dismissChatOfflineToast();
+    const L = chatText(settingsManager.prefs.lang);
+    const body =
+      kind === 'call' ? L.offlineCallMsg : kind === 'send' ? L.offlineSendMsg : L.offlineActionMsg;
+    const toast = document.createElement('div');
+    toast.id = 'chat-offline-toast';
+    toast.className = 'chat-offline-toast';
+    toast.setAttribute('role', 'alert');
+    toast.innerHTML = `
+      <span class="chat-offline-toast-dot" aria-hidden="true"></span>
+      <div class="chat-offline-toast-copy">
+        <strong>${esc(L.offlineTitle)}</strong>
+        <span>${esc(body)}</span>
+      </div>
+    `;
+    toast.addEventListener('click', dismissChatOfflineToast);
+    overlay.appendChild(toast);
+    offlineToastTimer = window.setTimeout(dismissChatOfflineToast, 3200);
+  };
+
   const loadRooms = async (silent = false) => {
+    if (!isBrowserOnline()) {
+      loadingRooms = false;
+      errorBanner = null;
+      if (!silent) render();
+      return;
+    }
     if (!silent) {
       loadingRooms = true;
       render();
@@ -706,6 +749,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       rooms = fetchedRooms;
       canCreatePeerGroup = canCreate;
       loadingRooms = false;
+      errorBanner = null;
       if (!activeRoomId && opts.initialRoomId && rooms.some((r) => r.room_id === opts.initialRoomId)) {
         activeRoomId = opts.initialRoomId;
         setupTypingForRoom(activeRoomId);
@@ -721,12 +765,18 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     } catch (err) {
       if (closed) return;
       loadingRooms = false;
-      errorBanner = (err as Error).message;
+      errorBanner = isOfflineErr(err) ? null : (err as Error).message;
       render();
     }
   };
 
   const loadMessages = async (roomId: string, silent = false, forceScroll = false) => {
+    if (!isBrowserOnline()) {
+      loadingMessages = false;
+      errorBanner = null;
+      if (!silent) render();
+      return;
+    }
     if (!silent) {
       loadingMessages = true;
       render();
@@ -771,7 +821,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     } catch (err) {
       if (closed) return;
       loadingMessages = false;
-      errorBanner = (err as Error).message;
+      errorBanner = isOfflineErr(err) ? null : (err as Error).message;
       render();
     }
   };
@@ -805,6 +855,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     voiceSession = null;
     isRecordingVoice = false;
     recordingSec = 0;
+    if (!isBrowserOnline()) {
+      render();
+      showOfflineNotice('send');
+      return;
+    }
     if (!room || !rec.blob || rec.blob.size < 200) {
       render();
       return;
@@ -822,8 +877,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       await Promise.all([loadMessages(room.room_id, true, true), loadRooms(true)]);
     } catch (err) {
       sending = false;
-      errorBanner = (err as Error).message;
-      render();
+      if (isOfflineErr(err)) {
+        errorBanner = null;
+        render();
+        showOfflineNotice('send');
+      } else {
+        errorBanner = (err as Error).message;
+        render();
+      }
     }
   };
 
@@ -917,12 +978,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     showContacts = true;
     searchQuery = '';
     render();
+    if (!isBrowserOnline()) return;
     try {
       contacts = await fetchChatContacts();
       void ensureAvatars(contacts.map((c) => c.user_id));
       if (!closed) render();
     } catch (err) {
-      errorBanner = (err as Error).message;
+      errorBanner = isOfflineErr(err) ? null : (err as Error).message;
       if (!closed) render();
     }
   };
@@ -930,6 +992,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const openMembersDrawer = async () => {
     const room = getActiveRoom();
     if (!room || (room.kind !== 'group' && room.kind !== 'peer_group')) return;
+    if (!isBrowserOnline()) {
+      showOfflineNotice('action');
+      return;
+    }
     showMembers = true;
     loadingMembers = true;
     render();
@@ -939,12 +1005,16 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       if (!closed) render();
     } catch (err) {
       loadingMembers = false;
-      errorBanner = (err as Error).message;
+      errorBanner = isOfflineErr(err) ? null : (err as Error).message;
       if (!closed) render();
     }
   };
 
   const openCreatePeerGroupModal = async () => {
+    if (!isBrowserOnline()) {
+      showOfflineNotice('action');
+      return;
+    }
     showCreatePeerModal = true;
     showAddMembersModal = false;
     newPeerGroupTitle = '';
@@ -958,7 +1028,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       if (!closed) render();
     } catch (err) {
       loadingCandidates = false;
-      errorBanner = (err as Error).message;
+      errorBanner = isOfflineErr(err) ? null : (err as Error).message;
       if (!closed) render();
     }
   };
@@ -966,6 +1036,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const openAddPeerMembersModal = async () => {
     const room = getActiveRoom();
     if (!room || room.kind !== 'peer_group') return;
+    if (!isBrowserOnline()) {
+      showOfflineNotice('action');
+      return;
+    }
     showAddMembersModal = true;
     showCreatePeerModal = false;
     selectedCandidateIds = new Set<string>();
@@ -978,7 +1052,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       if (!closed) render();
     } catch (err) {
       loadingCandidates = false;
-      errorBanner = (err as Error).message;
+      errorBanner = isOfflineErr(err) ? null : (err as Error).message;
       if (!closed) render();
     }
   };
@@ -989,6 +1063,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const text = (overrideText ?? draftText).trim();
     const photoToUpload = overrideText ? null : pendingPhotoFile;
     if (!text && !photoToUpload) return;
+
+    if (!isBrowserOnline()) {
+      showOfflineNotice('send');
+      return;
+    }
 
     if (soundMsgOn && !(editingMsg && !overrideText)) {
       ensureSendAudioCtx();
@@ -1017,8 +1096,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       await Promise.all([loadMessages(room.room_id, true, true), loadRooms(true)]);
     } catch (err) {
       sending = false;
-      errorBanner = (err as Error).message;
-      render();
+      if (isOfflineErr(err)) {
+        errorBanner = null;
+        render();
+        showOfflineNotice('send');
+      } else {
+        errorBanner = (err as Error).message;
+        render();
+      }
     }
   };
 
@@ -1219,6 +1304,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             : ''
         }
 
+        ${!isBrowserOnline() ? `<div class="chat-offline-bar"><span class="chat-offline-dot" aria-hidden="true"></span><span>${esc(L.offlineBanner)}</span></div>` : ''}
         ${errorBanner && !activeRoomId ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
 
         <div class="chat-sidebar-scroll tg-standalone-scroll">
@@ -1890,6 +1976,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             : ''
         }
 
+        ${!isBrowserOnline() ? `<div class="chat-offline-bar"><span class="chat-offline-dot" aria-hidden="true"></span><span>${esc(L.offlineBanner)}</span></div>` : ''}
         ${errorBanner ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
 
         <div class="chat-feed-stage">
@@ -2782,6 +2869,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     // Standalone floating bottom dock tabs (Contacts / Calls / Chats / Settings)
     const loadCallHistory = async () => {
+      if (!isBrowserOnline()) {
+        loadingCallHistory = false;
+        render();
+        return;
+      }
       loadingCallHistory = true;
       render();
       try {
@@ -2893,6 +2985,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     overlay.querySelectorAll<HTMLElement>('[data-call-room]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (!isBrowserOnline()) {
+          showOfflineNotice('call');
+          return;
+        }
         const rid = btn.dataset.callRoom;
         if (!rid) return;
         const foundRoom = rooms.find((r) => r.room_id === rid);
@@ -2935,6 +3031,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       if (!target) return;
       pendingGroupCallConfirm = null;
       render();
+      if (!isBrowserOnline()) {
+        showOfflineNotice('call');
+        return;
+      }
       void startAndOpenCall({
         roomId: target.roomId,
         roomTitle: target.roomTitle,
@@ -2953,6 +3053,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     overlay.querySelectorAll<HTMLElement>('[data-call-contact]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (!isBrowserOnline()) {
+          showOfflineNotice('call');
+          return;
+        }
         const uid = btn.dataset.callContact;
         const cname = btn.dataset.callContactName || 'Звонок';
         if (!uid) return;
@@ -3034,6 +3138,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       }
     };
     overlay.querySelector('#chat-call-audio')?.addEventListener('click', () => {
+      if (!isBrowserOnline()) {
+        showOfflineNotice('call');
+        return;
+      }
       const room = getActiveRoom();
       if (!room) return;
       if (room.kind !== 'direct') {
@@ -3057,6 +3165,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     });
 
     overlay.querySelector('#chat-call-video')?.addEventListener('click', () => {
+      if (!isBrowserOnline()) {
+        showOfflineNotice('call');
+        return;
+      }
       const room = getActiveRoom();
       if (!room) return;
       if (room.kind !== 'direct') {
@@ -3080,6 +3192,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     });
 
     overlay.querySelector('#chat-join-live-call')?.addEventListener('click', () => {
+      if (!isBrowserOnline()) {
+        showOfflineNotice('call');
+        return;
+      }
       const room = getActiveRoom();
       if (!room) return;
       const liveCall = activeCalls.find((c) => c.room_id === room.room_id);
@@ -3874,6 +3990,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const bindMicButton = () => {
       overlay.querySelector('#chat-mic-btn')?.addEventListener('click', async () => {
         if (isRecordingVoice || sending) return;
+        if (!isBrowserOnline()) {
+          showOfflineNotice('send');
+          return;
+        }
         stopVoicePlayback();
         errorBanner = null;
         try {
@@ -4013,6 +4133,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   window.addEventListener('keydown', onKeyDown);
 
   const refreshActiveCalls = async (): Promise<void> => {
+    if (!isBrowserOnline()) return;
     try {
       const next = await fetchActiveChatCalls();
       if (closed) return;
@@ -4024,6 +4145,23 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       // ignore transient errors
     }
   };
+
+  const onChatNetOffline = () => {
+    if (closed) return;
+    errorBanner = null;
+    render();
+  };
+  const onChatNetOnline = () => {
+    if (closed) return;
+    dismissChatOfflineToast();
+    errorBanner = null;
+    render();
+    void loadRooms(true);
+    void refreshActiveCalls();
+    if (activeRoomId) void loadMessages(activeRoomId, true, false);
+  };
+  window.addEventListener('offline', onChatNetOffline);
+  window.addEventListener('online', onChatNetOnline);
 
   const unsubCalls = subscribeChatCallsRealtime(() => {
     if (closed) return;
@@ -4040,12 +4178,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   activeOverlayCleanup = () => {
     closed = true;
+    dismissChatOfflineToast();
     cancelVoiceRecording();
     stopVoicePlayback();
     clearPendingPhoto();
     teardownTyping();
     unsubCalls();
     unsubRealtime();
+    window.removeEventListener('offline', onChatNetOffline);
+    window.removeEventListener('online', onChatNetOnline);
     window.removeEventListener('keydown', onKeyDown);
     window.visualViewport?.removeEventListener('resize', syncVisualViewport);
     window.visualViewport?.removeEventListener('scroll', syncVisualViewport);

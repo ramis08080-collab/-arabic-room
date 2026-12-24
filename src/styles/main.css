@@ -6872,3 +6872,81 @@ html[data-theme='dark'] .ar-net-toast {
   background: linear-gradient(90deg, var(--brand), var(--gold));
   transition: width 0.2s ease;
 }
+.chat-offline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 12px 4px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+  text-align: center;
+}
+html[data-theme='dark'] .chat-offline-bar {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.28);
+}
+.chat-offline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+}
+.chat-offline-toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  max-width: min(340px, calc(100vw - 32px));
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  cursor: pointer;
+  animation: arNetToastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-theme='dark'] .chat-offline-toast {
+  background: rgba(22, 26, 38, 0.92);
+  border-color: rgba(248, 113, 113, 0.32);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.58);
+  color: #f8fafc;
+}
+.chat-offline-toast-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #ef4444;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+}
+.chat-offline-toast-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.chat-offline-toast-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.chat-offline-toast-copy span {
+  opacity: 0.82;
+}

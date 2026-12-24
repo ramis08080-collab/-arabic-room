@@ -120,6 +120,11 @@ export interface ChatStrings {
   enableAutoDelete: string;
   disableAutoDelete: string;
   readLabel: string;
+  offlineBanner: string;
+  offlineTitle: string;
+  offlineCallMsg: string;
+  offlineSendMsg: string;
+  offlineActionMsg: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -242,7 +247,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     autoDeleteThrough: 'Автоудаление через…',
     enableAutoDelete: 'Включить автоудаление',
     disableAutoDelete: 'Отключить автоудаление',
-    readLabel: 'Прочитано'
+    readLabel: 'Прочитано',
+    offlineBanner: 'Нет подключения к интернету · Чаты и звонки недоступны в офлайне',
+    offlineTitle: 'Нет интернета',
+    offlineCallMsg: 'Чтобы позвонить, подключитесь к сети.',
+    offlineSendMsg: 'Сообщение нельзя отправить без подключения к сети.',
+    offlineActionMsg: 'Для этого действия требуется интернет.'
   },
   tt: {
     chatTitle: 'Чат',
@@ -363,7 +373,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     autoDeleteThrough: 'Автобетерү вакыты…',
     enableAutoDelete: 'Автобетерүне кабызу',
     disableAutoDelete: 'Автобетерүне сүндерү',
-    readLabel: 'Укылды'
+    readLabel: 'Укылды',
+    offlineBanner: 'Интернетка тоташу юк · Чатлар һәм шалтыратулар офлайнда эшләми',
+    offlineTitle: 'Интернет юк',
+    offlineCallMsg: 'Шалтырату өчен интернетка тоташыгыз.',
+    offlineSendMsg: 'Интернетсыз хәбәр җибәреп булмый.',
+    offlineActionMsg: 'Бу гамәл өчен интернет кирәк.'
   },
   uz: {
     chatTitle: 'Chat',
@@ -484,7 +499,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     autoDeleteThrough: 'Avto-oʻchirish vaqti…',
     enableAutoDelete: 'Avto-oʻchirishni yoqish',
     disableAutoDelete: 'Avto-oʻchirishni oʻchirish',
-    readLabel: 'Oʻqildi'
+    readLabel: 'Oʻqildi',
+    offlineBanner: 'Internetga ulanish yoʻq · Chatlar va qoʻngʻiroqlar oflaynda ishlamaydi',
+    offlineTitle: 'Internet yoʻq',
+    offlineCallMsg: 'Qoʻngʻiroq qilish uchun internetga ulaning.',
+    offlineSendMsg: 'Internetsiz xabar yuborib boʻlmaydi.',
+    offlineActionMsg: 'Bu amal uchun internet kerak.'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -605,7 +625,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     autoDeleteThrough: 'Авто-ўчириш вақти…',
     enableAutoDelete: 'Авто-ўчиришни ёқиш',
     disableAutoDelete: 'Авто-ўчиришни ўчириш',
-    readLabel: 'Ўқилди'
+    readLabel: 'Ўқилди',
+    offlineBanner: 'Интернетга уланиш йўқ · Чатлар ва қўнғироқлар офлайнда ишламайди',
+    offlineTitle: 'Интернет йўқ',
+    offlineCallMsg: 'Қўнғироқ қилиш учун интернетга уланинг.',
+    offlineSendMsg: 'Интернетсиз хабар юбориб бўлмайди.',
+    offlineActionMsg: 'Бу амал учун интернет керак.'
   },
   tg: {
     chatTitle: 'Чат',
@@ -726,7 +751,12 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     autoDeleteThrough: 'Нестшавии худкор пас аз…',
     enableAutoDelete: 'Фаъол кардани нестшавии худкор',
     disableAutoDelete: 'Хомӯш кардани нестшавии худкор',
-    readLabel: 'Хонда шуд'
+    readLabel: 'Хонда шуд',
+    offlineBanner: 'Пайвасти интернет нест · Чатҳо ва зангҳо дар офлайн кор намекунанд',
+    offlineTitle: 'Интернет нест',
+    offlineCallMsg: 'Барои занг задан ба интернет пайваст шавед.',
+    offlineSendMsg: 'Бе интернет паём фиристодан мумкин нест.',
+    offlineActionMsg: 'Барои ин амал интернет лозим аст.'
   }
 };
 
