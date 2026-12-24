@@ -1102,25 +1102,25 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     const isSettingsTab = standaloneTab === 'settings';
     const settingsSubTitle =
       settingsSubPage === 'profile'
-        ? 'Мой профиль'
+        ? L.myProfile
         : settingsSubPage === 'notifications'
-        ? 'Уведомления и звуки'
+        ? L.notifAndSounds
         : settingsSubPage === 'appearance'
-        ? 'Оформление'
+        ? L.appearance
         : settingsSubPage === 'language'
-        ? 'Язык'
+        ? L.language
         : settingsSubPage === 'data'
-        ? 'Данные и память'
+        ? L.dataAndStorage
         : settingsSubPage === 'privacy'
-        ? 'Конфиденциальность'
-        : profileNameDraft || opts.userName || 'Настройки';
+        ? L.privacy
+        : profileNameDraft || opts.userName || L.dockSettings;
     const headerTitle = isSettingsTab
       ? settingsSubTitle
       : isContactsTab
-      ? 'Контакты'
+      ? L.dockContacts
       : isCallsTab
-      ? 'Звонки'
-      : 'Чаты';
+      ? L.dockCalls
+      : L.dockChats;
     const filteredCallHistory =
       callsFilter === 'missed'
         ? callHistory.filter((c) => c.direction === 'incoming' && c.status === 'missed')
@@ -1128,10 +1128,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     const formatCallMeta = (c: CallHistoryItem): string => {
       if (c.status === 'missed') {
-        return c.direction === 'outgoing' ? 'Отменённый звонок' : 'Пропущенный';
+        return c.direction === 'outgoing' ? L.callCancelled : L.callMissed;
       }
-      if (c.status === 'declined') return 'Звонок отклонён';
-      const dir = c.direction === 'outgoing' ? 'Исходящий' : 'Входящий';
+      if (c.status === 'declined') return L.callDeclined;
+      const dir = c.direction === 'outgoing' ? L.callOutgoing : L.callIncoming;
       if (c.duration_sec > 0) {
         const mins = Math.max(1, Math.round(c.duration_sec / 60));
         return `${dir} (${mins} мин.)`;
@@ -1149,19 +1149,19 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   ? `<button type="button" class="tg-calls-done-btn" id="tg-calls-done-btn" title="Готово" aria-label="Готово">
                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                      </button>`
-                  : `<button type="button" class="tg-header-pill-btn" id="tg-calls-edit-btn">Изм.</button>`
+                  : `<button type="button" class="tg-header-pill-btn" id="tg-calls-edit-btn">${esc(L.callsEdit)}</button>`
                 : isSettingsTab || isContactsTab
                 ? `<button type="button" class="chat-icon-btn" id="chat-subtab-back" title="${esc(L.back)}" aria-label="${esc(L.back)}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>`
                 : canCreatePeerGroup
-                ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">+ Гр.</button>`
+                ? `<button type="button" class="tg-header-pill-btn" id="chat-create-peer-btn" title="${esc(L.createPeerGroupTitle)}">${esc(L.createGroupShort)}</button>`
                 : ''
             }
           </div>
           ${
             isCallsTab
               ? `<div class="tg-calls-segment" role="tablist">
-                   <button type="button" class="tg-calls-seg-btn ${callsFilter === 'all' ? 'active' : ''}" data-calls-filter="all">Все</button>
-                   <button type="button" class="tg-calls-seg-btn ${callsFilter === 'missed' ? 'active' : ''}" data-calls-filter="missed">Пропущ.</button>
+                   <button type="button" class="tg-calls-seg-btn ${callsFilter === 'all' ? 'active' : ''}" data-calls-filter="all">${esc(L.callsAll)}</button>
+                   <button type="button" class="tg-calls-seg-btn ${callsFilter === 'missed' ? 'active' : ''}" data-calls-filter="missed">${esc(L.callsMissed)}</button>
                  </div>`
               : `<h2 class="tg-list-title">${esc(headerTitle)}</h2>`
           }
@@ -1169,8 +1169,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
             ${
               isCallsTab
                 ? callsEditMode
-                  ? `<button type="button" class="tg-header-pill-btn" id="tg-calls-clear-all-btn" ${callHistory.length === 0 ? 'disabled' : ''}>Удалить все</button>`
-                  : `<button type="button" class="tg-compose-fab" id="chat-new-call-fab" title="Новый звонок" aria-label="Новый звонок">${ICON_NEW_CALL}</button>`
+                  ? `<button type="button" class="tg-header-pill-btn" id="tg-calls-clear-all-btn" ${callHistory.length === 0 ? 'disabled' : ''}>${esc(L.callsDeleteAll)}</button>`
+                  : `<button type="button" class="tg-compose-fab" id="chat-new-call-fab" title="${esc(L.newCall)}" aria-label="${esc(L.newCall)}">${ICON_NEW_CALL}</button>`
                 : !isSettingsTab
                 ? `<button type="button" class="tg-compose-fab" id="chat-new-dm-btn" title="${esc(L.newDirectBtn)}" aria-label="${esc(L.newDirectBtn)}">${ICON_COMPOSE}</button>`
                 : ''
@@ -1191,7 +1191,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                    id="chat-search-input"
                    class="chat-search-input tg-search-pill"
                    value="${esc(searchQuery)}"
-                   placeholder="🔍 Поиск"
+                   placeholder="🔍 ${esc(L.searchShort)}"
                    autocomplete="off"
                  />
                </div>`
@@ -1230,7 +1230,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        <button type="button" class="tg-menu-row" data-settings-sub="profile">
                          <span class="tg-menu-ic ic-red">👤</span>
                          <span class="tg-menu-text">
-                           <strong>Мой профиль</strong>
+                           <strong>${esc(L.myProfile)}</strong>
                            ${opts.userEmail ? `<small>${esc(opts.userEmail)}</small>` : ''}
                          </span>
                          <span class="tg-menu-chev">›</span>
@@ -1240,12 +1240,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                      <div class="tg-menu-group">
                        <button type="button" class="tg-menu-row" id="chat-open-saved-btn">
                          <span class="tg-menu-ic ic-blue">🔖</span>
-                         <span class="tg-menu-text"><strong>Избранное</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.savedMessages)}</strong></span>
                          <span class="tg-menu-chev">›</span>
                        </button>
                        <button type="button" class="tg-menu-row" id="chat-goto-calls-btn">
                          <span class="tg-menu-ic ic-green">📞</span>
-                         <span class="tg-menu-text"><strong>Недавние звонки</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.recentCalls)}</strong></span>
                          <span class="tg-menu-chev">›</span>
                        </button>
                      </div>
@@ -1253,27 +1253,27 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                      <div class="tg-menu-group">
                        <button type="button" class="tg-menu-row" data-settings-sub="notifications">
                          <span class="tg-menu-ic ic-red">🔔</span>
-                         <span class="tg-menu-text"><strong>Уведомления и звуки</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.notifAndSounds)}</strong></span>
                          <span class="tg-menu-chev">›</span>
                        </button>
                        <button type="button" class="tg-menu-row" data-settings-sub="privacy">
                          <span class="tg-menu-ic ic-gray">🔒</span>
-                         <span class="tg-menu-text"><strong>Конфиденциальность</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.privacy)}</strong></span>
                          <span class="tg-menu-chev">›</span>
                        </button>
                        <button type="button" class="tg-menu-row" data-settings-sub="data">
                          <span class="tg-menu-ic ic-green">💾</span>
-                         <span class="tg-menu-text"><strong>Данные и память</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.dataAndStorage)}</strong></span>
                          <span class="tg-menu-chev">›</span>
                        </button>
                        <button type="button" class="tg-menu-row" data-settings-sub="appearance">
                          <span class="tg-menu-ic ic-cyan">🎨</span>
-                         <span class="tg-menu-text"><strong>Оформление</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.appearance)}</strong></span>
                          <span class="tg-menu-chev">›</span>
                        </button>
                        <button type="button" class="tg-menu-row" data-settings-sub="language">
                          <span class="tg-menu-ic ic-purple">🌐</span>
-                         <span class="tg-menu-text"><strong>Язык</strong></span>
+                         <span class="tg-menu-text"><strong>${esc(L.language)}</strong></span>
                          <span class="tg-menu-val">${esc(curLangObj.native)}</span>
                          <span class="tg-menu-chev">›</span>
                        </button>
@@ -1283,7 +1283,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        opts.standalone
                          ? `<div class="tg-menu-group">
                               <button type="button" class="tg-menu-row tg-menu-danger" id="chat-standalone-signout">
-                                <span class="tg-menu-text" style="text-align:center"><strong>Выйти из аккаунта</strong></span>
+                                <span class="tg-menu-text" style="text-align:center"><strong>${esc(L.signOut)}</strong></span>
                               </button>
                             </div>`
                          : ''
@@ -1305,21 +1305,21 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                        ${opts.userEmail ? `<div class="small muted" style="margin-top:2px">${esc(opts.userEmail)}</div>` : ''}
                        <div class="row" style="justify-content:center;gap:8px;margin-top:12px">
                          <button type="button" class="btn sm ghost" id="chat-avatar-pick-btn" ${avatarUploading ? 'disabled' : ''}>
-                           ${avatarUploading ? 'Загрузка фото…' : myAvatarUrl ? 'Изменить фото' : 'Выбрать фото'}
+                           ${esc(avatarUploading ? L.uploadingPhoto : myAvatarUrl ? L.changePhoto : L.choosePhoto)}
                          </button>
                          ${
                            myAvatarUrl && !avatarUploading
-                             ? `<button type="button" class="btn sm ghost" id="chat-avatar-remove-btn" style="color:var(--danger)">Удалить фото</button>`
+                             ? `<button type="button" class="btn sm ghost" id="chat-avatar-remove-btn" style="color:var(--danger)">${esc(L.removePhoto)}</button>`
                              : ''
                          }
                        </div>
                      </div>
 
                      <div class="tg-settings-card">
-                       <div class="tg-settings-label">Ваше имя</div>
+                       <div class="tg-settings-label">${esc(L.yourName)}</div>
                        <div class="row" style="gap:8px">
-                         <input type="text" id="chat-profile-name-input" class="chat-search-input" style="flex:1;font-size:16px" value="${esc(profileNameDraft)}" maxlength="80" placeholder="Введите имя" />
-                         <button type="button" class="btn sm" id="chat-profile-name-save">Сохранить</button>
+                         <input type="text" id="chat-profile-name-input" class="chat-search-input" style="flex:1;font-size:16px" value="${esc(profileNameDraft)}" maxlength="80" placeholder="${esc(L.yourName)}" />
+                         <button type="button" class="btn sm" id="chat-profile-name-save">${esc(L.save)}</button>
                        </div>
                        ${profileSaveFlash ? `<div class="small" style="color:var(--brand);margin-top:8px;font-weight:700">${esc(profileSaveFlash)}</div>` : ''}
                      </div>
@@ -1330,22 +1330,22 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                      <div class="tg-menu-group">
                        <button type="button" class="tg-menu-row" id="chat-toggle-notif-pref">
                          <span class="tg-menu-text">
-                           <strong>Push-уведомления</strong>
-                           <small>Сообщения, звонки и задания</small>
+                           <strong>${esc(L.pushNotifications)}</strong>
+                           <small>${esc(L.pushSub)}</small>
                          </span>
                          <span class="tg-switch ${settingsManager.prefs.notificationsOn ? 'on' : ''}"></span>
                        </button>
                        <button type="button" class="tg-menu-row" id="chat-toggle-sound-msg">
                          <span class="tg-menu-text">
-                           <strong>Звук сообщений</strong>
-                           <small>Оповещение о новых сообщениях</small>
+                           <strong>${esc(L.msgSound)}</strong>
+                           <small>${esc(L.msgSoundSub)}</small>
                          </span>
                          <span class="tg-switch ${soundMsgOn ? 'on' : ''}"></span>
                        </button>
                        <button type="button" class="tg-menu-row" id="chat-toggle-sound-call">
                          <span class="tg-menu-text">
-                           <strong>Мелодия звонка</strong>
-                           <small>Звук входящего и исходящего вызова</small>
+                           <strong>${esc(L.callRingtone)}</strong>
+                           <small>${esc(L.callRingtoneSub)}</small>
                          </span>
                          <span class="tg-switch ${soundCallOn ? 'on' : ''}"></span>
                        </button>
@@ -1398,15 +1398,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                    </div>`
                 : `<div class="tg-settings-pane">
                      <div class="tg-settings-card">
-                       <div class="tg-settings-label">Тема экрана</div>
+                       <div class="tg-settings-label">${esc(L.themeMode)}</div>
                        <div class="row" style="gap:8px">
-                         <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ Светлая</button>
-                         <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 Тёмная</button>
+                         <button type="button" class="chat-modal-btn ${curTheme === 'light' ? 'active-choice' : ''}" data-chat-theme="light">☀️ ${esc(L.lightTheme)}</button>
+                         <button type="button" class="chat-modal-btn ${curTheme === 'dark' ? 'active-choice' : ''}" data-chat-theme="dark">🌙 ${esc(L.darkTheme)}</button>
                        </div>
                      </div>
 
                      <div class="tg-settings-card">
-                       <div class="tg-settings-label">Цвет интерфейса</div>
+                       <div class="tg-settings-label">${esc(L.interfaceColor)}</div>
                        <div class="chat-wp-grid">
                          ${CHAT_PALETTES.map(
                            (pl) => `
@@ -1420,7 +1420,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                      </div>
 
                      <div class="tg-settings-card">
-                       <div class="tg-settings-label">Фон переписки</div>
+                       <div class="tg-settings-label">${esc(L.chatWallpaper)}</div>
                        <div class="chat-wp-grid">
                          ${CHAT_WALLPAPERS.map(
                            (wp) => `
@@ -1434,11 +1434,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                      </div>
 
                      <div class="tg-settings-card">
-                       <div class="tg-settings-label">Размер шрифта сообщений</div>
+                       <div class="tg-settings-label">${esc(L.fontSize)}</div>
                        <div class="row" style="gap:6px">
-                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'md' ? 'active-choice' : ''}" data-chat-fs="md">Обычный</button>
-                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'lg' ? 'active-choice' : ''}" data-chat-fs="lg">Крупный</button>
-                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'xl' ? 'active-choice' : ''}" data-chat-fs="xl">Большой</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'md' ? 'active-choice' : ''}" data-chat-fs="md">${esc(L.fontNormal)}</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'lg' ? 'active-choice' : ''}" data-chat-fs="lg">${esc(L.fontLarge)}</button>
+                         <button type="button" class="chat-modal-btn ${appearance.fontScale === 'xl' ? 'active-choice' : ''}" data-chat-fs="xl">${esc(L.fontXlarge)}</button>
                        </div>
                      </div>
                    </div>`
@@ -1446,7 +1446,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
               ? `<div class="tg-calls-view">
                    <button type="button" class="tg-new-call-row" id="chat-new-call-row">
                      <span class="tg-new-call-ic">${ICON_NEW_CALL}</span>
-                     <span>${showNewCallPicker ? 'Скрыть список' : 'Новый звонок'}</span>
+                     <span>${esc(showNewCallPicker ? L.hideList : L.newCall)}</span>
                    </button>
                    ${
                      showNewCallPicker
@@ -1486,12 +1486,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                           </div>`
                        : ''
                    }
-                   <div class="tg-calls-section-label">НЕДАВНИЕ ЗВОНКИ</div>
+                   <div class="tg-calls-section-label">${esc(L.recentCallsHeader)}</div>
                    ${
                      loadingCallHistory
                        ? `<p class="small muted" style="padding:24px;text-align:center">${esc(L.loading)}</p>`
                        : filteredCallHistory.length === 0
-                       ? `<p class="small muted" style="padding:24px;text-align:center">${callsFilter === 'missed' ? 'Пропущенных звонков нет' : 'Недавних звонков пока нет'}</p>`
+                       ? `<p class="small muted" style="padding:24px;text-align:center">${esc(callsFilter === 'missed' ? L.noMissedCalls : L.noRecentCalls)}</p>`
                        : filteredCallHistory
                            .map((c) => {
                              const tone = avatarToneFor(c.peer_id || c.room_id);
@@ -1558,22 +1558,22 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         <nav class="tg-floating-dock" aria-label="Навигация чата">
           <button type="button" class="tg-dock-btn ${isContactsTab && !isSettingsTab && !isCallsTab ? 'active' : ''}" data-sa-tab="contacts">
             ${ICON_TAB_CONTACTS}
-            <span>Контакты</span>
+            <span>${esc(L.dockContacts)}</span>
           </button>
           <button type="button" class="tg-dock-btn ${isCallsTab ? 'active' : ''}" data-sa-tab="calls">
             ${ICON_TAB_CALLS}
-            <span>Звонки</span>
+            <span>${esc(L.dockCalls)}</span>
           </button>
           <button type="button" class="tg-dock-btn ${!isContactsTab && !isSettingsTab && !isCallsTab ? 'active' : ''}" data-sa-tab="chats">
             <span class="tg-dock-icon-wrap">
               ${ICON_TAB_CHATS}
               ${totalUnreadAll > 0 ? `<span class="tg-dock-badge">${totalUnreadAll > 99 ? '99+' : totalUnreadAll}</span>` : ''}
             </span>
-            <span>Чаты</span>
+            <span>${esc(L.dockChats)}</span>
           </button>
           <button type="button" class="tg-dock-btn ${isSettingsTab ? 'active' : ''}" data-sa-tab="settings">
             ${ICON_TAB_SETTINGS}
-            <span>Настройки</span>
+            <span>${esc(L.dockSettings)}</span>
           </button>
         </nav>
         ${
@@ -1808,8 +1808,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${
           multiSelectMode
             ? `<div class="chat-topbar tg-select-topbar">
-                 <button type="button" class="tg-select-clear-pill" id="tg-clear-chat-btn">Удалить чат</button>
-                 <div class="tg-select-count-pill">Выбрано ${multiSelectedIds.size}</div>
+                 <button type="button" class="tg-select-clear-pill" id="tg-clear-chat-btn">${esc(L.clearChatBtn)}</button>
+                 <div class="tg-select-count-pill">${esc(L.selectedCount)} ${multiSelectedIds.size}</div>
                  <button type="button" class="tg-select-cancel-pill" id="tg-select-cancel">${esc(L.cancel)}</button>
                </div>`
             : `<div class="chat-topbar">
@@ -2177,7 +2177,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       <div class="tg-ctx-menu">
                         ${
                           !smIsCallLog && smIsMine && sm.is_read
-                            ? `<div class="tg-ctx-read-row"><span>✓✓</span><span>Прочитано</span></div>`
+                            ? `<div class="tg-ctx-read-row"><span>✓✓</span><span>${esc(L.readLabel)}</span></div>`
                             : ''
                         }
                         <button type="button" class="tg-ctx-item" data-reply-msg="${sm.id}">
@@ -2217,7 +2217,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             ? `<div class="tg-ctx-sep"></div>
                                <button type="button" class="tg-ctx-item" data-start-select="${sm.id}">
                                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>
-                                 <span>Выбрать</span>
+                                 <span>${esc(L.selectBtn)}</span>
                                </button>`
                             : ''
                         }
@@ -2245,7 +2245,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       <div class="chat-avatar tg-avatar-lg ${hasPhoto ? 'has-photo' : ''}" style="width:68px;height:68px;font-size:24px;margin:0 auto 14px;background:${tone.bg};color:${tone.fg};border-color:transparent">
                         ${avHtml}
                       </div>
-                      <h3 class="tg-clear-title">Очистить историю</h3>
+                      <h3 class="tg-clear-title">${esc(L.clearHistoryTitle)}</h3>
                       <p class="tg-clear-sub">Вы точно хотите удалить все сообщения в чате ${room.kind === 'direct' ? `с <strong>${esc(room.title)}</strong>` : `«<strong>${esc(room.title)}</strong>»`}?</p>
                       <div class="tg-clear-actions">
                         ${
@@ -2253,10 +2253,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             ? `<button type="button" class="tg-clear-btn danger" id="chat-clear-all-btn">${esc(clearAllLabel)}</button>`
                             : ''
                         }
-                        <button type="button" class="tg-clear-btn danger" id="chat-clear-me-btn">Удалить только у себя</button>
+                        <button type="button" class="tg-clear-btn danger" id="chat-clear-me-btn">${esc(L.clearForMeOnly)}</button>
                         ${
                           canClearEveryone
-                            ? `<button type="button" class="tg-clear-btn" id="chat-open-autodel-btn">Настроить автоудаление${
+                            ? `<button type="button" class="tg-clear-btn" id="chat-open-autodel-btn">${esc(L.setupAutoDelete)}${
                                 currentRoomAutoDeleteDays
                                   ? ` (${esc(AUTO_DELETE_OPTIONS.find((o) => o.days === currentRoomAutoDeleteDays)?.label || `${currentRoomAutoDeleteDays} дн.`)})`
                                   : ''
@@ -2280,7 +2280,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                     <div class="tg-wheel-sheet">
                       <div class="tg-wheel-header">
                         <button type="button" class="tg-wheel-close" id="chat-autodel-close" aria-label="Закрыть">✕</button>
-                        <h3 class="tg-wheel-title">Автоудаление через…</h3>
+                        <h3 class="tg-wheel-title">${esc(L.autoDeleteThrough)}</h3>
                         <span style="width:36px"></span>
                       </div>
                       <div class="tg-wheel-stage">
@@ -2305,8 +2305,8 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                           autoDeleteSaving
                             ? 'Сохранение…'
                             : pickedOpt.days === null
-                            ? 'Отключить автоудаление'
-                            : 'Включить автоудаление'
+                            ? esc(L.disableAutoDelete)
+                            : esc(L.enableAutoDelete)
                         }
                       </button>
                     </div>
@@ -2391,10 +2391,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           ? `<div class="tg-ctx-backdrop" id="tg-group-call-backdrop">
                <div class="tg-clear-card">
                  <div class="chat-avatar tg-avatar-lg" style="width:64px;height:64px;font-size:26px;margin:0 auto 14px;background:var(--brand);color:#fff;border-color:transparent">👥</div>
-                 <h3 class="tg-clear-title">Позвонить в группу?</h3>
-                 <p class="tg-clear-sub">Вы точно хотите позвонить в группу «<strong>${esc(pendingGroupCallConfirm.roomTitle)}</strong>»?</p>
+                 <h3 class="tg-clear-title">${esc(chatText(settingsManager.prefs.lang).confirmGroupCallTitle)}</h3>
+                 <p class="tg-clear-sub">«<strong>${esc(pendingGroupCallConfirm.roomTitle)}</strong>»</p>
                  <div class="tg-clear-actions">
-                   <button type="button" class="tg-wheel-save-btn" style="height:46px" id="tg-confirm-group-call">📞 Позвонить</button>
+                   <button type="button" class="tg-wheel-save-btn" style="height:46px" id="tg-confirm-group-call">${esc(chatText(settingsManager.prefs.lang).confirmGroupCallBtn)}</button>
                    <button type="button" class="tg-clear-btn" id="tg-cancel-group-call">${esc(chatText(settingsManager.prefs.lang).cancel)}</button>
                  </div>
                </div>

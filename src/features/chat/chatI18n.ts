@@ -57,6 +57,69 @@ export interface ChatStrings {
   confirmRemoveMember: string;
   peerGroupsSection: string;
   noCandidates: string;
+  dockContacts: string;
+  dockCalls: string;
+  dockChats: string;
+  dockSettings: string;
+  searchShort: string;
+  createGroupShort: string;
+  myProfile: string;
+  savedMessages: string;
+  recentCalls: string;
+  notifAndSounds: string;
+  privacy: string;
+  dataAndStorage: string;
+  appearance: string;
+  language: string;
+  yourName: string;
+  save: string;
+  choosePhoto: string;
+  changePhoto: string;
+  removePhoto: string;
+  uploadingPhoto: string;
+  pushNotifications: string;
+  pushSub: string;
+  msgSound: string;
+  msgSoundSub: string;
+  callRingtone: string;
+  callRingtoneSub: string;
+  themeMode: string;
+  lightTheme: string;
+  darkTheme: string;
+  interfaceColor: string;
+  chatWallpaper: string;
+  fontSize: string;
+  fontNormal: string;
+  fontLarge: string;
+  fontXlarge: string;
+  clearCache: string;
+  signOut: string;
+  callsAll: string;
+  callsMissed: string;
+  callsEdit: string;
+  callsDeleteAll: string;
+  newCall: string;
+  hideList: string;
+  recentCallsHeader: string;
+  noMissedCalls: string;
+  noRecentCalls: string;
+  callOutgoing: string;
+  callIncoming: string;
+  callMissed: string;
+  callCancelled: string;
+  callDeclined: string;
+  confirmGroupCallTitle: string;
+  confirmGroupCallBtn: string;
+  selectBtn: string;
+  selectedCount: string;
+  clearChatBtn: string;
+  clearHistoryTitle: string;
+  clearForMeOnly: string;
+  setupAutoDelete: string;
+  autoDeleteThrough: string;
+  enableAutoDelete: string;
+  disableAutoDelete: string;
+  readLabel: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -116,7 +179,70 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     confirmLeaveGroup: 'Вы точно хотите выйти из этой группы?',
     confirmRemoveMember: 'Исключить участника из этой группы?',
     peerGroupsSection: 'Свои группы (без учителя)',
-    noCandidates: 'Нет доступных участников для добавления.'
+    noCandidates: 'Нет доступных участников для добавления.',
+    dockContacts: 'Контакты',
+    dockCalls: 'Звонки',
+    dockChats: 'Чаты',
+    dockSettings: 'Настройки',
+    searchShort: 'Поиск',
+    createGroupShort: '+ Гр.',
+    myProfile: 'Мой профиль',
+    savedMessages: 'Избранное',
+    recentCalls: 'Недавние звонки',
+    notifAndSounds: 'Уведомления и звуки',
+    privacy: 'Конфиденциальность',
+    dataAndStorage: 'Данные и память',
+    appearance: 'Оформление',
+    language: 'Язык',
+    yourName: 'Ваше имя',
+    save: 'Сохранить',
+    choosePhoto: 'Выбрать фото',
+    changePhoto: 'Изменить фото',
+    removePhoto: 'Удалить фото',
+    uploadingPhoto: 'Загрузка фото…',
+    pushNotifications: 'Push-уведомления',
+    pushSub: 'Сообщения, звонки и задания',
+    msgSound: 'Звук сообщений',
+    msgSoundSub: 'Звуковой сигнал при отправке',
+    callRingtone: 'Мелодия звонка',
+    callRingtoneSub: 'Звук при входящем звонке',
+    themeMode: 'Режим экрана',
+    lightTheme: 'Светлая',
+    darkTheme: 'Тёмная',
+    interfaceColor: 'Цвет интерфейса',
+    chatWallpaper: 'Фон переписки',
+    fontSize: 'Размер шрифта сообщений',
+    fontNormal: 'Обычный',
+    fontLarge: 'Крупный',
+    fontXlarge: 'Большой',
+    clearCache: 'Очистить кэш',
+    signOut: 'Выйти из аккаунта',
+    callsAll: 'Все',
+    callsMissed: 'Пропущ.',
+    callsEdit: 'Изм.',
+    callsDeleteAll: 'Удалить все',
+    newCall: 'Новый звонок',
+    hideList: 'Скрыть список',
+    recentCallsHeader: 'НЕДАВНИЕ ЗВОНКИ',
+    noMissedCalls: 'Пропущенных звонков нет',
+    noRecentCalls: 'Недавних звонков пока нет',
+    callOutgoing: 'Исходящий',
+    callIncoming: 'Входящий',
+    callMissed: 'Пропущенный',
+    callCancelled: 'Отменённый звонок',
+    callDeclined: 'Звонок отклонён',
+    confirmGroupCallTitle: 'Позвонить в группу?',
+    confirmGroupCallBtn: '📞 Позвонить',
+    selectBtn: 'Выбрать',
+    selectedCount: 'Выбрано',
+    clearChatBtn: 'Удалить чат',
+    clearHistoryTitle: 'Очистить историю',
+    clearForMeOnly: 'Удалить только у себя',
+    setupAutoDelete: 'Настроить автоудаление',
+    autoDeleteThrough: 'Автоудаление через…',
+    enableAutoDelete: 'Включить автоудаление',
+    disableAutoDelete: 'Отключить автоудаление',
+    readLabel: 'Прочитано'
   },
   tt: {
     chatTitle: 'Чат',
@@ -174,7 +300,70 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     confirmLeaveGroup: 'Бу төркемнән чыгарга телисезме?',
     confirmRemoveMember: 'Катнашучыны бу төркемнән чыгарыргамы?',
     peerGroupsSection: 'Үз төркемнәр (укытучысыз)',
-    noCandidates: 'Өстәү өчен башка катнашучылар юк.'
+    noCandidates: 'Өстәү өчен башка катнашучылар юк.',
+    dockContacts: 'Контактлар',
+    dockCalls: 'Шалтыратулар',
+    dockChats: 'Чатлар',
+    dockSettings: 'Көйләүләр',
+    searchShort: 'Эзләү',
+    createGroupShort: '+ Төрк.',
+    myProfile: 'Минем профиль',
+    savedMessages: 'Сайланмалар',
+    recentCalls: 'Соңгы шалтыратулар',
+    notifAndSounds: 'Белдерүләр һәм тавышлар',
+    privacy: 'Хосусыйлык',
+    dataAndStorage: 'Мәгълүмат һәм хәтер',
+    appearance: 'Бизәлеш',
+    language: 'Тел',
+    yourName: 'Исемегез',
+    save: 'Саклау',
+    choosePhoto: 'Фото сайлау',
+    changePhoto: 'Фотоны үзгәртү',
+    removePhoto: 'Фотоны бетерү',
+    uploadingPhoto: 'Фото йөкләнә…',
+    pushNotifications: 'Push-белдерүләр',
+    pushSub: 'Хәбәрләр, шалтыратулар һәм биремнәр',
+    msgSound: 'Хәбәр тавышы',
+    msgSoundSub: 'Җибәргәндә тавыш сигналы',
+    callRingtone: 'Шалтырату көе',
+    callRingtoneSub: 'Керүче шалтырату тавышы',
+    themeMode: 'Экран режимы',
+    lightTheme: 'Якты',
+    darkTheme: 'Караңгы',
+    interfaceColor: 'Интерфейс төсе',
+    chatWallpaper: 'Язышу фоны',
+    fontSize: 'Хәбәр шрифты зурлыгы',
+    fontNormal: 'Гадәти',
+    fontLarge: 'Эре',
+    fontXlarge: 'Зур',
+    clearCache: 'Кэшны чистарту',
+    signOut: 'Аккаунттан чыгу',
+    callsAll: 'Барысы',
+    callsMissed: 'Калган',
+    callsEdit: 'Үзг.',
+    callsDeleteAll: 'Барысын бетерү',
+    newCall: 'Яңа шалтырату',
+    hideList: 'Исемлекне яшерү',
+    recentCallsHeader: 'СОҢГЫ ШАЛТЫРАТУЛАР',
+    noMissedCalls: 'Калган шалтыратулар юк',
+    noRecentCalls: 'Соңгы шалтыратулар әлегә юк',
+    callOutgoing: 'Чыгучы',
+    callIncoming: 'Керүче',
+    callMissed: 'Калган',
+    callCancelled: 'Кире кагылган шалтырату',
+    callDeclined: 'Шалтырату кире кагылды',
+    confirmGroupCallTitle: 'Төркемгә шалтыратыргамы?',
+    confirmGroupCallBtn: '📞 Шалтырату',
+    selectBtn: 'Сайлау',
+    selectedCount: 'Сайланды',
+    clearChatBtn: 'Чатны бетерү',
+    clearHistoryTitle: 'Тарихны чистарту',
+    clearForMeOnly: 'Бары тик үземдә бетерү',
+    setupAutoDelete: 'Автобетерүне көйләү',
+    autoDeleteThrough: 'Автобетерү вакыты…',
+    enableAutoDelete: 'Автобетерүне кабызу',
+    disableAutoDelete: 'Автобетерүне сүндерү',
+    readLabel: 'Укылды'
   },
   uz: {
     chatTitle: 'Chat',
@@ -232,7 +421,70 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     confirmLeaveGroup: 'Ushbu guruhdan chiqmoqchimisiz?',
     confirmRemoveMember: 'Ishtirokchini guruhdan chiqarasizmi?',
     peerGroupsSection: 'Shaxsiy guruhlar (ustozsiz)',
-    noCandidates: 'Qoʻshish uchun boshqa ishtirokchilar yoʻq.'
+    noCandidates: 'Qoʻshish uchun boshqa ishtirokchilar yoʻq.',
+    dockContacts: 'Kontaktlar',
+    dockCalls: 'Qoʻngʻiroqlar',
+    dockChats: 'Chatlar',
+    dockSettings: 'Sozlamalar',
+    searchShort: 'Qidiruv',
+    createGroupShort: '+ Gur.',
+    myProfile: 'Mening profilim',
+    savedMessages: 'Saqlanganlar',
+    recentCalls: 'Soʻnggi qoʻngʻiroqlar',
+    notifAndSounds: 'Bildirishnomalar va ovozlar',
+    privacy: 'Maxfiylik',
+    dataAndStorage: 'Maʼlumotlar va xotira',
+    appearance: 'Koʻrinish',
+    language: 'Til',
+    yourName: 'Ismingiz',
+    save: 'Saqlash',
+    choosePhoto: 'Rasm tanlash',
+    changePhoto: 'Rasmni oʻzgartirish',
+    removePhoto: 'Rasmni oʻchirish',
+    uploadingPhoto: 'Rasm yuklanmoqda…',
+    pushNotifications: 'Push-bildirishnomalar',
+    pushSub: 'Xabarlar, qoʻngʻiroqlar va vazifalar',
+    msgSound: 'Xabar ovozi',
+    msgSoundSub: 'Yuborishda ovozli signal',
+    callRingtone: 'Qoʻngʻiroq ohangi',
+    callRingtoneSub: 'Kiruvchi qoʻngʻiroq ovozi',
+    themeMode: 'Ekran rejimi',
+    lightTheme: 'Yorugʻ',
+    darkTheme: 'Qorongʻi',
+    interfaceColor: 'Interfeys rangi',
+    chatWallpaper: 'Yozishma foni',
+    fontSize: 'Xabar shrifti oʻlchami',
+    fontNormal: 'Oddiy',
+    fontLarge: 'Katta',
+    fontXlarge: 'Juda katta',
+    clearCache: 'Keshni tozalash',
+    signOut: 'Hisobdan chiqish',
+    callsAll: 'Barchasi',
+    callsMissed: 'Oʻtkazib',
+    callsEdit: 'Tahr.',
+    callsDeleteAll: 'Hammasini oʻchirish',
+    newCall: 'Yangi qoʻngʻiroq',
+    hideList: 'Roʻyxatni yashirish',
+    recentCallsHeader: 'SOʻNGGI QOʻNGʻIROQLAR',
+    noMissedCalls: 'Oʻtkazib yuborilgan qoʻngʻiroqlar yoʻq',
+    noRecentCalls: 'Hozircha qoʻngʻiroqlar yoʻq',
+    callOutgoing: 'Chiquvchi',
+    callIncoming: 'Kiruvchi',
+    callMissed: 'Oʻtkazib yuborilgan',
+    callCancelled: 'Bekor qilingan qoʻngʻiroq',
+    callDeclined: 'Qoʻngʻiroq rad etildi',
+    confirmGroupCallTitle: 'Guruhga qoʻngʻiroq qilasizmi?',
+    confirmGroupCallBtn: '📞 Qoʻngʻiroq qilish',
+    selectBtn: 'Tanlash',
+    selectedCount: 'Tanlandi',
+    clearChatBtn: 'Chatni oʻchirish',
+    clearHistoryTitle: 'Tarixni tozalash',
+    clearForMeOnly: 'Faqat oʻzimda oʻchirish',
+    setupAutoDelete: 'Avto-oʻchirishni sozlash',
+    autoDeleteThrough: 'Avto-oʻchirish vaqti…',
+    enableAutoDelete: 'Avto-oʻchirishni yoqish',
+    disableAutoDelete: 'Avto-oʻchirishni oʻchirish',
+    readLabel: 'Oʻqildi'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -290,7 +542,70 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     confirmLeaveGroup: 'Ушбу гуруҳдан чиқмоқчимисиз?',
     confirmRemoveMember: 'Иштирокчини гуруҳдан чиқарасизми?',
     peerGroupsSection: 'Шахсий гуруҳлар (устозсиз)',
-    noCandidates: 'Қўшиш учун бошқа иштирокчилар йўқ.'
+    noCandidates: 'Қўшиш учун бошқа иштирокчилар йўқ.',
+    dockContacts: 'Контактлар',
+    dockCalls: 'Қўнғироқлар',
+    dockChats: 'Чатлар',
+    dockSettings: 'Созламалар',
+    searchShort: 'Қидирув',
+    createGroupShort: '+ Гур.',
+    myProfile: 'Менинг профилим',
+    savedMessages: 'Сақланганлар',
+    recentCalls: 'Сўнгги қўнғироқлар',
+    notifAndSounds: 'Билдиришномалар ва овозлар',
+    privacy: 'Махфийлик',
+    dataAndStorage: 'Маълумотлар ва хотира',
+    appearance: 'Кўриниш',
+    language: 'Тил',
+    yourName: 'Исмингиз',
+    save: 'Сақлаш',
+    choosePhoto: 'Расм танлаш',
+    changePhoto: 'Расмни ўзгартириш',
+    removePhoto: 'Расмни ўчириш',
+    uploadingPhoto: 'Расм юкланмоқда…',
+    pushNotifications: 'Push-билдиришномалар',
+    pushSub: 'Хабарлар, қўнғироқлар ва вазифалар',
+    msgSound: 'Хабар овози',
+    msgSoundSub: 'Юборишда овозли сигнал',
+    callRingtone: 'Қўнғироқ оҳанги',
+    callRingtoneSub: 'Кирувчи қўнғироқ овози',
+    themeMode: 'Экран режими',
+    lightTheme: 'Ёруғ',
+    darkTheme: 'Қоронғи',
+    interfaceColor: 'Интерфейс ранги',
+    chatWallpaper: 'Ёзишма фони',
+    fontSize: 'Хабар шрифти ўлчами',
+    fontNormal: 'Оддий',
+    fontLarge: 'Катта',
+    fontXlarge: 'Жуда катта',
+    clearCache: 'Кешни тозалаш',
+    signOut: 'Ҳисобдан чиқиш',
+    callsAll: 'Барчаси',
+    callsMissed: 'Ўтказиб',
+    callsEdit: 'Таҳр.',
+    callsDeleteAll: 'Ҳаммасини ўчириш',
+    newCall: 'Янги қўнғироқ',
+    hideList: 'Рўйхатни яшириш',
+    recentCallsHeader: 'СЎНГГИ ҚЎНҒИРОҚЛАР',
+    noMissedCalls: 'Ўтказиб юборилган қўнғироқлар йўқ',
+    noRecentCalls: 'Ҳозирча қўнғироқлар йўқ',
+    callOutgoing: 'Чиқувчи',
+    callIncoming: 'Кирувчи',
+    callMissed: 'Ўтказиб юборилган',
+    callCancelled: 'Бекор қилинган қўнғироқ',
+    callDeclined: 'Қўнғироқ рад этилди',
+    confirmGroupCallTitle: 'Гуруҳга қўнғироқ қиласизми?',
+    confirmGroupCallBtn: '📞 Қўнғироқ қилиш',
+    selectBtn: 'Танлаш',
+    selectedCount: 'Танланди',
+    clearChatBtn: 'Чатни ўчириш',
+    clearHistoryTitle: 'Тарихни тозалаш',
+    clearForMeOnly: 'Фақат ўзимда ўчириш',
+    setupAutoDelete: 'Авто-ўчиришни созлаш',
+    autoDeleteThrough: 'Авто-ўчириш вақти…',
+    enableAutoDelete: 'Авто-ўчиришни ёқиш',
+    disableAutoDelete: 'Авто-ўчиришни ўчириш',
+    readLabel: 'Ўқилди'
   },
   tg: {
     chatTitle: 'Чат',
@@ -348,7 +663,70 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     confirmLeaveGroup: 'Оё мехоҳед аз ин гурӯҳ бароед?',
     confirmRemoveMember: 'Ин иштирокчиро аз гурӯҳ хориҷ мекунед?',
     peerGroupsSection: 'Гурӯҳҳои худӣ (бе устод)',
-    noCandidates: 'Дигар иштирокчиён барои илова нестанд.'
+    noCandidates: 'Дигар иштирокчиён барои илова нестанд.',
+    dockContacts: 'Тамосҳо',
+    dockCalls: 'Зангҳо',
+    dockChats: 'Чатҳо',
+    dockSettings: 'Танзимот',
+    searchShort: 'Ҷустуҷӯ',
+    createGroupShort: '+ Гур.',
+    myProfile: 'Профили ман',
+    savedMessages: 'Баргузида',
+    recentCalls: 'Зангҳои охирин',
+    notifAndSounds: 'Огоҳинома ва садоҳо',
+    privacy: 'Махфият',
+    dataAndStorage: 'Маълумот ва хотира',
+    appearance: 'Намуди зоҳирӣ',
+    language: 'Забон',
+    yourName: 'Номи шумо',
+    save: 'Захира',
+    choosePhoto: 'Интихоби акс',
+    changePhoto: 'Ивази акс',
+    removePhoto: 'Нест кардани акс',
+    uploadingPhoto: 'Боркунии акс…',
+    pushNotifications: 'Огоҳиномаҳои Push',
+    pushSub: 'Паёмҳо, зангҳо ва супоришҳо',
+    msgSound: 'Садои паёмҳо',
+    msgSoundSub: 'Садо ҳангоми фиристодан',
+    callRingtone: 'Оҳанги занг',
+    callRingtoneSub: 'Садо ҳангоми занги даромад',
+    themeMode: 'Режими экран',
+    lightTheme: 'Равшан',
+    darkTheme: 'Торик',
+    interfaceColor: 'Ранги интерфейс',
+    chatWallpaper: 'Пасзаминаи чат',
+    fontSize: 'Андозаи ҳарфҳо',
+    fontNormal: 'Оддӣ',
+    fontLarge: 'Калон',
+    fontXlarge: 'Хеле калон',
+    clearCache: 'Тоза кардани кэш',
+    signOut: 'Баромадан аз ҳисоб',
+    callsAll: 'Ҳама',
+    callsMissed: 'Ноҷавоб',
+    callsEdit: 'Таҳр.',
+    callsDeleteAll: 'Ҳамаро нест кардан',
+    newCall: 'Занги нав',
+    hideList: 'Пинҳон кардани рӯйхат',
+    recentCallsHeader: 'ЗАНГҲОИ ОХИРИН',
+    noMissedCalls: 'Зангҳои ноҷавоб нест',
+    noRecentCalls: 'Ҳоло зангҳои охирин нест',
+    callOutgoing: 'Баромад',
+    callIncoming: 'Даромад',
+    callMissed: 'Ноҷавоб',
+    callCancelled: 'Занги бекоршуда',
+    callDeclined: 'Занг рад шуд',
+    confirmGroupCallTitle: 'Ба гурӯҳ занг занед?',
+    confirmGroupCallBtn: '📞 Занг задан',
+    selectBtn: 'Интихоб',
+    selectedCount: 'Интихоб шуд',
+    clearChatBtn: 'Нест кардани чат',
+    clearHistoryTitle: 'Тоза кардани таърих',
+    clearForMeOnly: 'Танҳо дар худам нест кардан',
+    setupAutoDelete: 'Танзими нестшавии худкор',
+    autoDeleteThrough: 'Нестшавии худкор пас аз…',
+    enableAutoDelete: 'Фаъол кардани нестшавии худкор',
+    disableAutoDelete: 'Хомӯш кардани нестшавии худкор',
+    readLabel: 'Хонда шуд'
   }
 };
 
