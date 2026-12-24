@@ -892,10 +892,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     if (!msg.voice_url) return;
     if (playingMsgId === msg.id && activeAudio) {
       if (activeAudio.paused) {
-        void activeAudio.play();
+        activeAudio.playbackRate = playbackSpeed;
+        void activeAudio.play().then(() => {
+          if (!closed) render();
+        }).catch(() => {});
       } else {
         activeAudio.pause();
-        playingMsgId = null;
       }
       render();
       return;
