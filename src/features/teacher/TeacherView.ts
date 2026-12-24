@@ -533,23 +533,52 @@ export class TeacherView {
     });
 
     slot.querySelectorAll<HTMLElement>('[data-delete-group]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const gid = btn.dataset.deleteGroup || '';
         const grp = groups.find((x) => x.id === gid);
         if (!gid || !grp) return;
-        const ok = window.confirm(
-          `Удалить группу «${grp.name}» навсегда?\n\nЧат группы, задания и список участников этой группы также будут удалены.`
-        );
-        if (!ok) return;
-        try {
-          await deleteStudyGroup(gid);
-          if (this.selectedGroupId === gid) this.selectedGroupId = null;
-          this.flash = `✓ Группа «${grp.name}» удалена.`;
-          await reload();
-        } catch (err) {
-          this.flash = `Ошибка удаления группы: ${(err as Error).message}`;
-          await reload();
-        }
+
+        document.getElementById('ar-confirm-delete-group')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'ar-confirm-delete-group';
+        modal.className = 'settings-backdrop';
+        modal.innerHTML = `
+          <div class="settings-sheet" role="dialog" aria-modal="true" style="max-width:420px;text-align:center">
+            <div style="font-size:34px;margin-bottom:6px">🗑</div>
+            <h3 style="margin:0 0 8px">Вы точно хотите удалить группу?</h3>
+            <p class="small muted" style="margin:0 0 18px;line-height:1.5">
+              Группа <b>«${esc(grp.name)}»</b>, её чат, задания и список участников будут удалены без возможности восстановления.
+            </p>
+            <div class="row" style="gap:10px;justify-content:center">
+              <button type="button" class="btn outline" id="btn-cancel-del-grp" style="flex:1">Отмена</button>
+              <button type="button" class="btn" id="btn-confirm-del-grp" style="flex:1;background:var(--danger);border-color:var(--danger);color:#fff">Удалить</button>
+            </div>
+          </div>
+        `;
+        const closeModal = () => modal.remove();
+        modal.addEventListener('click', (ev) => {
+          if (ev.target === modal) closeModal();
+        });
+        modal.querySelector('#btn-cancel-del-grp')?.addEventListener('click', closeModal);
+        modal.querySelector('#btn-confirm-del-grp')?.addEventListener('click', async () => {
+          const confirmBtn = modal.querySelector<HTMLButtonElement>('#btn-confirm-del-grp');
+          if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Удаление…';
+          }
+          try {
+            await deleteStudyGroup(gid);
+            closeModal();
+            if (this.selectedGroupId === gid) this.selectedGroupId = null;
+            this.flash = `✓ Группа «${grp.name}» удалена.`;
+            await reload();
+          } catch (err) {
+            closeModal();
+            this.flash = `Ошибка удаления группы: ${(err as Error).message}`;
+            await reload();
+          }
+        });
+        document.body.appendChild(modal);
       });
     });
   }
