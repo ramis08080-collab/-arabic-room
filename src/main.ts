@@ -33,7 +33,7 @@ import { AdminView } from './features/admin/AdminView';
 import { fetchTotalUnreadChatCount, subscribeChatRealtime } from './features/chat/chatApi';
 import { startGlobalIncomingCallWatcher } from './features/chat/CallModal';
 import { unregisterNativeVoipAndApnsTokens } from './features/chat/nativeCallBridge';
-import { closeChatOverlay, openChatOverlay } from './features/chat/ChatOverlay';
+import { closeChatOverlay, handleChatBackPress, openChatOverlay } from './features/chat/ChatOverlay';
 import { ExamsView } from './features/exams/ExamsView';
 import { mountHomeView, rememberLastOpenedLesson } from './features/home/HomeView';
 import { LiveClassroomView } from './features/live/LiveClassroomView';
@@ -504,6 +504,56 @@ async function bootstrap(): Promise<void> {
     },
     onPushTapped: (payload) => {
       handlePushNavigation(payload);
+    },
+    onBackButton: () => {
+      // 1. Чат (фото, меню, переписка, настройки чата, сам чат)
+      if (handleChatBackPress()) return true;
+
+      // 2. Модальные окна (уведомления, настройки, подтверждения)
+      const notifBackdrop = document.getElementById('ar-notif-backdrop');
+      if (notifBackdrop) {
+        notifBackdrop.remove();
+        return true;
+      }
+      if (document.getElementById('arabic-room-settings-overlay')) {
+        settingsManager.closeModal();
+        return true;
+      }
+      const openBackdrop = document.querySelector<HTMLElement>(
+        '.settings-backdrop, .modal-backdrop, .srs-modal-backdrop'
+      );
+      if (openBackdrop) {
+        openBackdrop.remove();
+        return true;
+      }
+
+      // 3. Активный урок или тренировка навыка
+      if (state.activeLesson) {
+        audioPlayer.stop();
+        state.activeLesson = null;
+        state.tab = state.activeLessonReturnTab;
+        syncHashForTab(state.tab);
+        render();
+        return true;
+      }
+      if (state.activeSkill) {
+        audioPlayer.stop();
+        state.activeSkill = null;
+        state.skillExercises = [];
+        render();
+        return true;
+      }
+
+      // 4. Вкладки приложения -> возврат на Главную
+      if (state.tab !== 'home') {
+        state.tab = 'home';
+        syncHashForTab('home');
+        render();
+        return true;
+      }
+
+      // 5. Уже на Главной -> свернуть приложение (App.minimizeApp)
+      return false;
     }
   });
   settingsManager.init();

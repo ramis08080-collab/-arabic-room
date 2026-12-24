@@ -436,12 +436,23 @@ export interface OpenChatOptions {
 }
 
 let activeOverlayCleanup: (() => void) | null = null;
+let activeChatBackHandler: (() => boolean) | null = null;
 
 export function closeChatOverlay(): void {
+  activeChatBackHandler = null;
   if (activeOverlayCleanup) {
     activeOverlayCleanup();
     activeOverlayCleanup = null;
   }
+}
+
+/**
+ * Android hardware Back button handler for Chat overlay.
+ * Returns true if the press was handled inside Chat (closing one layer at a time).
+ */
+export function handleChatBackPress(): boolean {
+  if (!activeChatBackHandler) return false;
+  return activeChatBackHandler();
 }
 
 export function openChatOverlay(opts: OpenChatOptions): void {
@@ -4611,8 +4622,102 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     }
   }, opts.userId);
 
+  activeChatBackHandler = () => {
+    if (closed) return false;
+    if (lightboxUrl) {
+      lightboxUrl = null;
+      render();
+      return true;
+    }
+    if (pendingGroupCallConfirm) {
+      pendingGroupCallConfirm = null;
+      render();
+      return true;
+    }
+    if (autoDeleteSheetOpen) {
+      autoDeleteSheetOpen = false;
+      render();
+      return true;
+    }
+    if (clearChatConfirmOpen) {
+      clearChatConfirmOpen = false;
+      render();
+      return true;
+    }
+    if (bulkDeleteConfirmOpen) {
+      bulkDeleteConfirmOpen = false;
+      render();
+      return true;
+    }
+    if (multiSelectMode) {
+      multiSelectMode = false;
+      multiSelectedIds.clear();
+      render();
+      return true;
+    }
+    if (selectedMsgId) {
+      selectedMsgId = null;
+      expandedReactions = false;
+      ctxReceiptsExpanded = false;
+      render();
+      return true;
+    }
+    if (showCreatePeerModal || showAddMembersModal) {
+      showCreatePeerModal = false;
+      showAddMembersModal = false;
+      render();
+      return true;
+    }
+    if (showMembers) {
+      showMembers = false;
+      render();
+      return true;
+    }
+    if (trayOpen) {
+      trayOpen = false;
+      render();
+      return true;
+    }
+    if (activeRoomId) {
+      cancelVoiceRecording();
+      stopVoicePlayback();
+      teardownTyping();
+      activeRoomId = null;
+      replyTo = null;
+      editingMsg = null;
+      clearPendingPhoto();
+      render();
+      return true;
+    }
+    if (standaloneTab === 'settings' && settingsSubPage !== 'root') {
+      settingsSubPage = 'root';
+      render();
+      return true;
+    }
+    if (showNewCallPicker) {
+      showNewCallPicker = false;
+      render();
+      return true;
+    }
+    if (callsEditMode) {
+      callsEditMode = false;
+      render();
+      return true;
+    }
+    if (standaloneTab !== 'chats') {
+      standaloneTab = 'chats';
+      showContacts = false;
+      searchQuery = '';
+      render();
+      return true;
+    }
+    closeChatOverlay();
+    return true;
+  };
+
   activeOverlayCleanup = () => {
     closed = true;
+    activeChatBackHandler = null;
     dismissChatOfflineToast();
     cancelVoiceRecording();
     stopVoicePlayback();

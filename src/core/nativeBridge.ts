@@ -99,6 +99,7 @@ export function initNativeBridge(opts: {
   onOAuthCompleted: () => void;
   onInviteCodeReceived?: (code: string) => void;
   onPushTapped?: (payload: PushTapPayload) => void;
+  onBackButton?: () => boolean;
 }): void {
   if (!isNativeApp() || deepLinkInitialized) return;
   deepLinkInitialized = true;
@@ -118,6 +119,14 @@ export function initNativeBridge(opts: {
     PushNotifications.removeAllDeliveredNotifications().catch(() => {});
     const raw = (action?.notification?.data ?? {}) as Record<string, unknown>;
     opts.onPushTapped?.(parsePushPayload(raw));
+  }).catch(() => {});
+
+  // Системная кнопка «Назад» (◀) и жест возврата на Android
+  App.addListener('backButton', () => {
+    const handled = opts.onBackButton?.();
+    if (!handled) {
+      void App.minimizeApp().catch(() => {});
+    }
   }).catch(() => {});
 
   App.addListener('appUrlOpen', async ({ url }) => {
