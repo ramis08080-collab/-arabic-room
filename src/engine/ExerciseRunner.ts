@@ -5,6 +5,15 @@ import type { Exercise, HarakatMode } from '../domain/types';
 import { settingsManager } from '../features/settings/SettingsManager';
 import { esc, ICON_VOLUME } from '../ui/helpers';
 
+function fixRtlArrows(text: string): string {
+  // Unicode → (U+2192) is not bidi-mirrored in RTL, so flip → to ← in pure-Arabic sequences
+  // so "ث → ب → ت" renders visually right-to-left as "ت ← ب ← ث".
+  if (/[\u0600-\u06FF]/.test(text) && !/[A-Za-zА-Яа-яЁё]/.test(text) && text.includes('→')) {
+    return text.replace(/→/g, '←');
+  }
+  return text;
+}
+
 export interface MistakeRecord {
   prompt: string;
   yours: string;
@@ -245,8 +254,11 @@ export class ExerciseRunner {
                 if (idx === correctIdx) cls += ' correct';
                 else if (idx === this.selectedOption) cls += ' wrong';
               }
+              const isPureAr = hasArabic(opt) && !/[A-Za-zА-Яа-яЁё]/.test(opt);
               const content = hasArabic(opt)
-                ? `<span class="ar" style="font-size:22px">${esc(formatArabic(opt, opts.harakatMode))}</span>`
+                ? `<span class="ar" ${isPureAr ? 'dir="rtl"' : ''} style="font-size:22px">${esc(
+                    fixRtlArrows(formatArabic(opt, opts.harakatMode))
+                  )}</span>`
                 : esc(opt);
               return `<button type="button" class="${cls}" data-opt="${idx}" ${locked ? 'disabled' : ''}>${content}</button>`;
             })
@@ -300,7 +312,13 @@ export class ExerciseRunner {
                   <button type="button" class="match-item ${active ? 'active' : ''} ${matched ? 'matched' : ''}" data-match-left="${li}" ${
                     locked ? 'disabled' : ''
                   }>
-                    ${hasArabic(pair.left) ? `<span class="ar" style="font-size:21px">${esc(pair.left)}</span>` : esc(pair.left)}
+                    ${
+                      hasArabic(pair.left)
+                        ? `<span class="ar" ${!/[A-Za-zА-Яа-яЁё]/.test(pair.left) ? 'dir="rtl"' : ''} style="font-size:21px">${esc(
+                            fixRtlArrows(pair.left)
+                          )}</span>`
+                        : esc(pair.left)
+                    }
                     ${matched ? `<span class="match-tag">#${li + 1}</span>` : ''}
                   </button>
                 `;
@@ -319,7 +337,13 @@ export class ExerciseRunner {
                     locked ? 'disabled' : ''
                   }>
                     ${pairNum ? `<span class="match-tag">#${pairNum}</span>` : ''}
-                    ${hasArabic(rText) ? `<span class="ar" style="font-size:21px">${esc(rText)}</span>` : esc(rText)}
+                    ${
+                      hasArabic(rText)
+                        ? `<span class="ar" ${!/[A-Za-zА-Яа-яЁё]/.test(rText) ? 'dir="rtl"' : ''} style="font-size:21px">${esc(
+                            fixRtlArrows(rText)
+                          )}</span>`
+                        : esc(rText)
+                    }
                   </button>
                 `;
               })
