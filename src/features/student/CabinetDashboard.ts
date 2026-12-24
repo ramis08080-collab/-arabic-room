@@ -1,5 +1,6 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
 import { uiText } from '../../core/i18n';
+import { getOfflineKv, isBrowserOnline, saveOfflineKv } from '../../core/offlineManager';
 import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
@@ -48,19 +49,50 @@ export async function mountStudentCabinetDashboard(
   const p = opts.profile;
   const ov = opts.overview;
   const todayStr = getLocalTodayIso(p?.tz || 'Europe/Moscow');
+  const cabKey = `cabinet_snap:${opts.userId}`;
+  type CabSnap = {
+    lp: unknown[];
+    wp: unknown[];
+    att: unknown[];
+    xp: unknown[];
+    day: unknown;
+  };
+  let cab: CabSnap = { lp: [], wp: [], att: [], xp: [], day: null };
 
-  const [lpRes, wpRes, attRes, xpRes, dayRes] = await Promise.all([
-    sb.from('lesson_progress').select('*').eq('student_id', opts.userId),
-    sb.from('word_progress').select('*').eq('student_id', opts.userId),
-    sb
-      .from('exam_attempts')
-      .select('id, exam_id, score_pct, passed, finished_at, exams(title, scope)')
-      .eq('student_id', opts.userId)
-      .order('finished_at', { ascending: false })
-      .limit(10),
-    sb.from('xp_log').select('*').eq('student_id', opts.userId).order('created_at', { ascending: false }).limit(12),
-    sb.from('daily_log').select('completed_at, accuracy').eq('student_id', opts.userId).eq('day', todayStr).maybeSingle()
-  ]);
+  if (isBrowserOnline()) {
+    try {
+      const [lpRes, wpRes, attRes, xpRes, dayRes] = await Promise.all([
+        sb.from('lesson_progress').select('*').eq('student_id', opts.userId),
+        sb.from('word_progress').select('*').eq('student_id', opts.userId),
+        sb
+          .from('exam_attempts')
+          .select('id, exam_id, score_pct, passed, finished_at, exams(title, scope)')
+          .eq('student_id', opts.userId)
+          .order('finished_at', { ascending: false })
+          .limit(10),
+        sb.from('xp_log').select('*').eq('student_id', opts.userId).order('created_at', { ascending: false }).limit(12),
+        sb.from('daily_log').select('completed_at, accuracy').eq('student_id', opts.userId).eq('day', todayStr).maybeSingle()
+      ]);
+      cab = {
+        lp: lpRes.data ?? [],
+        wp: wpRes.data ?? [],
+        att: attRes.data ?? [],
+        xp: xpRes.data ?? [],
+        day: dayRes.data ?? null
+      };
+      void saveOfflineKv(cabKey, cab);
+    } catch {
+      cab = (await getOfflineKv<CabSnap>(cabKey)) ?? cab;
+    }
+  } else {
+    cab = (await getOfflineKv<CabSnap>(cabKey)) ?? cab;
+  }
+
+  const lpRes = { data: cab.lp };
+  const wpRes = { data: cab.wp };
+  const attRes = { data: cab.att };
+  const xpRes = { data: cab.xp };
+  const dayRes = { data: cab.day };
 
   const localProg = getLocalLessonProgressMap();
   const serverLessons = (lpRes.data ?? []) as Array<{

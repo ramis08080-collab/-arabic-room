@@ -1,6 +1,7 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from '../../core/api';
 import { toArabicDigits } from '../../core/arabic';
 import { uiText } from '../../core/i18n';
+import { getOfflineKv, isBrowserOnline, saveOfflineKv } from '../../core/offlineManager';
 import { LESSON_PASS_PCT, type ProgressionState } from '../../core/progression';
 import { sb } from '../../core/supabase';
 import type { Lesson, Profile } from '../../domain/types';
@@ -76,34 +77,66 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
 
   if (opts.userId) {
     const todayIso = getLocalTodayIso(p?.tz || 'Europe/Moscow');
-    try {
-      const [lpRes, wpRes, exRes, dayRes] = await Promise.all([
-        sb.from('lesson_progress').select('lesson_id, best_score, golden, completed_at').eq('student_id', opts.userId),
-        sb.from('word_progress').select('stage, known').eq('student_id', opts.userId),
-        sb.from('exam_attempts').select('passed, exams(scope)').eq('student_id', opts.userId),
-        sb.from('daily_log').select('completed_at').eq('student_id', opts.userId).eq('day', todayIso).maybeSingle()
-      ]);
+    const homeCacheKey = `home_stats:${opts.userId}`;
+    type HomeSnap = {
+      completedIds: number[];
+      goldenIds: number[];
+      learnedWords: number;
+      passedExams: number;
+      normDoneToday: boolean;
+      dayIso: string;
+    };
 
-      for (const row of (lpRes.data ?? []) as Array<{
-        lesson_id: number;
-        best_score: number;
-        golden: boolean;
-        completed_at: string | null;
-      }>) {
-        if (!activeLessonIds.has(row.lesson_id)) continue;
-        if (row.best_score >= LESSON_PASS_PCT || row.completed_at) completedIds.add(row.lesson_id);
-        if (row.golden) goldenIds.add(row.lesson_id);
+    const applyHomeSnap = (snap: HomeSnap | null) => {
+      if (!snap) return;
+      for (const lid of snap.completedIds) if (activeLessonIds.has(lid)) completedIds.add(lid);
+      for (const lid of snap.goldenIds) if (activeLessonIds.has(lid)) goldenIds.add(lid);
+      learnedWords = snap.learnedWords;
+      passedExams = snap.passedExams;
+      normDoneToday = snap.dayIso === todayIso ? snap.normDoneToday : false;
+    };
+
+    if (!isBrowserOnline()) {
+      applyHomeSnap(await getOfflineKv<HomeSnap>(homeCacheKey));
+    } else {
+      try {
+        const [lpRes, wpRes, exRes, dayRes] = await Promise.all([
+          sb.from('lesson_progress').select('lesson_id, best_score, golden, completed_at').eq('student_id', opts.userId),
+          sb.from('word_progress').select('stage, known').eq('student_id', opts.userId),
+          sb.from('exam_attempts').select('passed, exams(scope)').eq('student_id', opts.userId),
+          sb.from('daily_log').select('completed_at').eq('student_id', opts.userId).eq('day', todayIso).maybeSingle()
+        ]);
+
+        for (const row of (lpRes.data ?? []) as Array<{
+          lesson_id: number;
+          best_score: number;
+          golden: boolean;
+          completed_at: string | null;
+        }>) {
+          if (!activeLessonIds.has(row.lesson_id)) continue;
+          if (row.best_score >= LESSON_PASS_PCT || row.completed_at) completedIds.add(row.lesson_id);
+          if (row.golden) goldenIds.add(row.lesson_id);
+        }
+
+        const wpRows = (wpRes.data ?? []) as Array<{ stage: number; known: boolean }>;
+        learnedWords = wpRows.filter((w) => isWordLearned(w as never)).length;
+
+        const attRows = (exRes.data ?? []) as Array<{ passed: boolean | null; exams: { scope?: string } | null }>;
+        passedExams = attRows.filter((a) => a.passed && a.exams?.scope !== 'placement').length;
+
+        normDoneToday = Boolean((dayRes.data as { completed_at?: string | null } | null)?.completed_at);
+
+        void saveOfflineKv<HomeSnap>(homeCacheKey, {
+          completedIds: [...completedIds],
+          goldenIds: [...goldenIds],
+          learnedWords,
+          passedExams,
+          normDoneToday,
+          dayIso: todayIso
+        });
+      } catch {
+        applyHomeSnap(await getOfflineKv<HomeSnap>(homeCacheKey));
       }
-
-      const wpRows = (wpRes.data ?? []) as Array<{ stage: number; known: boolean }>;
-      learnedWords = wpRows.filter((w) => isWordLearned(w as never)).length;
-
-      const attRows = (exRes.data ?? []) as Array<{ passed: boolean | null; exams: { scope?: string } | null }>;
-      passedExams = attRows.filter((a) => a.passed && a.exams?.scope !== 'placement').length;
-
-      normDoneToday = Boolean((dayRes.data as { completed_at?: string | null } | null)?.completed_at);
-    } catch {
-      // fallback to local progress silently
     }
   }
 
@@ -559,7 +592,7 @@ export async function mountHomeView(slot: HTMLElement, opts: HomeViewOptions): P
   slot.querySelector('#home-open-admin')?.addEventListener('click', () => opts.onOpenAdmin?.());
 
   const lbSlot = slot.querySelector<HTMLElement>('#home-group-leaderboard-slot');
-  if (lbSlot && opts.userId) {
+  if (lbSlot && opts.userId && isBrowserOnline()) {
     void mountGroupLeaderboardCard(lbSlot, opts.userId);
   }
 

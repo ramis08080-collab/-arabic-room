@@ -1,5 +1,6 @@
 import { mergeExercisePayload } from '../../core/api';
 import { uiText } from '../../core/i18n';
+import { getOfflineKv, isBrowserOnline, saveOfflineKv } from '../../core/offlineManager';
 import { sb } from '../../core/supabase';
 import type { Exercise, Level } from '../../domain/types';
 import { settingsManager } from '../settings/SettingsManager';
@@ -67,6 +68,16 @@ export async function fetchExamsAndAttempts(studentId: string | null): Promise<{
   attempts: ExamAttemptRow[];
   levels: Level[];
 }> {
+  const activeLang = settingsManager.prefs.lang;
+  const cacheKey = `exams_snap:${studentId || 'anon'}:${activeLang}`;
+  type ExamsSnap = { exams: ExamRow[]; attempts: ExamAttemptRow[]; levels: Level[] };
+
+  if (!isBrowserOnline()) {
+    const cached = await getOfflineKv<ExamsSnap>(cacheKey);
+    return cached ?? { exams: [], attempts: [], levels: [] };
+  }
+
+  try {
   const [exRes, lvRes, modRes, chRes, attRes] = await Promise.all([
     sb.from('exams').select('*').order('created_at', { ascending: true }),
     sb.from('levels').select('*').order('number'),
@@ -134,11 +145,19 @@ export async function fetchExamsAndAttempts(studentId: string | null): Promise<{
     }
   }
 
-  return {
+  const result: ExamsSnap = {
     exams: finalExams,
     attempts: (attRes.data ?? []) as ExamAttemptRow[],
     levels: finalLevels
   };
+  void saveOfflineKv(cacheKey, result);
+  return result;
+  } catch (err) {
+    const cached = await getOfflineKv<ExamsSnap>(cacheKey);
+    if (cached) return cached;
+    if (!isBrowserOnline()) return { exams: [], attempts: [], levels: [] };
+    throw err;
+  }
 }
 
 export async function fetchExamQuestions(examId: string): Promise<Exercise[]> {

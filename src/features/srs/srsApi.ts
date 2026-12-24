@@ -1,5 +1,10 @@
 import { getLocalPracticedWordIds } from '../../core/progression';
-import { enqueueSyncTask, isBrowserOnline } from '../../core/offlineManager';
+import {
+  enqueueSyncTask,
+  getOfflineKv,
+  isBrowserOnline,
+  saveOfflineKv
+} from '../../core/offlineManager';
 import { sb } from '../../core/supabase';
 import type { Word } from '../../domain/types';
 import { settingsManager } from '../settings/SettingsManager';
@@ -159,6 +164,44 @@ export async function fetchSrsDashboard(
   const todayStr = getLocalTodayIso(tz);
 
   const activeLang = settingsManager.prefs.lang;
+  const srsCacheKey = `srs_snap:${studentId || 'anon'}:${activeLang}`;
+  type SerializedSrsSnap = {
+    words: Word[];
+    totalProgramWords: number;
+    progressEntries: Array<[number, WordProgressRow]>;
+    favorites: number[];
+    todayStr: string;
+    todayLog: DailyLogRow | null;
+    todayTraining: TrainingLogRow | null;
+    history: ReviewHistoryItem[];
+  };
+  const restoreSrsSnap = (snap: SerializedSrsSnap): SrsDashboardData => ({
+    words: snap.words,
+    totalProgramWords: snap.totalProgramWords,
+    progressMap: new Map(snap.progressEntries),
+    favorites: new Set(snap.favorites),
+    todayStr,
+    todayLog: snap.todayStr === todayStr ? snap.todayLog : null,
+    todayTraining: snap.todayStr === todayStr ? snap.todayTraining : null,
+    history: snap.history
+  });
+
+  if (!isBrowserOnline()) {
+    const cached = await getOfflineKv<SerializedSrsSnap>(srsCacheKey);
+    if (cached) return restoreSrsSnap(cached);
+    return {
+      words: [],
+      totalProgramWords: 0,
+      progressMap: new Map(),
+      favorites: getLocalFavorites(),
+      todayStr,
+      todayLog: null,
+      todayTraining: null,
+      history: []
+    };
+  }
+
+  try {
   const [wordsRes, lwRes, lessonsRes, chRes, modRes, lvRes, wordTrRes] = await Promise.all([
     sb.from('words').select('*').eq('status', 'published').order('id'),
     sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort'),
@@ -290,7 +333,7 @@ export async function fetchSrsDashboard(
       })
     : orderedWords;
 
-  return {
+  const result: SrsDashboardData = {
     words: visibleWords,
     totalProgramWords,
     progressMap,
@@ -300,6 +343,22 @@ export async function fetchSrsDashboard(
     todayTraining: (trRes.data as TrainingLogRow | null) ?? null,
     history: (histRes.data ?? []) as ReviewHistoryItem[]
   };
+  void saveOfflineKv<SerializedSrsSnap>(srsCacheKey, {
+    words: visibleWords,
+    totalProgramWords,
+    progressEntries: [...progressMap.entries()],
+    favorites: [...favorites],
+    todayStr,
+    todayLog: result.todayLog,
+    todayTraining: result.todayTraining,
+    history: result.history
+  });
+  return result;
+  } catch (err) {
+    const cached = await getOfflineKv<SerializedSrsSnap>(srsCacheKey);
+    if (cached) return restoreSrsSnap(cached);
+    throw err;
+  }
 }
 
 export function isWordTaken(p: WordProgressRow | undefined): boolean {

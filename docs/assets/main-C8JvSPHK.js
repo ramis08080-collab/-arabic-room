@@ -1,0 +1,3985 @@
+import{g as Xs,s as $,i as oe,f as ye,a as P,h as _e,j as Je,e as t,I as re,k as I,l as Ct,m as Rt,p as jt,n as ws,r as Zs,q as ea,t as Vt,v as Kt,w as ta,x as sa,y as aa,z as ia,A as na,B as la,C as ra,c as rt,D as oa,E as Qt,F as xs,G as Nt,H as ks,J as da,K as ca,o as Ss,b as ua,L as pa,u as Ls,d as Es,M as ma,N as Jt}from"./ChatOverlay-OITMThMG.js";class ha{current=null;currentObjectUrl=null;stopTimer=null;sequenceToken=0;studioRate=1;fallbackTtsRate=.9;revokeCurrentUrl(){this.currentObjectUrl&&(URL.revokeObjectURL(this.currentObjectUrl),this.currentObjectUrl=null)}stop(){this.sequenceToken++,this.stopTimer!==null&&(window.clearTimeout(this.stopTimer),this.stopTimer=null),this.current&&(this.current.pause(),this.current=null),this.revokeCurrentUrl(),"speechSynthesis"in window&&window.speechSynthesis.cancel()}async speakArabic(e,s="m",a,d=!0){this.stop();const n=this.sequenceToken;return this.playSingleInternal(e,s,a,n,d)}async playSingleInternal(e,s,a,d,n=!0){if(d===this.sequenceToken){if(a){let r=a,l=null;try{const c=await Xs(a);if(d!==this.sequenceToken)return;c&&(l=URL.createObjectURL(c),r=l)}catch{}return new Promise(c=>{this.revokeCurrentUrl(),this.currentObjectUrl=l;const p=new Audio(r);p.playbackRate=this.studioRate,this.current=p;const m=()=>{l&&this.currentObjectUrl===l&&this.revokeCurrentUrl()};p.onended=()=>{m(),c()},p.onerror=()=>{m(),n?this.speakWithBrowserTts(e,s).then(c):c()},p.play().catch(()=>{m(),n?this.speakWithBrowserTts(e,s).then(c):c()})})}if(n)return this.speakWithBrowserTts(e,s)}}speakWithBrowserTts(e,s){return!("speechSynthesis"in window)||!e.trim()?Promise.resolve():new Promise(a=>{window.speechSynthesis.cancel();const d=e.replace(/___/g," ").trim(),n=new SpeechSynthesisUtterance(d);n.lang="ar-SA",n.rate=this.fallbackTtsRate,n.pitch=s==="f"?1.08:.98;const l=window.speechSynthesis.getVoices().filter(c=>c.lang.toLowerCase().startsWith("ar"));l.length>0&&(n.voice=l[0]),n.onend=()=>a(),n.onerror=()=>a(),window.speechSynthesis.speak(n)})}async playDialogSequence(e,s){this.stop();const a=this.sequenceToken;for(const d of e){if(a!==this.sequenceToken||(s(d.id),await this.playSingleInternal(d.ar_vocalized,d.voice,d.audio_url,a,!0),a!==this.sequenceToken))break;await new Promise(n=>window.setTimeout(n,300))}a===this.sequenceToken&&s(null)}}const se=new ha,ga=/[\u064B-\u065F\u0670\u0640]/g,va=/([\u064B-\u065F\u0670])(?=[^\s.,!?:;،؛؟«»"()[\]…–—-])/g;function qs(i){return(i||"").replace(ga,"")}function ie(i,e="full"){return i?e==="plain"?qs(i):e==="endings"?i.replace(va,""):i:""}function Ce(i){return qs(i).replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[.,!?:;،؛؟«»"()[\]…–—-]/g," ").replace(/\s+/g," ").trim()}function Is(i){return String(i).replace(/\d/g,e=>"٠١٢٣٤٥٦٧٨٩"[Number(e)]||e)}class As{mediaRecorder=null;stream=null;chunks=[];get isRecording(){return this.mediaRecorder!==null&&this.mediaRecorder.state==="recording"}async start(){if(this.isRecording)return;this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!0,noiseSuppression:!0,autoGainControl:!0}}),this.chunks=[];const e=new MediaRecorder(this.stream);e.ondataavailable=s=>{s.data&&s.data.size>0&&this.chunks.push(s.data)},this.mediaRecorder=e,e.start()}stop(){return new Promise((e,s)=>{const a=this.mediaRecorder;if(!a){s(new Error("Запись не была запущена"));return}a.onstop=async()=>{const d=a.mimeType||"audio/webm";this.cleanupStream(),this.mediaRecorder=null;try{const n=new Blob(this.chunks,{type:d}),r=await ba(n,24e3),l=URL.createObjectURL(r.blob);e({blob:r.blob,url:l,durationSec:r.durationSec})}catch(n){s(n)}},a.stop()})}cancel(){this.mediaRecorder&&this.mediaRecorder.state!=="inactive"&&(this.mediaRecorder.onstop=null,this.mediaRecorder.stop()),this.mediaRecorder=null,this.cleanupStream()}cleanupStream(){this.stream&&(this.stream.getTracks().forEach(e=>e.stop()),this.stream=null)}}async function ba(i,e){const s=await i.arrayBuffer(),a=window.AudioContext||window.webkitAudioContext,d=new a;try{const n=await d.decodeAudioData(s.slice(0)),r=n.getChannelData(0),l=n.numberOfChannels>1?n.getChannelData(1):null,c=new Float32Array(n.length);for(let q=0;q<n.length;q++)c[q]=l?(r[q]+l[q])*.5:r[q];const p=n.sampleRate/e,m=Math.max(1,Math.round(c.length/p)),o=new Float32Array(m);for(let q=0;q<m;q++){const x=Math.min(c.length-1,Math.floor(q*p));o[q]=c[x]}const g=.012,u=Math.round(e*.08);let h=0,b=o.length-1;for(;h<b&&Math.abs(o[h])<g;)h++;for(;b>h&&Math.abs(o[b])<g;)b--;h=Math.max(0,h-u),b=Math.min(o.length-1,b+u);const _=b>h+400?o.subarray(h,b+1):o;let f=0;for(let q=0;q<_.length;q++){const x=Math.abs(_[q]);x>f&&(f=x)}const E=f>.02?Math.min(3.2,.89/f):1,S=fa(_,e,E);return{blob:new Blob([S],{type:"audio/wav"}),durationSec:Number((_.length/e).toFixed(2))}}finally{await d.close().catch(()=>{})}}function fa(i,e,s){const a=i.length*2,d=new ArrayBuffer(44+a),n=new DataView(d),r=(c,p)=>{for(let m=0;m<p.length;m++)n.setUint8(c+m,p.charCodeAt(m))};r(0,"RIFF"),n.setUint32(4,36+a,!0),r(8,"WAVE"),r(12,"fmt "),n.setUint32(16,16,!0),n.setUint16(20,1,!0),n.setUint16(22,1,!0),n.setUint32(24,e,!0),n.setUint32(28,e*2,!0),n.setUint16(32,2,!0),n.setUint16(34,16,!0),r(36,"data"),n.setUint32(40,a,!0);let l=44;for(let c=0;c<i.length;c++){const p=Math.max(-1,Math.min(1,i[c]*s));n.setInt16(l,p<0?p*32768:p*32767,!0),l+=2}return d}const ya=[{goal:3,title:"Начальный",minutes:6},{goal:5,title:"Базовый",minutes:9},{goal:7,title:"Продвинутый",minutes:12},{goal:10,title:"Интенсивный",minutes:17}],Yt={3:8,5:12,7:15,10:20},Ze=20,_a={intro:"Знакомство",speak:"Произношение",practice:"Практика",review:"Повторение",final:"Итоговая проверка"};function $a(i,e){const s=Math.abs(i)%10,a=Math.abs(i)%100;return s===1&&a!==11?e[0]:s>=2&&s<=4&&(a<10||a>=20)?e[1]:e[2]}function Ot(i="Europe/Moscow"){try{return new Date().toLocaleDateString("sv-SE",{timeZone:i})}catch{return new Date().toISOString().slice(0,10)}}const Ts="arabic_room_fav_words_v1";function ot(){try{const i=localStorage.getItem(Ts);return i?new Set(JSON.parse(i)):new Set}catch{return new Set}}function Ms(i){try{localStorage.setItem(Ts,JSON.stringify([...i]))}catch{}}async function Cs(i,e,s){const a=!s,d=ot();return a?d.add(e):d.delete(e),Ms(d),i&&(a?await $.from("favorite_words").upsert({student_id:i,word_id:e}):await $.from("favorite_words").delete().eq("student_id",i).eq("word_id",e)),a}async function Xt(i,e="Europe/Moscow",s=null){const a=Ot(e),d=P.prefs.lang,n=`srs_snap:${i||"anon"}:${d}`,r=l=>({words:l.words,totalProgramWords:l.totalProgramWords,progressMap:new Map(l.progressEntries),favorites:new Set(l.favorites),todayStr:a,todayLog:l.todayStr===a?l.todayLog:null,todayTraining:l.todayStr===a?l.todayTraining:null,history:l.history});if(!oe()){const l=await _e(n);return l?r(l):{words:[],totalProgramWords:0,progressMap:new Map,favorites:ot(),todayStr:a,todayLog:null,todayTraining:null,history:[]}}try{const[l,c,p,m,o,g,u]=await Promise.all([$.from("words").select("*").eq("status","published").order("id"),$.from("lesson_words").select("lesson_id, word_id, sort").order("lesson_id").order("sort"),$.from("lessons").select("id, chapter_id, number, sort").eq("status","published").order("sort").order("number"),$.from("chapters").select("id, module_id").eq("status","published"),$.from("modules").select("id, level_id").eq("status","published"),$.from("levels").select("id").eq("status","published"),d!=="ru"?$.from("translations").select("entity_id, field, text").eq("entity_type","word").eq("lang",d).eq("status","published").limit(2e3):Promise.resolve({data:null})]);if(l.error)throw l.error;const h=new Map;for(const C of u.data??[])C.text&&(C.field==="text"||C.field==="ru")&&h.set(C.entity_id,C.text);const b=new Map((l.data??[]).map(C=>[C.id,h.has(String(C.id))?{...C,ru:h.get(String(C.id))}:C])),_=new Set((g.data??[]).map(C=>C.id)),f=new Set((o.data??[]).filter(C=>_.has(C.level_id)).map(C=>C.id)),E=new Set((m.data??[]).filter(C=>f.has(C.module_id)).map(C=>C.id)),S=(p.data??[]).filter(C=>E.has(C.chapter_id)),q=new Set(S.map(C=>C.id)),x=[],N=new Set,A=new Map;S.forEach((C,G)=>A.set(C.id,G));const D=(c.data??[]).filter(C=>q.has(C.lesson_id)).sort((C,G)=>(A.get(C.lesson_id)??9999)-(A.get(G.lesson_id)??9999)||C.sort-G.sort);for(const C of D){const G=b.get(C.word_id);G&&!N.has(G.id)&&(N.add(G.id),x.push(G))}const V=x.length,z=Pt();if(!i){const C=new Map;for(const L of z)C.set(L,{student_id:"guest",word_id:L,stage:1,known:!1,mistakes:0,lapses:0,interval_days:1,first_seen:a,next_review:null,last_rating:2,learned_at:a,updated_at:a});return{words:s?x.filter(L=>s.has(L.id)||z.has(L.id)):x,totalProgramWords:V,progressMap:C,favorites:ot(),todayStr:a,todayLog:null,todayTraining:null,history:[]}}const[H,y,w,k,j]=await Promise.all([$.from("word_progress").select("*").eq("student_id",i),$.from("favorite_words").select("word_id").eq("student_id",i),$.from("daily_log").select("*").eq("student_id",i).eq("day",a).maybeSingle(),$.from("training_log").select("*").eq("student_id",i).eq("day",a).maybeSingle(),$.from("review_history").select("id, word_id, is_correct, rating, stage_before, stage_after, reviewed_at").eq("student_id",i).order("reviewed_at",{ascending:!1}).limit(40)]),Y=new Map((H.data??[]).map(C=>[C.word_id,C])),le=new Set((y.data??[]).map(C=>C.word_id));Ms(le);const J=s?x.filter(C=>{if(s.has(C.id))return!0;const G=Y.get(C.id);return!!(G&&(G.stage>0||G.known))}):x,T={words:J,totalProgramWords:V,progressMap:Y,favorites:le,todayStr:a,todayLog:w.data??null,todayTraining:k.data??null,history:j.data??[]};return Je(n,{words:J,totalProgramWords:V,progressEntries:[...Y.entries()],favorites:[...le],todayStr:a,todayLog:T.todayLog,todayTraining:T.todayTraining,history:T.history}),T}catch(l){const c=await _e(n);if(c)return r(c);throw l}}function Zt(i){return!!(i&&(i.stage>0||i.known))}function dt(i){return!!(i&&(i.stage>=3||i.known))}function wa(i){return!!(i&&i.stage>=3)}function St(i){return!!(i&&i.stage>0&&(i.mistakes>=2||i.lapses>=1))}function Be(i,e,s,a=999){return i.filter(d=>{const n=e.get(d.id);return!!(n&&n.stage>0&&n.next_review&&n.next_review<=s)}).sort((d,n)=>{const r=e.get(d.id),l=e.get(n.id),c=(r.next_review||"").localeCompare(l.next_review||"");return c!==0?c:(l.mistakes||0)-(r.mistakes||0)}).slice(0,a)}function et(i,e,s,a=[]){const d=new Set(a),n=new Set;for(const l of i)Zt(e.get(l.id))&&n.add(`${l.ar_plain}|${l.ru}`);const r=[];for(const l of i){if(r.length>=s)break;if(d.has(l.id)||Zt(e.get(l.id)))continue;const c=`${l.ar_plain}|${l.ru}`;n.has(c)||(n.add(c),r.push(l))}return r}function ft(i,e){return et(i,e,99999).length}function es(i,e){return e>Ze?Math.max(3,Math.ceil(i/2)):i}function Lt(i,e){const s=[];return i.length>0&&s.push("intro","speak","practice"),e.length>0&&s.push("review"),i.length>0&&s.push("final"),s}function ts(i){const{words:e,progressMap:s,todayStr:a,todayLog:d}=i,n=new Set(d?.review_ids??[]),r=[],l=new Set,c=m=>{r.length>=10||l.has(m.id)||(l.add(m.id),r.push(m))},p=!!d?.completed_at;for(const m of e){const o=s.get(m.id);if(!o||o.stage<=0||o.first_seen!==a)continue;const g=o.learned_at?Date.now()-Date.parse(o.learned_at):0;(p||g>=4*3600*1e3)&&c(m)}for(const m of Be(e,s,a,30))n.has(m.id)||c(m);for(const m of e)St(s.get(m.id))&&c(m);for(const m of e)i.favorites.has(m.id)&&(s.get(m.id)?.stage??0)>0&&c(m);return r}async function xa(i){if(!oe()){await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"set_daily_goal",args:{g:i}}});return}try{const{error:e}=await $.rpc("set_daily_goal",{g:i});if(e)throw e}catch{await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"set_daily_goal",args:{g:i}}})}}async function ka(i,e){const{data:s,error:a}=await $.rpc("start_day",{p_new:i,p_review:e});if(a)throw a;return s}async function Sa(i){const{data:e,error:s}=await $.rpc("day_step",{p_step:i});if(s)throw s;return e}async function La(i){if(!oe()){await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"mark_word_known",args:{p_word_id:i}}});return}try{const{error:e}=await $.rpc("mark_word_known",{p_word_id:i});if(e)throw e}catch{await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"mark_word_known",args:{p_word_id:i}}})}}async function yt(i){if(i.length){if(!oe()){await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"record_words",args:{items:i}}});return}try{const{error:e}=await $.rpc("record_words",{items:i});if(e)throw e}catch{await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"record_words",args:{items:i}}})}}}async function Ea(i){if(!oe())return await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"complete_day",args:{p_accuracy:i}}}),{day_date:new Date().toISOString().slice(0,10),completed_at:new Date().toISOString(),accuracy_pct:i};try{const{data:e,error:s}=await $.rpc("complete_day",{p_accuracy:i});if(s)throw s;return e}catch{return await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"complete_day",args:{p_accuracy:i}}}),{day_date:new Date().toISOString().slice(0,10),completed_at:new Date().toISOString(),accuracy_pct:i}}}async function qa(i,e){if(!oe())return await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"complete_training",args:{p_words:i,p_accuracy:e}}}),{words_count:i,accuracy_pct:e};try{const{data:s,error:a}=await $.rpc("complete_training",{p_words:i,p_accuracy:e});if(a)throw a;return s}catch{return await ye({kind:"rpc",createdAt:Date.now(),payload:{fn:"complete_training",args:{p_words:i,p_accuracy:e}}}),{words_count:i,accuracy_pct:e}}}function qe(i){const e=[...i];for(let s=e.length-1;s>0;s--){const a=Math.floor(Math.random()*(s+1));[e[s],e[a]]=[e[a],e[s]]}return e}function Ia(i,e,s){const a=s==="ar"?i.ar_vocalized:i.ru,d=qe(e.filter(l=>l.id!==i.id).map(l=>s==="ar"?l.ar_vocalized:l.ru).filter(l=>l&&l!==a)),n=[];for(const l of d)if(n.includes(l)||n.push(l),n.length>=3)break;const r=qe([a,...n]);return{options:r,correctIdx:r.indexOf(a)}}function He(i,e,s){const a=i==="listen"&&!e.audio_url?"ar2ru":i,{options:d,correctIdx:n}=Ia(e,s,a==="ru2ar"?"ar":"ru");return{kind:a,word:e,options:d,correctIdx:n}}class Aa{recorder=new As;clip=null;openDailyNorm(e){this.close();const s=this.createBackdrop(),a=new Map(e.allWords.map(b=>[b.id,b]));let d={...e.log,new_ids:[...e.log.new_ids],review_ids:[...e.log.review_ids],steps:{...e.log.steps}},n=d.accuracy??null;const r=b=>b.map(_=>a.get(_)).filter(_=>!!_),l=()=>{const b=Lt(d.new_ids,d.review_ids),_=b.find(S=>!d.steps[S]);if(!_){h();return}const f=b.indexOf(_)+1,E=b.length;if(_==="intro")g("intro",f,E);else if(_==="speak")g("speak",f,E);else if(_==="practice"){const S=r(d.new_ids),q=qe(S).map((N,A)=>He(A%2===0?"listen":"ar2ru",N,e.allWords)),x=qe(S).map(N=>He("ru2ar",N,e.allWords));q.length>1&&x[0]?.word.id===q[q.length-1]?.word.id&&x.push(x.shift()),u("practice",[...q,...x],f,E,!1)}else if(_==="review"){const S=r(d.review_ids),q=["ar2ru","ru2ar","listen"],x=qe(S).map((N,A)=>He(q[A%3],N,e.allWords));u("review",x,f,E,!0)}else{const S=r(d.new_ids),q=qe(S).map(x=>He("ru2ar",x,e.allWords));u("final",q,f,E,!1)}},c=async b=>{e.extraMode?d.steps[b]=!0:d=await Sa(b)},p=(b,_,f)=>`
+        <div class="srs-qtop">
+          <button type="button" class="icon-btn" id="srs-close" aria-label="Закрыть">✕</button>
+          <div class="progress-track" style="flex:1"><i style="width:${Math.round((b-1)/Math.max(1,_)*100)}%"></i></div>
+          <span class="small muted" style="font-weight:700">${b}/${_} · ${t(f)}</span>
+        </div>
+      `,m=b=>I(P.prefs.lang,b),o=b=>m(b==="intro"?"srs_step_intro":b==="speak"?"srs_step_speak":b==="practice"?"srs_step_practice":b==="review"?"srs_step_review":"srs_step_final"),g=(b,_,f)=>{let E=0;const S=()=>{const q=r(d.new_ids);if(E>=q.length){c(b).then(l);return}const x=q[E];this.clearClip(),s.innerHTML=`
+          <div class="card srs-modal">
+            ${p(_,f,o(b))}
+            <div class="small muted" style="text-align:center;font-weight:700;margin-top:8px">
+              ${t(m(b==="intro"?"quiz_new_word":"quiz_pron_word"))} ${E+1} / ${q.length}
+            </div>
+
+            <div class="ar srs-big-word">${t(ie(x.ar_vocalized,e.harakatMode))}</div>
+            ${x.transcription?`<div class="small muted" style="text-align:center">[${t(x.transcription)}]</div>`:""}
+            <div class="srs-word-ru">${t(x.ru)}</div>
+
+            <div style="text-align:center;margin:14px 0">
+              <button type="button" class="srs-play-circle" id="srs-say-word" aria-label="${t(m("les_listen"))}">
+                ${re}
+              </button>
+            </div>
+
+            <div class="row" style="justify-content:center;gap:14px;margin-bottom:12px">
+              ${x.root?`<span class="small muted">${t(m("srs_root"))}: <b class="ar" style="font-size:18px">${t(x.root)}</b></span>`:""}
+              ${x.plural_ar?`<span class="small muted">${t(m("srs_plural"))}: <b class="ar" style="font-size:18px">${t(ie(x.plural_ar,e.harakatMode))}</b></span>`:""}
+            </div>
+
+            ${b==="speak"?`
+              <div class="speak-box" style="margin-bottom:14px">
+                <p class="small muted" style="margin:0 0 10px">
+                  ${t(m("quiz_speak_hint"))}
+                </p>
+                <button type="button" class="btn outline sm" id="srs-rec-btn">${t(m("quiz_rec_self"))}</button>
+                <div id="srs-rec-slot" style="margin-top:10px"></div>
+              </div>
+            `:""}
+
+            <div class="list-stack" style="margin-top:14px">
+              <button type="button" class="btn" id="srs-card-next" style="width:100%">
+                ${t(E+1<q.length?m("quiz_next"):m(b==="intro"?"quiz_to_speak":"quiz_to_practice"))}
+              </button>
+              ${b==="intro"&&!e.extraMode&&q.length>1?`<button type="button" class="btn outline sm" id="srs-mark-known" style="width:100%">
+                       ${t(m("quiz_know_already"))}
+                     </button>`:""}
+            </div>
+          </div>
+        `,s.querySelector("#srs-close")?.addEventListener("click",()=>{this.close(),e.onFinished()}),s.querySelector("#srs-say-word")?.addEventListener("click",()=>{se.speakArabic(x.ar_vocalized,"m",x.audio_url)}),b==="intro"&&se.speakArabic(x.ar_vocalized,"m",x.audio_url);const N=s.querySelector("#srs-rec-btn");N?.addEventListener("click",async()=>{if(this.recorder.isRecording){N.disabled=!0,N.textContent="Обработка…";try{this.clip=await this.recorder.stop();const A=s.querySelector("#srs-rec-slot");A&&this.clip&&(A.innerHTML=`<audio controls autoplay src="${t(this.clip.url)}" style="width:100%;max-width:340px;height:38px"></audio>`)}catch{}N.disabled=!1,N.textContent="🎙 Записать ещё раз";return}try{se.stop(),await this.recorder.start(),N.textContent="■ Остановить запись"}catch{N.textContent="Нет доступа к микрофону"}}),s.querySelector("#srs-mark-known")?.addEventListener("click",async()=>{_t([x.id]),await La(x.id),d.new_ids=d.new_ids.filter(A=>A!==x.id),S()}),s.querySelector("#srs-card-next")?.addEventListener("click",()=>{this.recorder.cancel(),E++,S()})};S()},u=(b,_,f,E,S)=>{this.mountQuizLoop({backdrop:s,questions:_,harakatMode:e.harakatMode,headerHtml:q=>p(f,E,`${o(b)} (${q+1}/${_.length})`),askSelfRating:S,onCancel:()=>{this.close(),e.onFinished()},onComplete:async(q,x)=>{s.innerHTML=`<div class="card srs-modal"><p class="muted" style="text-align:center">${t(m("quiz_saving"))}</p></div>`;const N=q.size,A=[...q.values()].filter(Boolean).length;if(b==="review"){const R=[...q.entries()].map(([D,V])=>({id:D,ok:V,r:V?x.get(D)??2:0}));await yt(R)}else if(b==="final"){n=N>0?Math.round(A/N*100):100;const R=[...q.entries()].map(([D,V])=>({id:D,ok:V,new:!0}));await yt(R)}await c(b),l()}})},h=async()=>{s.innerHTML='<div class="card srs-modal"><p class="muted" style="text-align:center">Завершаем дневную норму…</p></div>',_t([...d.new_ids,...d.review_ids]);let b=e.currentStreak;!e.extraMode&&!d.completed_at&&(d=await Ea(n??100),b=Math.max(1,e.currentStreak||1));const _=r(d.new_ids);s.innerHTML=`
+        <div class="card srs-modal" style="text-align:center">
+          <div class="srs-done-check">✓</div>
+          <h2 style="margin:8px 0 6px">
+            ${t(e.extraMode?m("quiz_extra_done_title"):m("quiz_norm_done_title"))}
+          </h2>
+          <p class="muted" style="margin:0">
+            ${e.extraMode?`${_.length}`:`${_.length} / ${d.review_ids.length}${d.accuracy!=null?` · ${d.accuracy}%`:""}`}
+          </p>
+          ${e.extraMode?"":`<div class="row" style="justify-content:center;margin-top:12px">
+                   <span class="badge ok">🔥 ${b} ${t(m("home_unit_days"))}</span>
+                   <span class="badge ok">+50 XP</span>
+                 </div>`}
+
+          ${_.length?`
+            <h3 style="text-align:left;margin:20px 0 8px">${t(m("quiz_session_words"))}</h3>
+            <div class="list-stack" style="text-align:left">
+              ${_.map(f=>`
+                <div class="admin-item-row" style="padding:10px 14px">
+                  <div class="row">
+                    <button type="button" class="icon-btn" data-done-say="${f.id}">${re}</button>
+                    <b>${t(f.ru)}</b>
+                  </div>
+                  <span class="ar" style="font-size:25px;color:var(--brand)">${t(ie(f.ar_vocalized,e.harakatMode))}</span>
+                </div>
+              `).join("")}
+            </div>
+          `:""}
+
+          <div class="list-stack" style="margin-top:18px">
+            ${e.onStartExtra?`<button type="button" class="btn outline" id="srs-done-extra" style="width:100%">${t(m("srs_extra_3"))}</button>`:""}
+            <button type="button" class="btn gold" id="srs-done-close" style="width:100%">${t(m("set_done"))}</button>
+          </div>
+        </div>
+      `,s.querySelectorAll("[data-done-say]").forEach(f=>{f.addEventListener("click",()=>{const E=a.get(Number(f.dataset.doneSay));E&&se.speakArabic(E.ar_vocalized,"m",E.audio_url)})}),s.querySelector("#srs-done-extra")?.addEventListener("click",()=>{this.close(),e.onStartExtra?.()}),s.querySelector("#srs-done-close")?.addEventListener("click",()=>{this.close(),e.onFinished()})};l()}openWorkout(e){this.close();const s=this.createBackdrop(),a=["ar2ru","ru2ar","listen"],d=e.allWords.length>=4?e.allWords:e.targetWords,n=qe(e.targetWords).map((r,l)=>He(a[l%3],r,d));this.mountQuizLoop({backdrop:s,questions:n,harakatMode:e.harakatMode,headerHtml:r=>`
+          <div class="srs-qtop">
+            <button type="button" class="icon-btn" id="srs-close" aria-label="Закрыть">✕</button>
+            <div class="progress-track" style="flex:1"><i style="width:${Math.round(r/Math.max(1,n.length)*100)}%"></i></div>
+            <span class="small muted" style="font-weight:700">${r+1}/${n.length} · ${t(e.title)}</span>
+          </div>
+        `,askSelfRating:e.studentSignedIn,onCancel:()=>{this.close(),e.onFinished()},onComplete:async(r,l)=>{const c=r.size,p=[...r.values()].filter(Boolean).length,m=c>0?Math.round(p/c*100):100,o=[...r.entries()].filter(([,u])=>u).map(([u])=>u);_t(o.length>0?o:[...r.keys()]);const g=u=>I(P.prefs.lang,u);if(e.studentSignedIn){s.innerHTML=`<div class="card srs-modal"><p class="muted" style="text-align:center">${t(g("quiz_saving"))}</p></div>`;const u=[...r.entries()].map(([h,b])=>({id:h,ok:b,r:b?l.get(h)??2:0}));await yt(u),e.isOfficialDailyTraining&&await qa(c,m)}s.innerHTML=`
+          <div class="card srs-modal" style="text-align:center">
+            <div class="srs-done-check">✓</div>
+            <h2 style="margin:8px 0 6px">${t(e.title)} — ${t(g("quiz_done"))}</h2>
+            <p class="muted" style="margin:0">${t(g("quiz_correct_of"))}: <b>${p}</b> / <b>${c}</b> · ${t(g("quiz_accuracy"))} <b>${m}%</b></p>
+            ${e.isOfficialDailyTraining&&e.studentSignedIn&&!e.alreadyRewardedToday?'<div style="margin-top:12px"><span class="badge ok">+10 XP</span></div>':""}
+            <button type="button" class="btn gold" id="srs-workout-close" style="width:100%;margin-top:18px">${t(g("set_done"))}</button>
+          </div>
+        `,s.querySelector("#srs-workout-close")?.addEventListener("click",()=>{this.close(),e.onFinished()})}})}mountQuizLoop(e){let s=0,a=null;const d=new Map,n=new Map,r=()=>{if(s>=e.questions.length){e.onComplete(d,n);return}const l=o=>I(P.prefs.lang,o),c=e.questions[s],p=a!==null,m=p&&a===c.correctIdx;e.backdrop.innerHTML=`
+        <div class="card srs-modal">
+          ${e.headerHtml(s)}
+
+          <div class="small muted" style="text-align:center;font-weight:700;margin:10px 0 6px">
+            ${t(c.kind==="listen"?l("quiz_listen_pick"):c.kind==="ar2ru"?l("quiz_pick_tr"):l("quiz_how_ar"))}
+          </div>
+
+          ${c.kind==="listen"?`<div style="text-align:center;margin:14px 0 18px">
+                   <button type="button" class="srs-play-circle" id="srs-q-say">${re}</button>
+                 </div>`:c.kind==="ar2ru"?`<div class="ar srs-big-word">${t(ie(c.word.ar_vocalized,e.harakatMode))}</div>
+                 <div style="text-align:center;margin-bottom:14px">
+                   <button type="button" class="btn outline sm" id="srs-q-say">${re} ${t(l("les_listen"))}</button>
+                 </div>`:`<div class="srs-word-ru" style="margin:12px 0 18px;font-size:24px">${t(c.word.ru)}</div>`}
+
+          <div class="options-grid">
+            ${c.options.map((o,g)=>{let u="opt-btn";p&&(g===c.correctIdx?u+=" correct":g===a&&(u+=" wrong"));const h=/[\u0600-\u06FF]/.test(o);return`
+                  <button type="button" class="${u}" data-srs-opt="${g}" ${p?"disabled":""}>
+                    ${h?`<span class="ar" style="font-size:24px">${t(ie(o,e.harakatMode))}</span>`:t(o)}
+                  </button>
+                `}).join("")}
+          </div>
+
+          ${p?e.askSelfRating&&m?`
+                <div style="margin-top:16px;text-align:center">
+                  <p class="small muted" style="margin:0 0 8px">
+                    ${t(l("quiz_rate_prompt"))}
+                  </p>
+                  <div class="srs-rate-row">
+                    <button type="button" class="btn outline sm" data-srs-rate="1">${t(l("quiz_rate_hard"))}</button>
+                    <button type="button" class="btn sm" data-srs-rate="2">${t(l("quiz_rate_ok"))}</button>
+                    <button type="button" class="btn gold sm" data-srs-rate="3">${t(l("quiz_rate_easy"))}</button>
+                  </div>
+                </div>
+              `:`
+                <div class="ex-footer">
+                  <button type="button" class="btn" id="srs-q-next" style="width:100%">${t(l("quiz_next"))}</button>
+                </div>
+              `:""}
+        </div>
+      `,e.backdrop.querySelector("#srs-close")?.addEventListener("click",e.onCancel),e.backdrop.querySelector("#srs-q-say")?.addEventListener("click",()=>{se.speakArabic(c.word.ar_vocalized,"m",c.word.audio_url)}),!p&&c.kind==="listen"&&se.speakArabic(c.word.ar_vocalized,"m",c.word.audio_url),e.backdrop.querySelectorAll("[data-srs-opt]").forEach(o=>{o.addEventListener("click",()=>{a=Number(o.dataset.srsOpt);const g=a===c.correctIdx;d.has(c.word.id)?g||d.set(c.word.id,!1):d.set(c.word.id,g),se.speakArabic(c.word.ar_vocalized,"m",c.word.audio_url),r()})}),e.backdrop.querySelectorAll("[data-srs-rate]").forEach(o=>{o.addEventListener("click",()=>{n.set(c.word.id,Number(o.dataset.srsRate)),a=null,s++,r()})}),e.backdrop.querySelector("#srs-q-next")?.addEventListener("click",()=>{a=null,s++,r()})};r()}createBackdrop(){const e=document.createElement("div");return e.className="studio-backdrop",e.id="arabic-room-srs-session",document.body.appendChild(e),e}clearClip(){this.clip&&(URL.revokeObjectURL(this.clip.url),this.clip=null)}close(){this.recorder.cancel(),this.clearClip(),se.stop(),document.getElementById("arabic-room-srs-session")?.remove()}}const We=new Aa,me=75,Ta=.7,Rs="arabic_room_local_practiced_words_v1",js="arabic_room_local_passed_exams_v1",Ns="ar_placement_level_num";function Pt(){try{const i=localStorage.getItem(Rs);return i?new Set(JSON.parse(i).filter(e=>typeof e=="number")):new Set}catch{return new Set}}function _t(i){try{const e=Pt();for(const s of i)typeof s=="number"&&s>0&&e.add(s);localStorage.setItem(Rs,JSON.stringify([...e]))}catch{}}function Os(){try{const i=localStorage.getItem(js);return i?new Set(JSON.parse(i).filter(Boolean)):new Set}catch{return new Set}}function Ma(i){if(i)try{const e=Os();e.add(i),localStorage.setItem(js,JSON.stringify([...e]))}catch{}}function Ca(){try{const i=localStorage.getItem(Ns);if(i===null||i==="")return null;const e=Number(i);return Number.isFinite(e)&&e>=0?e:null}catch{return null}}function ss(i){try{localStorage.setItem(Ns,String(i))}catch{}}async function Ve(i,e,s){const a=s?.role==="admin"||s?.role==="teacher",d=Ct(),n=new Map;for(const[w,k]of Object.entries(d)){const j=Number(w);Number.isFinite(j)&&n.set(j,{bestScore:k.best_score??0,golden:!!k.golden})}const r=Pt(),l=Os();let c={exams:[],lp:[],wp:[],att:[]};const p=`prog_snap:${e||"anon"}`;if(oe())try{const[w,k,j,Y]=await Promise.all([$.from("exams").select("id, scope, title, level_id, module_id, chapter_id, status").eq("status","published"),e?$.from("lesson_progress").select("lesson_id, best_score, golden").eq("student_id",e):Promise.resolve({data:[]}),e?$.from("word_progress").select("word_id, stage, known").eq("student_id",e):Promise.resolve({data:[]}),e?$.from("exam_attempts").select("exam_id, passed").eq("student_id",e).eq("passed",!0):Promise.resolve({data:[]})]);c={exams:w.data??[],lp:k.data??[],wp:j.data??[],att:Y.data??[]},Je(p,c)}catch{c=await _e(p)??c}else c=await _e(p)??c;const m={data:c.exams};for(const w of c.lp){const k=n.get(w.lesson_id);n.set(w.lesson_id,{bestScore:Math.max(k?.bestScore??0,w.best_score??0),golden:!!(k?.golden||w.golden)})}for(const w of c.wp)(w.stage>0||w.known)&&r.add(w.word_id);for(const w of c.att)w.passed&&l.add(w.exam_id);const o=new Map,g=new Map,u=new Map,h=new Map,b=new Set,_=new Set,f=new Set,E=new Set,S=new Set(r);if(!i)return{bypassLocks:a,levels:o,modules:g,chapters:u,lessons:h,unlockedLevelIds:b,unlockedModuleIds:_,unlockedChapterIds:f,unlockedLessonIds:E,unlockedWordIds:S,practicedWordIds:r,passedExamIds:l,isExamUnlocked:()=>({unlocked:!0,reason:null})};const q=P.prefs.lang,x=w=>I(q,w);let N=m.data??[];if(q!=="ru"&&N.length>0){const{data:w}=await $.from("translations").select("entity_id, text").eq("entity_type","exam").eq("field","title").eq("lang",q).eq("status","published").in("entity_id",N.map(k=>k.id));if(w?.length){const k=new Map;for(const j of w)j.text&&k.set(j.entity_id,j.text);N=N.map(j=>({...j,title:k.get(j.id)??j.title}))}}const A=new Map,R=new Map,D=new Map;for(const w of N)w.scope==="chapter"&&w.chapter_id!==null&&!A.has(w.chapter_id)?A.set(w.chapter_id,w):w.scope==="module"&&w.module_id!==null&&!R.has(w.module_id)?R.set(w.module_id,w):w.scope==="level"&&w.level_id!==null&&!D.has(w.level_id)&&D.set(w.level_id,w);const V=new Map;for(const w of i.lessonWordLinks){const k=V.get(w.lesson_id)??[];k.push(w.word_id),V.set(w.lesson_id,k)}let z=null;if(s?.current_level_id){const w=i.levels.find(k=>k.id===s.current_level_id);w&&(z=w.number)}if(z===null){const w=Ca();w!==null&&(z=w)}const H=[...i.levels];for(let w=0;w<H.length;w++){const k=H[w],j=z!==null&&k.number<z;let Y=a||w===0||z!==null&&k.number<=z,le=null;if(!Y&&w>0){const X=H[w-1];o.get(X.id)?.completed?Y=!0:le=x("gate_open_after").replace("{name}",X.title)}const J=i.modules.filter(X=>X.level_id===k.id);let T=0;for(let X=0;X<J.length;X++){const ee=J[X];let ae=a||j,O=null;if(!ae)if(!Y)ae=!1,O=le;else if(X===0)ae=!0;else{const K=J[X-1],te=g.get(K.id);te?.completed?ae=!0:te&&!te.chaptersOk?O=x("gate_open_after").replace("{name}",`${K.title} (${te.chaptersCompleted}/${te.chaptersTotal})`):O=x("gate_open_after").replace("{name}",K.title)}const we=i.chapters.filter(K=>K.module_id===ee.id);let he=0;for(let K=0;K<we.length;K++){const te=we[K];let ne=a||j,be=null;if(!ne)if(!ae)ne=!1,be=O;else if(K===0)ne=!0;else{const ge=we[K-1],de=u.get(ge.id);if(de?.completed)ne=!0;else if(de){const Le=[];de.lessonsOk||Le.push(`${x("gate_ch_lessons")} ≥ ${me}% (${de.lessonsPassed}/${de.lessonsTotal})`),de.wordsOk||Le.push(`${x("gate_ch_words")} 70% (${de.wordsPracticed}/${de.wordsRequired})`),!de.examPassed&&de.chapterExamId&&Le.push(`${x("gate_ch_exam")} ≥ 80%`),be=`${ge.title}: ${Le.join(" · ")}.`}}const $e=i.lessons.filter(ge=>ge.chapter_id===te.id);let fe=0;const ze=new Set;for(let ge=0;ge<$e.length;ge++){const de=$e[ge],Le=V.get(de.id)??[];for(const Me of Le)ze.add(Me);const Ft=n.get(de.id),Ut=Ft?.bestScore??0,Ys=!!Ft?.golden,Gt=j||Ut>=me;Gt&&fe++;let Ee=a||j,bt=null;if(!Ee)if(!ne)Ee=!1,bt=be;else if(ge===0)Ee=!0;else{const Me=$e[ge-1];h.get(Me.id)?.passed?Ee=!0:bt=x("gate_pass_lesson").replace("{name}",Me.title).replace("{pct}",String(me))}if(Ee){E.add(de.id);for(const Me of Le)S.add(Me)}h.set(de.id,{lessonId:de.id,chapterId:te.id,unlocked:Ee,lockReason:Ee?null:bt,passed:Gt,golden:Ys,bestScore:Ut})}const ce=[...ze],Ht=ce.filter(ge=>!r.has(ge)),Se=ce.length,mt=j?Se:Se-Ht.length,Dt=Math.ceil(Se*Ta),Qs=Se>0?Math.round(mt/Se*100):100,ht=j||Se===0||mt>=Dt,gt=$e.length,vt=j||gt===0||fe>=gt,Xe=A.get(te.id)??null,Js=vt&&ht,Bt=j||!Xe||l.has(Xe.id),Wt=vt&&ht&&Bt;ne&&f.add(te.id),Wt&&he++,u.set(te.id,{chapterId:te.id,moduleId:ee.id,unlocked:ne,lockReason:ne?null:be,lessonsPassed:fe,lessonsTotal:gt,lessonsOk:vt,wordIds:ce,unpracticedWordIds:Ht,wordsPracticed:mt,wordsRequired:Dt,wordsTotal:Se,wordsPct:Qs,wordsOk:ht,chapterExamId:Xe?.id??null,chapterExamTitle:Xe?.title??null,examReady:Js,examPassed:Bt,completed:Wt})}const ve=we.length,Ae=j||ve>0&&he>=ve,Te=R.get(ee.id)??null,Ye=Ae,M=j||!Te||l.has(Te.id),F=Ae&&M;ae&&_.add(ee.id),F&&T++,g.set(ee.id,{moduleId:ee.id,levelId:k.id,unlocked:ae,lockReason:ae?null:O,chaptersCompleted:he,chaptersTotal:ve,chaptersOk:Ae,moduleExamId:Te?.id??null,moduleExamTitle:Te?.title??null,examReady:Ye,examPassed:M,completed:F})}const C=J.length,G=j||C>0&&T>=C,L=D.get(k.id)??null,W=G,U=j||!L||l.has(L.id),B=G&&U;Y&&b.add(k.id),o.set(k.id,{levelId:k.id,levelNumber:k.number,unlocked:Y,lockReason:Y?null:le,modulesCompleted:T,modulesTotal:C,modulesOk:G,levelExamId:L?.id??null,levelExamTitle:L?.title??null,examReady:W,examPassed:U,completed:B})}return{bypassLocks:a,levels:o,modules:g,chapters:u,lessons:h,unlockedLevelIds:b,unlockedModuleIds:_,unlockedChapterIds:f,unlockedLessonIds:E,unlockedWordIds:S,practicedWordIds:r,passedExamIds:l,isExamUnlocked:w=>{if(a||w.scope==="placement"||w.scope==="group_custom")return{unlocked:!0,reason:null};if(l.has(w.id))return{unlocked:!0,reason:null};if(w.scope==="chapter"&&w.chapter_id!==null){const k=u.get(w.chapter_id);if(!k)return{unlocked:!0,reason:null};if(!k.unlocked)return{unlocked:!1,reason:x("gate_reach_ch")};if(!k.lessonsOk||!k.wordsOk){const j=[];return k.lessonsOk||j.push(`${x("gate_ch_lessons")} ≥ ${me}% (${k.lessonsPassed}/${k.lessonsTotal})`),k.wordsOk||j.push(`${x("gate_ch_words")} 70% (${k.wordsPracticed}/${k.wordsRequired})`),{unlocked:!1,reason:j.join(" · ")}}return{unlocked:!0,reason:null}}if(w.scope==="module"&&w.module_id!==null){const k=g.get(w.module_id);return k?k.unlocked?k.chaptersOk?{unlocked:!0,reason:null}:{unlocked:!1,reason:`${x("gate_ch_lessons")} (${k.chaptersCompleted}/${k.chaptersTotal})`}:{unlocked:!1,reason:x("gate_reach_mod")}:{unlocked:!0,reason:null}}if(w.scope==="level"&&w.level_id!==null){const k=o.get(w.level_id);return k?!k.unlocked||!k.modulesOk?{unlocked:!1,reason:x("gate_complete_mods").replace("{done}",String(k.modulesCompleted)).replace("{tot}",String(k.modulesTotal))}:{unlocked:!0,reason:null}:{unlocked:!0,reason:null}}return{unlocked:!0,reason:null}}}}async function as(i){const e=[...new Set([...i.targetWordIds,...i.fallbackAllWordIds??[]])];if(e.length===0)return;const{data:s}=await $.from("words").select("*").in("id",e).eq("status","published"),a=s??[];if(a.length===0)return;const d=new Map(a.map(r=>[r.id,r])),n=i.targetWordIds.map(r=>d.get(r)).filter(r=>!!r).slice(0,14);n.length!==0&&We.openWorkout({title:i.title,targetWords:n,allWords:a.length>=4?a:n,harakatMode:i.harakatMode,isOfficialDailyTraining:!1,alreadyRewardedToday:!0,studentSignedIn:i.studentSignedIn,onFinished:i.onFinished})}const Oe={written:"✍️ Письменная работа / фото тетради",mix:"🧩 Интерактивный тест по уроку (микс)",grammar:"📘 Грамматика (выбор и пропуски)",translate:"🌍 Перевод предложений (русский → арабский)",ar2ru:"📖 Словарь (арабский → русский и пары)",reading:"📄 Чтение и понимание текста",listen_pick:"🎧 Аудирование (Уровни 0–2)",build_sentence:"🧱 Сборка предложений (Уровни 0–2)",ru2ar:"🌍 Перевод (русский → арабский)",cards:"🧩 Интерактивный тест по уроку (микс)"},Ra=["written","mix","grammar","translate","ar2ru","reading","listen_pick","build_sentence"];function tt(i){return i==="male"?"Мужская группа":i==="female"?"Женская группа":"Общая группа"}async function Ps(i,e){let s=$.from("groups").select("*").order("created_at",{ascending:!1});e||(s=s.eq("teacher_id",i));const{data:a,error:d}=await s;if(d)throw d;return a??[]}async function ja(i){const{data:e,error:s}=await $.from("groups").insert({teacher_id:i.teacherId,name:i.name.trim(),section:i.section,current_level_id:i.currentLevelId}).select("*").single();if(s)throw s;return e}async function Na(i,e){const{error:s}=await $.from("groups").update(e).eq("id",i);if(s)throw s}async function Oa(i){const{data:e,error:s}=await $.rpc("regenerate_group_invite_code",{p_group_id:i});if(s)throw s;return String(e||"")}async function Pa(i,e){const{error:s}=await $.from("group_members").delete().eq("group_id",i).eq("student_id",e);if(s)throw s}async function zs(i,e){const{error:s}=await $.rpc("teacher_set_student_level",{p_student_id:i,p_level_id:e});if(s)throw s}async function za(i,e){const{data:s,error:a}=await $.rpc("teacher_set_group_students_level",{p_group_id:i,p_level_id:e});if(a)throw a;return Number(s??0)}async function Ha(i,e){const{data:s,error:a}=await $.rpc("teacher_rename_student",{p_student_id:i,p_full_name:e});if(a)throw a;return String(s??e)}async function Da(i,e,s){const{error:a}=await $.rpc("teacher_transfer_student_group",{p_student_id:i,p_from_group_id:e,p_to_group_id:s});if(a)throw a}async function Et(i){const{data:e,error:s}=await $.rpc("get_group_gradebook",{p_group_id:i});if(s)throw s;return Array.isArray(e)?e:[]}async function Ba(i){const{data:e,error:s}=await $.from("assignments").select("*").eq("group_id",i).order("created_at",{ascending:!1});if(s)throw s;return e??[]}async function Wa(i){const{data:e,error:s}=await $.rpc("create_group_assignment",{p_group_id:i.groupId,p_lesson_id:i.lessonId,p_title:i.title,p_type:i.type,p_question_count:i.questionCount,p_instructions:i.instructions||null,p_due_date:i.dueDate||null,p_ref_body:i.refBody||null,p_notify:i.notify,p_lesson_ids:i.lessonIds&&i.lessonIds.length>0?i.lessonIds:null});if(s)throw s;return e}async function Fa(i){const{error:e}=await $.from("assignments").delete().eq("id",i);if(e)throw e}async function Ua(i){const[e,s]=await Promise.all([$.from("submissions").select("*, profiles(full_name)").eq("assignment_id",i).order("submitted_at",{ascending:!1}),$.from("written_subs").select("*, profiles(full_name)").eq("assignment_id",i).order("updated_at",{ascending:!1})]);if(e.error)throw e.error;if(s.error)throw s.error;return{quiz:e.data??[],written:s.data??[]}}async function Ga(i){const{data:e,error:s}=await $.rpc("review_written_homework",{p_submission_id:i.submissionId,p_status:i.status,p_comment:i.comment});if(s)throw s;return e}async function Va(i,e){const{error:s}=await $.from("submissions").update({teacher_comment:e.trim()||null}).eq("id",i);if(s)throw s}async function Hs(i){if(!i.length)return[];const e=[];for(const s of i){const{data:a}=await $.storage.from("homework").createSignedUrl(s,3600);if(a?.signedUrl){const d=s.split("/");e.push({path:s,url:a.signedUrl,name:d[d.length-1]||"Файл"})}}return e}async function qt(i){const{data:e,error:s}=await $.rpc("send_teacher_message",{p_title:i.title,p_body:i.body,p_audience:i.audience,p_audience_ref:i.audienceRef,p_assignment_id:null});if(s)throw s;return(async()=>{try{let a=[];if(i.audience==="student"&&i.audienceRef)a=[i.audienceRef];else if(i.audience==="group"&&i.audienceRef){const{data:d}=await $.from("group_members").select("student_id").eq("group_id",i.audienceRef);a=(d??[]).map(n=>n.student_id)}a.length>0&&await $.functions.invoke("send-push",{body:{student_ids:a,title:i.title,body:i.body,data:{target:"notifications",audience:i.audience}}})}catch{}})(),Number(e??0)}async function Ka(i){const{data:e,error:s}=await $.from("messages").select("*").eq("sender_id",i).order("created_at",{ascending:!1}).limit(25);if(s)throw s;return e??[]}async function Qa(i){const{data:e,error:s}=await $.from("group_members").select("group_id, groups(*)").eq("student_id",i);if(s)throw s;const a=[];for(const u of e??[])u.groups&&!u.groups.archived_at&&a.push(u.groups);if(!a.length)return{groups:[],assignments:[],quizSubs:{},writtenSubs:{},refs:{}};const d=a.map(u=>u.id),[n,r,l,c]=await Promise.all([$.from("assignments").select("*").in("group_id",d).order("created_at",{ascending:!1}),$.from("submissions").select("*").eq("student_id",i),$.from("written_subs").select("*").eq("student_id",i),$.from("assignment_refs").select("assignment_id, body")]),p=n.data??[],m={};for(const u of r.data??[])m[u.assignment_id]=u;const o={};for(const u of l.data??[])o[u.assignment_id]=u;const g={};for(const u of c.data??[])u.body&&(g[u.assignment_id]=u.body);return{groups:a,assignments:p,quizSubs:m,writtenSubs:o,refs:g}}async function Ja(i){const{error:e}=await $.rpc("leave_group",{p_group_id:i});if(e)throw e}async function Ya(i){const{data:e,error:s}=await $.rpc("get_homework_questions",{p_assignment_id:i});if(s)throw s;return e??[]}async function Xa(i,e,s){const{data:a,error:d}=await $.rpc("submit_homework_quiz",{p_assignment_id:i,p_score:Math.round(e),p_answers:s??[]});if(d)throw d;return a}async function Za(i,e,s){const a=Array.from(s).slice(0,10),d=[];for(let n=0;n<a.length;n++){const r=a[n],l=r.name.replace(/[^a-zA-Z0-9._-]/g,"_"),c=`${i}/${e}/${Date.now()}_${n+1}_${l}`,{error:p}=await $.storage.from("homework").upload(c,r,{upsert:!0,contentType:r.type||"image/jpeg"});if(p)throw p;d.push(c)}return d}async function ei(i){const{data:e,error:s}=await $.rpc("submit_written_homework",{p_assignment_id:i.assignmentId,p_note:i.note,p_files:i.files});if(s)throw s;return e}async function ti(i){const{data:e,error:s}=await $.from("message_recipients").select("message_id, read_at, messages(id, title, body, audience_label, assignment_id, created_at)").eq("student_id",i).order("message_id",{ascending:!1}).limit(30);if(s)throw s;const a=[];for(const d of e??[])d.messages&&a.push({message_id:d.message_id,read_at:d.read_at,title:d.messages.title,body:d.messages.body,audience_label:d.messages.audience_label,assignment_id:d.messages.assignment_id,created_at:d.messages.created_at});return a.sort((d,n)=>d.created_at<n.created_at?1:-1),a}async function $t(i){await $.rpc("mark_message_read",{p_message_id:i})}async function si(){await $.rpc("mark_all_messages_read")}const It=[{id:"el:TL2AdQgi37ZHBi9kafrE",label:"Mohammed · ElevenLabs v4 (глубокий диктор · эталонный тафхым)",gender:"m",sampleUrl:"./demo-el/mohammed_v4_r1.mp3"},{id:"el:BrKeRgI6Ivb2zWjD6qte",label:"Celil · ElevenLabs v4 (Ясир · классическая Фусха)",gender:"m",sampleUrl:"./demo-el/celil_v4_r1.mp3"},{id:"el:AaPQgKx5hTECmrEMhiZn",label:"Mahmoud · ElevenLabs v4 (Тарик · Arabic Teacher)",gender:"m",sampleUrl:"./demo-el/mahmoud_v4_r1.mp3"},{id:"el:brtiSvnurnJNVsq4iW0N",label:"Farah · ElevenLabs v4 (Женский · Устаза Сальма)",gender:"f",sampleUrl:"./demo-el-f/farah_r7.mp3"},{id:"el:XqBsupHsDWDlQoYIcsuE",label:"Zagu · ElevenLabs v4 (Женский · Марьям)",gender:"f",sampleUrl:"./demo-el-f/zagu_r7.mp3"},{id:"el:AHbaqQt1RVWdzjGu18Q4",label:"Leen · ElevenLabs v4 (Женский · Амина)",gender:"f",sampleUrl:"./demo-el-f/leen_r7.mp3"},{id:"ar-SA-HamedNeural",label:"Хамед (Azure · Сауд. Аравия)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_sa_hamed.mp3?v=1797783121886"},{id:"ar-QA-MoazNeural",label:"Муаз (Фусха · Катар — мягкий дикторский тембр)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_qa_moaz.mp3?v=1797783125759"},{id:"ar-JO-TaimNeural",label:"Тайм (Фусха · Иордания — чёткая артикуляция)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_jo_taim.mp3?v=1797783127196"},{id:"ar-OM-AbdullahNeural",label:"Абдуллах (Оман — глубокий баритон)",gender:"m",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_om_abdullah.mp3?v=1797783123944"},{id:"ar-QA-AmalNeural",label:"Амаль (Женский · Фусха Катар — чистый мадд и танвин)",gender:"f",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_qa_amal.mp3?v=1797783128568"},{id:"ar-SA-ZariyahNeural",label:"Зария (Женский · Фусха Сауд. Аравия)",gender:"f",sampleUrl:"https://wrfqqbksykeqsmexlreu.supabase.co/storage/v1/object/public/audio/tts/alpha/aud_sa_zariyah.mp3?v=1797783127949"}];async function ke(i){const{data:e}=await $.from("lessons").select("content_version").eq("id",i).maybeSingle();e&&await $.from("lessons").update({content_version:Number(e.content_version||1)+1}).eq("id",i)}async function is(i){const e=String(i.targetId).replace(/[^a-zA-Z0-9_-]/g,"_"),s=`human/${i.targetKind}/${e}.${i.ext}`,a=await $.storage.from("audio").upload(s,i.fileOrBlob,{contentType:i.contentType,upsert:!0});if(a.error)throw a.error;const d=`${$.storage.from("audio").getPublicUrl(s).data.publicUrl}?v=${Date.now()}`;if(i.targetKind==="w"){const{error:n}=await $.from("words").update({audio_url:d}).eq("id",Number(i.targetId));if(n)throw n}else if(i.targetKind==="we"){const{error:n}=await $.from("word_examples").update({audio_url:d}).eq("id",Number(i.targetId));if(n)throw n}else if(i.targetKind==="l"){const{error:n}=await $.from("dialog_lines").update({audio_url:d}).eq("id",Number(i.targetId));if(n)throw n}else if(i.targetKind==="ex"){const{error:n}=await $.from("exercises").update({audio_url:d}).eq("id",Number(i.targetId));if(n)throw n}else if(i.targetKind==="source"){const{error:n}=await $.from("islamic_sources").update({audio_url:d}).eq("id",String(i.targetId));if(n)throw n}else if(i.targetKind==="alpha"&&i.lessonId&&i.alphaKey){const{data:n,error:r}=await $.from("lesson_sections").select("id, config").eq("lesson_id",i.lessonId).eq("kind","alphabet").maybeSingle();if(r)throw r;if(n){const l=n.config||{},c={...l.audio_map||{},[i.alphaKey]:d},{error:p}=await $.from("lesson_sections").update({config:{...l,audio_map:c}}).eq("id",n.id);if(p)throw p}}return i.lessonId&&await ke(i.lessonId),d}async function At(i){const{data:e,error:s}=await $.functions.invoke("tts",{body:i});if(s)throw new Error(s.message);if(e?.error)throw new Error(String(e.error));return{done:Number(e?.done??0),urls:e?.urls??{},errors:e?.errors??[]}}async function ns(){const[i,e,s,a,d]=await Promise.all([$.from("levels").select("*").order("sort").order("number"),$.from("modules").select("*").order("sort").order("number"),$.from("chapters").select("*").order("sort").order("number"),$.from("lessons").select("*").order("sort").order("number"),$.from("characters").select("*").order("id")]);if(i.error)throw i.error;return{levels:i.data??[],modules:e.data??[],chapters:s.data??[],lessons:a.data??[],characters:d.data??[]}}async function ai(){const[i,e]=await Promise.all([$.from("islamic_sources").select("*").order("created_at",{ascending:!1}),$.from("content_source_links").select("*").order("id",{ascending:!1})]);if(i.error)throw i.error;return{sources:i.data??[],links:e.data??[]}}async function ii(){const[i,e]=await Promise.all([$.from("languages").select("*").order("sort"),$.from("translations").select("*").order("updated_at",{ascending:!1}).limit(150)]);if(i.error)throw i.error;return{languages:i.data??[],translations:e.data??[]}}async function ni(){const[i,e,s,a,d,n,r,l]=await Promise.all([$.from("profiles").select("*").order("xp",{ascending:!1}).limit(100),$.from("levels").select("id",{count:"exact",head:!0}),$.from("modules").select("id",{count:"exact",head:!0}),$.from("chapters").select("id",{count:"exact",head:!0}),$.from("lessons").select("id",{count:"exact",head:!0}),$.from("words").select("id",{count:"exact",head:!0}),$.from("exercises").select("id",{count:"exact",head:!0}),$.from("islamic_sources").select("id",{count:"exact",head:!0}).eq("verification_status","verified")]);return{profiles:i.data??[],counts:{levels:e.count??0,modules:s.count??0,chapters:a.count??0,lessons:d.count??0,words:n.count??0,exercises:r.count??0,verifiedSources:l.count??0}}}async function li(i,e){const{error:s}=await $.from("profiles").update({role:e}).eq("id",i);if(s)throw s}const ri=new Set(["ar2ru","ru2ar","listen_pick","build_sentence","fill_blank","compose_sentence","matching","grammar_choice","dialog_comprehension","reading_comprehension","translate_sentence","writing_prompt","letter_forms","harakat_drill","syllable_reading","dictation","pronunciation_repeat"]),oi=new Set(["listening","speaking","reading","writing","grammar_vocab"]),di=new Set(["noun","verb","adj","pronoun","preposition","particle","numeral","phrase","letter"]);function ci(i){const e=i.replace(/\r\n/g,`
+`).split(`
+`).map(r=>r.trim()).filter(r=>r.length>0);if(e.length<2)return[];const s=e[0],a=s.split(";").length>s.split(",").length?";":",",d=r=>{const l=[];let c="",p=!1;for(let m=0;m<r.length;m++){const o=r[m];o==='"'?p&&r[m+1]==='"'?(c+='"',m++):p=!p:o===a&&!p?(l.push(c.trim()),c=""):c+=o}return l.push(c.trim()),l},n=d(s).map(r=>r.replace(/^\uFEFF/,"").trim());return e.slice(1).map(r=>{const l=d(r),c={};return n.forEach((p,m)=>{p&&(c[p]=l[m]??"")}),c})}function ui(i,e,s){let a=[];if(e==="json"){const r=JSON.parse(s);if(!Array.isArray(r))throw new Error("JSON должен быть массивом объектов: [ { ... }, { ... } ]");a=r}else if(a=ci(s),!a.length)throw new Error("CSV пуст или не содержит строки заголовков и данных");const d=a.map((r,l)=>{const c=[],p=l+1;if(i==="words"){const b=String(r.ar_vocalized??r.ar??"").trim(),_=String(r.ru??"").trim(),f=String(r.part_of_speech??"").trim()||null,E=String(r.gender??"").trim()||null;return b?/[\u0600-\u06FF]/.test(b)||c.push("Поле ar_vocalized не содержит арабских букв"):c.push("Отсутствует арабское слово с огласовками (ar_vocalized)"),_||c.push("Отсутствует русский перевод (ru)"),f&&!di.has(f)&&c.push(`Недопустимая часть речи: ${f}`),E&&E!=="m"&&E!=="f"&&c.push("Пол (gender) должен быть m, f или пустым"),{rowNum:p,valid:c.length===0,errors:c,summaryAr:b||"—",summaryRu:_||"—",normalized:{ar_vocalized:b,ru:_,transcription:String(r.transcription??"").trim()||null,part_of_speech:f,gender:E,plural_ar:String(r.plural_ar??"").trim()||null,root:String(r.root??"").trim()||null,grammar_notes:String(r.grammar_notes??"").trim()||null,tts_hint:String(r.tts_hint??"").trim()||null,status:r.status==="published"||r.status==="reviewed"?r.status:"published"}}}if(i==="dialog_lines"){const b=String(r.ar_vocalized??r.ar??"").trim(),_=String(r.ru??"").trim(),f=String(r.speaker_slot??"a").trim(),E=String(r.voice??"m").trim();return b||c.push("Отсутствует арабская реплика (ar_vocalized)"),_||c.push("Отсутствует русский перевод реплики (ru)"),["a","b","c","narrator"].includes(f)||c.push("speaker_slot должен быть a, b, c или narrator"),E!=="m"&&E!=="f"&&c.push("voice должен быть m или f"),{rowNum:p,valid:c.length===0,errors:c,summaryAr:b||"—",summaryRu:_||"—",normalized:{speaker_slot:f,speaker_name_ar:String(r.speaker_name_ar??"").trim()||null,voice:E,ar_vocalized:b,ru:_,tts_hint:String(r.tts_hint??"").trim()||null,sort:Number(r.sort??p)}}}const m=String(r.type??"").trim(),o=String(r.skill??"grammar_vocab").trim(),g=String(r.prompt_ru??"").trim(),u=String(r.prompt_ar??"").trim()||null;let h={};if(ri.has(m)||c.push(`Неизвестный тип упражнения: "${m}"`),oi.has(o)||c.push(`Неизвестный навык (skill): "${o}"`),g||c.push("Отсутствует формулировка задания (prompt_ru)"),typeof r.payload=="object"&&r.payload!==null)h=r.payload;else if(typeof r.payload=="string"&&r.payload.trim())try{h=JSON.parse(r.payload)}catch{c.push("Поле payload содержит некорректный JSON")}else typeof r.options=="string"&&r.options.trim()&&(h={options:r.options.split("|").map(b=>b.trim()),correct:Number(r.correct??0)});return{rowNum:p,valid:c.length===0,errors:c,summaryAr:u||m,summaryRu:g||"—",normalized:{type:m,skill:o,prompt_ru:g,prompt_ar:u,payload:h,explanation:String(r.explanation??"").trim()||null,difficulty:Number(r.difficulty??1),status:"published",sort:Number(r.sort??p)}}}),n=d.filter(r=>r.valid).length;return{kind:i,total:d.length,validCount:n,errorCount:d.length-n,rows:d}}async function pi(i,e,s){if(s.errorCount>0)throw new Error("Импорт заблокирован: сначала исправьте строки с ошибками в предпросмотре");const a=s.rows.map(r=>r.normalized);if(!a.length)return 0;if(s.kind==="words"){const{data:r,error:l}=await $.from("words").insert(a).select("id");if(l)throw l;const c=(r??[]).map((p,m)=>({lesson_id:i,word_id:p.id,is_new:!0,sort:m+1}));if(c.length){const{error:p}=await $.from("lesson_words").insert(c);if(p)throw p}return await ke(i),c.length}if(s.kind==="dialog_lines"){const r=a.map(c=>({...c,lesson_id:i,section_id:e})),{error:l}=await $.from("dialog_lines").insert(r);if(l)throw l;return await ke(i),r.length}const d=a.map(r=>({...r,lesson_id:i,section_id:e})),{error:n}=await $.from("exercises").insert(d);if(n)throw n;return await ke(i),d.length}function Fe(i){return i?i.includes("/human/")?'<span class="badge ok">🎙 Живой голос диктора</span>':i.includes("/quran/")?'<span class="badge ok">🕌 Чтец Корана</span>':i.includes("/el/")?'<span class="badge ok">⚡ ИИ (ElevenLabs v4)</span>':'<span class="badge">⚡ ИИ (Azure Neural)</span>':'<span class="badge warn">Нет аудио</span>'}class mi{recorder=new As;clip=null;timerHandle=null;elapsedSec=0;open(e,s){this.close();const a=document.createElement("div");a.className="studio-backdrop",a.id="arabic-room-audio-studio";let d=e.defaultGender==="f"?"el:brtiSvnurnJNVsq4iW0N":"el:TL2AdQgi37ZHBi9kafrE",n="-12%",r=e.currentTtsHint??"",l="",c=!1;const p=()=>{a.innerHTML=`
+        <div class="card studio-modal" role="dialog" aria-modal="true">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <div class="row" style="gap:8px">
+              <span style="font-size:20px">🎙</span>
+              <b>Аудиостудия: ${t(e.label)}</b>
+              ${Fe(e.currentAudioUrl)}
+            </div>
+            <button type="button" class="btn outline sm" id="studio-close">✕ Закрыть</button>
+          </div>
+
+          <div class="studio-ar-preview">
+            <div class="ar" style="font-size:28px">${t(e.arText)}</div>
+            ${e.currentAudioUrl?`<button type="button" class="btn outline sm" id="studio-play-current">
+                     ${re} <span>Прослушать текущую запись</span>
+                   </button>`:""}
+          </div>
+
+          ${l?`<div class="studio-status">${t(l)}</div>`:""}
+
+          <div class="studio-grid">
+            <!-- Блок 1: Живая запись с микрофона в 24kHz WAV -->
+            <div class="studio-panel">
+              <h4 style="margin:0 0 6px">1. Живая запись диктора / устаза</h4>
+              <p class="small muted" style="margin:0 0 12px">
+                Нажмите «Начать запись», прочитайте с эталонным маддом и таджвидом. Тишина по краям обрежется автоматически, формат WAV совместим с iPhone, Android и Web.
+              </p>
+
+              <div class="row">
+                <button type="button" class="btn ${this.recorder.isRecording?"danger-btn":"gold"}" id="studio-rec-btn" ${c?"disabled":""}>
+                  ${this.recorder.isRecording?`■ Остановить запись (${this.elapsedSec} c)`:"🎙 Начать запись с микрофона"}
+                </button>
+              </div>
+
+              ${this.clip?`
+                <div class="studio-clip-box">
+                  <div class="small" style="font-weight:700;margin-bottom:6px">
+                    Предпросмотр записи (${this.clip.durationSec} сек):
+                  </div>
+                  <audio controls src="${t(this.clip.url)}" style="width:100%;height:38px"></audio>
+                  <div class="row" style="margin-top:10px">
+                    <button type="button" class="btn sm" id="studio-save-mic" ${c?"disabled":""}>
+                      💾 Сохранить живую запись в урок
+                    </button>
+                  </div>
+                </div>
+              `:""}
+
+              <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)">
+                <div class="small" style="font-weight:700;margin-bottom:6px">2. Или загрузите готовый файл (MP3 / WAV / M4A):</div>
+                <input type="file" id="studio-file-input" accept="audio/*" ${c?"disabled":""} />
+              </div>
+            </div>
+
+            <!-- Блок 2: Тонкая настройка и переозвучка ИИ Azure Neural -->
+            <div class="studio-panel">
+              <h4 style="margin:0 0 6px">3. Автоозвучка Azure Neural TTS</h4>
+              ${e.disableAiTts||e.kind==="alpha"?`<p class="small muted">
+                       ${e.disableAiTts?"Для аятов Корана синтез ИИ строго запрещён правилами платформы — используйте запись чтеца или диктора.":"Для отдельных слогов Уровня 0 можно сразу записать живой голос диктора слева или загрузить студийный файл."}
+                     </p>`:`
+                <p class="small muted" style="margin:0 0 10px">
+                  Оставьте подсказку пустой для естественного мадда по полному ташкилю. Используйте <code>{ph:ˈʔa.na|أَنَا}</code> только для кратких исключений и <code>{br:240}</code> для паузы.
+                </p>
+
+                <div class="field">
+                  <label class="small" style="font-weight:700">Фонетическая подсказка TTS (не меняет текст на экране):</label>
+                  <input
+                    id="studio-tts-hint"
+                    dir="rtl"
+                    class="ar"
+                    style="font-size:19px"
+                    placeholder="По умолчанию читается основной текст с огласовками"
+                    value="${t(r)}"
+                  />
+                  <div class="row" style="gap:6px;margin-top:4px">
+                    <button type="button" class="seg-btn" id="ins-ana">+ краткое أَنَا</button>
+                    <button type="button" class="seg-btn" id="ins-break">+ пауза {br:240}</button>
+                    <button type="button" class="seg-btn" id="ins-clear">Очистить подсказку</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="small" style="font-weight:700">Диктор Фусхи:</label>
+                  <div class="row" style="gap:6px">
+                    <select id="studio-voice-sel" class="admin-select" style="flex:1">
+                      ${It.map(h=>`<option value="${t(h.id)}" ${h.id===d?"selected":""}>${t(h.label)}</option>`).join("")}
+                    </select>
+                    <button type="button" class="btn outline sm" id="studio-audition-voice" title="Послушать образец голоса диктора">
+                      ${re} Образец
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="small" style="font-weight:700">Темп чтения:</label>
+                  <select id="studio-rate-sel" class="admin-select">
+                    <option value="-18%" ${n==="-18%"?"selected":""}>Медленно для начинающих (-18%)</option>
+                    <option value="-12%" ${n==="-12%"?"selected":""}>Учебный темп по умолчанию (-12%)</option>
+                    <option value="-6%" ${n==="-6%"?"selected":""}>Умеренный темп (-6%)</option>
+                    <option value="0%" ${n==="0%"?"selected":""}>Естественный разговорный (0%)</option>
+                  </select>
+                </div>
+
+                <button type="button" class="btn" id="studio-run-tts" style="width:100%" ${c?"disabled":""}>
+                  ⚡ Сгенерировать и сохранить через Azure TTS
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `,a.querySelector("#studio-close")?.addEventListener("click",()=>this.close()),a.querySelector("#studio-play-current")?.addEventListener("click",()=>{e.currentAudioUrl&&se.speakArabic(e.arText,e.defaultGender||"m",e.currentAudioUrl,!1)});const m=a.querySelector("#studio-tts-hint");m?.addEventListener("input",()=>{r=m.value}),a.querySelector("#ins-ana")?.addEventListener("click",()=>{r=(r?r+" ":"")+"{ph:ˈʔa.na|أَنَا}",p()}),a.querySelector("#ins-break")?.addEventListener("click",()=>{r=r+"{br:240}",p()}),a.querySelector("#ins-clear")?.addEventListener("click",()=>{r="",p()});const o=a.querySelector("#studio-voice-sel");o?.addEventListener("change",()=>{d=o.value}),a.querySelector("#studio-audition-voice")?.addEventListener("click",()=>{const h=It.find(b=>b.id===d);h&&se.speakArabic("",h.gender,h.sampleUrl,!1)});const g=a.querySelector("#studio-rate-sel");g?.addEventListener("change",()=>{n=g.value}),a.querySelector("#studio-rec-btn")?.addEventListener("click",async()=>{if(this.recorder.isRecording){this.timerHandle!==null&&(window.clearInterval(this.timerHandle),this.timerHandle=null);try{l="Обработка и нормализация WAV…",p(),this.clip=await this.recorder.stop(),l="Запись готова! Прослушайте её ниже и нажмите «Сохранить живую запись в урок»."}catch(h){l=`Ошибка обработки записи: ${h.message}`}p();return}try{se.stop(),await this.recorder.start(),this.elapsedSec=0,l="Идёт запись с микрофона… Произнесите слово или реплику чётко и нажмите «Остановить».",this.timerHandle=window.setInterval(()=>{this.elapsedSec++,p()},1e3),p()}catch(h){l=`Не удалось получить доступ к микрофону: ${h.message}`,p()}}),a.querySelector("#studio-save-mic")?.addEventListener("click",async()=>{if(this.clip){c=!0,l="Загрузка живой записи WAV в Supabase Storage…",p();try{const h=await is({fileOrBlob:this.clip.blob,ext:"wav",contentType:"audio/wav",targetKind:e.kind,targetId:e.id,lessonId:e.lessonId,alphaKey:e.alphaKey});e.currentAudioUrl=h,l="✓ Живая запись диктора сохранена и подключена к уроку!",c=!1,p(),s(h)}catch(h){c=!1,l=`Ошибка сохранения: ${h.message}`,p()}}});const u=a.querySelector("#studio-file-input");u?.addEventListener("change",async()=>{const h=u.files?.[0];if(h){c=!0,l=`Загрузка файла «${h.name}» в Supabase Storage…`,p();try{const b=(h.name.split(".").pop()||"mp3").toLowerCase(),_=await is({fileOrBlob:h,ext:b,contentType:h.type||"audio/mpeg",targetKind:e.kind,targetId:e.id,lessonId:e.lessonId,alphaKey:e.alphaKey});e.currentAudioUrl=_,l="✓ Аудиофайл успешно загружен и привязан к уроку!",c=!1,p(),s(_)}catch(b){c=!1,l=`Ошибка загрузки файла: ${b.message}`,p()}}}),a.querySelector("#studio-run-tts")?.addEventListener("click",async()=>{c=!0,l="Генерация озвучки через облачный Azure Neural TTS…",p();try{const h=`${e.kind}:${e.id}`,b=await At({item:h,tts_hint:r,voice_override:d,rate:n});if(b.errors.length)throw new Error(b.errors.join("; "));const _=b.urls[h];_&&(e.currentAudioUrl=_,e.currentTtsHint=r||null,se.speakArabic(e.arText,e.defaultGender||"m",_,!1),s(_)),c=!1,l="✓ Новая озвучка сгенерирована и воспроизводится!",p()}catch(h){c=!1,l=`Ошибка синтеза TTS: ${h.message}`,p()}})};document.body.appendChild(a),p()}close(){this.timerHandle!==null&&(window.clearInterval(this.timerHandle),this.timerHandle=null),this.recorder.cancel(),this.clip&&(URL.revokeObjectURL(this.clip.url),this.clip=null),document.getElementById("arabic-room-audio-studio")?.remove()}}const Re=new mi;class hi{tab="lesson_studio";selectedLessonId=null;bundle=null;flash=null;dryRunReport=null;importRawText="";importKind="words";importFormat="json";async mount(e,s){const a=s.profile?.role;if(a!=="admin"&&a!=="teacher"){e.innerHTML=`
+        <div class="card">
+          <h3>Доступ ограничен</h3>
+          <p class="small muted">
+            Административная панель и Аудиостудия доступны только пользователям с ролью <b>Администратор</b> или <b>Преподаватель</b>.
+            Войдите в разделе «Личный кабинет» и активируйте роль Администратора (для первого владельца проекта).
+          </p>
+        </div>
+      `;return}const d=a==="admin";e.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка панели управления…</p></div>';try{const n=await ns();if(!this.selectedLessonId&&n.lessons.length>0){const l=n.lessons.find(c=>c.lesson_type==="standard")||n.lessons[0];this.selectedLessonId=l.id}const r=async()=>{const l=await ns(),c=[["lesson_studio","🎙 Редактор урока и Аудиостудия",!0],["tree","📚 Структура программы",d],["sources","🕌 Исламские источники",d],["translations","🌍 Переводы",d],["import","📥 Массовый импорт (Dry-Run)",d],["stats","📊 Статистика и роли",d]];e.innerHTML=`
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;gap:12px">
+            <div>
+              <span class="badge ok">Администрирование · ${d?"Администратор":"Преподаватель"}</span>
+              <h1 style="margin:6px 0 0;font-size:clamp(22px,3vw,28px)">Управление курсами, уроками и Аудиостудия</h1>
+            </div>
+            <div class="row" style="gap:8px">
+              ${s.onOpenExamsManager?'<button type="button" class="btn outline sm" id="adm-goto-exams">Управление экзаменами</button>':""}
+              ${s.onOpenLiveConfig?'<button type="button" class="btn outline sm" id="adm-goto-live">Эфиры</button>':""}
+              ${s.onOpenPlatformSettings?'<button type="button" class="btn outline sm" id="adm-goto-settings">Настройки платформы</button>':""}
+            </div>
+          </div>
+
+          ${this.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand);background:var(--brand-soft)">
+                   <b>${t(this.flash)}</b>
+                 </div>`:""}
+
+          <nav class="lesson-tabs" style="margin-top:8px;margin-bottom:16px">
+            ${c.filter(([,,m])=>m).map(([m,o])=>`<button type="button" class="ltab ${this.tab===m?"active":""}" data-admin-tab="${m}">${o}</button>`).join("")}
+          </nav>
+
+          <div id="admin-tab-slot"></div>
+        `,e.querySelector("#adm-goto-exams")?.addEventListener("click",()=>s.onOpenExamsManager?.()),e.querySelector("#adm-goto-live")?.addEventListener("click",()=>s.onOpenLiveConfig?.()),e.querySelector("#adm-goto-settings")?.addEventListener("click",()=>s.onOpenPlatformSettings?.()),e.querySelectorAll("[data-admin-tab]").forEach(m=>{m.addEventListener("click",()=>{se.stop(),this.tab=m.dataset.adminTab||"lesson_studio",this.flash=null,r()})});const p=e.querySelector("#admin-tab-slot");p&&(this.tab==="lesson_studio"?await this.renderLessonStudioTab(p,l,d,s,r):this.tab==="tree"?this.renderTreeTab(p,l,s,r):this.tab==="sources"?await this.renderSourcesTab(p,l.lessons,s.profile?.id||null,r):this.tab==="translations"?await this.renderTranslationsTab(p,r):this.tab==="import"?this.renderImportTab(p,l.lessons,s,r):this.tab==="stats"&&await this.renderStatsTab(p,s.profile?.id||"",l.levels,r))};await r()}catch(n){e.innerHTML=`<div class="card"><p style="color:var(--danger)">Ошибка загрузки админ-панели: ${t(n.message)}</p></div>`}}async renderLessonStudioTab(e,s,a,d,n){if(!s.lessons.length){e.innerHTML='<div class="card"><p class="muted">Сначала создайте первый урок во вкладке «Структура программы».</p></div>';return}const r=s.lessons.find(u=>u.id===this.selectedLessonId)||s.lessons[0];this.selectedLessonId=r.id,this.bundle=await Rt(r,!0);const l=this.bundle,p=l.sections.find(u=>u.kind==="alphabet")?.config?.audio_map||{};e.innerHTML=`
+      <!-- Панель выбора урока и пакетной озвучки + сравнение дикторов Фусхи -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="admin-toolbar">
+          <div class="field" style="margin:0">
+            <label class="small muted" style="font-weight:700">Выберите урок для редактирования и озвучки:</label>
+            <select id="adm-lesson-picker" class="admin-select">
+              ${s.lessons.map(u=>`<option value="${u.id}" ${u.id===r.id?"selected":""}>[${u.status.toUpperCase()}] #${u.id} · ${t(u.title)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="row">
+            ${a?`
+              <select id="adm-lesson-status" class="admin-select">
+                <option value="draft" ${r.status==="draft"?"selected":""}>Статус: Черновик (draft)</option>
+                <option value="reviewed" ${r.status==="reviewed"?"selected":""}>Статус: Проверен (reviewed)</option>
+                <option value="published" ${r.status==="published"?"selected":""}>Статус: Опубликован (published)</option>
+              </select>
+            `:""}
+            <button type="button" class="btn outline sm" id="adm-tts-missing">⚡ Озвучить пустые (TTS)</button>
+            <button type="button" class="btn sm" id="adm-tts-force">⚡ Переозвучить весь урок (TTS)</button>
+          </div>
+        </div>
+
+        <details style="margin-top:12px">
+          <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
+            🎧 Сравнить 6 дикторов классической Фусхи на фразе «<span class="ar" dir="rtl">أَنَا طَالِبٌ جَدِيدٌ. نَعَمْ، بَارَكَ اللّٰهُ فِيكَ!</span>»
+          </summary>
+          <div class="grid" style="margin-top:10px">
+            ${It.map(u=>`
+              <div class="row" style="justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border)">
+                <span class="small" style="font-weight:600">${t(u.label)}</span>
+                <button type="button" class="btn outline sm" data-audition-url="${t(u.sampleUrl)}">${re} Слушать</button>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      </div>
+
+      ${Object.keys(p).length>0?`
+        <!-- Слоги и буквы Уровня 0 -->
+        <section class="card" style="margin-bottom:16px">
+          <h3 style="margin:0 0 8px">✍️ Буквы и краткие слоги Уровня 0 (нажмите 🎙, чтобы записать живым голосом устаза)</h3>
+          <div class="row" style="gap:8px">
+            ${Object.entries(p).map(([u,h])=>`
+              <div class="row" style="gap:6px;padding:6px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--border)">
+                <button type="button" class="icon-btn" data-quick-play="${t(h)}" title="Слушать">${re}</button>
+                <span class="ar" style="font-size:24px;padding:0 4px">${t(u)}</span>
+                ${h.includes("/human/")?'<span class="badge ok">🎙</span>':""}
+                <button type="button" class="btn gold sm" data-open-alpha-studio="${t(u)}" data-alpha-url="${t(h)}">🎙</button>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `:""}
+
+      <!-- Реплики диалога -->
+      <section class="card" style="margin-bottom:16px">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0">📖 Диалоги и тексты урока (${l.lines.length} реплик)</h3>
+        </div>
+
+        <div class="list-stack">
+          ${l.lines.map(u=>`
+            <div class="admin-item-row">
+              <div style="flex:1;min-width:260px">
+                <div class="row" style="gap:8px;margin-bottom:4px">
+                  <span class="badge">Реплика #${u.sort} · ${u.voice==="f"?"Жен.":"Муж."}</span>
+                  ${Fe(u.audio_url)}
+                  ${u.tts_hint?`<span class="badge" title="${t(u.tts_hint)}">🔧 Настроена фонетика TTS</span>`:""}
+                </div>
+                <div class="ar" style="font-size:25px;text-align:right;width:100%">${t(u.ar_vocalized)}</div>
+                <div class="small muted">${t(u.ru)}</div>
+              </div>
+              <div class="row">
+                <button type="button" class="icon-btn" data-play-line="${u.id}" title="Слушать текущую запись">${re}</button>
+                <button type="button" class="btn gold sm" data-studio-line="${u.id}">🎙 Аудиостудия</button>
+                ${a?`<button type="button" class="btn outline sm" data-del-line="${u.id}" title="Удалить реплику">✕</button>`:""}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        ${a?`
+          <details style="margin-top:14px">
+            <summary class="btn outline sm">+ Добавить новую реплику в урок</summary>
+            <form id="form-add-line" class="admin-form-box">
+              <div class="grid" style="margin-top:0">
+                <div class="field">
+                  <label class="small">Раздел диалога</label>
+                  <select name="section_id" class="admin-select">
+                    <option value="">Без привязки к сцене</option>
+                    ${l.sections.filter(u=>u.kind==="dialog"||u.kind==="text").map(u=>`<option value="${u.id}">${t(u.title)}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="small">Персонаж</label>
+                  <select name="character_id" class="admin-select">
+                    <option value="">—</option>
+                    ${s.characters.map(u=>`<option value="${u.id}" data-gender="${u.gender}">${t(u.name_ru)} (${t(u.name_ar)})</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="small">Позиция и голос</label>
+                  <div class="row">
+                    <select name="speaker_slot" class="admin-select">
+                      <option value="a">Собеседник A</option>
+                      <option value="b">Собеседник B</option>
+                      <option value="c">Собеседник C</option>
+                      <option value="narrator">Диктор текста</option>
+                    </select>
+                    <select name="voice" class="admin-select">
+                      <option value="m">Мужской (m)</option>
+                      <option value="f">Женский (f)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="small">Арабский текст с полным ташкилем (ar_vocalized)</label>
+                <input name="ar_vocalized" dir="rtl" class="ar" style="font-size:21px" required placeholder="السَّلَامُ عَلَيْكُمْ..." />
+              </div>
+              <div class="field">
+                <label class="small">Перевод на русский язык</label>
+                <input name="ru" required placeholder="Мир вам..." />
+              </div>
+              <div class="field">
+                <label class="small">Подсказка для TTS (необязательно)</label>
+                <input name="tts_hint" dir="rtl" class="ar" placeholder="Оставьте пустым для чтения по основному тексту" />
+              </div>
+              <button type="submit" class="btn sm">Сохранить реплику</button>
+            </form>
+          </details>
+        `:""}
+      </section>
+
+      <!-- Словарь урока -->
+      <section class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">🔤 Словарь урока (${l.words.length} слов)</h3>
+        <div class="list-stack">
+          ${l.words.map(u=>`
+            <div class="admin-item-row">
+              <div style="flex:1">
+                <div class="row" style="gap:8px;margin-bottom:2px">
+                  ${u.part_of_speech?`<span class="badge">${t(jt(u.part_of_speech))}</span>`:""}
+                  ${u.root?`<span class="badge ar">${t(u.root)}</span>`:""}
+                  ${Fe(u.audio_url)}
+                </div>
+                <div class="row" style="gap:12px">
+                  <span class="ar" style="font-size:27px;color:var(--brand)">${t(u.ar_vocalized)}</span>
+                  <span>— <b>${t(u.ru)}</b></span>
+                  ${u.transcription?`<span class="small muted">[${t(u.transcription)}]</span>`:""}
+                </div>
+                ${u.examples.length?`<div class="small muted" style="margin-top:4px">
+                         Примеры:
+                         ${u.examples.map(h=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px">
+                                  <span class="ar" style="font-size:17px">${t(h.ar_vocalized)}</span>
+                                  <button type="button" class="seg-btn" data-studio-we="${h.id}" data-we-ar="${t(h.ar_vocalized)}" data-we-url="${t(h.audio_url||"")}">🎙 пример</button>
+                                </span>`).join("")}
+                       </div>`:""}
+              </div>
+              <div class="row">
+                <button type="button" class="icon-btn" data-play-word="${u.id}" title="Слушать слово">${re}</button>
+                <button type="button" class="btn gold sm" data-studio-word="${u.id}">🎙 Аудиостудия</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        ${a?`
+          <details style="margin-top:14px">
+            <summary class="btn outline sm">+ Добавить слово в словарь урока</summary>
+            <form id="form-add-word" class="admin-form-box">
+              <div class="grid" style="margin-top:0">
+                <div class="field">
+                  <label class="small">Слово с полным ташкилем *</label>
+                  <input name="ar_vocalized" dir="rtl" class="ar" style="font-size:22px" required placeholder="كِتَابٌ" />
+                </div>
+                <div class="field">
+                  <label class="small">Русский перевод *</label>
+                  <input name="ru" required placeholder="книга" />
+                </div>
+                <div class="field">
+                  <label class="small">Транскрипция</label>
+                  <input name="transcription" placeholder="кита̄бун" />
+                </div>
+                <div class="field">
+                  <label class="small">Корень (через пробел)</label>
+                  <input name="root" dir="rtl" class="ar" placeholder="ك ت ب" />
+                </div>
+                <div class="field">
+                  <label class="small">Множественное число</label>
+                  <input name="plural_ar" dir="rtl" class="ar" placeholder="كُتُبٌ" />
+                </div>
+                <div class="field">
+                  <label class="small">Часть речи и род</label>
+                  <div class="row">
+                    <select name="part_of_speech" class="admin-select">
+                      <option value="noun">Сущ.</option>
+                      <option value="verb">Глагол</option>
+                      <option value="adj">Прил.</option>
+                      <option value="pronoun">Мест.</option>
+                      <option value="phrase">Выражение</option>
+                      <option value="particle">Частица</option>
+                      <option value="preposition">Предлог</option>
+                    </select>
+                    <select name="gender" class="admin-select">
+                      <option value="">Род: —</option>
+                      <option value="m">м.р. (m)</option>
+                      <option value="f">ж.р. (f)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="small">Грамматическое примечание</label>
+                <input name="grammar_notes" placeholder="Особенности словоупотребления или формы..." />
+              </div>
+              <button type="submit" class="btn sm">Сохранить слово в урок</button>
+            </form>
+          </details>
+        `:""}
+      </section>
+
+      <!-- Упражнения урока -->
+      <section class="card">
+        <h3 style="margin:0 0 10px">🧩 Упражнения урока (${l.exercises.length})</h3>
+        <div class="list-stack">
+          ${l.exercises.map(u=>`
+            <div class="admin-item-row">
+              <div style="flex:1">
+                <div class="row" style="gap:6px;margin-bottom:2px">
+                  <span class="badge">${t(u.type)} · ${t(u.skill)}</span>
+                  ${u.audio_url?Fe(u.audio_url):""}
+                </div>
+                <div style="font-weight:700">${t(u.prompt_ru)}</div>
+                ${u.prompt_ar?`<div class="ar" style="font-size:21px">${t(u.prompt_ar)}</div>`:""}
+              </div>
+              <div class="row">
+                ${u.audio_url?`<button type="button" class="icon-btn" data-quick-play="${t(u.audio_url)}">${re}</button>`:""}
+                <button type="button" class="btn gold sm" data-studio-ex="${u.id}">🎙 Аудио</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        ${a?`
+          <details style="margin-top:14px">
+            <summary class="btn outline sm">+ Добавить тестовое упражнение</summary>
+            <form id="form-add-ex" class="admin-form-box">
+              <div class="grid" style="margin-top:0">
+                <div class="field">
+                  <label class="small">Тип задания</label>
+                  <select name="type" class="admin-select">
+                    <option value="ar2ru">Выбор перевода (ar2ru)</option>
+                    <option value="ru2ar">Выбор арабского слова (ru2ar)</option>
+                    <option value="listen_pick">Аудирование (listen_pick)</option>
+                    <option value="grammar_choice">Грамматический выбор (grammar_choice)</option>
+                    <option value="fill_blank">Восстановление пропуска (fill_blank)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="small">Навык (5 направлений)</label>
+                  <select name="skill" class="admin-select">
+                    <option value="grammar_vocab">Грамматика и словарь</option>
+                    <option value="listening">Аудирование</option>
+                    <option value="reading">Чтение</option>
+                    <option value="writing">Письмо</option>
+                    <option value="speaking">Говорение</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="small">Вопрос / задание на русском *</label>
+                <input name="prompt_ru" required placeholder="Выберите правильный перевод слова:" />
+              </div>
+              <div class="field">
+                <label class="small">Арабский стимул (или текст для озвучки)</label>
+                <input name="prompt_ar" dir="rtl" class="ar" style="font-size:21px" placeholder="طَالِبٌ جَدِيدٌ" />
+              </div>
+              <div class="field">
+                <label class="small">4 варианта ответа через вертикальную черту | (ПЕРВЫЙ вариант — правильный) *</label>
+                <input name="options_pipe" required placeholder="новый ученик | старый учитель | первый урок | добро пожаловать" />
+              </div>
+              <div class="field">
+                <label class="small">Пояснение после ответа</label>
+                <input name="explanation" placeholder="Разбор правила для ученика..." />
+              </div>
+              <button type="submit" class="btn sm">Создать упражнение</button>
+            </form>
+          </details>
+        `:""}
+      </section>
+    `;const m=e.querySelector("#adm-lesson-picker");m?.addEventListener("change",()=>{this.selectedLessonId=Number(m.value),n()});const o=e.querySelector("#adm-lesson-status");o?.addEventListener("change",async()=>{const u=o.value,{error:h}=await $.from("lessons").update({status:u}).eq("id",r.id);h?this.flash=`Публикация отклонена БД (проверьте верификацию исламских источников!): ${h.message}`:(this.flash=`Статус урока обновлён на «${u}».`,await d.onCurriculumChanged()),n()});const g=async u=>{this.flash="Запущена облачная озвучка урока через Azure Neural TTS… Пожалуйста, подождите 10–20 секунд.",await n();try{const h=await At({lesson_id:r.id,force:u});this.flash=h.errors.length?`Озвучено: ${h.done}, ошибки: ${h.errors.join("; ")}`:`✓ Успешно озвучено элементов урока: ${h.done}!`,await d.onCurriculumChanged()}catch(h){this.flash=`Ошибка пакетной озвучки: ${h.message}`}await n()};e.querySelector("#adm-tts-missing")?.addEventListener("click",()=>g(!1)),e.querySelector("#adm-tts-force")?.addEventListener("click",()=>g(!0)),e.querySelectorAll("[data-audition-url]").forEach(u=>{u.addEventListener("click",()=>{se.speakArabic("","m",u.dataset.auditionUrl||null,!1)})}),e.querySelectorAll("[data-quick-play]").forEach(u=>{u.addEventListener("click",()=>{se.speakArabic("","m",u.dataset.quickPlay||null,!1)})}),e.querySelectorAll("[data-open-alpha-studio]").forEach(u=>{u.addEventListener("click",()=>{const h=u.dataset.openAlphaStudio||"",b=u.dataset.alphaUrl||null;Re.open({kind:"alpha",id:`l${r.id}_${h}`,label:`Буква / слог «${h}»`,arText:h,currentAudioUrl:b,lessonId:r.id,alphaKey:h},async()=>{await d.onCurriculumChanged(),n()})})}),e.querySelectorAll("[data-play-line]").forEach(u=>{u.addEventListener("click",()=>{const h=l.lines.find(b=>b.id===Number(u.dataset.playLine));h&&se.speakArabic(h.ar_vocalized,h.voice,h.audio_url)})}),e.querySelectorAll("[data-studio-line]").forEach(u=>{u.addEventListener("click",()=>{const h=l.lines.find(b=>b.id===Number(u.dataset.studioLine));h&&Re.open({kind:"l",id:h.id,label:`Реплика #${h.sort}`,arText:h.ar_vocalized,currentAudioUrl:h.audio_url,currentTtsHint:h.tts_hint,defaultGender:h.voice,lessonId:r.id},async()=>{await d.onCurriculumChanged(),n()})})}),e.querySelectorAll("[data-del-line]").forEach(u=>{u.addEventListener("click",async()=>{const h=Number(u.dataset.delLine);await $.from("dialog_lines").delete().eq("id",h),await ke(r.id),this.flash="Реплика удалена.",n()})}),e.querySelectorAll("[data-play-word]").forEach(u=>{u.addEventListener("click",()=>{const h=l.words.find(b=>b.id===Number(u.dataset.playWord));h&&se.speakArabic(h.ar_vocalized,"m",h.audio_url)})}),e.querySelectorAll("[data-studio-word]").forEach(u=>{u.addEventListener("click",()=>{const h=l.words.find(b=>b.id===Number(u.dataset.studioWord));h&&Re.open({kind:"w",id:h.id,label:`Слово «${h.ru}»`,arText:h.ar_vocalized,currentAudioUrl:h.audio_url,currentTtsHint:h.tts_hint,defaultGender:"m",lessonId:r.id},async()=>{await d.onCurriculumChanged(),n()})})}),e.querySelectorAll("[data-studio-we]").forEach(u=>{u.addEventListener("click",()=>{const h=Number(u.dataset.studioWe),b=u.dataset.weAr||"",_=u.dataset.weUrl||null;Re.open({kind:"we",id:h,label:"Пример к слову",arText:b,currentAudioUrl:_,defaultGender:"m",lessonId:r.id},async()=>{await d.onCurriculumChanged(),n()})})}),e.querySelectorAll("[data-studio-ex]").forEach(u=>{u.addEventListener("click",()=>{const h=l.exercises.find(_=>_.id===Number(u.dataset.studioEx));if(!h)return;const b=String(h.payload?.tts_text||h.prompt_ar||"");Re.open({kind:"ex",id:h.id,label:`Упражнение #${h.sort}`,arText:b||h.prompt_ru,currentAudioUrl:h.audio_url,currentTtsHint:typeof h.payload?.tts_text=="string"?h.payload.tts_text:null,defaultGender:"m",lessonId:r.id},async()=>{await d.onCurriculumChanged(),n()})})}),e.querySelector("#form-add-line")?.addEventListener("submit",async u=>{u.preventDefault();const h=new FormData(u.currentTarget),b=(l.lines[l.lines.length-1]?.sort??0)+1,{error:_}=await $.from("dialog_lines").insert({lesson_id:r.id,section_id:h.get("section_id")?Number(h.get("section_id")):null,character_id:h.get("character_id")?Number(h.get("character_id")):null,speaker_slot:String(h.get("speaker_slot")||"a"),voice:String(h.get("voice")||"m"),ar_vocalized:String(h.get("ar_vocalized")||"").trim(),ru:String(h.get("ru")||"").trim(),tts_hint:String(h.get("tts_hint")||"").trim()||null,sort:b});this.flash=_?`Ошибка: ${_.message}`:"✓ Реплика добавлена в урок!",_||await ke(r.id),n()}),e.querySelector("#form-add-word")?.addEventListener("submit",async u=>{u.preventDefault();const h=new FormData(u.currentTarget),{data:b,error:_}=await $.from("words").insert({ar_vocalized:String(h.get("ar_vocalized")||"").trim(),ru:String(h.get("ru")||"").trim(),transcription:String(h.get("transcription")||"").trim()||null,root:String(h.get("root")||"").trim()||null,plural_ar:String(h.get("plural_ar")||"").trim()||null,part_of_speech:String(h.get("part_of_speech")||"noun"),gender:String(h.get("gender")||"")||null,grammar_notes:String(h.get("grammar_notes")||"").trim()||null,status:"published"}).select("id").single();if(_||!b){this.flash=`Ошибка сохранения слова: ${_?.message||""}`,n();return}await $.from("lesson_words").insert({lesson_id:r.id,word_id:b.id,is_new:!0,sort:l.words.length+1}),await ke(r.id),this.flash="✓ Слово добавлено в словарь урока!",n()}),e.querySelector("#form-add-ex")?.addEventListener("submit",async u=>{u.preventDefault();const h=new FormData(u.currentTarget),b=String(h.get("options_pipe")||"").split("|").map(q=>q.trim()).filter(Boolean),_=String(h.get("type")||"ar2ru"),f=String(h.get("prompt_ar")||"").trim()||null,E={options:b,correct:0};_==="listen_pick"&&f&&(E.tts_text=f);const{error:S}=await $.from("exercises").insert({lesson_id:r.id,type:_,skill:String(h.get("skill")||"grammar_vocab"),prompt_ru:String(h.get("prompt_ru")||"").trim(),prompt_ar:_==="listen_pick"?null:f,payload:E,explanation:String(h.get("explanation")||"").trim()||null,status:"published",sort:l.exercises.length+1});this.flash=S?`Ошибка: ${S.message}`:"✓ Упражнение создано!",S||await ke(r.id),n()})}renderTreeTab(e,s,a,d){e.innerHTML=`
+      <div class="grid" style="margin-top:0;margin-bottom:18px">
+        <!-- Создание Модуля -->
+        <form id="form-create-module" class="card">
+          <h3 style="margin-top:0">+ Новый модуль</h3>
+          <div class="field">
+            <label class="small">Уровень</label>
+            <select name="level_id" class="admin-select" required>
+              ${s.levels.map(n=>`<option value="${n.id}">${t(n.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row">
+            <div class="field" style="width:90px">
+              <label class="small">№</label>
+              <input name="number" type="number" min="1" value="2" required />
+            </div>
+            <div class="field" style="flex:1">
+              <label class="small">Статус</label>
+              <select name="status" class="admin-select">
+                <option value="draft">draft</option>
+                <option value="published">published</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Название на русском *</label>
+            <input name="title" required placeholder="Модуль 1.2 · Семья и дом" />
+          </div>
+          <div class="field">
+            <label class="small">Название по-арабски</label>
+            <input name="title_ar" dir="rtl" class="ar" placeholder="الْوَحْدَةُ الثَّانِيَةُ" />
+          </div>
+          <button type="submit" class="btn sm" style="width:100%">Создать модуль</button>
+        </form>
+
+        <!-- Создание Главы -->
+        <form id="form-create-chapter" class="card">
+          <h3 style="margin-top:0">+ Новая глава</h3>
+          <div class="field">
+            <label class="small">Модуль</label>
+            <select name="module_id" class="admin-select" required>
+              ${s.modules.map(n=>`<option value="${n.id}">${t(n.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row">
+            <div class="field" style="width:90px">
+              <label class="small">№</label>
+              <input name="number" type="number" min="1" value="2" required />
+            </div>
+            <div class="field" style="flex:1">
+              <label class="small">Статус</label>
+              <select name="status" class="admin-select">
+                <option value="draft">draft</option>
+                <option value="published">published</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Название главы *</label>
+            <input name="title" required placeholder="Глава 2 · Знакомство с семьёй" />
+          </div>
+          <div class="field">
+            <label class="small">Тема</label>
+            <input name="theme" placeholder="Семья, родственники и притяжательные местоимения" />
+          </div>
+          <button type="submit" class="btn sm" style="width:100%">Создать главу</button>
+        </form>
+
+        <!-- Создание Урока -->
+        <form id="form-create-lesson" class="card">
+          <h3 style="margin-top:0">+ Новый урок</h3>
+          <div class="field">
+            <label class="small">Глава</label>
+            <select name="chapter_id" class="admin-select" required>
+              ${s.chapters.map(n=>`<option value="${n.id}">${t(n.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row">
+            <div class="field" style="width:80px">
+              <label class="small">№</label>
+              <input name="number" type="number" min="1" value="2" required />
+            </div>
+            <div class="field" style="flex:1">
+              <label class="small">Тип урока</label>
+              <select name="lesson_type" class="admin-select">
+                <option value="standard">Основной (standard)</option>
+                <option value="alphabet">Письменность L0 (alphabet)</option>
+                <option value="reading">Чтение (reading)</option>
+                <option value="review">Повторение (review)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Название урока *</label>
+            <input name="title" required placeholder="Урок 2 · Кто это? Откуда ты?" />
+          </div>
+          <div class="field">
+            <label class="small">Арабский заголовок</label>
+            <input name="title_ar" dir="rtl" class="ar" placeholder="الدَّرْسُ الثَّانِي" />
+          </div>
+          <button type="submit" class="btn sm" style="width:100%">Создать урок (в черновике)</button>
+        </form>
+      </div>
+
+      <section class="card">
+        <h3 style="margin:0 0 12px">Дерево образовательной программы (Уровень → Модуль → Глава → Урок)</h3>
+        <div class="list-stack">
+          ${s.levels.map(n=>{const r=s.modules.filter(l=>l.level_id===n.id);return`
+                <div style="padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--border)">
+                  <div class="row" style="justify-content:space-between;gap:10px">
+                    <div class="row" style="gap:8px">
+                      <b>${t(n.title)} (${t(n.code)})</b>
+                      <span class="badge ${n.status==="published"?"ok":"warn"}">
+                        ${n.status==="published"?"Виден ученикам":"Скрыт от учеников"}
+                      </span>
+                    </div>
+                    <select class="admin-select" data-lv-status="${n.id}" data-lv-title="${t(n.title)}" style="width:auto">
+                      <option value="draft" ${n.status==="draft"?"selected":""}>Скрыт от учеников (draft)</option>
+                      <option value="published" ${n.status==="published"?"selected":""}>Виден ученикам (published)</option>
+                    </select>
+                  </div>
+                  ${r.map(l=>{const c=s.chapters.filter(p=>p.module_id===l.id);return`
+                        <div style="margin:8px 0 0 16px;padding-left:12px;border-left:2px solid var(--brand)">
+                          <div style="font-weight:700">${t(l.title)} <span class="badge">${l.status}</span></div>
+                          ${c.map(p=>{const m=s.lessons.filter(o=>o.chapter_id===p.id);return`
+                                <div class="small" style="margin:6px 0 0 12px">
+                                  <span class="muted">${t(p.title)}:</span>
+                                  ${m.map(o=>`<button type="button" class="seg-btn" style="margin:3px" data-jump-lesson="${o.id}">
+                                           ${t(o.title)} [${o.status}]
+                                         </button>`).join("")}
+                                </div>
+                              `}).join("")}
+                        </div>
+                      `}).join("")}
+                </div>
+              `}).join("")}
+        </div>
+      </section>
+    `,e.querySelectorAll("[data-lv-status]").forEach(n=>{n.addEventListener("change",async()=>{const r=n.value,l=n.dataset.lvTitle||"Уровень";await $.from("levels").update({status:r}).eq("id",Number(n.dataset.lvStatus)),navigator.serviceWorker?.controller?.postMessage("clear-api"),this.flash=r==="published"?`✓ «${l}» включён: его модули, уроки, словарь и экзамены снова видны ученикам.`:`✓ «${l}» временно отключён: его модули, уроки, словарь и экзамены полностью скрыты от учеников.`,await a.onCurriculumChanged(),d()})}),e.querySelectorAll("[data-jump-lesson]").forEach(n=>{n.addEventListener("click",()=>{this.selectedLessonId=Number(n.dataset.jumpLesson),this.tab="lesson_studio",d()})}),e.querySelector("#form-create-module")?.addEventListener("submit",async n=>{n.preventDefault();const r=new FormData(n.currentTarget),l=Number(r.get("number")||1),{error:c}=await $.from("modules").insert({level_id:Number(r.get("level_id")),number:l,title:String(r.get("title")||"").trim(),title_ar:String(r.get("title_ar")||"").trim()||null,status:String(r.get("status")||"draft"),sort:l});this.flash=c?`Ошибка: ${c.message}`:"✓ Модуль создан!",await a.onCurriculumChanged(),d()}),e.querySelector("#form-create-chapter")?.addEventListener("submit",async n=>{n.preventDefault();const r=new FormData(n.currentTarget),l=Number(r.get("number")||1),{error:c}=await $.from("chapters").insert({module_id:Number(r.get("module_id")),number:l,title:String(r.get("title")||"").trim(),theme:String(r.get("theme")||"").trim()||null,status:String(r.get("status")||"draft"),sort:l});this.flash=c?`Ошибка: ${c.message}`:"✓ Глава создана!",await a.onCurriculumChanged(),d()}),e.querySelector("#form-create-lesson")?.addEventListener("submit",async n=>{n.preventDefault();const r=new FormData(n.currentTarget),l=Number(r.get("number")||1),c=String(r.get("lesson_type")||"standard"),{data:p,error:m}=await $.from("lessons").insert({chapter_id:Number(r.get("chapter_id")),number:l,title:String(r.get("title")||"").trim(),title_ar:String(r.get("title_ar")||"").trim()||null,lesson_type:c,status:"draft",sort:l}).select("id").single();if(m||!p){this.flash=`Ошибка: ${m?.message||""}`,d();return}await $.from("lesson_sections").insert([{lesson_id:p.id,kind:c==="alphabet"?"alphabet":"dialog",title:"Основной раздел",sort:1},{lesson_id:p.id,kind:"vocabulary",title:"Словарь урока",sort:2},{lesson_id:p.id,kind:"grammar",title:"Грамматика",sort:3},{lesson_id:p.id,kind:"exercises",title:"Упражнения",sort:4},{lesson_id:p.id,kind:"final_check",title:"Итоговая проверка",sort:5}]),this.selectedLessonId=p.id,this.tab="lesson_studio",this.flash="✓ Новый урок и его разделы созданы! Теперь можно наполнять его в редакторе.",await a.onCurriculumChanged(),d()})}async renderSourcesTab(e,s,a,d){const{sources:n,links:r}=await ai();e.innerHTML=`
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 6px">🕌 Редакционный контроль исламского содержания (п. 9.6–9.7 ТЗ)</h3>
+        <p class="small muted" style="margin:0">
+          Каждый аят Корана, хадис или высказывание учёного хранится со ссылкой на первоисточник и до ручной проверки редактором по 6 пунктам остаётся в статусе <b>draft</b>. Серверный триггер PostgreSQL блокирует публикацию урока, если хотя бы один привязанный источник не верифицирован.
+        </p>
+      </div>
+
+      <details class="card" style="margin-bottom:16px">
+        <summary style="cursor:pointer;font-weight:800">+ Добавить новый исламский источник (аят Корана / хадис / асар)</summary>
+        <form id="form-add-source" class="admin-form-box">
+          <div class="grid" style="margin-top:0">
+            <div class="field">
+              <label class="small">Тип источника *</label>
+              <select name="source_type" class="admin-select" id="src-type-sel">
+                <option value="quran">Аят Священного Корана (quran)</option>
+                <option value="hadith">Хадис Пророка ﷺ (hadith)</option>
+                <option value="athar">Асар сподвижников / саляфов (athar)</option>
+                <option value="scholar_quote">Высказывание учёного (scholar_quote)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="small">Заголовок карточки *</label>
+              <input name="title" required placeholder="Например: Достоинство поиска знаний" />
+            </div>
+            <div class="field">
+              <label class="small">Привязать к уроку</label>
+              <select name="lesson_id" class="admin-select">
+                <option value="">Без привязки (привязать позже)</option>
+                ${s.map(l=>`<option value="${l.id}">#${l.id} · ${t(l.title)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:0">
+            <div class="field">
+              <label class="small">Коран: № суры (1–114)</label>
+              <input name="surah_number" type="number" min="1" max="114" placeholder="20" />
+            </div>
+            <div class="field">
+              <label class="small">Название суры (рус.)</label>
+              <input name="surah_name_ru" placeholder="Та Ха" />
+            </div>
+            <div class="field">
+              <label class="small">№ аята</label>
+              <input name="ayah_from" type="number" min="1" placeholder="114" />
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:0">
+            <div class="field">
+              <label class="small">Хадис: название сборника</label>
+              <input name="collection_name" placeholder="Сахих аль-Бухари / Сахих Муслим" />
+            </div>
+            <div class="field">
+              <label class="small">№ хадиса</label>
+              <input name="hadith_number" placeholder="6018" />
+            </div>
+            <div class="field">
+              <label class="small">Степень достоверности</label>
+              <select name="authenticity_grade" class="admin-select">
+                <option value="">—</option>
+                <option value="sahih">Достоверный (sahih)</option>
+                <option value="hasan">Хороший (hasan)</option>
+                <option value="unverified">Требует проверки (unverified)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="small">Арабский оригинал с огласовками (сверенный по мусхафу / Shamela / Turath) *</label>
+            <textarea name="ar_text" dir="rtl" class="ar ar-textarea" rows="2" required placeholder="وَقُلْ رَبِّ زِدْنِي عِلْمًا"></textarea>
+          </div>
+          <div class="field">
+            <label class="small">Проверенный смысловой перевод на русский язык *</label>
+            <textarea name="ru_translation" class="admin-textarea" rows="2" required placeholder="И говори: «Господи! Приумножь мои знания»"></textarea>
+          </div>
+          <div class="field">
+            <label class="small">Библиографическая ссылка / Shamela / имя учёного</label>
+            <input name="bibliography_ref" placeholder="Shamela · Тафсир ас-Саади / Сахих Муслим" />
+          </div>
+          <button type="submit" class="btn sm">Сохранить в статусе Draft на проверку</button>
+        </form>
+      </details>
+
+      <div class="list-stack">
+        ${n.map(l=>{const c=r.filter(m=>m.source_id===l.id).map(m=>s.find(o=>o.id===m.lesson_id)?.title||`Урок #${m.lesson_id}`),p=l.source_type==="quran"&&l.surah_number&&l.ayah_from?`${String(l.surah_number).padStart(3,"0")}${String(l.ayah_from).padStart(3,"0")}`:null;return`
+              <article class="card">
+                <div class="row" style="justify-content:space-between">
+                  <div class="row" style="gap:8px">
+                    <span class="badge ${l.verification_status==="verified"?"ok":"warn"}">
+                      ${l.verification_status==="verified"?"✓ Проверено редактором":l.verification_status.toUpperCase()}
+                    </span>
+                    <span class="badge">${t(l.source_type)}</span>
+                    ${Fe(l.audio_url)}
+                  </div>
+                  <div class="row">
+                    ${l.audio_url?`<button type="button" class="icon-btn" data-play-src="${t(l.audio_url)}">${re}</button>`:""}
+                    ${p?`<button type="button" class="btn outline sm" data-mirror-husary="${t(l.id)}" data-ayah-code="${p}">
+                             🕌 Загрузить чтение аль-Хусари (${p})
+                           </button>`:""}
+                    <button type="button" class="btn gold sm" data-studio-src="${t(l.id)}">🎙 Загрузить запись</button>
+                  </div>
+                </div>
+
+                <h3 style="margin:8px 0 4px">${t(l.title)}</h3>
+                <div class="ar" style="font-size:24px;margin:6px 0">${t(l.ar_text)}</div>
+                <div class="small">«${t(l.ru_translation)}»</div>
+                <div class="small muted" style="margin-top:6px">
+                  ${l.source_type==="quran"?`Сура ${l.surah_number} «${t(l.surah_name_ru||"")}», аят ${l.ayah_from}`:`Сборник: ${t(l.collection_name||"—")} № ${t(l.hadith_number||"—")} (${t(l.authenticity_grade||"—")})`}
+                  ${c.length?` · Привязан к: <b>${t(c.join(", "))}</b>`:""}
+                </div>
+
+                <!-- 6 обязательных пунктов проверки редактора (п. 9.6 ТЗ) -->
+                <details style="margin-top:12px">
+                  <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
+                    📋 Лист редакционной проверки (6 пунктов ТЗ п. 9.6) и утверждение публикации
+                  </summary>
+                  <form class="admin-form-box" data-verify-form="${t(l.id)}">
+                    <div class="list-stack" style="gap:6px;margin-bottom:10px">
+                      <label class="small"><input type="checkbox" required ${l.verification_status==="verified"?"checked":""} /> 1. Арабский оригинал и огласовки сверены по мусхафу / первоисточнику</label>
+                      <label class="small"><input type="checkbox" required ${l.verification_status==="verified"?"checked":""} /> 2. Точно указан первоисточник (сура/аят или сборник/номер)</label>
+                      <label class="small"><input type="checkbox" required ${l.verification_status==="verified"?"checked":""} /> 3. Проверена достоверность (слабые/вымышленные хадисы не выдаются за достоверные)</label>
+                      <label class="small"><input type="checkbox" name="aqeedah" required ${l.aqeedah_checked?"checked":""} /> 4. Полное соответствие акыде ахлю-с-Сунна валь-Джамаа (понимание праведных предшественников)</label>
+                      <label class="small"><input type="checkbox" required ${l.verification_status==="verified"?"checked":""} /> 5. Русский смысловой перевод точен и не искажает смысл</label>
+                      <label class="small"><input type="checkbox" required ${l.verification_status==="verified"?"checked":""} /> 6. Оформление библиографической ссылки корректно</label>
+                    </div>
+                    <div class="field">
+                      <label class="small">Заключение / комментарий ответственного редактора *</label>
+                      <input name="reviewer_notes" required value="${t(l.reviewer_notes||"")}" placeholder="Сверено по первоисточнику, одобрено к публикации." />
+                    </div>
+                    <div class="row">
+                      <button type="submit" class="btn sm">✓ Подтвердить проверку (Verified)</button>
+                      <button type="button" class="btn outline sm" data-set-draft="${t(l.id)}">Вернуть в Draft</button>
+                    </div>
+                  </form>
+                </details>
+              </article>
+            `}).join("")}
+      </div>
+    `,e.querySelectorAll("[data-play-src]").forEach(l=>{l.addEventListener("click",()=>{se.speakArabic("","m",l.dataset.playSrc||null,!1)})}),e.querySelectorAll("[data-mirror-husary]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.mirrorHusary||"",p=l.dataset.ayahCode||"";this.flash=`Загрузка записи шейха аль-Хусари (${p}) в наш Supabase Storage…`,await d();try{const m=await At({quran_sources:[{source_id:c,ayah_code:p}]});this.flash=m.errors.length?`Ошибка загрузки: ${m.errors.join("; ")}`:`✓ Запись шейха аль-Хусари (${p}) сохранена в Supabase Storage!`}catch(m){this.flash=`Ошибка: ${m.message}`}await d()})}),e.querySelectorAll("[data-studio-src]").forEach(l=>{l.addEventListener("click",()=>{const c=n.find(p=>p.id===l.dataset.studioSrc);c&&Re.open({kind:"source",id:c.id,label:c.title,arText:c.ar_text,currentAudioUrl:c.audio_url,disableAiTts:c.source_type==="quran"},()=>d())})}),e.querySelectorAll("[data-verify-form]").forEach(l=>{l.addEventListener("submit",async c=>{c.preventDefault();const p=l.dataset.verifyForm||"",m=new FormData(l),{error:o}=await $.from("islamic_sources").update({aqeedah_checked:!0,verification_status:"verified",reviewer_id:a,reviewed_at:new Date().toISOString(),reviewer_notes:String(m.get("reviewer_notes")||"").trim(),updated_at:new Date().toISOString()}).eq("id",p);this.flash=o?`Ошибка верификации: ${o.message}`:"✓ Источник верифицирован и разрешён к публикации!",d()})}),e.querySelectorAll("[data-set-draft]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.setDraft||"",{error:p}=await $.from("islamic_sources").update({verification_status:"draft",updated_at:new Date().toISOString()}).eq("id",c);this.flash=p?`Ошибка: ${p.message}`:"Источник переведён в статус Draft.",d()})}),e.querySelector("#form-add-source")?.addEventListener("submit",async l=>{l.preventDefault();const c=new FormData(l.currentTarget),m={source_type:String(c.get("source_type")||"quran"),title:String(c.get("title")||"").trim(),ar_text:String(c.get("ar_text")||"").trim(),ru_translation:String(c.get("ru_translation")||"").trim(),surah_number:c.get("surah_number")?Number(c.get("surah_number")):null,surah_name_ru:String(c.get("surah_name_ru")||"").trim()||null,ayah_from:c.get("ayah_from")?Number(c.get("ayah_from")):null,ayah_to:c.get("ayah_from")?Number(c.get("ayah_from")):null,collection_name:String(c.get("collection_name")||"").trim()||null,hadith_number:String(c.get("hadith_number")||"").trim()||null,authenticity_grade:String(c.get("authenticity_grade")||"")||null,bibliography_ref:String(c.get("bibliography_ref")||"").trim()||null,aqeedah_checked:!1,verification_status:"draft"},{data:o,error:g}=await $.from("islamic_sources").insert(m).select("id").single();if(g||!o){this.flash=`Ошибка сохранения источника: ${g?.message||""}`,d();return}const u=Number(c.get("lesson_id")||0);u>0&&await $.from("content_source_links").insert({source_id:o.id,lesson_id:u,target_type:"lesson",target_id:u}),this.flash="✓ Источник добавлен со статусом Draft. Проведите проверку по 6 пунктам для публикации.",d()})}async renderTranslationsTab(e,s){const{languages:a,translations:d}=await ii();e.innerHTML=`
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 8px">🌍 Поддерживаемые языки платформы (п. 10 ТЗ)</h3>
+        <div class="row">
+          ${a.map(n=>`
+            <label class="seg-btn ${n.is_active?"active":""}" style="cursor:pointer">
+              <input type="checkbox" data-toggle-lang="${t(n.code)}" ${n.is_active?"checked":""} style="margin-right:6px" />
+              ${t(n.name)} (${t(n.code)})
+            </label>
+          `).join("")}
+        </div>
+      </div>
+
+      <form id="form-add-tr" class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">+ Добавить / обновить перевод элемента</h3>
+        <div class="grid" style="margin-top:0">
+          <div class="field">
+            <label class="small">Язык</label>
+            <select name="lang" class="admin-select">
+              ${a.map(n=>`<option value="${t(n.code)}">${t(n.name)} (${t(n.code)})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">Сущность</label>
+            <select name="entity_type" class="admin-select">
+              <option value="word">Слово (word)</option>
+              <option value="dialog_line">Реплика диалога (dialog_line)</option>
+              <option value="lesson">Урок (lesson)</option>
+              <option value="grammar_block">Грамматика (grammar_block)</option>
+              <option value="exercise">Упражнение (exercise)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">ID элемента и поле</label>
+            <div class="row">
+              <input name="entity_id" required placeholder="ID (напр. 12)" style="width:110px" />
+              <input name="field" required value="translation" placeholder="Поле" style="flex:1" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="small">Статус публикации</label>
+            <select name="status" class="admin-select">
+              <option value="draft">draft (черновик)</option>
+              <option value="reviewed">reviewed (проверен)</option>
+              <option value="published">published (виден ученикам)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="small">Текст перевода *</label>
+          <input name="text" required placeholder="Например: talaba (узб.) / шәкерт (тат.)" />
+        </div>
+        <button type="submit" class="btn sm">Сохранить перевод</button>
+      </form>
+
+      <section class="card">
+        <h3 style="margin:0 0 10px">Реестр переводов (${d.length})</h3>
+        ${d.length===0?'<p class="small muted">Дополнительные переводы на узбекский, татарский и таджикский языки пока не добавлены.</p>':`
+          <div class="list-stack">
+            ${d.map(n=>`
+              <div class="admin-item-row">
+                <div>
+                  <span class="badge">${t(n.lang)}</span>
+                  <span class="badge">${t(n.entity_type)} #${t(n.entity_id)} · ${t(n.field)}</span>
+                  <div style="font-weight:700;margin-top:4px">${t(n.text)}</div>
+                </div>
+                <select
+                  class="admin-select"
+                  data-tr-entity="${t(n.entity_type)}"
+                  data-tr-id="${t(n.entity_id)}"
+                  data-tr-field="${t(n.field)}"
+                  data-tr-lang="${t(n.lang)}"
+                  style="width:auto"
+                >
+                  <option value="draft" ${n.status==="draft"?"selected":""}>draft</option>
+                  <option value="reviewed" ${n.status==="reviewed"?"selected":""}>reviewed</option>
+                  <option value="published" ${n.status==="published"?"selected":""}>published</option>
+                </select>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      </section>
+    `,e.querySelectorAll("[data-toggle-lang]").forEach(n=>{n.addEventListener("change",async()=>{await $.from("languages").update({is_active:n.checked}).eq("code",n.dataset.toggleLang||""),this.flash="Список активных языков обновлён.",s()})}),e.querySelectorAll("[data-tr-entity]").forEach(n=>{n.addEventListener("change",async()=>{await $.from("translations").update({status:n.value,updated_at:new Date().toISOString()}).eq("entity_type",n.dataset.trEntity||"").eq("entity_id",n.dataset.trId||"").eq("field",n.dataset.trField||"").eq("lang",n.dataset.trLang||""),this.flash="Статус перевода обновлён.",s()})}),e.querySelector("#form-add-tr")?.addEventListener("submit",async n=>{n.preventDefault();const r=new FormData(n.currentTarget),{error:l}=await $.from("translations").upsert({lang:String(r.get("lang")),entity_type:String(r.get("entity_type")),entity_id:String(r.get("entity_id")).trim(),field:String(r.get("field")).trim(),text:String(r.get("text")).trim(),status:String(r.get("status")),updated_at:new Date().toISOString()},{onConflict:"entity_type,entity_id,field,lang"});this.flash=l?`Ошибка: ${l.message}`:"✓ Перевод сохранён!",s()})}renderImportTab(e,s,a,d){const n=JSON.stringify([{ar_vocalized:"كِتَابٌ",ru:"книга",transcription:"кита̄бун",part_of_speech:"noun",gender:"m",plural_ar:"كُتُبٌ",root:"ك ت ب"},{ar_vocalized:"قَلَمٌ",ru:"ручка, калям",transcription:"калямун",part_of_speech:"noun",gender:"m",plural_ar:"أَقْلَامٌ",root:"ق ل م"}],null,2),r=`ar_vocalized;ru;transcription;part_of_speech;gender;plural_ar;root
+كِتَابٌ;книга;кита̄бун;noun;m;كُتُبٌ;ك ت ب
+قَلَمٌ;ручка;калямун;noun;m;أَقْلَامٌ;ق ل م`;e.innerHTML=`
+      <section class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 6px">📥 Массовый импорт контента с защитой Dry-Run (JSON / CSV из Excel)</h3>
+        <p class="small muted" style="margin:0 0 14px">
+          Перед записью в базу система выполняет полную валидацию каждой строки и показывает таблицу предпросмотра. Если хотя бы в одной строке обнаружена ошибка, запись блокируется до исправления — случайная порча данных исключена (п. 12 ТЗ).
+        </p>
+
+        <div class="grid" style="margin-top:0">
+          <div class="field">
+            <label class="small">Целевой урок</label>
+            <select id="imp-lesson" class="admin-select">
+              ${s.map(g=>`<option value="${g.id}" ${g.id===this.selectedLessonId?"selected":""}>#${g.id} · ${t(g.title)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">Что импортируем</label>
+            <select id="imp-kind" class="admin-select">
+              <option value="words" ${this.importKind==="words"?"selected":""}>Словарь (words)</option>
+              <option value="dialog_lines" ${this.importKind==="dialog_lines"?"selected":""}>Реплики диалога (dialog_lines)</option>
+              <option value="exercises" ${this.importKind==="exercises"?"selected":""}>Упражнения (exercises)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="small">Формат файла / текста</label>
+            <select id="imp-format" class="admin-select">
+              <option value="json" ${this.importFormat==="json"?"selected":""}>JSON</option>
+              <option value="csv" ${this.importFormat==="csv"?"selected":""}>CSV (Excel с ; или ,)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <input type="file" id="imp-file" accept=".json,.csv,.txt" />
+          <button type="button" class="btn outline sm" id="imp-fill-sample">Вставить образец</button>
+        </div>
+
+        <textarea id="imp-textarea" class="admin-textarea" rows="8" placeholder="Вставьте сюда JSON или CSV...">${t(this.importRawText)}</textarea>
+
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn" id="imp-run-dry">🔍 Проверить и показать предпросмотр (Dry-Run)</button>
+        </div>
+      </section>
+
+      ${this.dryRunReport?`
+        <section class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px">
+            <div>
+              <h3 style="margin:0">Результат предварительной проверки</h3>
+              <div class="small muted">
+                Всего строк: <b>${this.dryRunReport.total}</b> · Готовы к импорту: <b style="color:var(--ok)">${this.dryRunReport.validCount}</b> · Ошибок: <b style="color:var(--danger)">${this.dryRunReport.errorCount}</b>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn gold"
+              id="imp-commit"
+              ${this.dryRunReport.errorCount>0||this.dryRunReport.validCount===0?"disabled":""}
+            >
+              ✓ Подтвердить и записать ${this.dryRunReport.validCount} записей в БД
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="gram-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Статус</th>
+                  <th>Арабский текст / Тип</th>
+                  <th>Перевод / Задание</th>
+                  <th>Ошибки валидации</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${this.dryRunReport.rows.map(g=>`
+                  <tr>
+                    <td>${g.rowNum}</td>
+                    <td>${g.valid?'<span class="badge ok">✓ OK</span>':'<span class="badge" style="color:var(--danger)">✕ Ошибка</span>'}</td>
+                    <td class="ar" style="font-size:20px">${t(g.summaryAr)}</td>
+                    <td>${t(g.summaryRu)}</td>
+                    <td class="small" style="color:var(--danger)">${t(g.errors.join("; "))}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `:""}
+    `;const l=e.querySelector("#imp-lesson"),c=e.querySelector("#imp-kind"),p=e.querySelector("#imp-format"),m=e.querySelector("#imp-textarea");l?.addEventListener("change",()=>{this.selectedLessonId=Number(l.value)}),c?.addEventListener("change",()=>{this.importKind=c.value,this.dryRunReport=null,d()}),p?.addEventListener("change",()=>{this.importFormat=p.value,this.dryRunReport=null,d()}),m?.addEventListener("input",()=>{this.importRawText=m.value}),e.querySelector("#imp-fill-sample")?.addEventListener("click",()=>{this.importKind="words",this.importRawText=this.importFormat==="csv"?r:n,this.dryRunReport=null,d()});const o=e.querySelector("#imp-file");o?.addEventListener("change",async()=>{const g=o.files?.[0];g&&(this.importFormat=g.name.toLowerCase().endsWith(".csv")?"csv":"json",this.importRawText=await g.text(),this.dryRunReport=null,d())}),e.querySelector("#imp-run-dry")?.addEventListener("click",()=>{try{this.dryRunReport=ui(this.importKind,this.importFormat,this.importRawText),this.flash=null}catch(g){this.dryRunReport=null,this.flash=`Ошибка разбора файла: ${g.message}`}d()}),e.querySelector("#imp-commit")?.addEventListener("click",async()=>{if(!(!this.dryRunReport||!this.selectedLessonId)){try{const g=await pi(this.selectedLessonId,null,this.dryRunReport);this.flash=`✓ Успешно импортировано записей: ${g}!`,this.dryRunReport=null,await a.onCurriculumChanged()}catch(g){this.flash=`Ошибка записи в БД: ${g.message}`}d()}})}async renderStatsTab(e,s,a,d){const{profiles:n,counts:r}=await ni(),l=a.filter(c=>c.status==="published").sort((c,p)=>c.number-p.number);e.innerHTML=`
+      <div class="grid" style="margin-top:0;margin-bottom:18px">
+        <div class="card">
+          <div class="small muted">Структура программы</div>
+          <div style="font-size:28px;font-weight:800">${r.levels} уровней · ${r.lessons} уроков</div>
+          <div class="small muted">Модулей: ${r.modules} · Глав: ${r.chapters}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Учебная база</div>
+          <div style="font-size:28px;font-weight:800">${r.words} слов · ${r.exercises} заданий</div>
+          <div class="small muted">Верифицированных исламских источников: <b>${r.verifiedSources}</b></div>
+        </div>
+        <div class="card">
+          <div class="small muted">Пользователи</div>
+          <div style="font-size:28px;font-weight:800">${n.length}</div>
+          <div class="small muted">Администраторы, преподаватели и ученики</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h3 style="margin:0 0 10px">Управление ролями пользователей (Администратор / Преподаватель / Ученик)</h3>
+        <div class="list-stack">
+          ${n.map(c=>`
+            <div class="admin-item-row">
+              <div>
+                <b>${t(c.full_name||"Без имени")}</b>
+                <div class="small muted">ID: ${t(c.id.slice(0,8))}… · XP: ${c.xp} · Серия: ${c.streak} дн.</div>
+              </div>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <select class="admin-select" data-level-user="${t(c.id)}" data-level-uname="${t(c.full_name||"Ученик")}" style="width:auto">
+                  ${l.map(p=>`<option value="${p.id}" ${p.id===c.current_level_id?"selected":""}>${t(p.title)}</option>`).join("")}
+                </select>
+                <select class="admin-select" data-role-user="${t(c.id)}" style="width:auto" ${c.id===s?'disabled title="Нельзя снять роль администратора с самого себя"':""}>
+                  <option value="student" ${c.role==="student"?"selected":""}>Ученик (student)</option>
+                  <option value="teacher" ${c.role==="teacher"?"selected":""}>Преподаватель (teacher)</option>
+                  <option value="admin" ${c.role==="admin"?"selected":""}>Администратор (admin)</option>
+                </select>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+    `,e.querySelectorAll("[data-level-user]").forEach(c=>{c.addEventListener("change",async()=>{const p=c.dataset.levelUser||"",m=c.dataset.levelUname||"Ученик",o=Number(c.value||0),g=l.find(u=>u.id===o)?.title||"выбранный уровень";if(!(!p||!o)){if(!window.confirm(`Перевести пользователя «${m}» на «${g}»?`)){d();return}try{await zs(p,o),this.flash=`✓ Пользователь «${m}» переведён на «${g}».`}catch(u){this.flash=`Ошибка изменения уровня: ${u.message}`}d()}})}),e.querySelectorAll("[data-role-user]").forEach(c=>{c.addEventListener("change",async()=>{try{await li(c.dataset.roleUser||"",c.value),this.flash="Роль пользователя успешно обновлена."}catch(p){this.flash=`Ошибка изменения роли: ${p.message}`}d()})})}}const gi=["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج","د","ش","س","ي","ب","ل","ا","أ","إ","ت","ن","م","ك","ط","ئ","ء","ؤ","ر","ى","ة","و","ز","ظ","ذ"],vi=[{label:"ـَ",char:"َ",title:"Фатха"},{label:"ـِ",char:"ِ",title:"Кясра"},{label:"ـُ",char:"ُ",title:"Дамма"},{label:"ـْ",char:"ْ",title:"Сукун"},{label:"ـّ",char:"ّ",title:"Шадда"},{label:"ـً",char:"ً",title:"Танвин фатх"},{label:"ـٍ",char:"ٍ",title:"Танвин кяср"},{label:"ـٌ",char:"ٌ",title:"Танвин дамм"}];function wt(i){const e=[...i];for(let s=e.length-1;s>0;s--){const a=Math.floor(Math.random()*(s+1));[e[s],e[a]]=[e[a],e[s]]}return e}function De(i){return/[\u0600-\u06FF]/.test(i)}function bi(i){const e=P.prefs.lang,s={ar2ru:"ex_type_ar2ru",ru2ar:"ex_type_ru2ar",listen_pick:"ex_type_listen",build_sentence:"ex_type_build",fill_blank:"ex_type_fill",compose_sentence:"ex_type_compose",matching:"ex_type_match",grammar_choice:"ex_type_grammar",dialog_comprehension:"ex_type_dlg_comp",reading_comprehension:"ex_type_read_comp",translate_sentence:"ex_type_translate",writing_prompt:"ex_type_writing",pronunciation_repeat:"ex_type_pron"};return s[i]?I(e,s[i]):i}class Ke{index=0;correctCount=0;mistakes=[];answered=null;lastExpected="";selectedOption=null;tilesPool=[];builtIndices=[];matchRightPool=[];matchLeftPick=null;matchedPairs=new Map;textAnswer="";keyboardOpen=!1;recordedAudioUrl=null;mediaRecorder=null;mount(e,s){const a=s.exercises;if(!a.length){e.innerHTML='<div class="card"><p class="muted">В этом разделе пока нет упражнений.</p></div>';return}this.index=0,this.correctCount=0,this.mistakes=[],this.prepareQuestion(a[0],s.finalCheckMode);const d=()=>{if(this.index>=a.length){this.renderSummary(e,a.length,s,()=>{this.mount(e,s)});return}const n=a[this.index],r=Math.round(this.index/a.length*100),l=s.finalCheckMode;e.innerHTML=`
+        <div class="card ex-card">
+          <div class="ex-header">
+            <span class="badge">${l?t(I(P.prefs.lang,"ex_final_badge")):t(bi(n.type))}</span>
+            <span class="small muted" style="font-weight:700">${this.index+1} / ${a.length}</span>
+          </div>
+          <div class="progress-track" style="margin:10px 0 18px"><i style="width:${r}%"></i></div>
+
+          <h3 class="ex-prompt">${t(n.prompt_ru)}</h3>
+
+          ${this.renderPromptStimulus(n,s)}
+          ${this.renderInteractiveArea(n,s)}
+          ${this.renderFeedbackAndActions(n,s,a.length)}
+        </div>
+      `,this.bindEvents(e,n,s,d),this.answered!==null&&window.requestAnimationFrame(()=>{e.querySelector("#ex-next")?.scrollIntoView({behavior:"smooth",block:"nearest"})})};d()}prepareQuestion(e,s){this.answered=null,this.lastExpected="",this.selectedOption=null,this.tilesPool=[],this.builtIndices=[],this.matchRightPool=[],this.matchLeftPick=null,this.matchedPairs=new Map,this.textAnswer="",this.recordedAudioUrl=null;const a=e.payload;if(e.type==="build_sentence"||e.type==="compose_sentence"){const d=a.target_tokens||[],n=a.distractors||[];this.tilesPool=wt([...d,...n])}else if(e.type==="dictation"){const d=a.tiles||[];this.tilesPool=s?[]:wt(d)}else if(e.type==="matching"){const d=a.pairs||[];this.matchRightPool=wt(d.map(n=>n.right))}if(e.type==="listen_pick"||e.type==="dictation"){const d=String(a.tts_text||e.prompt_ar||"");(d||e.audio_url)&&window.setTimeout(()=>{se.speakArabic(d,"m",e.audio_url)},220)}}renderPromptStimulus(e,s){const a=n=>I(P.prefs.lang,n),d=e.payload;if(e.type==="listen_pick"||e.type==="dictation"){const n=String(d.tts_text||e.prompt_ar||"");return`
+        <div class="listen-box">
+          <button type="button" class="btn gold" data-play-stimulus="${t(n)}">
+            ${re} <span>${t(a("ex_play_audio"))}</span>
+          </button>
+        </div>
+      `}if(e.type==="reading_comprehension"&&e.prompt_ar){const n=!s.finalCheckMode&&d.passage_ru?String(d.passage_ru):"";return`
+        <div class="reading-passage">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <span class="small muted" style="font-weight:700">${t(a("ex_reading_text"))}</span>
+            ${e.audio_url?`<button type="button" class="btn outline sm" data-play-stimulus="${t(e.prompt_ar)}">${re} <span>${t(a("ex_play_text"))}</span></button>`:""}
+          </div>
+          <div class="ar" style="font-size:24px">${t(ie(e.prompt_ar,s.harakatMode))}</div>
+          ${n?`<div class="small muted" style="margin-top:8px">${t(n)}</div>`:""}
+        </div>
+      `}if(e.prompt_ar){const n=!!e.audio_url||!e.prompt_ar.includes("___")&&!e.prompt_ar.includes("...");return`
+        <div class="stimulus-ar">
+          <span class="ar">${t(ie(e.prompt_ar,s.harakatMode))}</span>
+          ${n?`<button type="button" class="icon-btn" title="Озвучить" data-play-stimulus="${t(e.prompt_ar)}">
+                   ${re}
+                 </button>`:""}
+        </div>
+      `}return""}renderInteractiveArea(e,s){const a=e.payload,d=this.answered!==null;if(Array.isArray(a.options)){const n=a.options,r=Number(a.correct??0);return`
+        <div class="options-grid">
+          ${n.map((l,c)=>{let p="opt-btn";this.selectedOption===c&&(p+=" selected"),d&&!s.finalCheckMode&&(c===r?p+=" correct":c===this.selectedOption&&(p+=" wrong"));const m=De(l)?`<span class="ar" style="font-size:22px">${t(ie(l,s.harakatMode))}</span>`:t(l);return`<button type="button" class="${p}" data-opt="${c}" ${d?"disabled":""}>${m}</button>`}).join("")}
+        </div>
+      `}if(e.type==="build_sentence"||e.type==="compose_sentence")return`
+        <div class="sentence-builder ar" dir="rtl">
+          ${this.builtIndices.length?this.builtIndices.map((n,r)=>`<button type="button" class="word-tile active" data-unpick="${r}" ${d?"disabled":""}>${t(ie(this.tilesPool[n],s.harakatMode))}</button>`).join(""):`<span class="small muted" dir="ltr">${t(I(P.prefs.lang,"ex_tap_order"))}</span>`}
+        </div>
+        <div class="tiles-pool ar" dir="rtl">
+          ${this.tilesPool.map((n,r)=>{const l=this.builtIndices.includes(r);return`<button type="button" class="word-tile ${l?"used":""}" data-pick-tile="${r}" ${l||d?"disabled":""}>${t(ie(n,s.harakatMode))}</button>`}).join("")}
+        </div>
+      `;if(e.type==="matching"){const n=a.pairs||[],r=new Set(this.matchedPairs.values());return`
+        <div class="matching-grid">
+          <div class="match-col">
+            ${n.map((l,c)=>{const p=this.matchedPairs.has(c);return`
+                  <button type="button" class="match-item ${this.matchLeftPick===c?"active":""} ${p?"matched":""}" data-match-left="${c}" ${d?"disabled":""}>
+                    ${De(l.left)?`<span class="ar" style="font-size:21px">${t(l.left)}</span>`:t(l.left)}
+                    ${p?`<span class="match-tag">#${c+1}</span>`:""}
+                  </button>
+                `}).join("")}
+          </div>
+          <div class="match-col">
+            ${this.matchRightPool.map((l,c)=>{let p=null;for(const[m,o]of this.matchedPairs.entries())o===c&&(p=m+1);return`
+                  <button type="button" class="match-item ${r.has(c)?"matched":""}" data-match-right="${c}" ${d?"disabled":""}>
+                    ${p?`<span class="match-tag">#${p}</span>`:""}
+                    ${De(l)?`<span class="ar" style="font-size:21px">${t(l)}</span>`:t(l)}
+                  </button>
+                `}).join("")}
+          </div>
+        </div>
+      `}if(e.type==="dictation"||e.type==="translate_sentence"||e.type==="writing_prompt"){const n=!s.finalCheckMode&&Array.isArray(a.hint_words)?a.hint_words:[];return`
+        <div class="writing-area">
+          <textarea
+            id="ar-input"
+            class="ar ar-textarea"
+            dir="rtl"
+            rows="2"
+            placeholder="اُكْتُبْ هُنا..."
+            ${d?"disabled":""}
+          >${t(this.textAnswer)}</textarea>
+
+          ${e.type==="dictation"&&this.tilesPool.length?`<div class="small muted" style="margin-top:10px">Слоги для сборки слова:</div>
+                 <div class="row" style="margin-top:6px" dir="rtl">
+                   ${this.tilesPool.map(r=>`<button type="button" class="word-tile" data-insert-syllable="${t(r)}" ${d?"disabled":""}><span class="ar">${t(r)}</span></button>`).join("")}
+                 </div>`:""}
+
+          ${n.length?`<div class="small muted" style="margin-top:10px">Опорные слова (нажмите для вставки):</div>
+                 <div class="row" style="margin-top:6px" dir="rtl">
+                   ${n.map(r=>`<button type="button" class="word-tile" data-insert-word="${t(r.trim())}" ${d?"disabled":""}><span class="ar">${t(r.trim())}</span></button>`).join("")}
+                 </div>`:""}
+
+          <details id="ar-kbd-details" style="margin-top:10px" ${this.keyboardOpen?"open":""}>
+            <summary class="small muted" style="cursor:pointer;user-select:none">${t(I(P.prefs.lang,"ex_kbd"))}</summary>
+            <div class="ar-kbd" dir="rtl">
+              ${gi.map(r=>`<button type="button" class="kbd-key ar" data-kbd="${r}" ${d?"disabled":""}>${r}</button>`).join("")}
+              ${vi.map(r=>`<button type="button" class="kbd-key ar" title="${t(r.title)}" data-kbd="${r.char}" ${d?"disabled":""}>${r.label}</button>`).join("")}
+              <button type="button" class="kbd-key" data-kbd=" " ${d?"disabled":""}>${t(I(P.prefs.lang,"ex_space"))}</button>
+              <button type="button" class="kbd-key" data-kbd="BACK" ${d?"disabled":""}>⌫</button>
+              <button type="button" class="kbd-key" data-kbd="CLEAR" ${d?"disabled":""}>${t(I(P.prefs.lang,"ex_clear"))}</button>
+            </div>
+          </details>
+        </div>
+      `}if(e.type==="pronunciation_repeat"){const n=String(a.target_ru||"");return`
+        <div class="speak-box">
+          ${n?`<p class="muted small" style="margin:0 0 12px">Транскрипция: <b>${t(n)}</b></p>`:""}
+          <div class="row" style="justify-content:center">
+            <button type="button" class="btn outline" id="rec-toggle">🎙 Записать свой голос</button>
+          </div>
+          ${this.recordedAudioUrl?`<div style="margin-top:12px"><audio controls src="${t(this.recordedAudioUrl)}" style="width:100%;max-width:340px"></audio></div>`:'<p class="small muted" style="margin:10px 0 0">Послушайте образец, повторите вслух 2–3 раза и нажмите «Проверить».</p>'}
+        </div>
+      `}return""}renderFeedbackAndActions(e,s,a){const d=r=>I(P.prefs.lang,r),n=this.canSubmitCurrent(e);return this.answered===null?`
+        <div class="ex-footer">
+          <button type="button" class="btn" id="ex-submit" style="width:100%" ${n?"":"disabled"}>
+            ${t(s.finalCheckMode?d("ex_accept"):d("ex_check"))}
+          </button>
+        </div>
+      `:s.finalCheckMode?`
+        <div class="ex-footer">
+          <button type="button" class="btn" id="ex-next" style="width:100%">
+            ${t(this.index+1<a?d("ex_next_q"):d("ex_finish"))}
+          </button>
+        </div>
+      `:`
+      <div class="feedback-box ${this.answered?"ok":"bad"}">
+        <b>${t(this.answered?d("ex_ok"):d("ex_wrong"))}</b>
+        ${!this.answered&&this.lastExpected?`<div style="margin-top:4px">${t(d("ex_right_answer"))}: <b class="${De(this.lastExpected)?"ar":""}">${t(this.lastExpected)}</b></div>`:""}
+        ${e.explanation?`<div class="small" style="margin-top:6px;opacity:.92">${t(e.explanation)}</div>`:""}
+      </div>
+      <div class="ex-footer">
+        <button type="button" class="btn" id="ex-next" style="width:100%">
+          ${t(this.index+1<a?d("quiz_next"):d("ex_show_result"))}
+        </button>
+      </div>
+    `}canSubmitCurrent(e){const s=e.payload;if(Array.isArray(s.options))return this.selectedOption!==null;if(e.type==="build_sentence"||e.type==="compose_sentence")return this.builtIndices.length>0;if(e.type==="matching"){const a=s.pairs||[];return this.matchedPairs.size===a.length}return e.type==="dictation"||e.type==="translate_sentence"||e.type==="writing_prompt"?this.textAnswer.trim().length>0:e.type==="pronunciation_repeat"}evaluateCurrent(e){const s=e.payload;let a=!1,d="",n="";if(Array.isArray(s.options)){const r=s.options,l=Number(s.correct??0);d=this.selectedOption!==null?r[this.selectedOption]:"—",n=r[l]??"",a=this.selectedOption===l}else if(e.type==="build_sentence"||e.type==="compose_sentence"){const r=(s.target_tokens||[]).join(" ");d=this.builtIndices.map(l=>this.tilesPool[l]).join(" "),n=r,a=Ce(d)===Ce(r)}else if(e.type==="matching"){const r=s.pairs||[];a=r.every((l,c)=>{const p=this.matchedPairs.get(c);return p!==void 0&&this.matchRightPool[p]===l.right}),d=a?"Все пары верны":"Допущена ошибка в сопоставлении пар",n=r.map(l=>`${l.left} → ${l.right}`).join(" · ")}else if(e.type==="dictation"||e.type==="translate_sentence"){const r=s.accepted||[];d=this.textAnswer.trim(),n=r[0]||"";const l=Ce(d);a=r.some(c=>Ce(c)===l)}else if(e.type==="writing_prompt"){const r=Number(s.min_words||2),l=s.required_any||[];d=this.textAnswer.trim(),n=String(s.sample_answer||"");const c=Ce(d),p=c.split(" ").filter(Boolean).length,m=l.length===0||l.some(o=>c.includes(Ce(o)));a=p>=r&&m}else e.type==="pronunciation_repeat"&&(a=!0);this.answered=a,this.lastExpected=n,a?this.correctCount++:this.mistakes.push({prompt:e.prompt_ru,yours:d,expected:n,explanation:e.explanation})}bindEvents(e,s,a,d){e.querySelectorAll("[data-play-stimulus]").forEach(p=>{p.addEventListener("click",()=>{se.speakArabic(p.dataset.playStimulus||"","m",s.audio_url)})}),e.querySelectorAll("[data-opt]").forEach(p=>{p.addEventListener("click",()=>{this.selectedOption=Number(p.dataset.opt),d()})}),e.querySelectorAll("[data-pick-tile]").forEach(p=>{p.addEventListener("click",()=>{this.builtIndices.push(Number(p.dataset.pickTile)),d()})}),e.querySelectorAll("[data-unpick]").forEach(p=>{p.addEventListener("click",()=>{this.builtIndices.splice(Number(p.dataset.unpick),1),d()})}),e.querySelectorAll("[data-match-left]").forEach(p=>{p.addEventListener("click",()=>{const m=Number(p.dataset.matchLeft);this.matchedPairs.has(m)?this.matchedPairs.delete(m):this.matchLeftPick=m,d()})}),e.querySelectorAll("[data-match-right]").forEach(p=>{p.addEventListener("click",()=>{const m=Number(p.dataset.matchRight);if(this.matchLeftPick!==null){for(const[o,g]of this.matchedPairs.entries())g===m&&this.matchedPairs.delete(o);this.matchedPairs.set(this.matchLeftPick,m),this.matchLeftPick=null,d()}})});const n=e.querySelector("#ar-input"),r=e.querySelector("#ar-kbd-details");r&&r.addEventListener("toggle",()=>{this.keyboardOpen=r.open});const l=(p,m)=>{if(this.textAnswer=p,n){n.value=p;const g=m??p.length;n.focus();try{n.setSelectionRange(g,g)}catch{}}const o=e.querySelector("#ex-submit");o&&(o.disabled=!this.canSubmitCurrent(s))};n&&n.addEventListener("input",()=>{this.textAnswer=n.value;const p=e.querySelector("#ex-submit");p&&(p.disabled=!this.canSubmitCurrent(s))}),e.querySelectorAll("[data-insert-word]").forEach(p=>{p.addEventListener("mousedown",m=>m.preventDefault()),p.addEventListener("click",()=>{const m=(p.dataset.insertWord||"").trim();if(!m)return;const o=n?n.value:this.textAnswer,g=n?n.selectionStart??o.length:o.length,u=n?n.selectionEnd??o.length:o.length,h=o.slice(0,g),b=o.slice(u),_=h.length>0&&!/\s$/.test(h),f=b.length===0||!/^\s/.test(b),E=`${_?" ":""}${m}${f?" ":""}`,S=h+E+b;l(S,h.length+E.length)})}),e.querySelectorAll("[data-insert-syllable]").forEach(p=>{p.addEventListener("mousedown",m=>m.preventDefault()),p.addEventListener("click",()=>{const m=p.dataset.insertSyllable||"";if(!m)return;const o=n?n.value:this.textAnswer,g=n?n.selectionStart??o.length:o.length,u=n?n.selectionEnd??o.length:o.length,h=o.slice(0,g),b=o.slice(u),_=h+m+b;l(_,h.length+m.length)})}),e.querySelectorAll("[data-kbd]").forEach(p=>{p.addEventListener("mousedown",m=>m.preventDefault()),p.addEventListener("click",()=>{const m=p.dataset.kbd||"",o=n?n.value:this.textAnswer,g=n?n.selectionStart??o.length:o.length,u=n?n.selectionEnd??o.length:o.length;if(m==="CLEAR"){l("",0);return}if(m==="BACK"){if(g!==u){const f=o.slice(0,g)+o.slice(u);l(f,g)}else if(g>0){const f=Array.from(o.slice(0,g));f.pop();const E=f.join("");l(E+o.slice(u),E.length)}return}const h=o.slice(0,g),b=o.slice(u),_=h+m+b;l(_,h.length+m.length)})});const c=e.querySelector("#rec-toggle");c&&c.addEventListener("click",async()=>{if(this.mediaRecorder){this.mediaRecorder.stop(),this.mediaRecorder=null;return}try{const p=await navigator.mediaDevices.getUserMedia({audio:!0}),m=new MediaRecorder(p),o=[];m.ondataavailable=g=>o.push(g.data),m.onstop=()=>{p.getTracks().forEach(u=>u.stop());const g=new Blob(o,{type:m.mimeType||"audio/webm"});this.recordedAudioUrl=URL.createObjectURL(g),d()},this.mediaRecorder=m,m.start(),c.textContent="■ Остановить запись"}catch{c.textContent="Микрофон недоступен в браузере"}}),e.querySelector("#ex-submit")?.addEventListener("click",()=>{this.evaluateCurrent(s),a.finalCheckMode&&(this.index++,this.index<a.exercises.length&&this.prepareQuestion(a.exercises[this.index],!0)),d()}),e.querySelector("#ex-next")?.addEventListener("click",()=>{this.index++,this.index<a.exercises.length&&this.prepareQuestion(a.exercises[this.index],a.finalCheckMode),d(),window.requestAnimationFrame(()=>{e.scrollIntoView({behavior:"smooth",block:"nearest"})})})}renderSummary(e,s,a,d){const n=s>0?Math.round(this.correctCount/s*100):100,r=n>=90;a.onComplete&&a.onComplete(n,this.mistakes);const l=P.prefs.lang,c=p=>I(l,p);e.innerHTML=`
+      <div class="card" style="text-align:center;padding:28px 20px">
+        <span class="badge ${r?"ok":"warn"}">
+          ${t(a.finalCheckMode?c(r?"ex_golden_badge":"ex_check_done_badge"):c("ex_practice_done_badge"))}
+        </span>
+        <div style="font-size:48px;font-weight:800;color:var(--brand);margin:8px 0">${n}%</div>
+        <p class="muted" style="margin:0 0 16px">
+          ${t(c("ex_correct_of").replace("{ok}",String(this.correctCount)).replace("{tot}",String(s)))}
+          ${a.finalCheckMode&&!r?` ${t(c("ex_golden_hint"))}`:""}
+        </p>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="btn" id="ex-restart">${t(c("srs_train_again"))}</button>
+        </div>
+      </div>
+
+      ${this.mistakes.length?`
+        <h3 style="margin:22px 0 10px">${t(c("ex_mistakes_title").replace("{n}",String(this.mistakes.length)))}</h3>
+        <div class="list-stack">
+          ${this.mistakes.map(p=>`
+            <div class="card">
+              <div style="font-weight:700;margin-bottom:6px">${t(p.prompt)}</div>
+              <div class="small muted">${t(c("ex_your_answer"))}: <span style="color:var(--danger)">${t(p.yours)}</span></div>
+              <div class="small">${t(c("ex_correct_answer"))}: <b class="${De(p.expected)?"ar":""}">${t(p.expected)}</b></div>
+              ${p.explanation?`<div class="small muted" style="margin-top:6px">${t(p.explanation)}</div>`:""}
+            </div>
+          `).join("")}
+        </div>
+      `:""}
+    `,e.querySelector("#ex-restart")?.addEventListener("click",d)}}const ls='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5"/></svg>',rs='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>',os='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',ds='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v6c0 4.6-3 7.9-7 9-4-1.1-7-4.4-7-9V6z"/></svg>',cs='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',fi='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13"/><path d="M18.5 5.5a9.2 9.2 0 0 1 0 13"/></svg>',Ds='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>',Bs='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>',yi='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></svg>',_i='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>',$i='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h7"/><path d="M8 12h7"/><path d="M8 16h4"/></svg>',wi='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',xi='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',pe='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',Tt='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';function us(i){const e=P.prefs.lang;return i==="placement"?I(e,"ex_scope_placement"):i==="chapter"?I(e,"ex_scope_chapter"):i==="module"?I(e,"ex_scope_module"):i==="level"?I(e,"ex_scope_level"):I(e,"ex_scope_custom")}async function ps(i){const e=P.prefs.lang,s=`exams_snap:${i||"anon"}:${e}`;if(!oe())return await _e(s)??{exams:[],attempts:[],levels:[]};try{const[a,d,n,r,l]=await Promise.all([$.from("exams").select("*").order("created_at",{ascending:!0}),$.from("levels").select("*").order("number"),$.from("modules").select("id, level_id, status"),$.from("chapters").select("id, module_id, status"),i?$.from("exam_attempts").select("*").eq("student_id",i).order("finished_at",{ascending:!1}):Promise.resolve({data:[]})]);if(a.error)throw a.error;const c=(d.data??[]).filter(f=>f.status==="published"),p=new Set(c.map(f=>f.id)),m=new Set((n.data??[]).filter(f=>f.status==="published"&&p.has(f.level_id)).map(f=>f.id)),o=new Set((r.data??[]).filter(f=>f.status==="published"&&m.has(f.module_id)).map(f=>f.id)),g=(a.data??[]).filter(f=>f.status==="published"&&(f.level_id===null||p.has(f.level_id))&&(f.module_id===null||m.has(f.module_id))&&(f.chapter_id===null||o.has(f.chapter_id))),u=P.prefs.lang;let h=g,b=c;if(u!=="ru"&&(g.length>0||c.length>0)){const f=[...g.map(S=>S.id),...c.map(S=>String(S.id))],{data:E}=await $.from("translations").select("entity_type, entity_id, field, text").eq("lang",u).eq("status","published").in("entity_type",["exam","level"]).in("entity_id",f);if(E?.length){const S=new Map;for(const q of E)q.text&&S.set(`${q.entity_type}:${q.entity_id}:${q.field}`,q.text);h=g.map(q=>({...q,title:S.get(`exam:${q.id}:title`)??q.title})),b=c.map(q=>({...q,title:S.get(`level:${q.id}:title`)??q.title}))}}const _={exams:h,attempts:l.data??[],levels:b};return Je(s,_),_}catch(a){const d=await _e(s);if(d)return d;if(!oe())return{exams:[],attempts:[],levels:[]};throw a}}async function ki(i){const{data:e,error:s}=await $.rpc("get_exam_questions",{p_exam_id:i});if(s)throw s;const a=e??[],d=P.prefs.lang;if(d==="ru"||!a.length)return a;const{data:n}=await $.from("translations").select("entity_id, field, text").eq("entity_type","exercise").eq("lang",d).eq("status","published").in("entity_id",a.map(l=>String(l.id)));if(!n?.length)return a;const r=new Map;for(const l of n)l.text&&r.set(`${l.entity_id}:${l.field}`,l.text);return a.map(l=>({...l,prompt_ru:r.get(`${l.id}:prompt_ru`)??r.get(`${l.id}:text`)??l.prompt_ru,explanation:r.get(`${l.id}:explanation`)??l.explanation,payload:ws(l.payload,r.get(`${l.id}:payload_json`))}))}async function ms(i){const{data:e,error:s}=await $.rpc("submit_exam_attempt",{p_exam_id:i.examId,p_score_pct:i.scorePct,p_answers:i.mistakes,p_breakdown:i.breakdown,p_recommended_level_num:i.recommendedLevelNumber??null});if(s)throw s;return e}async function Si(i){const{error:e}=await $.rpc("apply_placement_level",{p_level_number:i});if(e)throw e}async function Li(i){const{data:e,error:s}=await $.from("exams").insert({scope:i.scope,title:i.title,level_id:i.level_id,module_id:i.module_id,chapter_id:i.chapter_id,group_id:i.group_id??null,student_ids:i.student_ids&&i.student_ids.length>0?i.student_ids:null,config:{question_count:i.question_count},time_limit_min:i.time_limit_min,pass_pct:i.pass_pct,status:i.status,created_by:i.created_by,show_results:!0}).select("id").single();if(s)throw s;return e?.id??null}async function Ei(i){const{error:e}=await $.from("exams").delete().eq("id",i);if(e)throw e}async function qi(i,e,s){const{data:a,error:d}=await $.rpc("count_exam_pool_questions",{p_level_id:i,p_module_id:e,p_chapter_id:s});if(d)throw d;return Number(a??0)}function Ii(i,e,s=!0){const a={t0:{label:"Уровень 0 · Письменность и чтение огласовок",correct:0,total:0},t1:{label:"Уровень 1 · Приветствие, именное предложение и род",correct:0,total:0},t2:{label:"Уровень 2 · Глагол настоящего времени, предлоги и идафа",correct:0,total:0},t35:{label:"Уровни 3–5 · Прошедшее время, частицы إِنَّ / كَانَ и чтение текста",correct:0,total:0}};let d=0,n=0,r=0,l=0,c=0,p=0,m=0,o=0;for(const _ of i){const f=Number(_.payload?.placement_tier??0),E=!e.has(_.prompt_ru);f===0?(n++,E&&d++,a.t0.total++,E&&a.t0.correct++):f===1?(l++,E&&r++,a.t1.total++,E&&a.t1.correct++):f===2?(p++,E&&c++,a.t2.total++,E&&a.t2.correct++):(o++,E&&m++,a.t35.total++,E&&a.t35.correct++)}let g=s?0:1,u=s?"Рекомендуем начать с Уровня 0 (Арабская письменность), чтобы уверенно освоить соединение букв, огласовки, шадду и беглое чтение.":"Рекомендуем начать с Уровня 1 (Начальный I), чтобы последовательно освоить приветствия, именное предложение, базовые диалоги и словарь.";(!s||n===0||d>=Math.ceil(n*.75))&&(s&&n>0&&(g=1,u="Вы уверенно читаете по-арабски и знаете правила письма! Вам не нужно проходить Уровень 0 — рекомендуем начать сразу с Уровня 1 (Начальный I)."),l>0&&r>=Math.ceil(l*.75)&&(g=2,u="Вы отлично владеете базой Уровня 1 (именное предложение, род и базовые диалоги). Рекомендуем начать с Уровня 2 (Начальный II).",p>0&&c>=Math.ceil(p*.66)&&(g=3,u="Вы уверенно строите глагольные конструкции, предложные обороты и идафу! Рекомендуемый старт — Уровень 3 (Базовый I).",o>0&&m>=3&&(g=m===o?5:4,u=g===5?"Высокий результат! Вы знаете управление частиц إِنَّ и كَانَ и свободно понимаете связный классический текст. Рекомендуемый старт — Уровень 5 (Средний I).":"Отличное знание базовой грамматики и падежного управления! Рекомендуемый старт — Уровень 4 (Базовый II)."))));const b=s&&n>0?[a.t0,a.t1,a.t2,a.t35]:[a.t1,a.t2,a.t35];return{recommendedLevelNumber:g,tierScores:b,summaryText:u}}class Ai{activeExam=null;activeQuestions=[];timerHandle=null;remainingSec=0;flash=null;scopeFilter="all";async mount(e,s){this.stopTimer();const a=d=>I(P.prefs.lang,d);e.innerHTML=`<div class="card"><p class="muted" style="margin:0">${t(a("ex_loading"))}</p></div>`;try{let{exams:d,attempts:n,levels:r}=await ps(s.studentId);const l=s.profile?.role==="admin"||s.profile?.role==="teacher";let c=[];if(l&&s.studentId)try{c=(await Ps(s.studentId,s.profile?.role==="admin")).filter(h=>!h.archived_at)}catch{c=[]}const p=async()=>{await s.onProfileUpdated();const u=await ps(s.studentId);d=u.exams,n=u.attempts,r=u.levels,g()},m=async u=>{const h=s.progression?.isExamUnlocked(u)??{unlocked:!0,reason:null};if(!h.unlocked){this.flash=h.reason||a("ex_card_locked_btn"),g();return}s.onClearFocusExam?.(),e.innerHTML=`<div class="card"><p class="muted" style="margin:0">${t(a("ex_preparing"))}</p></div>`;try{const b=await ki(u.id);if(!b.length){this.flash=a("ex_no_questions"),g();return}this.activeExam=u,this.activeQuestions=b,this.remainingSec=u.time_limit_min*60,o()}catch(b){this.flash=`${a("ex_start_err")}: ${b.message}`,g()}},o=()=>{const u=this.activeExam;if(!u)return;this.stopTimer();const h=q=>{const x=Math.floor(Math.max(0,q)/60),N=Math.max(0,q)%60;return`${String(x).padStart(2,"0")}:${String(N).padStart(2,"0")}`},b=r.some(q=>q.number===0),_=b?u.title:u.title.replace(/Уровни\s*0[–-]5/gi,"Уровни 1–5");e.innerHTML=`
+          <div class="lesson-topbar">
+            <button type="button" class="btn outline sm" id="exam-abort">${t(a("ex_abort"))}</button>
+            <div class="row" style="gap:10px">
+              <span class="badge">${t(us(u.scope))}</span>
+              ${u.scope!=="placement"?`<span class="badge warn">${t(a("ex_pass_pct"))}: ${u.pass_pct}%</span>`:`<span class="badge ok">${t(a("ex_placement_badge"))} (${b?"0":"1"}–5)</span>`}
+              <span class="badge ok" id="exam-timer-badge" style="font-size:14px">⏱ ${h(this.remainingSec)}</span>
+            </div>
+          </div>
+
+          <section class="card" style="margin-bottom:16px">
+            <h2 style="margin:0 0 4px">${t(_)}</h2>
+            <p class="small muted" style="margin:0">
+              ${t(a("ex_active_hint").replace("{n}",String(this.activeQuestions.length)))}
+            </p>
+          </section>
+
+          <div id="exam-runner-slot"></div>
+        `,e.querySelector("#exam-abort")?.addEventListener("click",()=>{this.stopTimer(),se.stop(),this.activeExam=null,g()});let f=!1;const E=async(q,x)=>{if(f)return;f=!0,this.stopTimer();const N=e.querySelector("#exam-runner-slot");if(!N)return;if(u.scope==="placement"){try{localStorage.setItem("ar_placement_done","1")}catch{}const V=new Set(x.map(k=>k.prompt)),z=r.some(k=>k.number===0),H=Ii(this.activeQuestions,V,z),y=r.find(k=>k.number===H.recommendedLevelNumber);if(s.studentId)try{await ms({examId:u.id,scorePct:q,mistakes:x.map(k=>({prompt:k.prompt,yours:k.yours,expected:k.expected})),breakdown:{tiers:H.tierScores},recommendedLevelNumber:H.recommendedLevelNumber}),await s.onProfileUpdated()}catch{}const w=document.createElement("div");w.className="card",w.style.marginBottom="16px",w.style.borderColor="var(--brand)",w.innerHTML=`
+              <span class="badge ok">${t(a("ex_diag_result"))}</span>
+              <h2 style="margin:8px 0 6px">
+                ${t(a("ex_diag_rec_start"))}: ${t(y?y.title:`L${H.recommendedLevelNumber}`)}
+              </h2>
+              <p class="muted" style="margin:0 0 14px">${t(H.summaryText)}</p>
+
+              <div class="list-stack" style="margin-bottom:16px">
+                ${H.tierScores.map(k=>{const j=k.total>0?Math.round(k.correct/k.total*100):0;return`
+                      <div>
+                        <div class="row" style="justify-content:space-between;font-size:14px">
+                          <span>${t(k.label)}</span>
+                          <b>${k.correct} ${t(a("ex_diag_of"))} ${k.total} (${j}%)</b>
+                        </div>
+                        <div class="progress-track"><i style="width:${j}%"></i></div>
+                      </div>
+                    `}).join("")}
+              </div>
+
+              <div class="row">
+                ${s.studentId?`<button type="button" class="btn gold" id="exam-apply-level">
+                         ${t(a("ex_diag_apply").replace("{lv}",y?y.title:`L${H.recommendedLevelNumber}`))}
+                       </button>`:`<button type="button" class="btn gold" id="exam-guest-apply-level">
+                         ${t(a("ex_diag_guest_apply").replace("{lv}",y?y.title:`L${H.recommendedLevelNumber}`))}
+                       </button>
+                       <button type="button" class="btn outline" id="exam-signin-apply">
+                         ${t(a("ex_diag_signin"))}
+                       </button>`}
+                <button type="button" class="btn outline" id="exam-back-hub">${t(a("ex_back_hub"))}</button>
+              </div>
+            `,N.prepend(w),w.querySelector("#exam-apply-level")?.addEventListener("click",async()=>{ss(H.recommendedLevelNumber),await Si(H.recommendedLevelNumber),this.activeExam=null;const k=y?y.title:`L${H.recommendedLevelNumber}`;if(await s.onProfileUpdated(),s.onPlacementApplied){s.onPlacementApplied(y?.id??null,k);return}this.flash=`${a("ex_diag_applied")}: ${k}!`,await p()}),w.querySelector("#exam-guest-apply-level")?.addEventListener("click",async()=>{ss(H.recommendedLevelNumber),this.activeExam=null;const k=y?y.title:`L${H.recommendedLevelNumber}`;if(s.onPlacementApplied){s.onPlacementApplied(y?.id??null,k);return}this.flash=`${a("ex_diag_guest_applied")}: ${k}!`,await p()}),w.querySelector("#exam-signin-apply")?.addEventListener("click",()=>{this.activeExam=null,s.onRequireSignIn()}),w.querySelector("#exam-back-hub")?.addEventListener("click",()=>{this.activeExam=null,p()});return}const A=q>=u.pass_pct;A&&Ma(u.id);let R=null;if(s.studentId)try{R=await ms({examId:u.id,scorePct:q,mistakes:x.map(V=>({prompt:V.prompt,yours:V.yours,expected:V.expected})),breakdown:{total:this.activeQuestions.length,mistakes:x.length}})}catch{}A&&await s.onProfileUpdated();const D=document.createElement("div");D.className="card",D.style.marginBottom="16px",D.style.borderColor=A?"var(--ok)":"var(--danger)",D.innerHTML=`
+            <div class="row" style="justify-content:space-between">
+              <span class="badge ${A?"ok":"danger-badge"}">
+                ${t(a(A?"ex_passed_banner":"ex_failed_banner").replace("{pct}",String(u.pass_pct)))}
+              </span>
+              ${R?`<span class="small muted">${t(a("ex_attempt_saved").replace("{n}",String(R.attempt_no)))}</span>`:""}
+            </div>
+            <p class="small muted" style="margin:8px 0 12px">
+              ${t(a(A?"ex_passed_desc":"ex_failed_desc"))}
+            </p>
+            <button type="button" class="btn outline sm" id="exam-return-list">${t(a("ex_return_list"))}</button>
+          `,N.prepend(D),D.querySelector("#exam-return-list")?.addEventListener("click",()=>{this.activeExam=null,p()})};this.timerHandle=window.setInterval(()=>{this.remainingSec--;const q=e.querySelector("#exam-timer-badge");q&&(q.textContent=`⏱ ${h(this.remainingSec)}`,this.remainingSec<=60&&(q.classList.remove("ok"),q.classList.add("danger-badge"))),this.remainingSec<=0&&(this.stopTimer(),E(0,[{prompt:"Время экзамена истекло",yours:"Таймер дошёл до 00:00",expected:"Завершить ответы до окончания отведённого времени",explanation:null}]))},1e3);const S=e.querySelector("#exam-runner-slot");S&&new Ke().mount(S,{exercises:this.activeQuestions,harakatMode:s.harakatMode,finalCheckMode:!0,onComplete:E})},g=()=>{const u=r.some(L=>L.number===0),h=r[0]?.number??(u?0:1),b=d.filter(L=>L.scope!=="placement"),_=this.scopeFilter==="all"?b:b.filter(L=>L.scope===this.scopeFilter),f=s.profile?.role==="admin"||s.profile?.role==="teacher",E=[...r].sort((L,W)=>L.number-W.number),S=new Map(E.map(L=>[L.id,L.number])),q=[...s.overview?.modules??[]].filter(L=>L.status==="published").sort((L,W)=>{const U=S.get(L.level_id)??99,B=S.get(W.level_id)??99;return U!==B?U-B:(L.sort??L.number)-(W.sort??W.number)}),x=new Map(q.map(L=>[L.id,L])),N=[...s.overview?.chapters??[]].filter(L=>L.status==="published").sort((L,W)=>{const U=x.get(L.module_id),B=x.get(W.module_id),X=U?S.get(U.level_id)??99:99,ee=B?S.get(B.level_id)??99:99;if(X!==ee)return X-ee;const ae=U?U.sort??U.number:99,O=B?B.sort??B.number:99;return ae!==O?ae-O:(L.sort??L.number)-(W.sort??W.number)}),A=L=>['<option value="">Все модули</option>',...(L?q.filter(U=>U.level_id===L):q).map(U=>{const B=S.get(U.level_id),X=!L&&B!==void 0?`L${B} · `:"";return`<option value="${U.id}">${t(X+U.title)}</option>`})].join(""),R=(L,W)=>['<option value="">Все главы выбранного уровня/модуля</option>',...N.filter(B=>{const X=x.get(B.module_id);return!(W&&B.module_id!==W||L&&X?.level_id!==L)}).map(B=>{const X=x.get(B.module_id),ee=X?S.get(X.level_id):void 0,ae=!L&&ee!==void 0?`L${ee} · `:"";return`<option value="${B.id}">${t(ae+B.title)}</option>`})].join(""),D=s.focusExamId?b.find(L=>L.id===s.focusExamId):void 0,V=D?s.progression?.isExamUnlocked(D)??{unlocked:!0,reason:null}:null;e.innerHTML=`
+          ${this.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${t(this.flash)}</b></div>`:""}
+
+          ${D&&V?.unlocked?`
+            <div class="card" style="margin-bottom:16px;border-color:var(--gold);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <span class="badge ok">${t(a("ex_ready_badge"))}</span>
+                <h3 style="margin:6px 0 2px">${t(D.title)}</h3>
+                <div class="small muted">${t(a("ex_ready_desc").replace("{min}",String(D.time_limit_min)).replace("{pct}",String(D.pass_pct)))}</div>
+              </div>
+              <button type="button" class="btn gold sm" data-start-exam="${t(D.id)}">${t(a("ex_start_now"))}</button>
+            </div>
+          `:""}
+
+          <!-- Фильтры экзаменов + конструктор для преподавателя/админа (Часть 8 ТЗ) -->
+          <div class="row" style="justify-content:space-between;margin-bottom:14px">
+            <div class="row" style="gap:6px">
+              <button type="button" class="seg-btn ${this.scopeFilter==="all"?"active":""}" data-ex-filter="all">
+                ${t(a("ex_filter_all"))} (${b.length})
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="chapter"?"active":""}" data-ex-filter="chapter">
+                ${t(a("ex_filter_chapter"))}
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="module"?"active":""}" data-ex-filter="module">
+                ${t(a("ex_filter_module"))}
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="level"?"active":""}" data-ex-filter="level">
+                ${t(a("ex_filter_level"))}
+              </button>
+              <button type="button" class="seg-btn ${this.scopeFilter==="group_custom"?"active":""}" data-ex-filter="group_custom">
+                ${t(a("ex_filter_custom"))}
+              </button>
+            </div>
+          </div>
+
+          ${f?`
+            <details class="card" style="margin-bottom:16px">
+              <summary style="cursor:pointer;font-weight:800;color:var(--brand)">
+                + Создать новый экзамен (для главы, модуля, уровня или авторский срез преподавателя)
+              </summary>
+              <form id="form-create-exam" class="admin-form-box">
+                <div class="grid" style="margin-top:0">
+                  <div class="field">
+                    <label class="small">Вид экзамена</label>
+                    <select name="scope" class="admin-select">
+                      <option value="group_custom" selected>Авторский экзамен преподавателя</option>
+                      <option value="chapter">Экзамен после главы</option>
+                      <option value="module">Экзамен после модуля</option>
+                      <option value="level">Итоговый экзамен уровня</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="small">Привязка к уровню</label>
+                    <select name="level_id" id="ex-create-level" class="admin-select">
+                      <option value="">Любой уровень</option>
+                      ${E.map(L=>`<option value="${L.id}">${t(L.title)}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+                <div class="grid" style="margin-top:0">
+                  <div class="field">
+                    <label class="small">Привязка к модулю (необязательно)</label>
+                    <select name="module_id" id="ex-create-module" class="admin-select">
+                      ${A(null)}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="small">Привязка к главе (необязательно)</label>
+                    <select name="chapter_id" id="ex-create-chapter" class="admin-select">
+                      ${R(null,null)}
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="small">Название экзамена *</label>
+                  <input name="title" required placeholder="Например: Контрольный срез по Модулю 1.1" />
+                </div>
+                <div class="grid" style="margin-top:0">
+                  <div class="field">
+                    <label class="small">Кол-во случайных вопросов (до 100)</label>
+                    <input name="question_count" id="ex-create-qcount" type="number" min="3" max="100" value="10" required />
+                    <div id="ex-pool-hint" class="small muted" style="margin-top:4px">Подсчёт доступных вопросов…</div>
+                  </div>
+                  <div class="field">
+                    <label class="small">Лимит времени (мин.)</label>
+                    <input name="time_limit_min" type="number" min="5" max="120" value="15" required />
+                  </div>
+                  <div class="field">
+                    <label class="small">Проходной балл (%)</label>
+                    <input name="pass_pct" type="number" min="50" max="100" value="80" required />
+                  </div>
+                </div>
+                ${c.length>0?`
+                  <div class="field">
+                    <label class="small">Кому назначить экзамен</label>
+                    <select name="group_id" id="ex-create-group" class="admin-select">
+                      <option value="">Всем ученикам (общий экзамен)</option>
+                      ${c.map(L=>`<option value="${L.id}">${t(L.name)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div id="ex-create-students-wrap" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg)">
+                    <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                      <span class="small" id="ex-students-summary" style="font-weight:700">Вся группа (или отметьте конкретных учеников)</span>
+                      <div class="row" style="gap:6px">
+                        <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" id="ex-students-clear">Вся группа</button>
+                        <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" id="ex-students-all">Отметить всех</button>
+                      </div>
+                    </div>
+                    <div id="ex-create-students-list" style="display:grid;gap:6px;max-height:200px;overflow-y:auto"></div>
+                    <label class="row small" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);cursor:pointer;gap:8px">
+                      <input type="checkbox" name="notify_students" checked />
+                      <span>Отправить уведомление в колокольчик выбранным ученикам / группе</span>
+                    </label>
+                  </div>
+                `:""}
+                <button type="submit" class="btn sm">Опубликовать экзамен</button>
+              </form>
+            </details>
+          `:""}
+
+          <!-- Список экзаменов -->
+          <div class="grid" style="margin-top:0">
+            ${_.map(L=>{const W=n.filter(ae=>ae.exam_id===L.id),U=W.reduce((ae,O)=>Math.max(ae,O.score_pct??0),0),B=W.some(ae=>ae.passed)||!!s.progression?.passedExamIds.has(L.id),X=L.config?.question_count??10,ee=s.progression?.isExamUnlocked(L)??{unlocked:!0,reason:null};return`
+                  <article class="card ${ee.unlocked?"":"is-locked"}" style="display:flex;flex-direction:column;justify-content:space-between">
+                    <div>
+                      <div class="row" style="justify-content:space-between">
+                        <span class="badge">${t(us(L.scope))}</span>
+                        <div class="row" style="gap:6px">
+                          ${ee.unlocked?B?`<span class="badge ok">${t(a("ex_passed_badge"))}${U>0?` · ${U}%`:""}</span>`:W.length>0?`<span class="badge warn">${t(a("ex_best_badge"))}: ${U}%</span>`:"":`<span class="badge lock-badge">${pe} <span>${t(a("home_in_order"))}</span></span>`}
+                          ${f&&L.scope==="group_custom"?`<button type="button" class="btn outline sm" style="padding:2px 8px" title="Удалить авторский экзамен" data-del-exam="${t(L.id)}" data-del-exam-title="${t(L.title)}">🗑</button>`:""}
+                        </div>
+                      </div>
+                      <h3 style="margin:10px 0 6px">${t(L.title)}</h3>
+                      ${f&&L.group_id?`<div class="small muted" style="margin:0 0 6px">👥 ${t(c.find(ae=>ae.id===L.group_id)?.name||"Учебная группа")}${L.student_ids&&L.student_ids.length>0?` · лично для ${L.student_ids.length} уч.`:" · вся группа"}</div>`:""}
+                      <p class="small muted" style="margin:0 0 12px">
+                        ${t(a("ex_card_meta").replace("{q}",String(X)).replace("{m}",String(L.time_limit_min)).replace("{p}",String(L.pass_pct)))}
+                      </p>
+                      ${!ee.unlocked&&ee.reason?`<div class="gate-lock-note" style="margin:0 0 12px">${pe} <span>${t(ee.reason)}</span></div>`:""}
+                    </div>
+                    <button
+                      type="button"
+                      class="btn ${ee.unlocked?B?"outline":"":"outline"} sm"
+                      data-start-exam="${t(L.id)}"
+                      ${ee.unlocked?"":"disabled"}
+                    >
+                      ${t(ee.unlocked?W.length>0||B?a("ex_card_retake_btn"):a("ex_card_start_btn"):a("ex_card_locked_btn"))}
+                    </button>
+                  </article>
+                `}).join("")}
+          </div>
+
+          <!-- История попыток экзаменов ученика -->
+          <section class="card" style="margin-top:22px">
+            <h3 style="margin:0 0 10px">${t(a("ex_history_title"))} (${n.length})</h3>
+            ${s.studentId?n.length===0?`<p class="small muted" style="margin:0">${t(a("ex_history_empty"))}</p>`:`
+              <div class="table-wrap">
+                <table class="gram-table">
+                  <thead>
+                    <tr>
+                      <th>${t(a("ex_col_exam"))}</th>
+                      <th>${t(a("ex_col_try"))}</th>
+                      <th>${t(a("ex_col_res"))}</th>
+                      <th>${t(a("ex_col_status"))}</th>
+                      <th>${t(a("ex_col_date"))}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${n.map(L=>{const W=d.find(X=>X.id===L.exam_id),U=L.recommended_level_id?r.find(X=>X.id===L.recommended_level_id):void 0,B=L.finished_at?new Date(L.finished_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";return`
+                          <tr>
+                            <td><b>${t(W?.title||a("ex_default_name"))}</b></td>
+                            <td>#${L.attempt_no}</td>
+                            <td><b>${L.score_pct??0}%</b></td>
+                            <td>
+                              ${W?.scope==="placement"?`<span class="badge ok">${t(a("ex_rec_badge"))}: ${t(U?.code||`L${h}`)}</span>`:L.passed?`<span class="badge ok">${t(a("ex_status_passed"))}</span>`:`<span class="badge danger-badge">${t(a("ex_status_failed"))}</span>`}
+                            </td>
+                            <td class="small muted">${t(B)}</td>
+                          </tr>
+                        `}).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `:`<p class="small muted" style="margin:0">${t(a("auth_desc_signin"))}</p>`}
+          </section>
+        `,e.querySelectorAll("[data-ex-filter]").forEach(L=>{L.addEventListener("click",()=>{this.scopeFilter=L.dataset.exFilter||"all",g()})}),e.querySelectorAll("[data-start-exam]").forEach(L=>{L.addEventListener("click",()=>{const W=d.find(U=>U.id===L.dataset.startExam);W&&m(W)})});const z=e.querySelector("#ex-create-level"),H=e.querySelector("#ex-create-module"),y=e.querySelector("#ex-create-chapter"),w=e.querySelector("#ex-create-qcount"),k=e.querySelector("#ex-pool-hint"),j=async()=>{if(!k||!w)return;const L=Number(z?.value||0)||null,W=Number(H?.value||0)||null,U=Number(y?.value||0)||null;k.textContent="Подсчёт доступных вопросов…";try{const B=await qi(L,W,U),X=Math.max(3,Math.min(100,B));w.max=String(X),B>0&&Number(w.value)>X&&(w.value=String(X)),B===0?k.innerHTML='<span style="color:var(--danger)">В выбранной области пока нет опубликованных вопросов.</span>':B>=100?k.innerHTML=`Доступно вопросов: <b style="color:var(--ok)">${B}</b> (можно задать до 100)`:k.innerHTML=`Доступно вопросов: <b style="color:var(--brand)">${B}</b> (максимум здесь: ${B})`}catch{k.textContent="Можно задать от 3 до 100 вопросов."}};f&&j(),z?.addEventListener("change",()=>{const L=Number(z.value)||null;H&&(H.innerHTML=A(L)),y&&(y.innerHTML=R(L,null)),j()}),H?.addEventListener("change",()=>{const L=Number(z?.value||0)||null,W=Number(H.value)||null;y&&(y.innerHTML=R(L,W)),j()}),y?.addEventListener("change",()=>{j()});const Y=e.querySelector("#ex-create-group"),le=e.querySelector("#ex-create-students-wrap"),J=e.querySelector("#ex-create-students-list"),T=e.querySelector("#ex-students-summary"),C=new Set,G=()=>{T&&(C.size===0?(T.textContent="Вся группа (или отметьте конкретных 1, 2, 3… учеников)",T.style.color="var(--ink)"):(T.textContent=`✓ Назначено лично выбранным ученикам: ${C.size} чел.`,T.style.color="var(--brand)"))};Y?.addEventListener("change",async()=>{const L=Y.value;if(C.clear(),G(),!L){le&&(le.style.display="none"),J&&(J.innerHTML="");return}le&&(le.style.display=""),J&&(J.innerHTML='<span class="small muted">Загрузка списка учеников…</span>');try{const W=await Et(L);if(!J)return;if(!W.length){J.innerHTML='<span class="small muted">В этой группе пока нет учеников.</span>';return}J.innerHTML=W.map(U=>`
+                  <label class="row small" style="gap:8px;cursor:pointer">
+                    <input type="checkbox" class="ex-student-cb" value="${t(U.student_id)}" style="width:16px;height:16px;accent-color:var(--brand)" />
+                    <span><b>${t(U.full_name||"Ученик")}</b> <span class="muted">(${t(U.level_title||"L0")})</span></span>
+                  </label>
+                `).join(""),J.querySelectorAll(".ex-student-cb").forEach(U=>{U.addEventListener("change",()=>{U.checked?C.add(U.value):C.delete(U.value),G()})})}catch(W){J&&(J.innerHTML=`<span class="small" style="color:var(--danger)">Не удалось загрузить учеников: ${t(W.message)}</span>`)}}),e.querySelector("#ex-students-clear")?.addEventListener("click",()=>{C.clear(),J?.querySelectorAll(".ex-student-cb").forEach(L=>{L.checked=!1}),G()}),e.querySelector("#ex-students-all")?.addEventListener("click",()=>{J?.querySelectorAll(".ex-student-cb").forEach(L=>{L.checked=!0,C.add(L.value)}),G()}),e.querySelectorAll("[data-del-exam]").forEach(L=>{L.addEventListener("click",async()=>{const W=L.dataset.delExam||"",U=L.dataset.delExamTitle||"экзамен";if(W&&window.confirm(`Удалить авторский экзамен «${U}»?`))try{await Ei(W),this.flash=`Экзамен «${U}» удалён.`,await p()}catch(B){this.flash=`Ошибка удаления экзамена: ${B.message}`,g()}})}),e.querySelector("#form-create-exam")?.addEventListener("submit",async L=>{L.preventDefault();const W=new FormData(L.currentTarget);try{const U=W.get("chapter_id")?Number(W.get("chapter_id")):null;let B=W.get("module_id")?Number(W.get("module_id")):null,X=W.get("level_id")?Number(W.get("level_id")):null;if(U&&s.overview){const he=s.overview.chapters.find(ve=>ve.id===U);he&&(B=he.module_id)}if(B&&!X&&s.overview){const he=s.overview.modules.find(ve=>ve.id===B);he&&(X=he.level_id)}const ee=String(W.get("title")||"").trim(),ae=String(W.get("group_id")||"").trim()||null,O=ae&&C.size>0?[...C]:null,we=W.get("notify_students")!==null;if(await Li({scope:String(W.get("scope")||"group_custom"),title:ee,level_id:X,module_id:B,chapter_id:U,group_id:ae,student_ids:O,question_count:Number(W.get("question_count")||10),time_limit_min:Number(W.get("time_limit_min")||15),pass_pct:Number(W.get("pass_pct")||80),status:"published",created_by:s.studentId}),ae&&we)try{if(O&&O.length>0)for(const he of O)await qt({title:`Назначен экзамен: ${ee}`,body:`Преподаватель назначил вам экзамен «${ee}». Перейдите во вкладку «Экзамен», чтобы пройти его.`,audience:"student",audienceRef:he});else await qt({title:`Новый экзамен: ${ee}`,body:`Преподаватель открыл экзамен «${ee}». Перейдите во вкладку «Экзамен», чтобы пройти его.`,audience:"group",audienceRef:ae})}catch{}this.flash=O&&O.length>0?`✓ Экзамен назначен лично выбранным ученикам (${O.length} чел.)!`:ae?"✓ Экзамен опубликован для выбранной группы!":"✓ Новый экзамен создан и опубликован!",await p()}catch(U){this.flash=`Ошибка создания экзамена: ${U.message}`,g()}})};if(s.autoStartPlacement){s.onClearAutoStartPlacement?.();const u=d.find(h=>h.scope==="placement"&&h.status==="published");if(u){await m(u);return}}g()}catch(d){e.innerHTML=`<div class="card"><p style="color:var(--danger)">${t(a("ex_load_err"))}: ${t(d.message)}</p></div>`}}stopTimer(){this.timerHandle!==null&&(window.clearInterval(this.timerHandle),this.timerHandle=null)}}const hs={ru:{title:"Рейтинг группы",week:"Неделя",today:"Сегодня",all:"Всё время",words:"выучено слов",you:"Вы",showAll:"Показать всю группу",showTop:"Свернуть до Топ-5",weekNote:"Очки с понедельника. Каждую неделю рейтинг начинается заново.",todayNote:"Очки, набранные учениками группы за сегодняшний день.",allNote:"Общий рейтинг группы за всё время обучения.",empty:"В группе пока нет участников.",loading:"Загрузка рейтинга…"},tt:{title:"Төркем рейтингы",week:"Атна",today:"Бүген",all:"Бөтен вакыт",words:"өйрәнелгән сүз",you:"Сез",showAll:"Бөтен төркемне күрсәтү",showTop:"Топ-5 кә калдыру",weekNote:"Очколар дүшәмбедән санала. Һәр атна саен рейтинг яңадан башлана.",todayNote:"Төркем укучылары бүген җыйган очколар.",allNote:"Бөтен уку дәверендәге гомуми төркем рейтингы.",empty:"Төркемдә әлегә катнашучылар юк.",loading:"Рейтинг йөкләнә…"},uz:{title:"Guruh reytingi",week:"Hafta",today:"Bugun",all:"Barcha vaqt",words:"oʻrganilgan soʻz",you:"Siz",showAll:"Butun guruhni koʻrsatish",showTop:"Top-5 ga yigʻish",weekNote:"Ballar dushanbadan hisoblanadi. Har hafta reyting qaytadan boshlanadi.",todayNote:"Guruh oʻquvchilari bugun toʻplagan ballar.",allNote:"Barcha oʻqish davridagi umumiy guruh reytingi.",empty:"Guruhda hozircha ishtirokchilar yoʻq.",loading:"Reyting yuklanmoqda…"},"uz-Cyrl":{title:"Гуруҳ рейтинги",week:"Ҳафта",today:"Бугун",all:"Барча вақт",words:"ўрганилган сўз",you:"Сиз",showAll:"Бутун гуруҳни кўрсатиш",showTop:"Топ-5 га йиғиш",weekNote:"Баллар душанбадан ҳисобланади. Ҳар ҳафта рейтинг қайтадан бошланади.",todayNote:"Гуруҳ ўқувчилари бугун тўплаган баллар.",allNote:"Барча ўқиш давридаги умумий гуруҳ рейтинги.",empty:"Гуруҳда ҳозирча иштирокчилар йўқ.",loading:"Рейтинг юкланмоқда…"},tg:{title:"Рейтинги гурӯҳ",week:"Ҳафта",today:"Имрӯз",all:"Ҳама вақт",words:"калимаи омӯхташуда",you:"Шумо",showAll:"Нишон додани тамоми гурӯҳ",showTop:"Ҷамъ кардан то Топ-5",weekNote:"Имтиёзҳо аз рӯзи душанбе ҳисоб мешаванд. Ҳар ҳафта рейтинг аз нав оғоз мешавад.",todayNote:"Имтиёзҳое, ки шогирдони гурӯҳ имрӯз ба даст овардаанд.",allNote:"Рейтинги умумии гурӯҳ барои тамоми давраи омӯзиш.",empty:"Дар гурӯҳ ҳанӯз иштирокчиён нестанд.",loading:"Боркунии рейтинг…"}};function Ti(i){return i===1?"🥇":i===2?"🥈":i===3?"🥉":String(i)}async function Mi(i,e){if(!e){i.innerHTML="";return}const{data:s,error:a}=await $.from("group_members").select("group_id, groups(id, name, archived_at)").eq("student_id",e);if(a||!s?.length){i.innerHTML="";return}const d=[];for(const u of s)u.groups&&!u.groups.archived_at&&d.push({id:u.groups.id,name:u.groups.name});if(!d.length){i.innerHTML="";return}let n=d[0].id,r="week",l=!1,c=[],p=!0;const m=async()=>{p=!0,g();const{data:u,error:h}=await $.rpc("get_group_leaderboard",{p_group_id:n,p_period:r});p=!1,c=!h&&Array.isArray(u)?u:[],g()},o=(u,h,b)=>{const _=b?"border-color:var(--gold);background:rgba(228,173,59,.14)":"border-color:var(--border);background:var(--bg)",f=u.is_me?`${u.full_name} (${h.you})`:u.full_name;return`
+      <div class="row" style="justify-content:space-between;padding:10px 14px;border-radius:14px;border:1px solid;${_}">
+        <div class="row" style="gap:12px;min-width:0">
+          <div style="min-width:26px;text-align:center;font-weight:800;font-size:${u.rank<=3?"18px":"15px"}">
+            ${Ti(u.rank)}
+          </div>
+          <div style="min-width:0">
+            <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t(f)}</div>
+            <div class="small muted">${t(h.words)}: ${u.words_learned}</div>
+          </div>
+        </div>
+        <div style="font-weight:800;font-size:17px;color:${b?"var(--gold)":"var(--brand)"};flex-shrink:0">
+          ${u.xp}
+        </div>
+      </div>
+    `},g=()=>{const u=hs[P.prefs.lang]||hs.ru,h=d.find(S=>S.id===n)??d[0],b=l?c:c.slice(0,5),_=c.find(S=>S.is_me),f=!l&&_&&!b.some(S=>S.is_me),E=r==="week"?u.weekNote:r==="today"?u.todayNote:u.allNote;i.innerHTML=`
+      <section class="card" style="margin-top:16px;margin-bottom:16px">
+        <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <h3 style="margin:0;font-size:19px">🏆 ${t(u.title)} «${t(h.name)}»</h3>
+          ${d.length>1?`<select id="lb-group-select" class="admin-select" style="width:auto;padding:4px 10px;font-size:13px">
+                   ${d.map(S=>`<option value="${S.id}" ${S.id===n?"selected":""}>${t(S.name)}</option>`).join("")}
+                 </select>`:""}
+        </div>
+
+        <div class="row" style="gap:6px;margin-bottom:12px;flex-wrap:wrap">
+          <button type="button" class="seg-btn ${r==="week"?"active":""}" data-lb-period="week">${t(u.week)}</button>
+          <button type="button" class="seg-btn ${r==="today"?"active":""}" data-lb-period="today">${t(u.today)}</button>
+          <button type="button" class="seg-btn ${r==="all"?"active":""}" data-lb-period="all">${t(u.all)}</button>
+        </div>
+
+        ${p?`<p class="small muted" style="margin:0">${t(u.loading)}</p>`:c.length===0?`<p class="small muted" style="margin:0">${t(u.empty)}</p>`:`
+          <div class="list-stack" style="gap:8px">
+            ${b.map(S=>o(S,u,S.is_me)).join("")}
+            ${f&&_?`<div style="margin-top:4px">${o(_,u,!0)}</div>`:""}
+          </div>
+          ${c.length>5?`<button type="button" class="btn outline sm" id="lb-toggle-all" style="margin-top:10px;width:100%">
+                   ${t(l?u.showTop:`${u.showAll} (${c.length})`)}
+                 </button>`:""}
+          <p class="small muted" style="margin:10px 0 0">${t(E)}</p>
+        `}
+      </section>
+    `,i.querySelector("#lb-group-select")?.addEventListener("change",S=>{n=S.target.value||d[0].id,l=!1,m()}),i.querySelectorAll("[data-lb-period]").forEach(S=>{S.addEventListener("click",()=>{const q=S.dataset.lbPeriod||"week";q!==r&&(r=q,m())})}),i.querySelector("#lb-toggle-all")?.addEventListener("click",()=>{l=!l,g()})};await m()}const Ws="ar_last_lesson_id",Ci="ar_placement_done";function Ri(i){try{localStorage.setItem(Ws,String(i))}catch{}}function ji(){try{const i=localStorage.getItem(Ws),e=i?Number(i):NaN;return Number.isFinite(e)&&e>0?e:null}catch{return null}}async function Ni(i,e){const s=e.overview,a=s?.levels??[],d=s?.modules??[],n=s?.chapters??[],r=(s?.lessons??[]).filter(M=>M.status==="published"),l=new Set(r.map(M=>M.id)),c=e.profile,p=Ct(),m=new Set,o=new Set;for(const[M,F]of Object.entries(p)){const K=Number(M);l.has(K)&&(F.best_score>=me&&m.add(K),F.golden&&o.add(K))}let g=0,u=0,h=!1;if(e.userId){const M=Ot(c?.tz||"Europe/Moscow"),F=`home_stats:${e.userId}`,K=te=>{if(te){for(const ne of te.completedIds)l.has(ne)&&m.add(ne);for(const ne of te.goldenIds)l.has(ne)&&o.add(ne);g=te.learnedWords,u=te.passedExams,h=te.dayIso===M?te.normDoneToday:!1}};if(!oe())K(await _e(F));else try{const[te,ne,be,$e]=await Promise.all([$.from("lesson_progress").select("lesson_id, best_score, golden, completed_at").eq("student_id",e.userId),$.from("word_progress").select("stage, known").eq("student_id",e.userId),$.from("exam_attempts").select("passed, exams(scope)").eq("student_id",e.userId),$.from("daily_log").select("completed_at").eq("student_id",e.userId).eq("day",M).maybeSingle()]);for(const ce of te.data??[])l.has(ce.lesson_id)&&((ce.best_score>=me||ce.completed_at)&&m.add(ce.lesson_id),ce.golden&&o.add(ce.lesson_id));g=(ne.data??[]).filter(ce=>dt(ce)).length,u=(be.data??[]).filter(ce=>ce.passed&&ce.exams?.scope!=="placement").length,h=!!$e.data?.completed_at,Je(F,{completedIds:[...m],goldenIds:[...o],learnedWords:g,passedExams:u,normDoneToday:h,dayIso:M})}catch{K(await _e(F))}}const b=e.progression??null,_=M=>!b||b.unlockedLessonIds.has(M),f=c?.current_level_id?a.find(M=>M.id===c.current_level_id):void 0,E=ji(),S=E&&_(E)?r.find(M=>M.id===E):void 0,q=(()=>{if(!S)return;const M=n.find(K=>K.id===S.chapter_id),F=M?d.find(K=>K.id===M.module_id):void 0;return F?a.find(K=>K.id===F.level_id):void 0})(),x=a.find(M=>d.some(F=>F.level_id===M.id)&&(!b||b.unlockedLevelIds.has(M.id))),N=a.find(M=>d.some(F=>F.level_id===M.id)),A=(f&&(!b||b.unlockedLevelIds.has(f.id))?f:void 0)??q??x??N??a[0]??null,R=A?d.filter(M=>M.level_id===A.id):[],D=R.flatMap(M=>n.filter(F=>F.module_id===M.id).flatMap(F=>r.filter(K=>K.chapter_id===F.id))),V=D.filter(M=>m.has(M.id)).length,z=Math.max(1,D.length),H=D.length>0?Math.min(100,Math.round(V/z*100)):0,y=D.filter(M=>_(M.id)),w=r.filter(M=>_(M.id));let k;if(S&&!m.has(S.id))k=S;else if(S&&m.has(S.id)){const M=y.findIndex(F=>F.id===S.id);M>=0&&(k=y.slice(M+1).find(F=>!m.has(F.id))||y.find(F=>!m.has(F.id)))}k||(k=y.find(M=>!m.has(M.id))||w.find(M=>!m.has(M.id))||S||y[y.length-1]||w[0]||r[0]);const j=(()=>{const M=D.length>0?D:r,F=M.filter(ne=>_(ne.id)&&!m.has(ne.id)),K=M.find(ne=>!_(ne.id)),te=[...F.slice(0,3)];return K&&te.length<3&&te.push(K),te.length>0?te:y.slice(0,3)})(),Y=(()=>{try{return localStorage.getItem(Ci)==="1"}catch{return!1}})(),le=!c?.placement_completed_at&&!Y&&c?.study_mode!=="group"&&m.size===0;let J="Следующий шаг",T=k?k.title:"Выберите модуль для старта",C="Пройдите диалог или связный текст, изучите словарь и закрепите тему итоговой проверкой.",G="Продолжить урок →",L=()=>{k?e.onOpenLesson(k):e.onOpenStudyAll()};const W=R.flatMap(M=>n.filter(F=>F.module_id===M.id)),U=b?W.find(M=>{const F=b.chapters.get(M.id);return!!(F&&F.unlocked&&!F.completed)}):void 0,B=U?b?.chapters.get(U.id):void 0,X=b?R.find(M=>{const F=b.modules.get(M.id);return!!(F&&F.unlocked&&F.chaptersOk&&!F.completed)}):void 0,ee=X?b?.modules.get(X.id):void 0,ae=P.prefs.lang,O=M=>I(ae,M);le&&m.size===0?(J=O("home_rec_start_badge"),T=O("home_rec_start_title"),C=O("home_rec_start_desc"),G=O("home_rec_start_cta"),L=e.onOpenPlacement):ee?.moduleExamId&&e.onOpenExamId?(J="Рубеж модуля",T=ee.moduleExamTitle||"Сдайте итоговый экзамен модуля",C="Все главы модуля пройдены! Сдайте итоговый экзамен модуля на 80%+, чтобы открыть следующий модуль.",G="Сдать экзамен модуля →",L=()=>e.onOpenExamId?.(ee.moduleExamId)):U&&B&&B.lessonsOk&&!B.wordsOk?(J="Рубеж главы · Слова",T=`Закрепите 70% слов: ${U.title}`,C=`Все уроки главы сданы! В Практике освоено ${B.wordsPracticed} из ${B.wordsTotal} слов (нужно минимум ${B.wordsRequired}).`,G="Закрепить слова главы →",L=()=>{if(e.onPracticeChapterWords){const M=B.unpracticedWordIds.length>0?B.unpracticedWordIds:B.wordIds;e.onPracticeChapterWords(U.title,M,B.wordIds)}else e.onOpenDailyNorm()}):B&&B.examReady&&!B.examPassed&&B.chapterExamId?(J="Рубеж главы · Экзамен",T=B.chapterExamTitle||"Сдайте экзамен главы",C="Уроки и 70% слов главы освоены! Сдайте экзамен главы на 80%+, чтобы открыть следующую главу.",G="Сдать экзамен главы →",L=()=>{e.onOpenExamId?e.onOpenExamId(B.chapterExamId):e.onOpenExams()}):e.userId&&!h?(J=O("home_rec_daily_badge"),T=c?.daily_goal?O("home_rec_daily_title").replace("{n}",String(c.daily_goal)):O("home_rec_daily_setup"),C=O("home_rec_daily_desc"),G=O("home_rec_daily_cta"),L=e.onOpenDailyNorm):D.length>0&&V>=D.length&&(J="Аттестация уровня",T="Все уроки текущего уровня пройдены",C="Сдайте итоговый экзамен уровня, чтобы подтвердить знания и перейти на следующую ступень.",G="Открыть экзамены →",L=e.onOpenExams);const we=[{label:O("home_lessons_passed"),value:`${m.size} ${o.size>0?`(${O("study_golden")}: ${o.size})`:""}`.trim(),accent:m.size>0},{label:O("home_words_and_exams"),value:`${g} ${O("home_unit_words")} · ${u} ${O("home_unit_exams")}`,accent:g>0||u>0},{label:O("home_streak_and_xp"),value:`${c?.streak??0} ${O("home_unit_days")} · ${c?.xp??0} XP`,accent:(c?.streak??0)>0||(c?.xp??0)>0}],he=c?.role==="teacher"||c?.role==="admin",ve=c?.role==="admin";J==="Следующий шаг"&&(J=O("home_next_step")),G==="Продолжить урок →"&&(G=O("home_continue_lesson"));const Ae=(e.profile?.full_name||"").trim().split(/\s+/)[0]||"",Te=`${O("home_hero_title")}${Ae?`, ${Ae}`:""}!`;i.innerHTML=`
+    ${e.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${t(e.flash)}</div>`:""}
+
+    <!-- Главная карточка текущей программы обучения (п. 6 ТЗ) -->
+    <section class="hero home-program-hero">
+      <div class="home-hero-content">
+        <div class="row" style="gap:8px;margin-bottom:6px">
+          <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">${t(O("home_badge"))}</span>
+          ${A?`<span class="badge" style="background:rgba(228,173,59,.24);color:#ffe49c">
+                   ${t(O("home_cur_level"))}: ${t(A.code)} · ${t(A.title.replace(/^Уровень\s*\d+\s*·\s*/i,""))}
+                 </span>`:""}
+        </div>
+        <h1>${t(Te)}</h1>
+        <p class="hero-sub">
+          ${t(O("home_hero_sub"))}
+        </p>
+
+        <div class="home-hero-progress">
+          <div class="row" style="justify-content:space-between;font-size:13.5px;margin-bottom:6px">
+            <span>${t(O("home_progress_level"))} (${t(A?.code||"L1")})</span>
+            <b>${V} / ${D.length} · ${H}%</b>
+          </div>
+          <div class="home-hero-track">
+            <div class="home-hero-fill" style="width:${H}%"></div>
+          </div>
+        </div>
+
+        <div class="row hero-actions">
+          ${k?`<button type="button" class="btn gold" id="home-btn-continue" title="${t(k.title)}">
+                   ${t(O("home_continue"))}
+                 </button>`:`<button type="button" class="btn gold" id="home-btn-study">${t(O("home_goto_study"))}</button>`}
+          <button type="button" class="btn hero-ghost-btn" id="home-btn-norm">${t(O("home_daily_norm"))}</button>
+          ${le?`<button type="button" class="btn hero-ghost-btn" id="home-btn-placement">${t(O("home_placement"))}</button>`:""}
+        </div>
+        ${k?`<div class="small" style="margin-top:10px;opacity:0.88">
+                 ${t(O("home_cur_lesson"))}: <b>${t(k.title)}</b>
+               </div>`:""}
+      </div>
+    </section>
+
+    <!-- Оперативная панель ученика: Норма дня · Рекомендация · Достижения · Эфир -->
+    <div class="home-widgets-grid">
+      <article class="card home-widget-card">
+        <div class="row" style="justify-content:space-between">
+          <span class="badge ${h?"ok":""}">${t(O(h?"home_daily_norm_done":"home_daily_norm"))}</span>
+          <span class="small muted">${c?.daily_goal?`${c.daily_goal} ${t(O("home_unit_words_day"))}`:""}</span>
+        </div>
+        <h3 style="margin:10px 0 4px">${t(O(h?"home_great_streak":"home_words_of_day"))}</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          ${t(O("prac_sub"))}
+        </p>
+        <button type="button" class="btn outline sm" id="widget-open-norm">${t(O("home_open_words_practice"))}</button>
+      </article>
+
+      <article class="card home-widget-card home-widget-accent">
+        <span class="badge ok">${t(J)}</span>
+        <h3 style="margin:10px 0 4px">${t(T)}</h3>
+        <p class="small muted" style="margin:0 0 12px">${t(C)}</p>
+        <button type="button" class="btn sm" id="widget-rec-action">${t(G)}</button>
+      </article>
+
+      <article class="card home-widget-card">
+        <span class="badge">${t(O("home_achievements"))}</span>
+        <div class="home-ach-list">
+          ${we.map(M=>`
+            <div class="home-ach-row">
+              <span class="small muted">${t(M.label)}</span>
+              <b class="small ${M.accent?"text-brand":""}">${t(M.value)}</b>
+            </div>
+          `).join("")}
+        </div>
+      </article>
+    </div>
+
+    <!-- Рейтинг учебной группы (виден только участникам группы) -->
+    <div id="home-group-leaderboard-slot"></div>
+
+    ${he?`
+      <section class="card home-staff-bar">
+        <div class="row" style="justify-content:space-between;width:100%">
+          <div>
+            <b>${t(O(ve?"home_staff_admin":"home_staff_teacher"))}</b>
+            <div class="small muted">${t(O(ve?"home_staff_desc_admin":"home_staff_desc_teacher"))}</div>
+          </div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn outline sm" id="home-open-teacher">${t(O("home_btn_teacher"))}</button>
+            ${ve?`<button type="button" class="btn sm" id="home-open-admin">${t(O("home_btn_admin"))}</button>`:""}
+          </div>
+        </div>
+      </section>
+    `:""}
+
+    <!-- Текущий уровень обучения и список модулей (п. 6 ТЗ) -->
+    ${A?`
+      <div class="home-section-head">
+        <div>
+          <div class="row" style="gap:8px;margin-bottom:4px">
+            <span class="badge ok">${t(A.code)}${A.cefr_hint?` · ${t(A.cefr_hint)}`:""}</span>
+            <span class="ar" style="font-size:20px;color:var(--brand)">${Is(A.number)}</span>
+          </div>
+          <h2 style="margin:0;font-size:clamp(19px,2.4vw,24px)">${t(A.title)}</h2>
+        </div>
+        <button type="button" class="btn outline sm" id="home-all-levels">${t(O("home_all_levels"))}</button>
+      </div>
+
+      <div class="modules-grid">
+        ${R.map(M=>{const F=b?.modules.get(M.id),K=!F||F.unlocked,te=n.filter(fe=>fe.module_id===M.id),ne=te.flatMap(fe=>r.filter(ze=>ze.chapter_id===fe.id)),be=ne.filter(fe=>m.has(fe.id)).length,$e=ne.length>0?Math.round(be/ne.length*100):0;return`
+              <button
+                type="button"
+                class="card module-card ${K?"":"is-locked"}"
+                data-home-module="${M.id}"
+                ${K?"":"disabled"}
+              >
+                <div class="row" style="justify-content:space-between;width:100%">
+                  <span class="badge">${te.length} ${t(O("home_unit_ch"))} · ${ne.length} ${t(O("home_unit_les"))}</span>
+                  ${K?F?.completed?`<span class="badge ok">${Tt} <span>${t(O("home_completed"))}</span></span>`:`<span class="badge ${be>0?"ok":""}">${$e}%</span>`:`<span class="badge lock-badge">${pe} <span>${t(O("home_in_order"))}</span></span>`}
+                </div>
+                <div class="module-card-title">${t(M.title)}</div>
+                ${M.title_ar?`<div class="ar module-card-ar">${t(M.title_ar)}</div>`:""}
+                ${M.description?`<p class="small muted module-card-desc">${t(M.description)}</p>`:""}
+                <div class="module-card-footer">
+                  ${!K&&F?.lockReason?`<div class="gate-lock-note" style="margin:0 0 8px">${pe} <span>${t(F.lockReason)}</span></div>`:""}
+                  <div class="mod-progress-track">
+                    <div class="mod-progress-fill" style="width:${$e}%"></div>
+                  </div>
+                  <div class="row" style="justify-content:space-between;margin-top:8px">
+                    <span class="small muted">${t(O("home_passed_of"))}: <b>${be}</b> / ${ne.length}</span>
+                    <span class="module-card-cta">${t(O(K?"home_open_module":"home_locked"))}</span>
+                  </div>
+                </div>
+              </button>
+            `}).join("")}
+      </div>
+    `:""}
+
+    <!-- Следующие доступные уроки (п. 6 ТЗ) -->
+    ${j.length>0?`
+      <div class="home-section-head" style="margin-top:24px">
+        <div>
+          <h2 style="margin:0;font-size:clamp(18px,2.2vw,22px)">${t(O("home_upcoming_title"))}</h2>
+          <p class="small muted" style="margin:2px 0 0">${t(O("home_upcoming_sub"))}</p>
+        </div>
+      </div>
+      <div class="list-stack">
+        ${j.map(M=>{const F=b?.lessons.get(M.id),K=!F||F.unlocked,te=M.lesson_type==="alphabet"?"Письменность":M.lesson_type==="reading"?"Текст для чтения":"Диалог и практика";return`
+              <button
+                type="button"
+                class="lesson-row-btn ${K?"":"is-locked"}"
+                data-home-lesson="${M.id}"
+                ${K?"":"disabled"}
+              >
+                <div class="lesson-row-main">
+                  <div class="row" style="gap:6px;margin-bottom:3px">
+                    <span class="lesson-kind-pill">${te}</span>
+                    <span class="small muted">~${M.estimated_min} мин</span>
+                    ${m.has(M.id)?'<span class="badge ok">Пройден</span>':K?"":`<span class="badge lock-badge">${pe} <span>Следующий по очереди</span></span>`}
+                  </div>
+                  <div class="lesson-row-title">${t(M.title)}</div>
+                  ${M.title_ar?`<div class="ar small muted lesson-row-ar">${t(M.title_ar)}</div>`:""}
+                  ${!K&&F?.lockReason?`<div class="small muted" style="margin-top:3px">${t(F.lockReason)}</div>`:""}
+                </div>
+                <span class="lesson-row-arrow" aria-hidden="true">${K?"→":pe}</span>
+              </button>
+            `}).join("")}
+      </div>
+    `:""}
+  `,i.querySelector("#home-btn-continue")?.addEventListener("click",()=>{k&&e.onOpenLesson(k)}),i.querySelector("#home-btn-study")?.addEventListener("click",e.onOpenStudyAll),i.querySelector("#home-btn-norm")?.addEventListener("click",e.onOpenDailyNorm),i.querySelector("#home-btn-placement")?.addEventListener("click",e.onOpenPlacement),i.querySelector("#widget-open-norm")?.addEventListener("click",e.onOpenDailyNorm),i.querySelector("#widget-rec-action")?.addEventListener("click",L),i.querySelector("#home-all-levels")?.addEventListener("click",e.onOpenStudyAll),i.querySelector("#home-open-teacher")?.addEventListener("click",()=>e.onOpenTeacher?.()),i.querySelector("#home-open-admin")?.addEventListener("click",()=>e.onOpenAdmin?.());const Ye=i.querySelector("#home-group-leaderboard-slot");Ye&&e.userId&&oe()&&Mi(Ye,e.userId),i.querySelectorAll("[data-home-module]").forEach(M=>{M.addEventListener("click",()=>{const F=Number(M.dataset.homeModule);b&&b.modules.get(F)?.unlocked===!1||A&&F&&e.onOpenModuleInStudy(A.id,F)})}),i.querySelectorAll("[data-home-lesson]").forEach(M=>{M.addEventListener("click",()=>{const F=Number(M.dataset.homeLesson);if(b&&b.lessons.get(F)?.unlocked===!1)return;const K=r.find(te=>te.id===F);K&&e.onOpenLesson(K)})})}const Ue="https://live.darulmaarif.ru";async function Oi(){const{data:i}=await $.from("app_settings").select("value").eq("key","live_server_url").maybeSingle(),e=i?.value?.trim();return e?e.replace(/\/+$/,""):Ue}async function Pi(i){const{data:e,error:s}=await $.rpc("set_live_server_url",{p_url:i});if(s)throw s;return String(e||Ue)}async function zi(){const{data:i,error:e}=await $.rpc("live_whoami");if(e)throw e;return i??null}async function Mt(){const{data:i,error:e}=await $.rpc("live_audience_get");if(e)throw e;const s=i??{};return{male:s.male??{mode:"all",students:[]},female:s.female??{mode:"all",students:[]}}}async function Hi(i,e,s){const{error:a}=await $.rpc("live_audience_set",{p_section:i,p_mode:e,p_ids:e==="selected"?s:[]});if(a)throw a}async function Di(i){const{data:e,error:s}=await $.rpc("live_notify",{p_title:i.title,p_body:i.body,p_section:i.section});if(s)throw s;const d=(Array.isArray(e)?e:[]).reduce((n,r)=>n+Number(r.count??0),0);return(async()=>{try{const n=await Mt(),r=p=>p.students.filter(m=>p.mode==="all"||m.on).map(m=>m.id),l=new Set;(i.section==="male"||i.section===null)&&r(n.male).forEach(p=>l.add(p)),(i.section==="female"||i.section===null)&&r(n.female).forEach(p=>l.add(p));const c=[...l];c.length>0&&await $.functions.invoke("send-push",{body:{student_ids:c,title:i.title,body:i.body,data:{target:"live"}}})}catch{}})(),d}function Bi(){return window.Capacitor?.getPlatform?.()==="ios"?!0:/iPad|iPhone|iPod/.test(navigator.userAgent)}class Wi{liveFrame=null;liveOrigin=Ue;wakeLock=null;keepAwakeActive=!1;fullscreenMode=!1;flash=null;boundOnMessage=null;boundOnVisibility=null;authUnsubscribe=null;unmount(){this.boundOnMessage&&(window.removeEventListener("message",this.boundOnMessage),this.boundOnMessage=null),this.boundOnVisibility&&(document.removeEventListener("visibilitychange",this.boundOnVisibility),this.boundOnVisibility=null),this.authUnsubscribe&&(this.authUnsubscribe(),this.authUnsubscribe=null),this.liveFrame=null,this.fullscreenMode=!1,document.body.classList.remove("live-fullscreen-on"),this.setScreenAwake(!1)}async setScreenAwake(e,s=!1){if(!(e===this.keepAwakeActive&&!s)){this.keepAwakeActive=e;try{const a=window.Capacitor?.Plugins?.KeepAwake;a&&(e?await a.keepAwake():await a.allowSleep())}catch{}try{if(e)!this.wakeLock&&"wakeLock"in navigator&&navigator.wakeLock&&(this.wakeLock=await navigator.wakeLock.request("screen"),this.wakeLock.addEventListener("release",()=>{this.wakeLock=null}));else if(this.wakeLock){const a=this.wakeLock;this.wakeLock=null,await a.release()}}catch{this.wakeLock=null}}}async sendVkAuthToken(){if(this.liveFrame?.contentWindow)try{const{data:e}=await $.auth.getSession(),s=e.session?.access_token;s&&this.liveFrame.contentWindow.postMessage({type:"vk-auth",token:s},this.liveOrigin)}catch{}}async mount(e,s){if(this.unmount(),!s.userId||!s.profile){e.innerHTML=`
+        <section class="card" style="max-width:580px;margin:0 auto;text-align:center">
+          <div style="font-size:38px;margin-bottom:6px">📹</div>
+          <h2 style="margin:0 0 8px">Онлайн-уроки и Видеокласс</h2>
+          <p class="small muted" style="margin:0 0 16px">
+            Войдите в свой аккаунт Arabic Room, чтобы подключаться к живым онлайн-урокам с преподавателем.
+          </p>
+          <button type="button" class="btn" id="live-signin-btn">Войти в аккаунт</button>
+        </section>
+      `,e.querySelector("#live-signin-btn")?.addEventListener("click",s.onRequireSignIn);return}e.innerHTML='<div class="card"><p class="muted" style="margin:0">Подключение к Видеоклассу…</p></div>';const a=s.profile.role==="admin",d=a||s.profile.role==="teacher";let n=Ue,r=null;try{[n,r]=await Promise.all([Oi(),zi()])}catch(u){e.innerHTML=`
+        <div class="card">
+          <h3 style="margin:0 0 6px">Не удалось загрузить данные Видеокласса</h3>
+          <p class="small muted" style="margin:0">${t(u.message)}</p>
+        </div>
+      `;return}if(!d){const u=r?.classes??[];if(u.length===0){e.innerHTML=`
+          <section class="card" style="max-width:620px;margin:0 auto;text-align:center">
+            <div style="font-size:38px;margin-bottom:6px">👨‍🏫</div>
+            <h2 style="margin:0 0 8px">Прямой эфир доступен участникам учебных групп</h2>
+            <p class="small muted" style="margin:0 0 16px">
+              Чтобы заходить на живые онлайн-трансляции уроков, введите 6-значный код приглашения вашей мужской или женской группы в Личном кабинете.
+            </p>
+            <button type="button" class="btn gold" id="live-join-grp-btn">Ввести код группы в Личном кабинете →</button>
+          </section>
+        `,e.querySelector("#live-join-grp-btn")?.addEventListener("click",s.onOpenJoinGroup);return}if(!u.some(b=>b.live)){e.innerHTML=`
+          <section class="card" style="max-width:620px;margin:0 auto;text-align:center">
+            <div style="font-size:38px;margin-bottom:6px">🔒</div>
+            <h2 style="margin:0 0 8px">Эфир сейчас закрыт или идёт для отдельной подгруппы</h2>
+            <p class="small muted" style="margin:0">
+              Преподаватель включил выборочный доступ к текущему эфиру. Когда начнётся урок для вашей группы, вам придёт уведомление в колокольчик 🔔.
+            </p>
+          </section>
+        `;return}}try{this.liveOrigin=new URL(n).origin}catch{this.liveOrigin=Ue}const l=Bi()?"camera; microphone; autoplay; screen-wake-lock":"camera; microphone; display-capture; autoplay; fullscreen; screen-wake-lock";e.innerHTML=`
+      ${this.flash?`<div class="card" style="margin-bottom:12px;border-color:var(--brand);background:var(--brand-soft)"><b>${t(this.flash)}</b></div>`:""}
+
+      <div class="live-toolbar card" id="live-toolbar-card">
+        <div class="row" style="justify-content:space-between;width:100%">
+          <div class="row" style="gap:8px">
+            <span class="badge ok">🔴 ${d?"Видеокласс преподавателя":"Прямой эфир урока"}</span>
+            <span class="small muted">Экран защищён от гашения во время эфира</span>
+          </div>
+          <div class="row" style="gap:8px">
+            ${d?`<button type="button" class="btn outline sm" id="live-open-audience">
+                     👥 Допуск учеников и рассылка ссылки
+                   </button>`:""}
+            <button type="button" class="btn outline sm" id="live-reload-frame" title="Переподключить окно эфира">
+              ↻ Обновить
+            </button>
+            <a href="${t(n)}/" target="_blank" rel="noopener" class="btn outline sm">
+              ↗ В новом окне
+            </a>
+            <button type="button" class="btn sm" id="live-toggle-fs">
+              ⛶ На весь экран
+            </button>
+          </div>
+        </div>
+
+        ${a?`
+          <details style="margin-top:10px;width:100%">
+            <summary class="small muted" style="cursor:pointer;font-weight:700">
+              🌐 Настройка адреса видеосервера (текущий: ${t(n)})
+            </summary>
+            <form id="form-live-url" class="row" style="margin-top:8px">
+              <input
+                name="url"
+                value="${t(n)}"
+                required
+                placeholder="https://live.darulmaarif.ru"
+                style="flex:1;min-width:240px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg)"
+              />
+              <button type="submit" class="btn sm">Сохранить адрес</button>
+            </form>
+            <div class="small muted" style="margin-top:6px">
+              Сервер проверяет токен сессии через функцию <code>public.live_whoami()</code> в базе Arabic Room.
+            </div>
+          </details>
+        `:""}
+      </div>
+
+      <div class="live-stage" id="live-stage-wrap">
+        <button type="button" class="live-exit-fs-btn" id="live-exit-fs" hidden>✕ Свернуть из полного экрана</button>
+        <div id="live-iframe-host" class="live-iframe-host"></div>
+      </div>
+    `;const c=e.querySelector("#live-iframe-host");if(c){const u=document.createElement("iframe");u.title=d?"Видеокласс":"Прямой эфир",u.allow=l,u.src=`${n}/`,c.appendChild(u),this.liveFrame=u,u.addEventListener("load",()=>{this.sendVkAuthToken()})}this.boundOnMessage=u=>{if(u.origin!==this.liveOrigin||!this.liveFrame||u.source!==this.liveFrame.contentWindow||!u.data)return;const h=u.data.type;h==="vk-ready"?this.sendVkAuthToken():h==="vk-need-auth"&&$.auth.refreshSession().then(()=>this.sendVkAuthToken(),()=>this.sendVkAuthToken())},window.addEventListener("message",this.boundOnMessage);const{data:p}=$.auth.onAuthStateChange(u=>{(u==="TOKEN_REFRESHED"||u==="SIGNED_IN")&&this.sendVkAuthToken()});this.authUnsubscribe=()=>p.subscription.unsubscribe(),this.setScreenAwake(!0),this.boundOnVisibility=()=>{document.visibilityState==="visible"&&this.keepAwakeActive&&this.setScreenAwake(!0,!0)},document.addEventListener("visibilitychange",this.boundOnVisibility),e.querySelector("#live-open-audience")?.addEventListener("click",s.onOpenAudienceSettings),e.querySelector("#live-reload-frame")?.addEventListener("click",()=>{this.liveFrame&&(this.liveFrame.src=`${n}/`)});const m=e.querySelector("#live-stage-wrap"),o=e.querySelector("#live-exit-fs"),g=u=>{this.fullscreenMode=u,m?.classList.toggle("fullscreen",u),document.body.classList.toggle("live-fullscreen-on",u),o&&(o.hidden=!u)};e.querySelector("#live-toggle-fs")?.addEventListener("click",()=>{g(!this.fullscreenMode)}),o?.addEventListener("click",()=>g(!1)),e.querySelector("#form-live-url")?.addEventListener("submit",async u=>{u.preventDefault();const h=new FormData(u.target),b=String(h.get("url")||"").trim();if(b)try{const _=await Pi(b);this.flash=`✓ Адрес видеосервера обновлён: ${_}`,await this.mount(e,s)}catch(_){this.flash=`Ошибка сохранения адреса: ${_.message}`,await this.mount(e,s)}})}}const gs=[{key:"listening",icon:yi,titleKey:"skill_listening",descKey:"skill_listening_desc"},{key:"speaking",icon:_i,titleKey:"skill_speaking",descKey:"skill_speaking_desc"},{key:"reading",icon:$i,titleKey:"skill_reading",descKey:"skill_reading_desc"},{key:"writing",icon:wi,titleKey:"skill_writing",descKey:"skill_writing_desc"},{key:"grammar_vocab",icon:xi,titleKey:"skill_grammar",descKey:"skill_grammar_desc"}];function Fi(i,e){const s=P.prefs.lang,a=n=>I(s,n);if(e.subTab==="skills"&&e.activeSkill){const n=gs.find(l=>l.key===e.activeSkill);i.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-bottom:14px">
+        <button type="button" class="btn outline sm" id="practice-skill-back">${t(a("prac_back_all"))}</button>
+        <span class="badge ok">${t(n?a(n.titleKey):"")}</span>
+      </div>
+      <div id="practice-skill-runner"></div>
+    `,i.querySelector("#practice-skill-back")?.addEventListener("click",e.onClearActiveSkill);const r=i.querySelector("#practice-skill-runner");r&&new Ke().mount(r,{exercises:e.skillExercises,harakatMode:e.harakatMode,finalCheckMode:!1});return}i.innerHTML=`
+    <div class="section-page-head">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">${t(a("prac_title"))}</h1>
+        <p class="small muted" style="margin:0">
+          ${t(a("prac_sub"))}
+        </p>
+      </div>
+    </div>
+
+    <div class="practice-subnav" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${e.subTab==="words"}"
+        class="practice-subbtn ${e.subTab==="words"?"active":""}"
+        data-practice-sub="words"
+      >
+        ${t(a("prac_sub_words"))}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${e.subTab==="skills"}"
+        class="practice-subbtn ${e.subTab==="skills"?"active":""}"
+        data-practice-sub="skills"
+      >
+        ${t(a("prac_sub_skills"))}
+      </button>
+    </div>
+
+    <div id="practice-sub-slot"></div>
+  `,i.querySelectorAll("[data-practice-sub]").forEach(n=>{n.addEventListener("click",()=>{const r=n.dataset.practiceSub||"words";e.onChangeSubTab(r)})});const d=i.querySelector("#practice-sub-slot");if(d){if(e.subTab==="words"){e.wordsSrsView.mount(d,{studentId:e.studentId,profile:e.profile,harakatMode:e.harakatMode,unlockedWordIds:e.unlockedWordIds??null,onRequireSignIn:e.onRequireSignIn,onProfileUpdated:e.onProfileUpdated});return}d.innerHTML=`
+    <div class="grid" style="margin-top:0">
+      ${gs.map(n=>`
+        <article class="card skill-practice-card">
+          <div class="skill-icon-box">${n.icon}</div>
+          <h3>${t(a(n.titleKey))}</h3>
+          <p class="small muted" style="margin:6px 0 14px">${t(a(n.descKey))}</p>
+          <button type="button" class="btn outline sm" data-start-skill="${n.key}">${t(a("prac_start_ex"))}</button>
+        </article>
+      `).join("")}
+    </div>
+  `,d.querySelectorAll("[data-start-skill]").forEach(n=>{n.addEventListener("click",()=>{e.onStartSkill(n.dataset.startSkill)})})}}class Ui{choosingGoal=!1;subTab="dictionary";filter="all";searchQuery="";flash=null;async mount(e,s){const a=P.prefs.lang,d=n=>I(a,n);e.innerHTML=`<div class="card"><p class="muted" style="margin:0">${t(d("srs_loading"))}</p></div>`;try{let n=await Xt(s.studentId,s.profile?.tz||"Europe/Moscow",s.unlockedWordIds??null);const r=async()=>{await s.onProfileUpdated(),n=await Xt(s.studentId,s.profile?.tz||"Europe/Moscow",s.unlockedWordIds??null),l()},l=()=>{const c=n.words.filter(g=>St(n.progressMap.get(g.id))),p=n.words.filter(g=>n.favorites.has(g.id)),m=n.words.filter(g=>{const u=n.progressMap.get(g.id);return!!(u&&u.stage>0&&u.stage<3&&!u.known)}),o=n.words.filter(g=>dt(n.progressMap.get(g.id)));e.innerHTML=`
+          ${this.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand);background:var(--brand-soft)"><b>${t(this.flash)}</b></div>`:""}
+
+          <!-- Верхний блок: Ежедневная норма + Тренировка дня (точно по эталону движка) -->
+          <div class="srs-top-cards">
+            ${this.renderDailyNormCard(n,s)}
+            ${this.renderTrainingOfDayCard(n,s)}
+          </div>
+
+          <!-- Переключатель разделов Части 7 ТЗ: Личный словарь / Статистика и история -->
+          <nav class="lesson-tabs" style="margin:22px 0 14px">
+            <button type="button" class="ltab ${this.subTab==="dictionary"?"active":""}" data-srs-sub="dictionary">
+              ${t(d("srs_dict_tab"))} (${n.words.length}${n.totalProgramWords>n.words.length?` / ${n.totalProgramWords}`:""})
+            </button>
+            <button type="button" class="ltab ${this.subTab==="stats"?"active":""}" data-srs-sub="stats">
+              ${t(d("srs_stats_tab"))} (${n.history.length})
+            </button>
+          </nav>
+
+          ${this.subTab==="dictionary"?this.renderPersonalDictionary(n,s,{favWords:p,difficultWords:c,learningWords:m,learnedWords:o}):this.renderRetentionStatsAndHistory(n,s,{favCount:p.length,difficultCount:c.length,learningCount:m.length,learnedCount:o.length})}
+        `,this.bindEvents(e,n,s,l,r,{favWords:p,difficultWords:c,learningWords:m,learnedWords:o})};l()}catch(n){e.innerHTML=`<div class="card"><p style="color:var(--danger)">Ошибка загрузки раздела повторения: ${t(n.message)}</p></div>`}}renderDailyNormCard(e,s){const a=s.profile?.daily_goal||null,d=Math.max(1,ft(e.words,e.progressMap));if(!a||this.choosingGoal){const x=P.prefs.lang,N=A=>I(x,A);return`
+        <section class="card srs-norm-card">
+          <span class="badge warn">${t(N("home_daily_norm"))}</span>
+          <h2 style="margin:10px 0 6px;font-size:22px">${t(N("srs_how_many_words"))}</h2>
+          <p class="muted small" style="margin:0 0 14px">
+            ${t(N("srs_pick_tier_sub"))}
+          </p>
+
+          <div class="srs-goals-grid">
+            ${ya.map(A=>{const R=A.goal===3?N("srs_tier_3"):A.goal===5?N("srs_tier_5"):A.goal===7?N("srs_tier_7"):N("srs_tier_10");return`
+              <button
+                type="button"
+                class="srs-goal-card ${a===A.goal?"active":""}"
+                data-pick-goal="${A.goal}"
+              >
+                <b style="font-size:18px">${t(R)}</b>
+                <span style="font-weight:600">${A.goal} ${t(N("home_unit_words_day"))}</span>
+                <span class="small muted">
+                  ${t(N("srs_approx_min").replace("{m}",String(A.minutes)))} · ${Math.ceil(d/A.goal)} ${t(N("home_unit_days"))}
+                </span>
+              </button>
+            `}).join("")}
+          </div>
+
+          ${a?`<div style="margin-top:14px"><button type="button" class="settings-pill" id="srs-cancel-goal">${t(N("srs_cancel"))}</button></div>`:""}
+        </section>
+      `}const n=P.prefs.lang,r=x=>I(n,x),l=x=>r(x===3?"srs_tier_3":x===5?"srs_tier_5":x===7?"srs_tier_7":"srs_tier_10"),c=x=>x==="intro"?r("srs_step_intro"):x==="speak"?r("srs_step_speak"):x==="practice"?r("srs_step_practice"):x==="review"?r("srs_step_review"):x==="final"?r("srs_step_final"):_a[x]||x,p=e.words.filter(x=>dt(e.progressMap.get(x.id))).length,m=e.words.filter(x=>wa(e.progressMap.get(x.id))).length,o=Be(e.words,e.progressMap,e.todayStr,999).length,g=e.todayLog,u=`
+      <div class="row" style="justify-content:space-between">
+        <span class="badge warn">${t(l(a))} · ${a} ${t(r("home_unit_words_day"))}</span>
+        <button type="button" class="settings-pill" id="srs-change-goal" style="padding:5px 14px;font-size:13.5px">${t(r("srs_change_goal"))}</button>
+      </div>
+    `,h=`
+      <p class="muted small" style="margin:12px 0 0">
+        ${t(r("srs_total_learned"))}: <b style="color:var(--ink)">${p}</b> / ${e.words.length} · ${t(r("srs_due_today"))}: <b style="color:var(--ink)">${o}</b><br />
+        ${t(r("srs_confirmed"))}: <b style="color:var(--ink)">${m}</b>
+      </p>
+      <div style="margin-top:8px">
+        ${o>0?`<span class="badge ${o>Ze?"danger-badge":"warn"}">${t(r("srs_waiting_review"))}: <b>${o}</b></span>`:`<span class="badge ok">${t(r("srs_no_reviews"))}</span>`}
+      </div>
+      ${o>Ze?`<p class="muted small" style="margin:8px 0 0">
+               ${t(r("srs_waiting_review"))}: ${o}
+             </p>`:""}
+    `;if(g?.completed_at){const x=ft(e.words,e.progressMap)>0&&o<=Ze;return`
+        <section class="card srs-norm-card">
+          ${u}
+          <div style="margin-top:12px">
+            <span class="badge ok">${t(r("srs_norm_done_badge"))}</span>
+          </div>
+          <h3 style="margin:10px 0 2px;font-size:21px">
+            ${g.new_ids.length} / ${g.review_ids.length}${g.accuracy!=null?` · ${g.accuracy}%`:""}
+          </h3>
+          ${h}
+          ${x?`<div style="margin-top:14px">
+                   <button type="button" class="btn outline sm" id="srs-start-extra">${t(r("srs_extra_3"))}</button>
+                 </div>`:""}
+        </section>
+      `}let b=0,_=0,f=[];if(g?(b=g.new_ids.length,_=g.review_ids.length,f=Lt(g.new_ids,g.review_ids).map(x=>[c(x),!!g.steps[x]])):(b=et(e.words,e.progressMap,es(a,o)).length,_=Be(e.words,e.progressMap,e.todayStr,Yt[a]).length,f=Lt(Array.from({length:b},(x,N)=>N),Array.from({length:_},(x,N)=>N)).map(x=>[c(x),!1])),b===0&&_===0){const x=e.totalProgramWords>e.words.length;return`
+        <section class="card srs-norm-card">
+          ${u}
+          <h3 style="margin:14px 0 4px">${x?"Все слова открытых уроков уже взяты в изучение!":"Все доступные слова программы освоены!"}</h3>
+          <p class="muted small" style="margin:0">${x?"Сдайте следующий урок в разделе «Обучение», чтобы открыть новую порцию слов, или возвращайтесь завтра на интервальное повторение.":"Новых слов пока нет, и очередь повторений на сегодня чиста. Возвращайтесь завтра."}</p>
+          ${h}
+        </section>
+      `}const E=f.filter(([,x])=>x).length,S=Math.max(1,f.length),q=2*Math.PI*34;return`
+      <section class="card srs-norm-card">
+        ${u}
+
+        <div class="srs-ring-row">
+          <div class="srs-ring">
+            <svg width="84" height="84" viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="34" fill="none" stroke="var(--border)" stroke-width="8" />
+              <circle
+                cx="42"
+                cy="42"
+                r="34"
+                fill="none"
+                stroke="var(--ok)"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="${q*E/S} ${q}"
+                transform="rotate(-90 42 42)"
+              />
+            </svg>
+            <b>${E}/${S}</b>
+          </div>
+          <div>
+            <h3 style="margin:0 0 4px;font-size:20px">
+              ${t(_>0?r("srs_today_plan_rev").replace("{n}",String(b)).replace("{r}",String(_)):r("srs_today_plan").replace("{n}",String(b)))}
+            </h3>
+            <p class="muted small" style="margin:0">${t(r("srs_pass_steps_hint"))}</p>
+          </div>
+        </div>
+
+        <div class="srs-steps-pills">
+          ${f.map(([x,N])=>`
+            <span class="srs-step-chip ${N?"done":""}">
+              <i>${N?"✓":"•"}</i> ${t(x)}
+            </span>
+          `).join("")}
+        </div>
+
+        <button type="button" class="btn" id="srs-start-norm" style="width:100%;margin-top:12px">
+          ${t(E>0?r("srs_continue_norm"):r("srs_start_norm"))}
+        </button>
+
+        ${h}
+      </section>
+    `}renderTrainingOfDayCard(e,s){const a=l=>I(P.prefs.lang,l),d=ts(e),n=!!e.todayTraining,r=d.length;return`
+      <section class="card srs-train-card">
+        <div class="row" style="justify-content:space-between">
+          <span class="badge warn">${t(a("srs_train_badge"))}</span>
+          ${n?`<span class="badge ok">${t(a("srs_train_done"))}</span>`:""}
+        </div>
+
+        ${s.studentId?r===0&&!n?`<p class="muted small" style="margin:12px 0 0">
+                 ${t(a("srs_empty_cat"))}
+               </p>`:`<p class="muted small" style="margin:12px 0 16px">
+                 ${r>0?t(a("srs_train_desc").replace("{n}",String(r))):t(a("srs_no_reviews"))}
+               </p>
+               ${r>0?`<button type="button" class="btn ${n?"outline":""}" id="srs-start-training">
+                        ${t(a(n?"srs_train_again":"srs_train_btn"))}
+                      </button>`:""}`:`<p class="muted small" style="margin:12px 0 14px">
+                 ${t(a("auth_desc_signin"))}
+               </p>
+               <button type="button" class="btn outline sm" id="srs-goto-signin">${t(a("sign_in"))}</button>`}
+      </section>
+    `}renderPersonalDictionary(e,s,a){const d=this.filter==="favorites"?a.favWords:this.filter==="difficult"?a.difficultWords:this.filter==="learning"?a.learningWords:this.filter==="learned"?a.learnedWords:e.words,n=this.searchQuery.trim().toLowerCase(),r=n?d.filter(c=>c.ru.toLowerCase().includes(n)||c.ar_vocalized.includes(n)||c.ar_plain.includes(n)||c.root&&c.root.includes(n)||c.transcription&&c.transcription.toLowerCase().includes(n)):d,l=c=>I(P.prefs.lang,c);return`
+      <div class="card" style="margin-bottom:14px">
+        <div class="row" style="justify-content:space-between;gap:12px">
+          <div class="row" style="gap:6px">
+            <button type="button" class="seg-btn ${this.filter==="all"?"active":""}" data-dict-filter="all">
+              ${t(l("srs_filter_all"))} (${e.words.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="favorites"?"active":""}" data-dict-filter="favorites">
+              ${t(l("srs_filter_fav"))} (${a.favWords.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="difficult"?"active":""}" data-dict-filter="difficult">
+              ${t(l("srs_filter_hard"))} (${a.difficultWords.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="learning"?"active":""}" data-dict-filter="learning">
+              ${t(l("srs_filter_learning"))} (${a.learningWords.length})
+            </button>
+            <button type="button" class="seg-btn ${this.filter==="learned"?"active":""}" data-dict-filter="learned">
+              ${t(l("srs_filter_learned"))} (${a.learnedWords.length})
+            </button>
+          </div>
+
+          ${r.length>=2?`<button type="button" class="btn gold sm" id="srs-custom-drill">
+                   ${t(l("srs_drill_list"))} (${Math.min(12,r.length)})
+                 </button>`:""}
+        </div>
+
+        <div style="margin-top:12px">
+          <input
+            type="search"
+            id="srs-dict-search"
+            class="admin-select"
+            placeholder="${t(l("srs_search_ph"))}"
+            value="${t(this.searchQuery)}"
+          />
+        </div>
+      </div>
+
+      ${r.length===0?`<div class="card"><p class="muted" style="margin:0">${t(l("srs_empty_cat"))}</p></div>`:`
+        <div class="vocab-grid">
+          ${r.map(c=>{const p=e.progressMap.get(c.id),m=e.favorites.has(c.id);return this.renderWordCard(c,p,m,s.harakatMode)}).join("")}
+        </div>
+      `}
+    `}renderWordCard(e,s,a,d){const n=c=>I(P.prefs.lang,c);let r=`<span class="badge">${t(n("srs_badge_new"))}</span>`;s?.known||s&&s.stage>=3?r=`<span class="badge ok">${t(n("srs_badge_learned"))}${s.interval_days?` · ${s.interval_days} ${t(n("home_unit_days"))}`:""}</span>`:s&&s.stage>0&&(r=`<span class="badge warn">${t(n("srs_badge_stage"))} ${s.stage}/5${s.next_review?` · ${t(n("srs_badge_rev"))} ${s.next_review.slice(5)}`:""}</span>`);const l=St(s)?`<span class="badge danger-badge">${t(n("srs_badge_hard"))}</span>`:"";return`
+      <article class="card vocab-card">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:6px">
+            ${r}
+            ${l}
+          </div>
+          <div class="row" style="gap:6px">
+            <button
+              type="button"
+              class="icon-btn ${a?"fav-active":""}"
+              title="${a?"Убрать из избранного":"В избранное"}"
+              data-toggle-fav="${e.id}"
+            >${a?"★":"☆"}</button>
+            <button type="button" class="icon-btn" title="Прослушать" data-dict-say="${e.id}">
+              ${re}
+            </button>
+          </div>
+        </div>
+
+        <div class="ar vocab-ar">${t(ie(e.ar_vocalized,d))}</div>
+        ${e.transcription?`<div class="small muted">[${t(e.transcription)}]</div>`:""}
+        <div class="vocab-ru">${t(e.ru)}</div>
+
+        <div class="vocab-meta">
+          ${e.part_of_speech?`<span>${t(jt(e.part_of_speech))}</span>`:""}
+          ${e.root?`<span>${t(n("srs_root"))}: <b class="ar">${t(e.root)}</b></span>`:""}
+          ${e.plural_ar?`<span>${t(n("srs_plural"))}: <b class="ar">${t(ie(e.plural_ar,d))}</b></span>`:""}
+        </div>
+      </article>
+    `}renderRetentionStatsAndHistory(e,s,a){const d=m=>I(P.prefs.lang,m),n=Math.max(1,e.words.length),r=Math.max(0,e.words.length-a.learningCount-a.learnedCount),l=e.history.filter(m=>m.is_correct).length,c=e.history.length>0?Math.round(l/e.history.length*100):100,p=new Map(e.words.map(m=>[m.id,m]));return`
+      <div class="grid" style="margin-top:0;margin-bottom:16px">
+        <div class="card">
+          <div class="small muted">${t(d("stat_mastered"))}</div>
+          <div style="font-size:30px;font-weight:800;color:var(--ok)">${a.learnedCount}</div>
+          <div class="small muted">${t(d("stat_of_avail").replace("{n}",String(e.words.length)))}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">${t(d("stat_interval"))}</div>
+          <div style="font-size:30px;font-weight:800">${a.learningCount}</div>
+          <div class="small muted">${t(d("stat_hard_fav").replace("{h}",String(a.difficultCount)).replace("{f}",String(a.favCount)))}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">${t(d("stat_accuracy"))}</div>
+          <div style="font-size:30px;font-weight:800;color:var(--brand)">${c}%</div>
+          <div class="small muted">${t(d("stat_streak_xp").replace("{s}",String(s.profile?.streak??0)).replace("{x}",String(s.profile?.xp??0)))}</div>
+        </div>
+      </div>
+
+      <section class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">${t(d("stat_memory_dist"))}</h3>
+        <div class="list-stack" style="gap:10px">
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:14px">
+              <span>${t(d("stat_mem_long"))}</span>
+              <b>${a.learnedCount}</b>
+            </div>
+            <div class="progress-track"><i style="width:${Math.round(a.learnedCount/n*100)}%;background:var(--ok)"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:14px">
+              <span>${t(d("stat_mem_short"))}</span>
+              <b>${a.learningCount}</b>
+            </div>
+            <div class="progress-track"><i style="width:${Math.round(a.learningCount/n*100)}%;background:var(--gold)"></i></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;font-size:14px">
+              <span>${t(d("stat_mem_new"))}</span>
+              <b>${r}</b>
+            </div>
+            <div class="progress-track"><i style="width:${Math.round(r/n*100)}%"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin:0 0 10px">${t(d("stat_history_title"))} (${e.history.length})</h3>
+        ${e.history.length===0?`<p class="small muted" style="margin:0">${t(d("stat_history_empty"))}</p>`:`
+          <div class="table-wrap">
+            <table class="gram-table">
+              <thead>
+                <tr>
+                  <th>${t(d("stat_col_word"))}</th>
+                  <th>${t(d("stat_col_tr"))}</th>
+                  <th>${t(d("stat_col_res"))}</th>
+                  <th>${t(d("stat_col_stage"))}</th>
+                  <th>${t(d("stat_col_date"))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${e.history.map(m=>{const o=m.word_id?p.get(m.word_id):void 0,g=new Date(m.reviewed_at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});return`
+                      <tr>
+                        <td class="ar" style="font-size:21px">${t(o?ie(o.ar_vocalized,s.harakatMode):"—")}</td>
+                        <td>${t(o?.ru||"—")}</td>
+                        <td>${m.is_correct?`<span class="badge ok">${t(d("stat_res_ok"))}${m.rating===3?` · ${t(d("quiz_rate_easy"))}`:m.rating===1?` · ${t(d("quiz_rate_hard"))}`:""}</span>`:`<span class="badge danger-badge">${t(d("stat_res_err"))}</span>`}</td>
+                        <td class="small muted">${m.stage_before??0} → <b>${m.stage_after??0}</b></td>
+                        <td class="small muted">${t(g)}</td>
+                      </tr>
+                    `}).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </section>
+    `}bindEvents(e,s,a,d,n,r){e.querySelectorAll("[data-srs-sub]").forEach(p=>{p.addEventListener("click",()=>{this.subTab=p.dataset.srsSub||"dictionary",d()})}),e.querySelector("#srs-goto-signin")?.addEventListener("click",a.onRequireSignIn),e.querySelector("#srs-change-goal")?.addEventListener("click",()=>{this.choosingGoal=!0,d()}),e.querySelector("#srs-cancel-goal")?.addEventListener("click",()=>{this.choosingGoal=!1,d()}),e.querySelectorAll("[data-pick-goal]").forEach(p=>{p.addEventListener("click",async()=>{if(!a.studentId){this.flash="Войдите или зарегистрируйтесь, чтобы сохранить ваш индивидуальный план повторений.",a.onRequireSignIn();return}const m=Number(p.dataset.pickGoal);try{await xa(m),this.choosingGoal=!1,this.flash=s.todayLog?"Уровень сохранён! Сегодняшний начатый план не меняется, новый объём вступит в силу завтра.":`✓ Выбран уровень: ${m} ${$a(m,["новое слово","новых слова","новых слов"])} в день!`,await n()}catch(o){this.flash=`Ошибка сохранения уровня: ${o.message}`,await n()}})});const l=()=>{const p=et(s.words,s.progressMap,3,s.todayLog?.new_ids??[]);if(!p.length){this.flash="Новых слов в доступных уроках пока больше нет.",this.mount(e,a);return}We.openDailyNorm({log:{student_id:a.studentId||"",day:s.todayStr,goal:3,new_ids:p.map(m=>m.id),review_ids:[],steps:{},accuracy:null,completed_at:null},extraMode:!0,allWords:s.words,harakatMode:a.harakatMode,currentStreak:a.profile?.streak??0,onFinished:n})};e.querySelector("#srs-start-extra")?.addEventListener("click",l),e.querySelector("#srs-start-norm")?.addEventListener("click",async()=>{if(!a.studentId||!a.profile?.daily_goal){a.onRequireSignIn();return}try{let p=s.todayLog;if(!p){const m=a.profile.daily_goal,o=Be(s.words,s.progressMap,s.todayStr,999).length,g=et(s.words,s.progressMap,es(m,o)),u=Be(s.words,s.progressMap,s.todayStr,Yt[m]);p=await ka(g.map(h=>h.id),u.map(h=>h.id))}We.openDailyNorm({log:p,extraMode:!1,allWords:s.words,harakatMode:a.harakatMode,currentStreak:a.profile.streak,onFinished:n,onStartExtra:ft(s.words,s.progressMap)>p.new_ids.length?l:void 0})}catch(p){this.flash=`Не удалось запустить норму: ${p.message}`,await n()}}),e.querySelector("#srs-start-training")?.addEventListener("click",()=>{const p=ts(s);p.length&&We.openWorkout({title:I(P.prefs.lang,"srs_train_badge"),targetWords:p,allWords:s.words,harakatMode:a.harakatMode,isOfficialDailyTraining:!0,alreadyRewardedToday:!!s.todayTraining,studentSignedIn:!!a.studentId,onFinished:n})}),e.querySelectorAll("[data-dict-filter]").forEach(p=>{p.addEventListener("click",()=>{this.filter=p.dataset.dictFilter||"all",d()})});const c=e.querySelector("#srs-dict-search");c?.addEventListener("input",()=>{this.searchQuery=c.value;const p=c.selectionStart??this.searchQuery.length;d();const m=e.querySelector("#srs-dict-search");m&&(m.focus(),m.setSelectionRange(p,p))}),e.querySelector("#srs-custom-drill")?.addEventListener("click",()=>{const m=(this.filter==="favorites"?r.favWords:this.filter==="difficult"?r.difficultWords:this.filter==="learning"?r.learningWords:this.filter==="learned"?r.learnedWords:s.words).slice(0,12);m.length<2||We.openWorkout({title:this.filter==="favorites"?"Тренировка избранных слов":this.filter==="difficult"?"Отработка сложных слов":"Индивидуальная тренировка",targetWords:m,allWords:s.words,harakatMode:a.harakatMode,isOfficialDailyTraining:!1,alreadyRewardedToday:!0,studentSignedIn:!!a.studentId,onFinished:n})}),e.querySelectorAll("[data-dict-say]").forEach(p=>{p.addEventListener("click",()=>{const m=s.words.find(o=>o.id===Number(p.dataset.dictSay));m&&se.speakArabic(m.ar_vocalized,"m",m.audio_url)})}),e.querySelectorAll("[data-toggle-fav]").forEach(p=>{p.addEventListener("click",async()=>{const m=Number(p.dataset.toggleFav),o=s.favorites.has(m),g=await Cs(a.studentId,m,o);g?s.favorites.add(m):s.favorites.delete(m),p.textContent=g?"★":"☆",p.classList.toggle("fav-active",g)})})}}async function Gi(i,e){let s={groups:[],assignments:[],quizSubs:{},writtenSubs:{},refs:{}},a=null,d=[],n={},r=null,l={};const c=async()=>{s=await Qa(e.studentId),n={};for(const[m,o]of Object.entries(s.writtenSubs))o.files?.length&&(n[m]=await Hs(o.files))},p=()=>{if(a){const m=a;i.innerHTML=`
+        <section class="card" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px">
+            <div>
+              <span class="badge ok">${t(Oe[m.type])}</span>
+              <h3 style="margin:6px 0 0">${t(m.title)}</h3>
+            </div>
+            <button type="button" class="btn outline sm" id="hw-quiz-cancel">← К списку заданий</button>
+          </div>
+          <div id="hw-runner-slot"></div>
+        </section>
+      `,i.querySelector("#hw-quiz-cancel")?.addEventListener("click",()=>{a=null,p()});const o=i.querySelector("#hw-runner-slot");o&&new Ke().mount(o,{exercises:d,harakatMode:e.harakatMode,finalCheckMode:!1,onComplete:async(g,u)=>{await Xa(m.id,g,u),a=null,r=`✓ Домашнее задание «${m.title}» сдано (${g}%)! Начислено +25 XP за первое выполнение.`,await c(),p(),await e.onChanged()}});return}i.innerHTML=`
+      ${r?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${t(r)}</b></div>`:""}
+
+      <div class="srs-top-cards" style="margin-bottom:16px">
+        <!-- Мои группы + Вход по коду приглашения -->
+        <section class="card">
+          <h3 style="margin:0 0 8px">${t(I(P.prefs.lang,"hw_group_title"))}</h3>
+          ${s.groups.length===0?`<p class="small muted" style="margin:0 0 12px">
+                   ${t(I(P.prefs.lang,"hw_group_solo_desc"))}
+                 </p>`:`
+                <div class="list-stack" style="margin-bottom:12px">
+                  ${s.groups.map(m=>`
+                    <div class="admin-item-row" style="padding:10px 12px">
+                      <div>
+                        <b>${t(m.name)}</b>
+                        <div class="small muted">${t(tt(m.section))}</div>
+                      </div>
+                      <button type="button" class="btn outline sm" data-leave-group="${m.id}" data-group-name="${t(m.name)}">Выйти</button>
+                    </div>
+                  `).join("")}
+                </div>
+                <p class="small muted" style="margin:0 0 8px">Присоединиться к ещё одной группе:</p>
+              `}
+          <form id="join-group-form" class="row">
+            <input
+              name="code"
+              placeholder="${t(I(P.prefs.lang,"hw_group_code_ph"))}"
+              maxlength="12"
+              class="admin-select"
+              style="width:170px;text-transform:uppercase;font-weight:700"
+            />
+            <button class="btn sm" type="submit">${t(I(P.prefs.lang,"hw_group_join"))}</button>
+          </form>
+        </section>
+
+        ${s.groups.length===0&&s.assignments.length===0?"":`<!-- Сводка по домашним заданиям -->
+        <section class="card">
+          <h3 style="margin:0 0 8px">📝 Мои домашние задания (${s.assignments.length})</h3>
+          ${s.assignments.length===0?`<p class="small muted" style="margin:0">
+                   Преподаватель пока не назначил новых домашних заданий вашей группе.
+                 </p>`:`
+                <p class="small muted" style="margin:0">
+                  За каждое сданное домашнее задание начисляется <b>+25 очков опыта (XP)</b>. В письменных заданиях можно прикрепить фото своей тетради (JPEG, PNG, WebP или PDF).
+                </p>
+              `}
+        </section>`}
+      </div>
+
+      ${s.assignments.length>0?`
+        <section class="card" style="margin-bottom:16px">
+          <h3 style="margin:0 0 12px">Список заданий группы</h3>
+          <div class="list-stack">
+            ${s.assignments.map(m=>{const o=s.groups.find(u=>u.id===m.group_id)?.name||"Группа";if(m.type==="written"){const u=s.writtenSubs[m.id],h=n[m.id]??[],b=s.refs[m.id],_=u?u.status==="checked"?'<span class="badge ok">✓ Зачтено преподавателем</span>':u.status==="redo"?'<span class="badge danger-badge">↻ Отправлено на доработку</span>':'<span class="badge">⏳ Отправлено на проверку</span>':'<span class="badge">Не сдано</span>';return`
+                    <div style="padding:14px 16px;border-radius:15px;border:1px solid var(--border);background:var(--bg)">
+                      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                        <div class="row" style="gap:6px">
+                          <span class="badge">${t(o)}</span>
+                          <span class="badge">${t(Oe[m.type])}</span>
+                          ${m.due_date?`<span class="small muted">Срок: <b>${t(m.due_date)}</b></span>`:""}
+                        </div>
+                        ${_}
+                      </div>
+
+                      <h4 style="margin:4px 0 6px;font-size:17px">${t(m.title)}</h4>
+                      ${m.instructions?`<p class="small muted" style="margin:0 0 10px">${t(m.instructions)}</p>`:""}
+
+                      ${u?.teacher_comment?`<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                               <b>Комментарий преподавателя:</b> ${t(u.teacher_comment)}
+                             </div>`:""}
+
+                      ${u&&b?`<div style="padding:10px 12px;border-radius:11px;background:var(--surface);border:1px dashed var(--gold);margin-bottom:10px;font-size:14px">
+                               <b>🔑 Эталон для самопроверки:</b>
+                               <div style="margin-top:4px;white-space:pre-wrap">${t(b)}</div>
+                             </div>`:""}
+
+                      ${h.length?`<div class="small muted" style="margin-bottom:6px">Ваши загруженные фото тетради (${h.length}):</div>
+                             <div class="row" style="gap:8px;margin-bottom:10px">
+                               ${h.map(f=>f.name.toLowerCase().endsWith(".pdf")?`<a href="${t(f.url)}" target="_blank" rel="noopener" class="btn outline sm">📄 ${t(f.name)}</a>`:`<a href="${t(f.url)}" target="_blank" rel="noopener">
+                                          <img src="${t(f.url)}" alt="${t(f.name)}" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--border)" />
+                                        </a>`).join("")}
+                             </div>`:""}
+
+                      ${l[m.id]?`<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                               <b>${t(l[m.id])}</b>
+                             </div>`:""}
+
+                      <details ${!u||u.status==="redo"?"open":""}>
+                        <summary class="small" style="cursor:pointer;font-weight:700;color:var(--brand)">
+                          ${u?"Обновить ответ или прикрепить новые фото тетради":"✍️ Сдать письменную работу / фото тетради (+25 XP)"}
+                        </summary>
+                        <form class="form-submit-written" data-asg-id="${m.id}" style="margin-top:10px">
+                          <div class="field">
+                            <label class="small">Письменный ответ или комментарий к работе</label>
+                            <textarea
+                              name="note"
+                              rows="2"
+                              class="admin-textarea"
+                              placeholder="Можете написать арабский текст или комментарий к фото тетради..."
+                            >${t(u?.note||"")}</textarea>
+                          </div>
+                          <div class="field">
+                            <label class="small">Фото тетради или PDF (до 10 файлов, до 10 МБ)</label>
+                            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,application/pdf" multiple />
+                          </div>
+                          <button type="submit" class="btn sm">Отправить работу преподавателю</button>
+                        </form>
+                      </details>
+                    </div>
+                  `}const g=s.quizSubs[m.id];return`
+                  <div style="padding:14px 16px;border-radius:15px;border:1px solid var(--border);background:var(--bg)">
+                    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                      <div class="row" style="gap:6px">
+                        <span class="badge">${t(o)}</span>
+                        <span class="badge">${t(Oe[m.type])}</span>
+                        ${m.due_date?`<span class="small muted">Срок: <b>${t(m.due_date)}</b></span>`:""}
+                      </div>
+                      ${g?`<span class="badge ok">✓ Сдано: ${g.score}%</span>`:`<span class="badge">Вопросов: ${m.question_count}</span>`}
+                    </div>
+                    <h4 style="margin:4px 0 6px;font-size:17px">${t(m.title)}</h4>
+                    ${m.instructions?`<p class="small muted" style="margin:0 0 10px">${t(m.instructions)}</p>`:""}
+                    ${g?.teacher_comment?`<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                             <b>Комментарий преподавателя:</b> ${t(g.teacher_comment)}
+                           </div>`:""}
+                    ${l[m.id]?`<div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:10px;font-size:14px">
+                             <b>${t(l[m.id])}</b>
+                           </div>`:""}
+                    <button type="button" class="btn sm" data-start-hw-quiz="${m.id}">
+                      ${g?"Пройти повторно для улучшения балла":"▶ Начать выполнение (+25 XP)"}
+                    </button>
+                  </div>
+                `}).join("")}
+          </div>
+        </section>
+      `:""}
+    `,i.querySelectorAll("[data-leave-group]").forEach(m=>{m.addEventListener("click",async()=>{const o=m.dataset.leaveGroup||"",g=m.dataset.groupName||"группы";window.confirm(`Покинуть учебную группу «${g}»?`)&&(await Ja(o),r=`Вы покинули группу «${g}».`,await c(),p(),await e.onChanged())})}),i.querySelectorAll("[data-start-hw-quiz]").forEach(m=>{m.addEventListener("click",async()=>{const o=m.dataset.startHwQuiz||"",g=s.assignments.find(u=>u.id===o);if(g){m.setAttribute("disabled","true"),m.textContent="Загрузка заданий…";try{delete l[o];const u=await Ya(o);if(!u.length){l[o]="В выбранном уроке пока нет опубликованных тестовых упражнений.",p();return}a=g,d=u,p()}catch(u){l[o]=`Ошибка загрузки задания: ${u.message}`,p()}}})}),i.querySelectorAll(".form-submit-written").forEach(m=>{m.addEventListener("submit",async o=>{o.preventDefault();const g=m.dataset.asgId||"",u=m.querySelector('textarea[name="note"]'),h=m.querySelector('input[type="file"]'),b=m.querySelector('button[type="submit"]'),_=(u?.value||"").trim(),f=h?.files,E=s.writtenSubs[g]?.files??[];if(!_&&(!f||f.length===0)&&E.length===0){l[g]="Напишите ответ или прикрепите хотя бы одно фото тетради.",p();return}b&&(b.disabled=!0,b.textContent="Загрузка файлов в защищённое хранилище…");try{let S=[...E];if(f&&f.length>0){const q=await Za(e.studentId,g,f);S=[...E,...q].slice(-10)}await ei({assignmentId:g,note:_,files:S}),l[g]="✓ Письменная работа успешно отправлена преподавателю (+25 XP за первую сдачу)!",await c(),p(),await e.onChanged()}catch(S){l[g]=`Не удалось отправить работу: ${S.message}`,p()}})})};await c(),p()}const Vi={norm:"Ежедневная норма слов",training:"Тренировка дня",lesson_check:"Проверка урока",skill:"Тренировка навыка",exam:"Успешная сдача экзамена",hw:"Домашнее задание"};async function Ki(i,e){const s=e.profile,a=e.overview,d=Ot(s?.tz||"Europe/Moscow"),n=`cabinet_snap:${e.userId}`;let r={lp:[],wp:[],att:[],xp:[],day:null};if(oe())try{const[T,C,G,L,W]=await Promise.all([$.from("lesson_progress").select("*").eq("student_id",e.userId),$.from("word_progress").select("*").eq("student_id",e.userId),$.from("exam_attempts").select("id, exam_id, score_pct, passed, finished_at, exams(title, scope)").eq("student_id",e.userId).order("finished_at",{ascending:!1}).limit(10),$.from("xp_log").select("*").eq("student_id",e.userId).order("created_at",{ascending:!1}).limit(12),$.from("daily_log").select("completed_at, accuracy").eq("student_id",e.userId).eq("day",d).maybeSingle()]);r={lp:T.data??[],wp:C.data??[],att:G.data??[],xp:L.data??[],day:W.data??null},Je(n,r)}catch{r=await _e(n)??r}else r=await _e(n)??r;const l={data:r.lp},c={data:r.wp},p={data:r.att},m={data:r.xp};r.day;const o=Ct(),g=l.data??[],u=(a?.lessons??[]).filter(T=>T.status==="published"),h=new Set(u.map(T=>T.id)),b=new Set,_=new Set;for(const[T,C]of Object.entries(o)){const G=Number(T);h.has(G)&&(C.best_score>=me&&b.add(G),C.golden&&_.add(G))}for(const T of g)h.has(T.lesson_id)&&((T.best_score>=me||T.completed_at)&&b.add(T.lesson_id),T.golden&&_.add(T.lesson_id));const f=Math.max(1,u.length),E=Math.min(100,Math.round(b.size/f*100)),S=c.data??[],q=S.filter(T=>dt(T)).length,x=S.filter(T=>T.stage>0&&T.stage<3&&!T.known).length,N=p.data??[],A=N.filter(T=>T.passed&&T.exams?.scope!=="placement").length,R=m.data??[],D=R.filter(T=>T.day===d).reduce((T,C)=>T+C.amount,0),V=a?.levels.find(T=>T.id===s?.current_level_id)||a?.levels.find(T=>T.number===1)||a?.levels.find(T=>T.number===0)||null,z=a?.modules.find(T=>T.id===s?.current_module_id)||a?.modules.find(T=>T.level_id===V?.id)||null,H=P.prefs.lang,y=T=>I(H,T),w=T=>T==="norm"?y("src_norm"):T==="training"?y("src_training"):T==="lesson_check"?y("src_lesson"):T==="skill"?y("src_skill"):T==="exam"?y("src_exam"):T==="hw"?y("src_hw"):Vi[T]||T,k=[{title:y("ach_1_t"),sub:y("ach_1_s"),unlocked:b.size>=1},{title:y("ach_2_t"),sub:y("ach_2_s"),unlocked:_.size>=1},{title:y("ach_3_t"),sub:y("ach_3_s"),unlocked:(s?.streak??0)>=3},{title:y("ach_4_t"),sub:y("ach_4_s"),unlocked:q>=25},{title:y("ach_5_t"),sub:y("ach_5_s"),unlocked:A>=1},{title:y("ach_6_t"),sub:y("ach_6_s"),unlocked:b.size>=12}],j=s?.role==="teacher"||s?.role==="admin",Y=s?.role==="admin",le=Y?y("role_admin"):s?.role==="teacher"?y("role_teacher"):y("role_student");i.innerHTML=`
+    ${e.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${t(e.flash)}</div>`:""}
+
+    <!-- Шапка профиля -->
+    <section class="card" style="margin-bottom:16px">
+      <div>
+        <div class="row" style="gap:8px">
+          <span class="badge ok">${t(s?.study_mode==="group"?y("prof_mode_group"):y("prof_mode_solo"))}</span>
+          <span class="badge">${t(le)}</span>
+        </div>
+        <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,28px)">${t(s?.full_name||e.userEmail)}</h1>
+        <p class="small muted" style="margin:0">${t(e.userEmail)}</p>
+        <p class="small muted" style="margin:4px 0 0">
+          ${t(y("home_cur_level"))}: <b style="color:var(--ink)">${t(V?.title||"L1")}</b>
+          ${z?` · ${t(y("study_module_word"))}: <b style="color:var(--ink)">${t(z.title)}</b>`:""}
+        </p>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="row" style="justify-content:space-between;font-size:14px;margin-bottom:6px">
+          <span>${t(y("prof_total_prog"))}</span>
+          <b>${b.size} / ${u.length} (${E}%)</b>
+        </div>
+        <div class="mod-progress-track"><div class="mod-progress-fill" style="width:${E}%"></div></div>
+      </div>
+    </section>
+
+    ${j?`
+      <!-- Ролевая панель управления (отображается ТОЛЬКО преподавателю и администратору — п. 5 ТЗ) -->
+      <section class="card" style="margin-bottom:16px;border-color:var(--brand)">
+        <div class="row" style="justify-content:space-between;gap:12px">
+          <div>
+            <span class="badge ok">${t(y("prof_staff_badge"))}</span>
+            <h3 style="margin:8px 0 4px">${t(y(Y?"prof_staff_title_admin":"home_btn_teacher"))}</h3>
+            <p class="small muted" style="margin:0">
+              ${t(y(Y?"prof_staff_desc_admin":"prof_staff_desc_teacher"))}
+            </p>
+          </div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn outline sm" id="prof-open-teacher">
+              ${Ds} <span>${t(y("home_btn_teacher"))}</span>
+            </button>
+            ${Y?`<button type="button" class="btn sm" id="prof-open-admin">
+                     ${Bs} <span>${t(y("home_btn_admin"))}</span>
+                   </button>`:""}
+          </div>
+        </div>
+      </section>
+    `:""}
+
+    <!-- Статистика обучения -->
+    <div class="grid" style="margin-top:0;margin-bottom:16px">
+      <div class="card">
+        <div class="small muted">${t(y("home_lessons_passed"))}</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0">${b.size}</div>
+        <div class="small muted">${t(y("prof_golden_lessons"))}: <b>${_.size}</b></div>
+      </div>
+
+      <div class="card">
+        <div class="small muted">${t(y("prof_vocab_title"))}</div>
+        <div style="font-size:28px;font-weight:800;color:var(--ok);margin:4px 0">${q}</div>
+        <div class="small muted">${t(y("prof_vocab_sub"))}: <b>${x}</b></div>
+      </div>
+
+      <div class="card">
+        <div class="small muted">${t(y("prof_exams_title"))}</div>
+        <div style="font-size:28px;font-weight:800;margin:4px 0">${A}</div>
+        <div class="small muted">${t(y("prof_exams_sub"))}: <b>${N.length}</b></div>
+      </div>
+
+      <div class="card">
+        <div class="small muted">${t(y("prof_activity_title"))}</div>
+        <div style="font-size:28px;font-weight:800;color:var(--brand);margin:4px 0">${s?.streak??0} ${t(y("home_unit_days"))}</div>
+        <div class="small muted">${t(y("prof_activity_sub").replace("{x}",String(s?.xp??0)).replace("{t}",String(D)))}</div>
+      </div>
+    </div>
+
+    <!-- Достижения ученика -->
+    <section class="card" style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h3 style="margin:0">${t(y("prof_achievements"))}</h3>
+        <span class="badge ok">${t(y("prof_opened_of"))}: ${k.filter(T=>T.unlocked).length} / ${k.length}</span>
+      </div>
+      <div class="ach-grid">
+        ${k.map(T=>`
+          <div class="ach-chip ${T.unlocked?"unlocked":""}">
+            <div class="ach-dot">${T.unlocked?"✓":"•"}</div>
+            <div>
+              <div class="ach-title">${t(T.title)}</div>
+              <div class="small muted">${t(T.sub)}</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </section>
+
+    <!-- Учебные группы преподавателя и домашние задания -->
+    <div id="student-groups-hw-slot"></div>
+
+    <!-- История занятий (сворачиваемый блок) -->
+    <section class="card" style="margin-bottom:16px">
+      <details id="cab-history-details">
+        <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none">
+          <span style="font-size:18px;font-weight:800">${t(y("prof_history_title"))}</span>
+          <span class="badge">${R.length} ▾</span>
+        </summary>
+        <div style="margin-top:12px">
+          ${R.length===0&&N.length===0?`<p class="small muted" style="margin:0">${t(y("prof_history_empty"))}</p>`:`
+            <div class="list-stack" id="cab-history-list">
+              ${R.map((T,C)=>{const G=new Date(T.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});return`
+                    <div class="admin-item-row" ${C>=5?'data-hist-extra="1" style="display:none;padding:10px 12px"':'style="padding:10px 12px"'}>
+                      <div>
+                        <b>${t(w(T.source))}</b>
+                        <div class="small muted">${t(G)}</div>
+                      </div>
+                      <span class="badge ok">+${T.amount} XP</span>
+                    </div>
+                  `}).join("")}
+            </div>
+            ${R.length>5?`<button type="button" class="btn outline sm" id="cab-history-more" style="margin-top:10px;width:100%">Показать все (${R.length})</button>`:""}
+          `}
+        </div>
+      </details>
+    </section>
+  `,i.querySelector("#prof-open-teacher")?.addEventListener("click",()=>e.onOpenTeacher?.()),i.querySelector("#prof-open-admin")?.addEventListener("click",()=>e.onOpenAdmin?.()),i.querySelector("#cab-history-more")?.addEventListener("click",T=>{i.querySelectorAll('[data-hist-extra="1"]').forEach(C=>{C.style.display=""}),T.currentTarget.remove()});const J=i.querySelector("#student-groups-hw-slot");J&&await Gi(J,{studentId:e.userId,harakatMode:s?.harakat_mode||"full",onChanged:async()=>{e.onProfileRefresh&&await e.onProfileRefresh()}})}function ue(i,e){let s=I(document.documentElement.lang,i);if(e)for(const[a,d]of Object.entries(e))s=s.replace(`{${a}}`,d);return s}class Qi{selectedIndex=0;selectedForm="isolated";mount(e,s){const a=s.letters??[],d=s.harakat??[],n=s.audio_map??{};if(!a.length){e.innerHTML=`<p class="muted">${t(ue("alpha_empty"))}</p>`;return}const r=()=>{const l=a[this.selectedIndex]||a[0],c=[["isolated",ue("alpha_form_isolated")],["initial",ue("alpha_form_initial")],["medial",ue("alpha_form_medial")],["final",ue("alpha_form_final")]],p=l.forms[this.selectedForm];e.innerHTML=`
+        <div class="alpha-tabs">
+          ${a.map((o,g)=>`
+            <button type="button" class="alpha-tab ${g===this.selectedIndex?"active":""}" data-letter-idx="${g}">
+              <span class="ar alpha-tab-char">${t(o.char)}</span>
+              <span>${t(o.name_ru)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="card alpha-spotlight">
+          <div class="alpha-main">
+            <div class="alpha-glyph-box">
+              <div class="ar alpha-big-glyph">${t(l.char)}</div>
+              <button type="button" class="btn outline sm" data-speak="${t(l.name_ar)}">
+                ${re} <span>${t(l.name_ru)} (${t(l.name_ar)})</span>
+              </button>
+            </div>
+            <div class="alpha-details">
+              <div class="row">
+                <span class="badge ${l.connects_left?"ok":"warn"}">
+                  ${t(l.connects_left?ue("alpha_connects_both"):ue("alpha_no_connect_left"))}
+                </span>
+              </div>
+              <h3 style="margin:10px 0 4px">${t(ue("alpha_sound_prefix"))}: ${t(l.sound)}</h3>
+              <p class="muted small" style="margin:0 0 14px">${t(l.tip)}</p>
+
+              <div class="small muted" style="font-weight:700;margin-bottom:6px">${t(ue("alpha_positions_title"))}</div>
+              <div class="forms-grid">
+                ${c.map(([o,g])=>`
+                  <button type="button" class="form-box ${this.selectedForm===o?"active":""}" data-form-key="${o}">
+                    <span class="ar form-glyph">${t(l.forms[o])}</span>
+                    <span class="small muted">${t(g)}</span>
+                  </button>
+                `).join("")}
+              </div>
+
+              <div class="small muted" style="font-weight:700;margin:14px 0 6px">${t(ue("alpha_syllables_title"))}</div>
+              <div class="row">
+                ${l.syllables.map(o=>`
+                  <button type="button" class="syllable-btn" data-speak="${t(o)}">
+                    <span class="ar">${t(o)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0">${t(ue("alpha_tracing_title"))}</h3>
+              <p class="small muted" style="margin:2px 0 0">${t(ue("alpha_tracing_hint",{g:p}))}</p>
+            </div>
+            <div class="row">
+              <button type="button" class="btn outline sm" id="canvas-clear">${t(ue("alpha_clear_sheet"))}</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="trace-canvas" width="640" height="220"></canvas>
+          </div>
+        </div>
+
+        ${d.length?`
+          <h3 style="margin:22px 0 10px">${t(ue("alpha_harakat_title"))}</h3>
+          <div class="grid" style="margin-top:0">
+            ${d.map(o=>`
+              <div class="card">
+                <div class="row" style="justify-content:space-between">
+                  <b>${t(o.name)}</b>
+                  <button type="button" class="syllable-btn sm" data-speak="${t(o.sample)}">
+                    <span class="ar">${t(o.sample)}</span>
+                  </button>
+                </div>
+                <p class="small muted" style="margin:8px 0 0">${t(o.desc)}</p>
+              </div>
+            `).join("")}
+          </div>
+        `:""}
+      `,e.querySelectorAll("[data-letter-idx]").forEach(o=>{o.addEventListener("click",()=>{this.selectedIndex=Number(o.dataset.letterIdx||0),this.selectedForm="isolated",r()})}),e.querySelectorAll("[data-form-key]").forEach(o=>{o.addEventListener("click",()=>{this.selectedForm=o.dataset.formKey||"isolated",r()})}),e.querySelectorAll("[data-speak]").forEach(o=>{o.addEventListener("click",()=>{const g=o.dataset.speak||"";se.speakArabic(g,"m",n[g]||null)})});const m=e.querySelector("#trace-canvas");m&&(this.initTracingCanvas(m,p),e.querySelector("#canvas-clear")?.addEventListener("click",()=>{this.initTracingCanvas(m,p)}))};r()}initTracingCanvas(e,s){const a=e.getContext("2d");if(!a)return;const d=e.width,n=e.height;a.clearRect(0,0,d,n),a.save(),a.strokeStyle="rgba(15, 110, 86, 0.25)",a.setLineDash([8,6]),a.lineWidth=2,a.beginPath(),a.moveTo(32,n*.68),a.lineTo(d-32,n*.68),a.stroke(),a.setLineDash([]),a.fillStyle="rgba(15, 110, 86, 0.55)",a.font="600 13px Manrope, sans-serif",a.textAlign="right",a.fillText(ue("alpha_rtl_arrow"),d-36,26),a.fillStyle="rgba(15, 110, 86, 0.16)",a.font='700 126px "Noto Naskh Arabic", "Amiri", serif',a.textAlign="center",a.textBaseline="alphabetic",a.direction="rtl",a.fillText(s,d/2,n*.68),a.restore();let r=!1;const l=p=>{const m=e.getBoundingClientRect();return{x:(p.clientX-m.left)*e.width/m.width,y:(p.clientY-m.top)*e.height/m.height}};e.onpointerdown=p=>{r=!0,e.setPointerCapture(p.pointerId);const m=l(p);a.strokeStyle="#0f6e56",a.lineWidth=7,a.lineCap="round",a.lineJoin="round",a.beginPath(),a.moveTo(m.x,m.y)},e.onpointermove=p=>{if(!r)return;const m=l(p);a.lineTo(m.x,m.y),a.stroke()};const c=()=>{r=!1};e.onpointerup=c,e.onpointercancel=c}}class Ji{tab="main";harakat="full";showTranslation=!0;readingTrMode="paragraph";rootFilter=null;playingSectionId=null;activeLineId=null;mount(e,s){this.harakat=s.initialHarakat,this.tab="main",this.rootFilter=null;const{bundle:a}=s,d=a.lesson.lesson_type==="alphabet",n=a.sections.some(g=>g.kind==="dialog"),r=a.sections.some(g=>g.kind==="text")||a.lesson.lesson_type==="reading",l=P.prefs.lang,c=g=>I(l,g),p=c(d?"les_tab_alphabet":r&&!n?"les_tab_reading":r&&n?"les_tab_dialog_text":"les_tab_dialog"),m=new Map(s.characters.map(g=>[g.id,g])),o=()=>{se.stop(),this.playingSectionId=null,this.activeLineId=null;const g=[["main",p],["vocabulary",`${c("les_tab_vocab")} (${a.words.length})`],["grammar",c("les_tab_grammar")],["exercises",`${c("les_tab_exercises")} (${a.exercises.length})`],["final_check",c("les_tab_final")]];e.innerHTML=`
+        <div class="lesson-topbar">
+          <button type="button" class="btn outline sm" id="lesson-back">${t(c("les_back"))}</button>
+          <div class="row">
+            <div class="seg-group" role="group">
+              ${[["full",c("les_harakat_full")],["endings",c("les_harakat_endings")],["plain",c("les_harakat_plain")]].map(([h,b])=>`<button type="button" class="seg-btn ${this.harakat===h?"active":""}" data-harakat="${h}">${t(b)}</button>`).join("")}
+            </div>
+            <button type="button" class="seg-btn ${this.showTranslation?"active":""}" id="toggle-tr">
+              ${t(this.showTranslation?c("les_tr_on"):c("les_tr_off"))}
+            </button>
+          </div>
+        </div>
+
+        <section class="card lesson-banner">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge ok">${t(c(d?"les_tab_alphabet":r&&!n?"les_tab_reading":"les_main_course"))} · ~${a.lesson.estimated_min} ${t(c("study_min"))}</span>
+          </div>
+          <h1 style="margin:8px 0 4px;font-size:clamp(22px,3vw,30px)">${t(a.lesson.title)}</h1>
+          ${a.lesson.title_ar?`<div class="ar" style="font-size:26px;color:var(--brand)">${t(ie(a.lesson.title_ar,this.harakat))}</div>`:""}
+          ${a.lesson.summary?`<p class="small muted" style="margin:8px 0 0">${t(a.lesson.summary)}</p>`:""}
+        </section>
+
+        ${a.sources.length?this.renderIslamicSources(a.sources):""}
+
+        <nav class="lesson-tabs" aria-label="Разделы урока">
+          ${g.map(([h,b])=>`<button type="button" class="ltab ${this.tab===h?"active":""}" data-ltab="${h}">${b}</button>`).join("")}
+        </nav>
+
+        <div id="lesson-tab-body" style="margin-top:16px"></div>
+      `,e.querySelector("#lesson-back")?.addEventListener("click",()=>{se.stop(),s.onBack()}),e.querySelectorAll("[data-harakat]").forEach(h=>{h.addEventListener("click",()=>{this.harakat=h.dataset.harakat||"full",o()})}),e.querySelector("#toggle-tr")?.addEventListener("click",()=>{this.showTranslation=!this.showTranslation,o()}),e.querySelectorAll("[data-ltab]").forEach(h=>{h.addEventListener("click",()=>{this.tab=h.dataset.ltab||"main",o()})}),e.querySelectorAll("[data-speak-source]").forEach(h=>{h.addEventListener("click",()=>{const b=h.dataset.speakSource||"",_=h.dataset.sourceAudio||null,f=h.dataset.sourceType==="quran";se.speakArabic(b,"m",_,!f)})});const u=e.querySelector("#lesson-tab-body");if(u)if(this.tab==="main")if(d){const h=a.sections.find(b=>b.kind==="alphabet");new Qi().mount(u,h?.config||{})}else this.renderDialogs(u,a,m);else this.tab==="vocabulary"?this.renderVocabulary(u,a,s.studentId,s):this.tab==="grammar"?this.renderGrammar(u,a):this.tab==="exercises"?new Ke().mount(u,{exercises:a.exercises,harakatMode:this.harakat,finalCheckMode:!1}):this.tab==="final_check"&&this.renderFinalCheck(u,s)};o()}renderIslamicSources(e){return e.map(s=>{let a=s.title;const d=P.prefs.lang;if(s.source_type==="quran"&&s.surah_name_ru&&s.ayah_from){const n=s.ayah_to&&s.ayah_to!==s.ayah_from?`${s.ayah_from}–${s.ayah_to}`:`${s.ayah_from}`;a=I(d,"les_quran_cite").replace("{num}",String(s.surah_number??"")).replace("{name}",s.surah_name_ru).replace("{ayah}",n)}else if(s.source_type==="hadith"&&s.collection_name){const n=s.authenticity_grade==="sahih"?I(d,"les_hadith_sahih"):s.authenticity_grade||"";a=I(d,"les_hadith_cite").replace("{col}",s.collection_name).replace("{num}",s.hadith_number?`, № ${s.hadith_number}`:"").replace("{grade}",n)}return`
+          <aside class="source-card">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:6px">
+                <span class="badge ok">${t(I(P.prefs.lang,"les_source_verified"))}</span>
+                ${s.source_type==="quran"?`<span class="badge">${t(I(P.prefs.lang,"les_reciter_husary"))}</span>`:""}
+              </div>
+              <button
+                type="button"
+                class="btn outline sm"
+                data-speak-source="${t(s.ar_text)}"
+                data-source-audio="${t(s.audio_url||"")}"
+                data-source-type="${t(s.source_type)}"
+              >
+                ${re} <span>${t(I(P.prefs.lang,"les_listen"))}</span>
+              </button>
+            </div>
+            <div class="ar source-ar">﴿ ${t(ie(s.ar_text,this.harakat))} ﴾</div>
+            ${this.showTranslation?`<div class="source-ru">«${t(s.ru_translation)}»</div>`:""}
+            <div class="small muted" style="margin-top:6px;font-weight:600">${t(a)}</div>
+          </aside>
+        `}).join("")}renderDialogs(e,s,a){const d=s.sections.filter(p=>p.kind==="dialog"||p.kind==="text"),n=s.lesson.lesson_type==="reading",r=d.length>0?d.map(p=>({id:p.id,kind:p.kind==="text"||n?"text":"dialog",title:p.title,titleAr:p.title_ar,lines:s.lines.filter(m=>m.section_id===p.id)})):[{id:0,kind:n?"text":"dialog",title:n?"Текст для чтения":"Диалог урока",titleAr:null,lines:s.lines}],l=r.every(p=>p.kind==="text"),c=()=>{const p=P.prefs.lang,m=o=>I(p,o);e.innerHTML=`
+        <p class="small muted" style="margin:0 0 12px">
+          ${t(m(l?"les_reading_hint":"les_dialog_hint"))}
+        </p>
+        ${r.map(o=>o.kind==="text"?`
+                <article class="card reading-book-card" style="margin-bottom:16px">
+                  <div class="row" style="justify-content:space-between;margin-bottom:14px;gap:10px">
+                    <div>
+                      <span class="badge" style="margin-bottom:6px">📜 Связный текст для чтения</span>
+                      <h3 style="margin:0">${t(o.title)}</h3>
+                      ${o.titleAr?`<div class="ar small muted">${t(ie(o.titleAr,this.harakat))}</div>`:""}
+                    </div>
+                    <div class="row" style="gap:8px">
+                      ${this.showTranslation?`
+                        <div class="seg-group" role="group">
+                          <button type="button" class="seg-btn ${this.readingTrMode==="paragraph"?"active":""}" data-tr-mode="paragraph">${t(m("les_tr_paragraph"))}</button>
+                          <button type="button" class="seg-btn ${this.readingTrMode==="sentences"?"active":""}" data-tr-mode="sentences">${t(m("les_tr_sentences"))}</button>
+                        </div>
+                      `:""}
+                      <button type="button" class="btn sm ${this.playingSectionId===o.id?"gold":""}" data-play-scene="${o.id}">
+                        ${this.playingSectionId===o.id?`${Vt} <span>${t(m("les_stop"))}</span>`:`${Kt} <span>${t(m("les_play_all_text"))}</span>`}
+                      </button>
+                    </div>
+                  </div>
+
+                  ${this.showTranslation&&this.readingTrMode==="sentences"?`
+                    <div class="reading-sentences-list">
+                      ${o.lines.map((g,u)=>`
+                            <div class="reading-sentence-row ${this.activeLineId===g.id?"speaking":""}" data-line-id="${g.id}">
+                              <div class="reading-sentence-num">${u+1}</div>
+                              <div style="flex:1">
+                                <div class="ar reading-ar-line" dir="rtl">${t(ie(g.ar_vocalized,this.harakat))}</div>
+                                <div class="reading-ru-line">${t(g.ru)}</div>
+                              </div>
+                            </div>
+                          `).join("")}
+                    </div>
+                  `:`
+                    <div class="reading-page">
+                      <div class="ar reading-prose" dir="rtl">
+                        ${o.lines.map(g=>`<span class="reading-sentence ${this.activeLineId===g.id?"speaking":""}" data-line-id="${g.id}" title="Нажмите, чтобы прослушать это предложение">${t(ie(g.ar_vocalized,this.harakat))}</span>`).join(" ")}
+                      </div>
+                      ${this.showTranslation?`
+                        <div class="reading-divider" aria-hidden="true"><span>${t(m("les_tr_divider"))}</span></div>
+                        <div class="reading-tr-prose">
+                          ${o.lines.map(g=>`<span class="reading-tr-sentence ${this.activeLineId===g.id?"speaking":""}" data-line-id="${g.id}">${t(g.ru)}</span>`).join(" ")}
+                        </div>
+                      `:""}
+                    </div>
+                  `}
+                </article>
+              `:`
+              <div class="card" style="margin-bottom:16px">
+                <div class="row" style="justify-content:space-between;margin-bottom:14px">
+                  <div>
+                    <h3 style="margin:0">${t(o.title)}</h3>
+                    ${o.titleAr?`<div class="ar small muted">${t(ie(o.titleAr,this.harakat))}</div>`:""}
+                  </div>
+                  <button type="button" class="btn sm ${this.playingSectionId===o.id?"gold":""}" data-play-scene="${o.id}">
+                    ${this.playingSectionId===o.id?`${Vt} <span>${t(m("les_stop"))}</span>`:`${Kt} <span>${t(m("les_play_all_dialog"))}</span>`}
+                  </button>
+                </div>
+
+                <div class="dialog-list">
+                  ${o.lines.map(g=>{const u=g.character_id?a.get(g.character_id):void 0,h=u?.name_ru||"",b=g.speaker_name_ar||u?.name_ar||"",_=this.activeLineId===g.id;return`
+                        <div class="dlg-line slot-${g.speaker_slot} ${_?"speaking":""}" data-line-id="${g.id}">
+                          <div class="dlg-avatar slot-${g.speaker_slot}">
+                            <span class="ar">${t((b||"أ").slice(0,1))}</span>
+                          </div>
+                          <div class="dlg-bubble">
+                            <div class="dlg-meta">
+                              <span class="small muted">${t(h)}</span>
+                              ${b?`<span class="ar small muted">${t(ie(b,this.harakat))}</span>`:""}
+                            </div>
+                            <div class="ar dlg-ar">${t(ie(g.ar_vocalized,this.harakat))}</div>
+                            ${this.showTranslation?`<div class="dlg-ru">${t(g.ru)}</div>`:""}
+                          </div>
+                        </div>
+                      `}).join("")}
+                </div>
+              </div>
+            `).join("")}
+      `,e.querySelectorAll("[data-tr-mode]").forEach(o=>{o.addEventListener("click",()=>{this.readingTrMode=o.dataset.trMode||"paragraph",c()})}),e.querySelectorAll("[data-line-id]").forEach(o=>{o.addEventListener("click",()=>{const g=Number(o.dataset.lineId),u=s.lines.find(h=>h.id===g);u&&(this.playingSectionId=null,this.activeLineId=u.id,c(),se.speakArabic(u.ar_vocalized,u.voice,u.audio_url).then(()=>{this.activeLineId===u.id&&(this.activeLineId=null,c())}))})}),e.querySelectorAll("[data-play-scene]").forEach(o=>{o.addEventListener("click",()=>{const g=Number(o.dataset.playScene);if(this.playingSectionId===g){se.stop(),this.playingSectionId=null,this.activeLineId=null,c();return}const u=r.find(h=>h.id===g);u&&(this.playingSectionId=g,se.playDialogSequence(u.lines,h=>{this.activeLineId=h,h===null&&(this.playingSectionId=null),c()}))})})};c()}renderVocabulary(e,s,a,d){const n=[...new Set(s.words.map(o=>o.root).filter(o=>!!o))],r=this.rootFilter?s.words.filter(o=>o.root===this.rootFilter):s.words,l=ot(),c=d?.practicedWordIds??new Set,p=s.words.filter(o=>c.has(o.id)).length,m=o=>I(P.prefs.lang,o);e.innerHTML=`
+      ${s.words.length>0&&d?.onPracticeLessonWords?`
+        <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div>
+            <b>${t(m("les_vocab_practice_title"))}</b>
+            <div class="small muted"><b>${p}</b> / <b>${s.words.length}</b> (≥ 70%)</div>
+          </div>
+          <button type="button" class="btn sm" id="lesson-practice-words">${t(m("les_vocab_practice_btn"))}</button>
+        </div>
+      `:""}
+      ${n.length?`
+        <div class="card" style="margin-bottom:14px">
+          <div class="small muted" style="font-weight:700;margin-bottom:8px">${t(m("les_roots_nav"))}</div>
+          <div class="row">
+            <button type="button" class="seg-btn ${this.rootFilter===null?"active":""}" data-root="">${t(m("srs_filter_all"))} (${s.words.length})</button>
+            ${n.map(o=>`<button type="button" class="seg-btn ${this.rootFilter===o?"active":""}" data-root="${t(o)}"><span class="ar">${t(o)}</span></button>`).join("")}
+          </div>
+        </div>
+      `:""}
+
+      <div class="vocab-grid">
+        ${r.map(o=>`
+          <article class="card vocab-card">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:6px">
+                ${o.part_of_speech?`<span class="badge">${t(jt(o.part_of_speech))}</span>`:""}
+                ${o.gender?`<span class="badge">${t(I(P.prefs.lang,o.gender==="m"?"les_gender_m":"les_gender_f"))}</span>`:""}
+                ${c.has(o.id)?`<span class="badge ok">${t(m("les_in_practice"))}</span>`:""}
+              </div>
+              <div class="row" style="gap:6px">
+                <button
+                  type="button"
+                  class="icon-btn ${l.has(o.id)?"fav-active":""}"
+                  title="${l.has(o.id)?"Убрать из избранного":"В избранное"}"
+                  data-fav-word="${o.id}"
+                >${l.has(o.id)?"★":"☆"}</button>
+                <button type="button" class="icon-btn" title="Прослушать слово" data-speak-word="${o.id}">
+                  ${re}
+                </button>
+              </div>
+            </div>
+
+            <div class="ar vocab-ar">${t(ie(o.ar_vocalized,this.harakat))}</div>
+            ${o.transcription?`<div class="small muted">[${t(o.transcription)}]</div>`:""}
+            ${this.showTranslation?`<div class="vocab-ru">${t(o.ru)}</div>`:""}
+
+            <div class="vocab-meta">
+              ${o.plural_ar?`<div><span class="muted">${t(m("srs_plural"))}:</span> <span class="ar" style="font-size:18px">${t(ie(o.plural_ar,this.harakat))}</span></div>`:""}
+              ${o.root?`<div><span class="muted">${t(m("srs_root"))}:</span> <button type="button" class="link-chip ar" data-root="${t(o.root)}">${t(o.root)}</button></div>`:""}
+            </div>
+
+            ${o.grammar_notes?`<p class="small muted" style="margin:8px 0 0" dir="ltr">${this.renderMixedArabic(o.grammar_notes)}</p>`:""}
+
+            ${o.examples.length?`
+              <div class="vocab-examples">
+                ${o.examples.map(g=>`
+                  <div class="vocab-ex-item" style="cursor:pointer" data-speak-we="${t(g.ar_vocalized)}" data-speak-we-url="${t(g.audio_url||"")}" title="Нажмите, чтобы прослушать пример">
+                    <div class="row" style="justify-content:space-between;align-items:flex-start">
+                      <div class="ar" style="font-size:19px">${t(ie(g.ar_vocalized,this.harakat))}</div>
+                      <span class="muted" style="opacity:.7">${re}</span>
+                    </div>
+                    ${this.showTranslation?`<div class="small muted">${t(g.ru)}</div>`:""}
+                  </div>
+                `).join("")}
+              </div>
+            `:""}
+          </article>
+        `).join("")}
+      </div>
+    `,e.querySelector("#lesson-practice-words")?.addEventListener("click",()=>{d?.onPracticeLessonWords?.()}),e.querySelectorAll("[data-root]").forEach(o=>{o.addEventListener("click",()=>{const g=o.dataset.root||"";this.rootFilter=g||null,this.renderVocabulary(e,s,a,d)})}),e.querySelectorAll("[data-fav-word]").forEach(o=>{o.addEventListener("click",async()=>{const g=Number(o.dataset.favWord),u=await Cs(a,g,l.has(g));u?l.add(g):l.delete(g),o.textContent=u?"★":"☆",o.classList.toggle("fav-active",u)})}),e.querySelectorAll("[data-speak-word]").forEach(o=>{o.addEventListener("click",()=>{const g=Number(o.dataset.speakWord),u=s.words.find(h=>h.id===g);u&&se.speakArabic(u.ar_vocalized,"m",u.audio_url)})}),e.querySelectorAll("[data-speak-we]").forEach(o=>{o.addEventListener("click",()=>{const g=o.dataset.speakWe||"",u=o.dataset.speakWeUrl||null;se.speakArabic(g,"m",u)})})}renderGrammar(e,s){if(!s.grammar.length){e.innerHTML='<div class="card"><p class="muted">Грамматический разбор для этого урока не требуется.</p></div>';return}e.innerHTML=s.grammar.map(a=>`
+      <section class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 4px;font-size:21px">${t(a.title)}</h2>
+        ${a.title_ar?`<div class="ar muted" style="font-size:20px;margin-bottom:10px">${t(a.title_ar)}</div>`:""}
+        <div class="gram-prose">${Zs(a.explanation_md)}</div>
+
+        ${(a.tables_json||[]).map(d=>`
+          <div class="table-wrap" style="margin-top:16px">
+            ${d.caption?`<div class="small muted" style="font-weight:700;margin-bottom:6px">${t(d.caption)}</div>`:""}
+            <table class="gram-table">
+              <thead>
+                <tr>${d.headers.map(n=>`<th>${t(n)}</th>`).join("")}</tr>
+              </thead>
+              <tbody>
+                ${d.rows.map(n=>`<tr>${n.map(r=>{const l=/[\u0600-\u06FF]/.test(r),c=/[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(r);return l&&!c?`<td class="ar" dir="rtl" style="font-size:20px">${t(ie(r,this.harakat))}</td>`:l?`<td dir="ltr">${this.renderMixedArabic(r)}</td>`:`<td>${t(r)}</td>`}).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `).join("")}
+
+        ${(a.comparisons_json||[]).length?`
+          <h3 style="margin:18px 0 8px">${t(I(P.prefs.lang,"les_gram_compare"))}</h3>
+          <div class="list-stack">
+            ${a.comparisons_json.map(d=>`
+              <div class="compare-box">
+                <div class="compare-pair">
+                  ${this.renderCompareSide(d.left)}
+                  <div style="font-weight:800;color:var(--brand)">↔</div>
+                  ${this.renderCompareSide(d.right)}
+                </div>
+                <div class="small muted" style="margin-top:6px" dir="ltr">${this.renderMixedArabic(d.note)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `:""}
+
+        ${(a.examples_json||[]).length?`
+          <h3 style="margin:18px 0 8px">${t(I(P.prefs.lang,"les_gram_examples"))}</h3>
+          <div class="list-stack">
+            ${a.examples_json.map(d=>`
+              <div class="gram-example" data-speak-gram="${t(d.ar)}" data-speak-gram-url="${t(d.audio_url||"")}">
+                <div class="row" style="justify-content:space-between">
+                  <div class="ar" style="font-size:22px">${t(ie(d.ar,this.harakat))}</div>
+                  <span class="muted">${re}</span>
+                </div>
+                <div class="muted small">${t(d.ru)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `:""}
+      </section>
+    `).join(""),e.querySelectorAll("[data-speak-gram]").forEach(a=>{a.addEventListener("click",()=>{se.speakArabic(a.dataset.speakGram||"","m",a.dataset.speakGramUrl||null)})})}renderFinalCheck(e,s){const a=n=>I(P.prefs.lang,n),d=s.bundle.exercises.filter(n=>n.type!=="pronunciation_repeat");e.innerHTML=`
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 6px">${t(a("les_final_title"))}</h3>
+        <p class="small muted" style="margin:0 0 12px">
+          ≥ <b>${me}%</b> (≥ <b>90%</b> — ${t(a("study_golden"))})
+        </p>
+        <button type="button" class="btn gold" id="start-final-check">${t(a("les_final_start"))} (${d.length})</button>
+      </div>
+      <div id="final-runner-slot"></div>
+    `,e.querySelector("#start-final-check")?.addEventListener("click",()=>{const n=e.querySelector("#final-runner-slot");n&&new Ke().mount(n,{exercises:d,harakatMode:this.harakat,finalCheckMode:!0,onComplete:async(r,l)=>{await ea(s.studentId,s.bundle.lesson.id,r,l.map(o=>({prompt:o.prompt,yours:o.yours,expected:o.expected}))),await s.onProgressUpdated();const c=r>=me,p=P.prefs.lang,m=document.createElement("div");m.className="card",m.style.marginBottom="14px",m.style.borderColor=c?"var(--ok)":"var(--danger)",m.innerHTML=`
+            <span class="badge ${c?"ok":"danger-badge"}">
+              ${t((c?I(p,"les_passed_badge"):I(p,"les_failed_badge")).replace("{pct}",String(r)).replace("{need}",String(me)))}
+            </span>
+            <p class="small muted" style="margin:8px 0 12px">
+              ${t((c?I(p,"les_passed_desc"):I(p,"les_failed_desc")).replace("{need}",String(me)))}
+            </p>
+            <div class="row" style="gap:8px">
+              ${s.bundle.words.length>0&&s.onPracticeLessonWords?`<button type="button" class="btn sm" id="final-practice-words">${t(I(p,"les_practice_words_btn"))}</button>`:""}
+              <button type="button" class="btn outline sm" id="final-back-module">${t(I(p,"les_back_module_btn"))}</button>
+            </div>
+          `,n.prepend(m),m.querySelector("#final-practice-words")?.addEventListener("click",()=>{s.onPracticeLessonWords?.()}),m.querySelector("#final-back-module")?.addEventListener("click",()=>{se.stop(),s.onBack()})}})})}renderMixedArabic(e){const s=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u0640]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;let a="",d=0;for(const n of e.matchAll(s)){const r=n.index??0;r>d&&(a+=t(e.slice(d,r))),a+=`<span class="ar-inline" dir="rtl">${t(ie(n[0],this.harakat))}</span>`,d=r+n[0].length}return d<e.length&&(a+=t(e.slice(d))),a}renderCompareSide(e){const s=/[\u0600-\u06FF]/.test(e),a=/[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(e);return s&&!a?`<div class="ar" dir="rtl" style="font-size:20px">${t(ie(e,this.harakat))}</div>`:s?`<div dir="ltr" style="font-size:15px;line-height:1.5">${this.renderMixedArabic(e)}</div>`:`<div style="font-size:15px">${t(e)}</div>`}}const vs='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';async function Fs(i){document.getElementById("ar-notif-backdrop")?.remove();const e=document.createElement("div");e.id="ar-notif-backdrop",e.className="settings-backdrop",e.innerHTML=`
+    <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Уведомления">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 class="settings-title" style="margin:0">🔔 Уведомления</h2>
+        <button type="button" class="btn outline sm" id="notif-close-top">✕</button>
+      </div>
+      <div id="notif-body-slot">
+        <p class="small muted">Загрузка уведомлений…</p>
+      </div>
+    </div>
+  `,document.body.appendChild(e);const s=()=>{e.remove()};e.addEventListener("click",r=>{r.target===e&&s()}),e.querySelector("#notif-close-top")?.addEventListener("click",s);const a=e.querySelector("#notif-body-slot");if(!a)return;let d=[];const n=()=>{const r=d.filter(l=>!l.read_at).length;if(i.onUnreadChanged(r),!d.length){a.innerHTML=`
+        <p class="small muted" style="margin:8px 0 16px">
+          У вас пока нет уведомлений. Здесь будут появляться сообщения от преподавателя, новые домашние задания и результаты проверки ваших письменных работ.
+        </p>
+        <button type="button" class="btn gold settings-done-btn" id="notif-done-btn">Готово</button>
+      `,a.querySelector("#notif-done-btn")?.addEventListener("click",s);return}a.innerHTML=`
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <span class="small muted">Непрочитанных: <b>${r}</b></span>
+        ${r>0?'<button type="button" class="btn outline sm" id="notif-read-all">Отметить все прочитанными</button>':""}
+      </div>
+      <div class="list-stack" style="max-height:58vh;overflow-y:auto;margin-bottom:14px">
+        ${d.map(l=>{const c=!l.read_at;return`
+              <div
+                class="notif-card ${c?"unread":""}"
+                data-notif-id="${t(l.message_id)}"
+                style="padding:12px 14px;border-radius:14px;border:1.5px solid ${c?"var(--brand)":"var(--border)"};background:${c?"var(--brand-soft)":"var(--bg)"}"
+              >
+                <div class="row" style="justify-content:space-between;margin-bottom:4px">
+                  <div class="row" style="gap:6px">
+                    ${c?'<span class="badge ok">Новое</span>':""}
+                    ${l.audience_label?`<span class="badge">${t(l.audience_label)}</span>`:""}
+                  </div>
+                  <span class="small muted">${new Date(l.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</span>
+                </div>
+                <div style="font-weight:800;margin-bottom:4px">${t(l.title)}</div>
+                ${l.body?`<div class="small" style="white-space:pre-wrap;opacity:.92">${t(l.body)}</div>`:""}
+                ${l.assignment_id?`<div style="margin-top:8px">
+                         <button type="button" class="btn sm" data-goto-hw="${t(l.message_id)}">Открыть задание →</button>
+                       </div>`:l.audience_label&&l.audience_label.includes("эфир")||l.body.includes("#live")?`<div style="margin-top:8px">
+                         <button type="button" class="btn gold sm" data-goto-live="${t(l.message_id)}">📹 Войти в прямой эфир →</button>
+                       </div>`:""}
+              </div>
+            `}).join("")}
+      </div>
+      <button type="button" class="btn gold settings-done-btn" id="notif-done-btn">Готово</button>
+    `,a.querySelector("#notif-done-btn")?.addEventListener("click",s),a.querySelector("#notif-read-all")?.addEventListener("click",async()=>{await si();const l=new Date().toISOString();d=d.map(c=>({...c,read_at:c.read_at||l})),n()}),a.querySelectorAll("[data-notif-id]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.notifId||"",p=d.find(m=>m.message_id===c);p&&!p.read_at&&(p.read_at=new Date().toISOString(),await $t(c),n())})}),a.querySelectorAll("[data-goto-hw]").forEach(l=>{l.addEventListener("click",async c=>{c.stopPropagation();const p=l.dataset.gotoHw||"";await $t(p),i.onUnreadChanged(d.filter(m=>!m.read_at&&m.message_id!==p).length),s(),i.onOpenHomework()})}),a.querySelectorAll("[data-goto-live]").forEach(l=>{l.addEventListener("click",async c=>{c.stopPropagation();const p=l.dataset.gotoLive||"";await $t(p),i.onUnreadChanged(d.filter(m=>!m.read_at&&m.message_id!==p).length),s(),i.onOpenLive&&i.onOpenLive()})})};try{d=await ti(i.studentId),n()}catch(r){a.innerHTML=`<p class="small muted">Не удалось загрузить уведомления: ${t(r.message)}</p>`}}function Yi(i,e){const s=P.prefs.lang,a=f=>I(s,f),d=e.overview,n=e.progression,r=d?.lessons??[],l=d?.chapters??[],c=d?.modules??[],p=d?.levels??[];let m=e.selectedLevelId;if(m===null||!p.some(f=>f.id===m)){const f=e.profile?.current_level_id?p.find(q=>q.id===e.profile?.current_level_id&&(!n||n.unlockedLevelIds.has(q.id))):void 0,E=p.find(q=>c.some(x=>x.level_id===q.id)&&(!n||n.unlockedLevelIds.has(q.id))),S=p.find(q=>c.some(x=>x.level_id===q.id));m=(f??E??S??p[0])?.id??null}const o=e.activeModuleId!==null?c.find(f=>f.id===e.activeModuleId):void 0,g=o?n?.modules.get(o.id):void 0;if(o&&(!g||g.unlocked)){const f=p.find(A=>A.id===o.level_id),E=l.filter(A=>A.module_id===o.id),S=E.flatMap(A=>r.filter(R=>R.chapter_id===A.id)),q=S.filter(A=>!!n?.lessons.get(A.id)?.passed).length,x=S.length>0?Math.round(q/S.length*100):0,N=Array.isArray(o.objectives)?o.objectives:[];i.innerHTML=`
+      ${e.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${t(e.flash)}</div>`:""}
+
+      <div class="module-topbar">
+        <button type="button" class="btn outline sm" id="study-back-to-modules">${t(a("study_all_modules"))}</button>
+        <div class="row" style="gap:8px">
+          ${f?`<span class="badge">${t(f.code)} · ${t(f.title)}</span>`:""}
+          <span class="badge ok">${t(a("study_credited"))}: ${q}/${S.length} (${x}%)</span>
+        </div>
+      </div>
+
+      <section class="card module-hero-card">
+        <h1 class="module-detail-title">${t(o.title)}</h1>
+        ${o.title_ar?`<div class="ar" style="font-size:24px;color:var(--brand)">${t(o.title_ar)}</div>`:""}
+        ${o.description?`<p class="small muted" style="margin:8px 0 0">${t(o.description)}</p>`:""}
+        <div class="mod-progress-track" style="margin-top:12px">
+          <div class="mod-progress-fill" style="width:${x}%"></div>
+        </div>
+        ${N.length>0&&s==="ru"?`
+          <details class="mod-objectives">
+            <summary class="small">${t(a("study_objectives"))} (${N.length})</summary>
+            <ul>
+              ${N.map(A=>`<li class="small muted">${t(String(A))}</li>`).join("")}
+            </ul>
+          </details>
+        `:""}
+      </section>
+
+      <div class="list-stack" style="margin-top:16px">
+        ${E.map(A=>{const R=n?.chapters.get(A.id),D=!R||R.unlocked,V=r.filter(H=>H.chapter_id===A.id),z=V.filter(H=>!!n?.lessons.get(H.id)?.passed).length;return`
+              <section class="card chapter-group-card ${D?"":"is-locked"}">
+                <div class="chapter-group-head">
+                  <div>
+                    <div class="row" style="gap:8px;margin-bottom:2px">
+                      <div class="chapter-group-title">${t(A.title)}</div>
+                      ${D?R?.completed?`<span class="badge ok">${Tt} <span>${t(a("study_chapter_done"))}</span></span>`:"":`<span class="badge lock-badge">${pe} <span>${t(a("home_in_order"))}</span></span>`}
+                    </div>
+                    ${A.theme?`<div class="small muted">${t(A.theme)}</div>`:""}
+                  </div>
+                  <span class="badge ${z===V.length&&V.length>0?"ok":""}">
+                    ${z}/${V.length} ${t(a("home_unit_les"))}
+                  </span>
+                </div>
+
+                ${!D&&R?.lockReason?`<div class="gate-lock-note">${pe} <span>${t(R.lockReason)}</span></div>`:""}
+
+                <div class="list-stack" style="margin-top:10px">
+                  ${V.map(H=>{const y=n?.lessons.get(H.id),w=!y||y.unlocked,k=H.lesson_type==="alphabet"?a("study_lesson_alphabet"):H.lesson_type==="reading"?a("study_lesson_reading"):a("study_lesson_dialog");return`
+                        <button
+                          type="button"
+                          class="lesson-row-btn ${w?"":"is-locked"}"
+                          data-study-lesson="${H.id}"
+                          ${w?"":"disabled"}
+                        >
+                          <div class="lesson-row-main">
+                            <div class="row" style="gap:6px;margin-bottom:3px">
+                              <span class="lesson-kind-pill">${t(k)}</span>
+                              <span class="small muted">~${H.estimated_min} ${t(a("study_min"))}</span>
+                              ${y&&y.bestScore>0?y.golden?`<span class="badge ok">${t(a("study_golden"))} · ${y.bestScore}%</span>`:y.passed?`<span class="badge ok">${t(a("study_passed"))} · ${y.bestScore}%</span>`:`<span class="badge warn">${y.bestScore}% (≥ ${me}%)</span>`:w?"":`<span class="badge lock-badge">${pe} <span>${t(a("home_locked"))}</span></span>`}
+                            </div>
+                            <div class="lesson-row-title">${t(H.title)}</div>
+                            ${H.title_ar?`<div class="ar small muted lesson-row-ar">${t(H.title_ar)}</div>`:""}
+                            ${!w&&D&&y?.lockReason?`<div class="small muted" style="margin-top:3px">${t(y.lockReason)}</div>`:""}
+                          </div>
+                          <span class="lesson-row-arrow" aria-hidden="true">${w?"→":pe}</span>
+                        </button>
+                      `}).join("")}
+                </div>
+
+                ${D&&R?`
+                  <div class="chapter-gate-box">
+                    <div class="chapter-gate-title">${t(a("study_chapter_gate"))}</div>
+                    <div class="chapter-gate-steps">
+                      <div class="gate-step-chip ${R.lessonsOk?"done":""}">
+                        <span>${R.lessonsOk?"✓":"1."} ${t(a("gate_ch_lessons"))} (≥ ${me}%): <b>${R.lessonsPassed}/${R.lessonsTotal}</b></span>
+                      </div>
+                      <div class="gate-step-chip ${R.wordsOk?"done":""}">
+                        <span>${R.wordsOk?"✓":"2."} ${t(a("gate_ch_words"))} (≥ 70%): <b>${R.wordsPracticed}/${R.wordsTotal}</b> (${R.wordsPct}%)</span>
+                      </div>
+                      ${R.chapterExamId?`<div class="gate-step-chip ${R.examPassed?"done":""}">
+                               <span>${R.examPassed?"✓":"3."} ${t(a("gate_ch_exam"))} (≥ 80%): <b>${t(R.examPassed?a("gate_exam_passed"):R.examReady?a("gate_exam_open"):a("home_in_order"))}</b></span>
+                             </div>`:""}
+                    </div>
+                    <div class="row" style="margin-top:10px;gap:8px">
+                      ${R.wordsTotal>0&&e.onPracticeChapterWords?`<button
+                               type="button"
+                               class="btn ${!R.wordsOk&&R.lessonsOk?"":"outline"} sm"
+                               data-practice-chapter="${A.id}"
+                             >
+                               ${t(R.wordsOk?a("study_repeat_ch_words"):`${a("study_practice_ch_words")} (${a("gate_need_more").replace("{n}",String(Math.max(1,R.wordsRequired-R.wordsPracticed)))})`)}
+                             </button>`:""}
+                      ${R.chapterExamId&&e.onOpenExam?R.examReady?`<button
+                                 type="button"
+                                 class="btn ${R.examPassed?"outline":"gold"} sm"
+                                 data-open-exam="${t(R.chapterExamId)}"
+                               >
+                                 ${t(R.examPassed?a("study_retake_ch_exam"):a("study_take_ch_exam"))}
+                               </button>`:`<span class="small muted">${t(a("gate_ch_exam_hint"))}</span>`:""}
+                    </div>
+                  </div>
+                `:""}
+              </section>
+            `}).join("")}
+      </div>
+
+      ${g?.moduleExamId&&e.onOpenExam?`
+        <section class="card module-exam-gate-card" style="margin-top:16px">
+          <div class="row" style="justify-content:space-between;gap:12px">
+            <div>
+              <span class="badge ${g.examPassed?"ok":g.examReady?"warn":"lock-badge"}">
+                ${g.examPassed?"✓ Итоговый рубеж модуля пройден":g.examReady?"Рубеж модуля открыт":"Итоговый рубеж модуля"}
+              </span>
+              <h3 style="margin:8px 0 4px">${t(g.moduleExamTitle||"Итоговый экзамен модуля")}</h3>
+              <p class="small muted" style="margin:0">
+                ${g.examPassed?"Экзамен модуля успешно сдан (80%+). Следующий модуль программы разблокирован!":g.examReady?"Все главы модуля пройдены! Сдайте итоговый экзамен модуля на 80%+, чтобы открыть следующий модуль.":`Завершите все главы модуля (${g.chaptersCompleted} из ${g.chaptersTotal}), чтобы получить допуск к итоговому экзамену модуля.`}
+              </p>
+            </div>
+            ${g.examReady?`<button type="button" class="btn ${g.examPassed?"outline":"gold"} sm" data-open-exam="${t(g.moduleExamId)}">
+                     ${g.examPassed?"Пройти ещё раз":"Сдать экзамен модуля →"}
+                   </button>`:""}
+          </div>
+        </section>
+      `:""}
+    `,i.querySelector("#study-back-to-modules")?.addEventListener("click",()=>{e.onSelectModule(null),window.scrollTo(0,0)}),i.querySelectorAll("[data-study-lesson]").forEach(A=>{A.addEventListener("click",()=>{const R=Number(A.dataset.studyLesson),D=n?.lessons.get(R);if(D&&!D.unlocked)return;const V=r.find(z=>z.id===R);V&&e.onOpenLesson(V)})}),i.querySelectorAll("[data-practice-chapter]").forEach(A=>{A.addEventListener("click",()=>{const R=Number(A.dataset.practiceChapter),D=E.find(H=>H.id===R),V=n?.chapters.get(R);if(!D||!V||!e.onPracticeChapterWords)return;const z=V.unpracticedWordIds.length>0?V.unpracticedWordIds:V.wordIds;e.onPracticeChapterWords(D.title,z,V.wordIds)})}),i.querySelectorAll("[data-open-exam]").forEach(A=>{A.addEventListener("click",()=>{const R=A.dataset.openExam;R&&e.onOpenExam&&e.onOpenExam(R)})});return}const u=p.find(f=>f.id===m)??p[0],h=u?n?.levels.get(u.id):void 0,b=u?c.filter(f=>f.level_id===u.id):[],_=b.flatMap(f=>l.filter(E=>E.module_id===f.id).flatMap(E=>r.filter(S=>S.chapter_id===E.id)));i.innerHTML=`
+    ${e.flash?`<div class="card" style="margin-bottom:14px;border-color:var(--brand)">${t(e.flash)}</div>`:""}
+
+    <div class="section-page-head">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:clamp(22px,2.8vw,28px)">${t(a("study_title"))}</h1>
+        <p class="small muted" style="margin:0">${t(a("study_sub"))}</p>
+      </div>
+    </div>
+
+    ${p.length>1?`
+      <div class="level-switcher-wrap" style="margin-top:12px">
+        <div class="level-pills" role="tablist" aria-label="Уровни программы">
+          ${p.map(f=>{const E=c.filter(A=>A.level_id===f.id).length,S=u?.id===f.id,q=n?.levels.get(f.id),x=!q||q.unlocked,N=f.status==="published"&&E>0;return`
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="${S}"
+                  class="level-pill ${S?"active":""} ${N?"":"soon"}"
+                  data-study-level="${f.id}"
+                >
+                  <span class="level-pill-code">${x?"":`${pe} `}${t(f.code)}</span>
+                  <span class="level-pill-name">${t(f.title.replace(/^Уровень\s*\d+\s*·\s*/i,""))}</span>
+                  ${N?`<span class="level-pill-cnt">${E} мод.</span>`:'<span class="level-pill-cnt">Скоро</span>'}
+                </button>
+              `}).join("")}
+        </div>
+      </div>
+    `:""}
+
+    ${u?`
+      <div class="active-level-head">
+        <div>
+          <div class="row" style="gap:8px;margin-bottom:4px">
+            <span class="badge ${u.status==="published"&&b.length>0?"ok":""}">
+              ${u.cefr_hint?t(u.cefr_hint)+" · ":""}${u.status==="published"&&b.length>0?`${_.length} ${t(a("study_lessons_in_prog"))}`:"…"}
+            </span>
+            <span class="ar" style="font-size:20px;color:var(--brand)">${Is(u.number)}</span>
+          </div>
+          <h2 style="margin:0;font-size:clamp(19px,2.5vw,24px)">${t(u.title)}</h2>
+          ${u.description?`<p class="small muted" style="margin:4px 0 0">${t(u.description)}</p>`:""}
+        </div>
+      </div>
+
+      ${h&&!h.unlocked&&h.lockReason?`<div class="card" style="margin-bottom:14px"><div class="gate-lock-note" style="margin:0">${pe} <span>${t(h.lockReason)}</span></div></div>`:""}
+
+      ${b.length>0?`
+        <div class="modules-grid">
+          ${b.map(f=>{const E=n?.modules.get(f.id),S=!E||E.unlocked,q=l.filter(D=>D.module_id===f.id),x=q.flatMap(D=>r.filter(V=>V.chapter_id===D.id)),N=x.filter(D=>!!n?.lessons.get(D.id)?.passed).length,A=x.filter(D=>!!n?.lessons.get(D.id)?.golden).length,R=x.length>0?Math.round(N/x.length*100):0;return`
+                <button
+                  type="button"
+                  class="card module-card ${S?"":"is-locked"}"
+                  data-study-module="${f.id}"
+                  ${S?"":"disabled"}
+                >
+                  <div class="row" style="justify-content:space-between;width:100%">
+                    <span class="badge">${q.length} ${t(a("home_unit_ch"))} · ${x.length} ${t(a("home_unit_les"))}</span>
+                    ${S?E?.completed?`<span class="badge ok">${Tt} <span>${t(a("home_completed"))}</span></span>`:A>0?`<span class="badge ok">${t(a("study_golden"))}: ${A}</span>`:N>0?`<span class="badge ok">${R}%</span>`:`<span class="small muted">${t(a("study_module_word"))} ${f.number}</span>`:`<span class="badge lock-badge">${pe} <span>${t(a("home_in_order"))}</span></span>`}
+                  </div>
+                  <div class="module-card-title">${t(f.title)}</div>
+                  ${f.title_ar?`<div class="ar module-card-ar">${t(f.title_ar)}</div>`:""}
+                  ${f.description?`<p class="small muted module-card-desc">${t(f.description)}</p>`:""}
+
+                  <div class="module-card-footer">
+                    ${!S&&E?.lockReason?`<div class="gate-lock-note" style="margin:0 0 8px">${pe} <span>${t(E.lockReason)}</span></div>`:""}
+                    <div class="mod-progress-track">
+                      <div class="mod-progress-fill" style="width:${R}%"></div>
+                    </div>
+                    <div class="row" style="justify-content:space-between;margin-top:8px">
+                      <span class="small muted">${t(a("home_passed_of"))}: <b>${N}</b> / ${x.length}</span>
+                      <span class="module-card-cta">${t(a(S?"study_open_lessons":"home_locked"))}</span>
+                    </div>
+                  </div>
+                </button>
+              `}).join("")}
+        </div>
+
+        ${h?.levelExamId&&e.onOpenExam?`
+          <section class="card module-exam-gate-card" style="margin-top:16px">
+            <div class="row" style="justify-content:space-between;gap:12px">
+              <div>
+                <span class="badge ${h.examPassed?"ok":h.examReady?"warn":"lock-badge"}">
+                  ${t(h.examPassed?a("gate_level_exam_done"):h.examReady?a("gate_level_exam_open"):a("gate_level_exam_badge"))}
+                </span>
+                <h3 style="margin:8px 0 4px">${t(h.levelExamTitle||a("ex_scope_level"))}</h3>
+                <p class="small muted" style="margin:0">
+                  ${t(h.examPassed?a("gate_level_exam_done"):h.examReady?a("gate_level_exam_open"):a("gate_complete_mods").replace("{done}",String(h.modulesCompleted)).replace("{tot}",String(h.modulesTotal)))}
+                </p>
+              </div>
+              ${h.examReady?`<button type="button" class="btn ${h.examPassed?"outline":"gold"} sm" data-open-level-exam="${t(h.levelExamId)}">
+                       ${h.examPassed?"Пройти ещё раз":"Сдать выпускной экзамен →"}
+                     </button>`:""}
+            </div>
+          </section>
+        `:""}
+      `:`
+        <div class="card" style="margin-top:12px">
+          <p class="muted" style="margin:0">
+            Модули для <b>${t(u.title)}</b> готовятся к публикации по утверждённой методической программе.
+          </p>
+        </div>
+      `}
+    `:""}
+  `,i.querySelectorAll("[data-study-level]").forEach(f=>{f.addEventListener("click",()=>{e.onSelectLevel(Number(f.dataset.studyLevel))})}),i.querySelectorAll("[data-study-module]").forEach(f=>{f.addEventListener("click",()=>{const E=Number(f.dataset.studyModule),S=n?.modules.get(E);S&&!S.unlocked||(e.onSelectModule(E),window.scrollTo(0,0))})}),i.querySelector("[data-open-level-exam]")?.addEventListener("click",f=>{const E=f.currentTarget.dataset.openLevelExam;E&&e.onOpenExam&&e.onOpenExam(E)})}const xt={male:"Мужской класс (братья)",female:"Женский класс (сёстры)"};async function Xi(i,e){i.innerHTML='<div class="card"><p class="small muted" style="margin:0">Загрузка настроек допуска к эфиру…</p></div>';let s;try{s=await Mt()}catch(o){i.innerHTML=`<div class="card"><p class="small muted" style="margin:0">Ошибка загрузки: ${t(o.message)}</p></div>`;return}const a={male:{mode:s.male.mode,selected:new Set(s.male.students.filter(o=>o.on).map(o=>o.id)),query:"",inviteText:"",dirty:!1},female:{mode:s.female.mode,selected:new Set(s.female.students.filter(o=>o.on).map(o=>o.id)),query:"",inviteText:"",dirty:!1}};let d=null;const n=o=>{const g=a[o],u=s[o].students;return[g.mode==="all"?u.length:u.filter(b=>g.selected.has(b.id)).length,u.length]},r=o=>{const[g,u]=n(o);return u===0?"В этом отделении пока нет учеников":g>0?`Доступ к эфиру и ссылку получат: ${g} из ${u}`:"Никто из отделения не получит доступ к эфиру"},l=`${window.location.origin}${window.location.pathname}#live`,c=o=>{const g=a[o],u=s[o].students,h=g.mode==="selected",[b]=n(o),_=g.query.trim().toLowerCase();return`
+      <section class="card" data-lv-card="${o}">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0">📹 Эфир · ${t(xt[o])}</h3>
+          <span class="badge ${b>0?"ok":""}">${b} уч.</span>
+        </div>
+
+        <div class="row" style="gap:8px;margin-bottom:12px">
+          <button
+            type="button"
+            class="seg-btn ${h?"":"active"}"
+            data-lv-mode="${o}"
+            data-val="all"
+          >
+            Всем ученикам класса
+          </button>
+          <button
+            type="button"
+            class="seg-btn ${h?"active":""}"
+            data-lv-mode="${o}"
+            data-val="selected"
+          >
+            Выбранным
+          </button>
+        </div>
+
+        ${h?`
+          <div class="field" style="margin-bottom:8px">
+            <input
+              type="search"
+              placeholder="Поиск ученика по имени…"
+              data-lv-search="${o}"
+              value="${t(g.query)}"
+              autocomplete="off"
+            />
+          </div>
+          <div class="row" style="gap:6px;margin-bottom:8px">
+            <button type="button" class="btn outline sm" data-lv-bulk="all" data-sec="${o}">Отметить всех</button>
+            <button type="button" class="btn outline sm" data-lv-bulk="none" data-sec="${o}">Снять все</button>
+          </div>
+          <div class="lv-student-list" data-lv-list="${o}">
+            ${u.length===0?'<div class="small muted" style="padding:10px">В группах этого отделения пока нет учеников.</div>':u.map(f=>{const E=_&&!f.name.toLowerCase().includes(_);return`
+                        <label
+                          class="lv-student-row"
+                          data-st-name="${t(f.name.toLowerCase())}"
+                          ${E?"hidden":""}
+                        >
+                          <input
+                            type="checkbox"
+                            data-lv-check="${o}"
+                            value="${t(f.id)}"
+                            ${g.selected.has(f.id)?"checked":""}
+                          />
+                          <span style="font-weight:700;flex:1">${t(f.name)}</span>
+                          <span class="badge">${t(f.group)}</span>
+                        </label>
+                      `}).join("")}
+          </div>
+        `:`<p class="small muted" style="margin:0 0 10px">
+                 Доступ к прямому эфиру открыт всем ученикам групп этого отделения, включая новых участников.
+               </p>`}
+
+        <div
+          class="small"
+          data-lv-counter="${o}"
+          style="font-weight:700;margin:10px 0;color:${b>0?"var(--ok)":"var(--danger)"}"
+        >
+          ${t(r(o))}
+        </div>
+
+        <button
+          type="button"
+          class="btn sm"
+          data-lv-save="${o}"
+          style="width:100%;margin-bottom:14px"
+          ${g.dirty?"":"disabled"}
+        >
+          ${g.dirty?"Сохранить настройки допуска":"✓ Настройки допуска сохранены"}
+        </button>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border)">
+          <div class="small" style="font-weight:800;margin-bottom:6px">Отправить ссылку на эфир сейчас</div>
+          <div class="field" style="margin-bottom:8px">
+            <input
+              type="text"
+              maxlength="300"
+              placeholder="Комментарий, например: эфир начнётся в 19:00 (необязательно)"
+              data-lv-msg="${o}"
+              value="${t(g.inviteText)}"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn gold sm"
+            data-lv-send="${o}"
+            style="width:100%"
+            ${b>0&&!g.dirty?"":"disabled"}
+          >
+            ${g.dirty?"Сначала сохраните изменения допуска":`🔔 Отправить приглашение на эфир · ${b} уч.`}
+          </button>
+        </div>
+      </section>
+    `},p=o=>{const g=a[o],[u]=n(o),h=i.querySelector(`[data-lv-counter="${o}"]`);h&&(h.textContent=r(o),h.style.color=u>0?"var(--ok)":"var(--danger)");const b=i.querySelector(`[data-lv-save="${o}"]`);b&&(b.disabled=!g.dirty,b.textContent=g.dirty?"Сохранить настройки допуска":"✓ Настройки допуска сохранены");const _=i.querySelector(`[data-lv-send="${o}"]`);_&&(_.disabled=!(u>0&&!g.dirty),_.textContent=g.dirty?"Сначала сохраните изменения допуска":`🔔 Отправить приглашение на эфир · ${u} уч.`)},m=()=>{i.innerHTML=`
+      ${d?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)"><b>${t(d)}</b></div>`:""}
+
+      <section class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <span class="badge ok">Онлайн-трансляция урока</span>
+            <h3 style="margin:6px 0 4px">Готовы начать прямой эфир?</h3>
+            <p class="small muted" style="margin:0">
+              Настройте допуск учеников ниже, отправьте им приглашение в колокольчик и откройте комнату Видеокласса.
+            </p>
+          </div>
+          <button type="button" class="btn" id="lv-go-room-btn">📹 Открыть Видеокласс →</button>
+        </div>
+      </section>
+
+      <div class="srs-top-cards">
+        ${c("male")}
+        ${c("female")}
+      </div>
+    `,i.querySelector("#lv-go-room-btn")?.addEventListener("click",e.onEnterLiveClassroom),i.querySelectorAll("[data-lv-mode]").forEach(o=>{o.addEventListener("click",()=>{const g=o.dataset.lvMode,u=o.dataset.val;a[g].mode!==u&&(a[g].mode=u,a[g].dirty=!0,m())})}),i.querySelectorAll("[data-lv-search]").forEach(o=>{o.addEventListener("input",()=>{const g=o.dataset.lvSearch;a[g].query=o.value;const u=o.value.trim().toLowerCase();i.querySelectorAll(`[data-lv-list="${g}"] .lv-student-row`).forEach(h=>{const b=h.dataset.stName||"";h.hidden=!!u&&!b.includes(u)})})}),i.querySelectorAll("[data-lv-msg]").forEach(o=>{o.addEventListener("input",()=>{const g=o.dataset.lvMsg;a[g].inviteText=o.value})}),i.querySelectorAll("[data-lv-check]").forEach(o=>{o.addEventListener("change",()=>{const g=o.dataset.lvCheck;o.checked?a[g].selected.add(o.value):a[g].selected.delete(o.value),a[g].dirty=!0,p(g)})}),i.querySelectorAll("[data-lv-bulk]").forEach(o=>{o.addEventListener("click",()=>{const g=o.dataset.sec,u=o.dataset.lvBulk==="all";i.querySelectorAll(`[data-lv-list="${g}"] .lv-student-row:not([hidden]) input[type="checkbox"]`).forEach(h=>{h.checked=u,u?a[g].selected.add(h.value):a[g].selected.delete(h.value)}),a[g].dirty=!0,p(g)})}),i.querySelectorAll("[data-lv-save]").forEach(o=>{o.addEventListener("click",async()=>{const g=o.dataset.lvSave,u=a[g];o.disabled=!0,o.textContent="Сохранение…";try{await Hi(g,u.mode,[...u.selected]),s=await Mt(),u.mode=s[g].mode,u.selected=new Set(s[g].students.filter(h=>h.on).map(h=>h.id)),u.dirty=!1,d=`✓ Настройки допуска к эфиру (${xt[g]}) сохранены.`,m()}catch(h){d=`Ошибка сохранения: ${h.message}`,m()}})}),i.querySelectorAll("[data-lv-send]").forEach(o=>{o.addEventListener("click",async()=>{const g=o.dataset.lvSend,u=a[g],[h]=n(g);if(!(u.dirty||h===0)&&window.confirm(`Отправить приглашение на прямой эфир (${h} уч. · ${xt[g]})?`)){o.disabled=!0,o.textContent="Отправка…";try{const b=u.inviteText.trim(),_=(b?`${b}
+
+`:"")+`Откройте вкладку «📹 Эфир» в приложении Arabic Room: ${l}`,f=await Di({title:"🔴 Прямой эфир урока в Видеоклассе",body:_,section:g});u.inviteText="",d=`✓ Приглашение на эфир отправлено допущенным ученикам (${f} уч.).`,m()}catch(b){d=`Ошибка рассылки: ${b.message}`,m()}}})})};m()}class Zi{subTab="groups";selectSubTab(e){this.subTab=e}selectedGroupId=null;selectedAssignmentId=null;dmTargetStudent=null;flash=null;async mount(e,s){const a=s.profile?.role==="admin";if(!(a||s.profile?.role==="teacher")){e.innerHTML=`
+        <div class="card">
+          <h3 style="margin:0 0 6px">Доступ только для преподавателей</h3>
+          <p class="small muted" style="margin:0">
+            Эта панель предназначена для наставников и администраторов платформы Arabic Room.
+          </p>
+        </div>
+      `;return}e.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка панели преподавателя…</p></div>';let n=[],r=[],l=[],c={quiz:[],written:[]},p={},m=[];const o=async()=>{n=await Ps(s.userId,a);const h=n.filter(b=>!b.archived_at);if((!this.selectedGroupId||!n.some(b=>b.id===this.selectedGroupId))&&(this.selectedGroupId=h[0]?.id??n[0]?.id??null),this.selectedGroupId&&(this.subTab==="gradebook"||this.subTab==="messages")?r=await Et(this.selectedGroupId):this.selectedGroupId&&this.subTab==="groups"&&(r=await Et(this.selectedGroupId)),this.selectedGroupId&&this.subTab==="homework")if(l=await Ba(this.selectedGroupId),this.selectedAssignmentId&&!l.some(b=>b.id===this.selectedAssignmentId)?this.selectedAssignmentId=l[0]?.id??null:!this.selectedAssignmentId&&l.length>0&&(this.selectedAssignmentId=l[0].id),this.selectedAssignmentId){c=await Ua(this.selectedAssignmentId),p={};for(const b of c.written)b.files?.length&&(p[b.id]=await Hs(b.files))}else c={quiz:[],written:[]},p={};this.subTab==="messages"&&(m=await Ka(s.userId))},g=async()=>{try{await o(),u()}catch(h){this.flash=`Ошибка: ${h.message}`,u()}},u=()=>{const h=s.overview?.levels??[],b=n.find(f=>f.id===this.selectedGroupId)??null;e.innerHTML=`
+        <section class="card" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;gap:12px">
+            <div>
+              <span class="badge ok">Кабинет преподавателя · ${a?"Администратор":"Преподаватель"}</span>
+              <h1 style="margin:6px 0 4px;font-size:clamp(22px,3vw,28px)">Курсы, ученики, проверка заданий и эфиры</h1>
+              <p class="small muted" style="margin:0">
+                Создавайте учебные группы с 6-значным кодом входа, отслеживайте успеваемость учеников, проверяйте задания, назначайте экзамены и ведите эфиры.
+              </p>
+            </div>
+            <div class="row" style="gap:8px">
+              ${s.onOpenCourses?'<button type="button" class="btn outline sm" id="tch-goto-courses">Курсы</button>':""}
+              ${s.onOpenExams?'<button type="button" class="btn outline sm" id="tch-goto-exams">Экзамены</button>':""}
+              <button type="button" class="btn sm" id="tch-goto-live">Открыть эфир</button>
+            </div>
+          </div>
+
+          <div class="lesson-tabs" style="margin-top:14px">
+            <button type="button" class="ltab ${this.subTab==="groups"?"active":""}" data-t-tab="groups">
+              👥 Учебные группы (${n.filter(f=>!f.archived_at).length})
+            </button>
+            <button type="button" class="ltab ${this.subTab==="gradebook"?"active":""}" data-t-tab="gradebook">
+              📊 Журнал успеваемости
+            </button>
+            <button type="button" class="ltab ${this.subTab==="homework"?"active":""}" data-t-tab="homework">
+              ✍️ Домашние задания и проверка
+            </button>
+            <button type="button" class="ltab ${this.subTab==="messages"?"active":""}" data-t-tab="messages">
+              🔔 Объявления и рассылка
+            </button>
+            <button type="button" class="ltab ${this.subTab==="live_audience"?"active":""}" data-t-tab="live_audience">
+              📹 Допуск к эфиру (Видеокласс)
+            </button>
+          </div>
+        </section>
+
+        ${this.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand);background:var(--brand-soft)">
+                 <b>${t(this.flash)}</b>
+               </div>`:""}
+
+        <div id="teacher-sub-slot"></div>
+      `,e.querySelector("#tch-goto-courses")?.addEventListener("click",()=>s.onOpenCourses?.()),e.querySelector("#tch-goto-exams")?.addEventListener("click",()=>s.onOpenExams?.()),e.querySelector("#tch-goto-live")?.addEventListener("click",()=>s.onOpenLiveClassroom?.()),e.querySelectorAll("[data-t-tab]").forEach(f=>{f.addEventListener("click",()=>{this.subTab=f.dataset.tTab||"groups",this.flash=null,g()})});const _=e.querySelector("#teacher-sub-slot");_&&(this.subTab==="groups"?this.renderGroupsTab(_,n,h,s.userId,a,g):this.subTab==="gradebook"?this.renderGradebookTab(_,n,b,h,r,g):this.subTab==="homework"?this.renderHomeworkTab(_,n,b,s.overview,l,c,p,g):this.subTab==="live_audience"?Xi(_,{onEnterLiveClassroom:()=>{s.onOpenLiveClassroom&&s.onOpenLiveClassroom()}}):this.renderMessagesTab(_,n,r,m,g))};await g()}renderGroupsTab(e,s,a,d,n,r){e.innerHTML=`
+      <div class="srs-top-cards">
+        <section class="card">
+          <h3 style="margin:0 0 8px">+ Создать новую учебную группу</h3>
+          <p class="small muted" style="margin:0 0 12px">
+            Система автоматически выпустит уникальный 6-значный инвайт-код, по которому ученики войдут в группу из Личного кабинета.
+          </p>
+          <form id="form-create-group">
+            <div class="field">
+              <label class="small">Название группы *</label>
+              <input name="name" required placeholder="Например: Группа 1 · Братья (вечер)" />
+            </div>
+            <div class="grid" style="margin-top:0">
+              <div class="field">
+                <label class="small">Отделение (секция)</label>
+                <select name="section" class="admin-select">
+                  <option value="male">Мужская группа (братья)</option>
+                  <option value="female">Женская группа (сёстры)</option>
+                  <option value="">Общая группа</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="small">Изучаемый уровень</label>
+                <select name="level_id" class="admin-select">
+                  <option value="">Не задан</option>
+                  ${a.map(l=>`<option value="${l.id}">${t(l.title)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn">Создать группу и получить код</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 style="margin:0 0 8px">Как работает групповое обучение</h3>
+          <ul class="small muted" style="margin:0;padding-left:18px;display:grid;gap:8px">
+            <li>Отправьте ученикам <b>6-значный код приглашения</b> вашей группы (в Telegram/WhatsApp или на уроке).</li>
+            <li>Ученик вводит код в разделе <b>«Личный кабинет»</b> и сразу попадает в ваш журнал успеваемости.</li>
+            <li>Вы видите выученные слова, золотые уроки, результаты экзаменов и можете назначать интерактивные или письменные ДЗ с загрузкой фото тетради.</li>
+          </ul>
+          ${n?`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+                   <h4 style="margin:0 0 6px">👨‍👩‍👧 Приватный семейный чат</h4>
+                   <p class="small muted" style="margin:0 0 10px">
+                     Объедините членов одной семьи из мужской и женской групп в отдельный закрытый чат с аудио- и видеозвонками. Ни учитель, ни администратор, ни посторонние переписку не увидят.
+                   </p>
+                   <button type="button" class="btn outline" id="btn-open-family-chat-modal">👨‍👩‍👧 Создать семейный чат</button>
+                 </div>`:""}
+        </section>
+      </div>
+
+      <h3 style="margin:20px 0 10px">Ваши учебные группы (${s.length})</h3>
+      ${s.length===0?'<div class="card"><p class="small muted" style="margin:0">У вас пока нет созданных групп. Создайте первую группу в форме выше.</p></div>':`
+        <div class="grid" style="margin-top:0">
+          ${s.map(l=>{const c=a.find(m=>m.id===l.current_level_id),p=!!l.archived_at;return`
+                <article class="card" style="${p?"opacity:.68":""}">
+                  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                    <span class="badge ${p?"":"ok"}">${p?"В архиве":t(tt(l.section))}</span>
+                    <span class="small muted">${new Date(l.created_at).toLocaleDateString("ru-RU")}</span>
+                  </div>
+                  <h3 style="margin:0 0 4px">${t(l.name)}</h3>
+                  <div class="small muted" style="margin-bottom:12px">
+                    Уровень: <b>${t(c?.title||"Любой уровень")}</b>
+                  </div>
+
+                  <div style="padding:10px 12px;border-radius:12px;background:var(--bg);border:1.5px dashed var(--brand);margin-bottom:12px">
+                    <div class="small muted">Код приглашения для учеников:</div>
+                    <div class="row" style="justify-content:space-between;margin-top:4px">
+                      <code style="font-size:22px;font-weight:800;letter-spacing:2px;color:var(--brand)">${t(l.invite_code)}</code>
+                      <div class="row" style="gap:6px">
+                        <button type="button" class="btn outline sm" data-copy-code="${t(l.invite_code)}">Код</button>
+                        <button type="button" class="btn outline sm" data-copy-link="${t(l.invite_code)}" title="Скопировать ссылку-приглашение">Ссылка</button>
+                        <button type="button" class="btn outline sm" title="Сгенерировать новый код" data-regen-code="${l.id}">↻</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row" style="gap:8px">
+                    <button type="button" class="btn sm" data-open-gradebook="${l.id}">📊 Журнал</button>
+                    <button type="button" class="btn outline sm" data-open-hw="${l.id}">✍️ Задания</button>
+                    <button type="button" class="btn outline sm" data-toggle-archive="${l.id}" data-archived="${p?"1":"0"}">
+                      ${p?"Вернуть из архива":"В архив"}
+                    </button>
+                  </div>
+                </article>
+              `}).join("")}
+        </div>
+      `}
+    `,e.querySelector("#btn-open-family-chat-modal")?.addEventListener("click",()=>{this.openFamilyChatModal(r)}),e.querySelector("#form-create-group")?.addEventListener("submit",async l=>{l.preventDefault();const c=new FormData(l.target),p=String(c.get("name")||"").trim(),m=String(c.get("section")||""),o=m==="male"||m==="female"?m:null,g=String(c.get("level_id")||""),u=g?Number(g):null;if(p)try{const h=await ja({teacherId:d,name:p,section:o,currentLevelId:u});this.selectedGroupId=h.id,this.flash=`✓ Группа «${h.name}» создана! Код приглашения для учеников: ${h.invite_code}`,await r()}catch(h){this.flash=`Ошибка создания группы: ${h.message}`,await r()}}),e.querySelectorAll("[data-copy-code]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.copyCode||"";try{await navigator.clipboard.writeText(c),l.textContent="✓ Код",window.setTimeout(()=>{l.textContent="Код"},1500)}catch{this.flash=`Код приглашения: ${c}`,await r()}})}),e.querySelectorAll("[data-copy-link]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.copyLink||"",p=`${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(c)}`;try{await navigator.clipboard.writeText(p),l.textContent="✓ Ссылка",window.setTimeout(()=>{l.textContent="Ссылка"},1500)}catch{this.flash=`Ссылка-приглашение: ${p}`,await r()}})}),e.querySelectorAll("[data-regen-code]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.regenCode||"";if(!c)return;const p=await Oa(c);this.flash=`✓ Выпущен новый код приглашения группы: ${p}`,await r()})}),e.querySelectorAll("[data-open-gradebook]").forEach(l=>{l.addEventListener("click",()=>{this.selectedGroupId=l.dataset.openGradebook||null,this.subTab="gradebook",this.flash=null,r()})}),e.querySelectorAll("[data-open-hw]").forEach(l=>{l.addEventListener("click",()=>{this.selectedGroupId=l.dataset.openHw||null,this.subTab="homework",this.flash=null,r()})}),e.querySelectorAll("[data-toggle-archive]").forEach(l=>{l.addEventListener("click",async()=>{const c=l.dataset.toggleArchive||"",p=l.dataset.archived==="1";await Na(c,{archived_at:p?null:new Date().toISOString()}),this.flash=p?"Группа возвращена из архива.":"Группа перенесена в архив.",await r()})})}renderGradebookTab(e,s,a,d,n,r){const l=d.filter(o=>o.status==="published").sort((o,g)=>o.number-g.number);if(!s.length){e.innerHTML='<div class="card"><p class="small muted" style="margin:0">Сначала создайте учебную группу во вкладке «Учебные группы».</p></div>';return}const c=n.reduce((o,g)=>o+g.words_learned,0),p=n.length?Math.round(c/n.length):0,m=n.reduce((o,g)=>o+g.written_pending,0);e.innerHTML=`
+      <section class="card" style="margin-bottom:16px">
+        <div class="admin-toolbar">
+          <div class="row">
+            <label class="small muted" style="font-weight:700">Выберите группу:</label>
+            <select id="gb-group-select" class="admin-select">
+              ${s.map(o=>`<option value="${o.id}" ${o.id===a?.id?"selected":""}>${t(o.name)} · код ${t(o.invite_code)}</option>`).join("")}
+            </select>
+          </div>
+          ${a?`<span class="badge ok">Код входа: ${t(a.invite_code)} · ${t(tt(a.section))}</span>`:""}
+        </div>
+        ${a&&n.length>0&&l.length>0?`
+          <div class="row" style="gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap">
+            <span class="small muted" style="font-weight:700">Перевести всю группу на уровень:</span>
+            <select id="gb-bulk-level" class="admin-select" style="width:auto">
+              ${l.map(o=>`<option value="${o.id}" ${o.id===a.current_level_id?"selected":""}>${t(o.title)}</option>`).join("")}
+            </select>
+            <button type="button" class="btn outline sm" id="gb-apply-group-level">Перевести всех (${n.length})</button>
+          </div>
+        `:""}
+      </section>
+
+      <div class="grid" style="margin-top:0;margin-bottom:16px">
+        <div class="card">
+          <div class="small muted">Учеников в группе</div>
+          <div style="font-size:28px;font-weight:800">${n.length}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Выучено слов (в среднем)</div>
+          <div style="font-size:28px;font-weight:800;color:var(--ok)">${p}</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Письменных работ ждёт проверки</div>
+          <div style="font-size:28px;font-weight:800;color:${m>0?"var(--brand)":"var(--ink)"}">${m}</div>
+        </div>
+      </div>
+
+      ${n.length===0?`<div class="card">
+               <h3 style="margin:0 0 6px">В этой группе пока нет учеников</h3>
+               <p class="small muted" style="margin:0">
+                 Передайте ученикам код приглашения <b>${t(a?.invite_code||"")}</b> — после ввода кода в Личном кабинете они появятся в этом журнале.
+               </p>
+             </div>`:`
+        <section class="card" style="overflow-x:auto">
+          <h3 style="margin:0 0 12px">Журнал успеваемости учеников</h3>
+          <table class="grammar-table" style="width:100%;min-width:780px">
+            <thead>
+              <tr>
+                <th>Ученик</th>
+                <th>Уровень</th>
+                <th>Уроки (⭐ золотых)</th>
+                <th>Слова (выуч. / в проц.)</th>
+                <th>Экзамены</th>
+                <th>ДЗ сдано</th>
+                <th>Активность и XP</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${n.map(o=>`
+                <tr>
+                  <td>
+                    <b>${t(o.full_name||"Ученик")}</b>
+                    <div class="small muted">В группе с ${new Date(o.joined_at).toLocaleDateString("ru-RU")}</div>
+                  </td>
+                  <td>
+                    <select class="admin-select" style="width:auto;min-width:155px;padding:4px 8px;font-size:13px" data-st-level="${o.student_id}" data-st-name="${t(o.full_name||"Ученик")}">
+                      ${l.map(g=>`<option value="${g.id}" ${g.id===o.current_level_id?"selected":""}>${t(g.title)}</option>`).join("")}
+                    </select>
+                  </td>
+                  <td>
+                    <b>${o.lessons_completed}</b> (${o.golden_lessons} ⭐)
+                    ${o.avg_lesson_score>0?`<div class="small muted">ср. балл ${o.avg_lesson_score}%</div>`:""}
+                  </td>
+                  <td>
+                    <b style="color:var(--ok)">${o.words_learned}</b> / ${o.words_learning}
+                  </td>
+                  <td>
+                    <b>${o.exams_passed}</b>
+                    ${o.best_exam_score!==null?`<div class="small muted">лучший: ${o.best_exam_score}%</div>`:""}
+                  </td>
+                  <td>
+                    <b>${o.hw_submitted}</b>
+                    ${o.written_pending>0?`<span class="badge danger-badge" style="margin-left:4px">ждёт: ${o.written_pending}</span>`:""}
+                  </td>
+                  <td>
+                    <b>${o.xp} XP</b> · 🔥 ${o.streak} дн.
+                    ${o.last_active?`<div class="small muted">был(а): ${t(o.last_active)}</div>`:""}
+                  </td>
+                  <td>
+                    <div class="row" style="gap:6px">
+                      <button type="button" class="btn outline sm" title="Изменить имя ученика" data-rename-student="${o.student_id}" data-rename-name="${t(o.full_name||"Ученик")}">✏️</button>
+                      ${s.filter(g=>!g.archived_at&&g.id!==a?.id).length>0?`<button type="button" class="btn outline sm" title="Перевести в другую группу" data-transfer-student="${o.student_id}" data-transfer-name="${t(o.full_name||"Ученик")}">⇄</button>`:""}
+                      <button type="button" class="btn outline sm" title="Написать сообщение" data-dm-student="${o.student_id}" data-dm-name="${t(o.full_name||"Ученик")}">✉️</button>
+                      <button type="button" class="btn outline sm" title="Исключить из группы" data-kick-student="${o.student_id}" data-kick-name="${t(o.full_name||"Ученик")}">✕</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </section>
+      `}
+    `,e.querySelector("#gb-group-select")?.addEventListener("change",o=>{this.selectedGroupId=o.target.value||null,r()}),e.querySelector("#gb-apply-group-level")?.addEventListener("click",async()=>{if(!a)return;const o=e.querySelector("#gb-bulk-level"),g=Number(o?.value||0),u=l.find(h=>h.id===g)?.title||"выбранный уровень";if(g&&window.confirm(`Перевести всех учеников группы «${a.name}» (${n.length} чел.) на «${u}»?`)){try{const h=await za(a.id,g);this.flash=`✓ Группа «${a.name}» (${h} уч.) переведена на «${u}»!`}catch(h){this.flash=`Ошибка перевода группы: ${h.message}`}await r()}}),e.querySelectorAll("[data-st-level]").forEach(o=>{o.addEventListener("change",async()=>{const g=o.dataset.stLevel||"",u=o.dataset.stName||"Ученик",h=Number(o.value||0),b=l.find(_=>_.id===h)?.title||"выбранный уровень";if(!(!g||!h)){if(!window.confirm(`Перевести ученика «${u}» на «${b}»?`)){await r();return}try{await zs(g,h),this.flash=`✓ Ученик «${u}» переведён на «${b}»!`}catch(_){this.flash=`Ошибка смены уровня: ${_.message}`}await r()}})}),e.querySelectorAll("[data-rename-student]").forEach(o=>{o.addEventListener("click",async()=>{const g=o.dataset.renameStudent||"",u=o.dataset.renameName||"";if(!g)return;const h=window.prompt("Введите правильное имя ученика:",u);if(h===null)return;const b=h.trim();if(!(!b||b===u)){try{const _=await Ha(g,b);this.flash=`✓ Имя ученика изменено на «${_}».`}catch(_){this.flash=`Ошибка изменения имени: ${_.message}`}await r()}})}),e.querySelectorAll("[data-transfer-student]").forEach(o=>{o.addEventListener("click",()=>{if(!a)return;const g=o.dataset.transferStudent||"",u=o.dataset.transferName||"Ученик",h=s.filter(f=>!f.archived_at&&f.id!==a.id);if(!g||!h.length)return;document.getElementById("transfer-student-overlay")?.remove();const b=document.createElement("div");b.id="transfer-student-overlay",b.className="settings-backdrop",b.innerHTML=`
+          <div class="settings-modal" style="max-width:440px">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px">
+              <h3 style="margin:0">⇄ Перевести ученика</h3>
+              <button type="button" class="btn outline sm" id="tr-close">✕</button>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">
+              Ученик: <b style="color:var(--ink)">${t(u)}</b><br/>
+              Текущая группа: <b style="color:var(--ink)">${t(a.name)}</b>
+            </p>
+            <div class="field">
+              <label class="small">Выберите новую группу</label>
+              <select id="tr-target-group" class="admin-select">
+                ${h.map(f=>`<option value="${f.id}">${t(f.name)} (${t(tt(f.section))})</option>`).join("")}
+              </select>
+            </div>
+            <p class="small muted" style="margin:0 0 14px">
+              Весь прогресс ученика (уроки, слова, XP, экзамены) сохранится полностью.
+            </p>
+            <div class="row" style="justify-content:flex-end;gap:8px">
+              <button type="button" class="btn outline sm" id="tr-cancel">Отмена</button>
+              <button type="button" class="btn sm" id="tr-confirm">Перевести</button>
+            </div>
+          </div>
+        `;const _=()=>b.remove();b.addEventListener("click",f=>{f.target===b&&_()}),b.querySelector("#tr-close")?.addEventListener("click",_),b.querySelector("#tr-cancel")?.addEventListener("click",_),b.querySelector("#tr-confirm")?.addEventListener("click",async f=>{const E=f.currentTarget,S=b.querySelector("#tr-target-group")?.value||"",q=h.find(x=>x.id===S)?.name||"новую группу";if(S){E.disabled=!0,E.textContent="Перевод…";try{await Da(g,a.id,S),this.flash=`✓ Ученик «${u}» переведён в группу «${q}»!`,_(),await r()}catch(x){this.flash=`Ошибка перевода: ${x.message}`,_(),await r()}}}),document.body.appendChild(b)})}),e.querySelectorAll("[data-dm-student]").forEach(o=>{o.addEventListener("click",()=>{this.dmTargetStudent={id:o.dataset.dmStudent||"",name:o.dataset.dmName||"Ученик"},this.subTab="messages",r()})}),e.querySelectorAll("[data-kick-student]").forEach(o=>{o.addEventListener("click",()=>{if(!a)return;const g=o.dataset.kickStudent||"",u=o.dataset.kickName||"Ученик";if(!g)return;document.getElementById("kick-student-overlay")?.remove();const h=document.createElement("div");h.id="kick-student-overlay",h.className="settings-backdrop",h.innerHTML=`
+          <div class="settings-modal" style="max-width:420px">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px">
+              <h3 style="margin:0;color:var(--danger)">Исключить из группы?</h3>
+              <button type="button" class="btn outline sm" id="kick-close">✕</button>
+            </div>
+            <p class="small" style="margin:0 0 10px;line-height:1.5">
+              Вы точно хотите исключить ученика <b>«${t(u)}»</b> из группы <b>«${t(a.name)}»</b>?
+            </p>
+            <p class="small muted" style="margin:0 0 16px">
+              Его пройденные уроки и слова останутся в профиле, но он больше не будет видеть задания и рейтинг этой группы.
+            </p>
+            <div class="row" style="justify-content:flex-end;gap:8px">
+              <button type="button" class="btn outline sm" id="kick-cancel">Отмена</button>
+              <button type="button" class="btn sm" id="kick-confirm" style="background:var(--danger);border-color:var(--danger);color:#fff">Да, исключить</button>
+            </div>
+          </div>
+        `;const b=()=>h.remove();h.addEventListener("click",_=>{_.target===h&&b()}),h.querySelector("#kick-close")?.addEventListener("click",b),h.querySelector("#kick-cancel")?.addEventListener("click",b),h.querySelector("#kick-confirm")?.addEventListener("click",async _=>{const f=_.currentTarget;f.disabled=!0,f.textContent="Исключение…";try{await Pa(a.id,g),this.flash=`Ученик «${u}» исключён из группы «${a.name}».`}catch(E){this.flash=`Ошибка исключения: ${E.message}`}b(),await r()}),document.body.appendChild(h)})})}renderHomeworkTab(e,s,a,d,n,r,l,c){if(!s.length){e.innerHTML='<div class="card"><p class="small muted" style="margin:0">Сначала создайте учебную группу во вкладке «Учебные группы».</p></div>';return}const p=(d?.levels??[]).filter(y=>y.status==="published").sort((y,w)=>y.number-w.number),m=(d?.modules??[]).filter(y=>y.status==="published"),o=(d?.chapters??[]).filter(y=>y.status==="published"),g=(d?.lessons??[]).filter(y=>y.status==="published"),u=new Map(g.map(y=>[y.id,y])),h=(a?.current_level_id&&p.some(y=>y.id===a.current_level_id)?a.current_level_id:p[0]?.id)??null,b=(y,w)=>{if(!y)return'<p class="small muted" style="margin:6px 0">Нет доступных опубликованных уроков.</p>';const k=m.filter(j=>j.level_id===y).sort((j,Y)=>(j.sort??j.number)-(Y.sort??Y.number));return k.length?k.map(j=>{const le=o.filter(J=>J.module_id===j.id).sort((J,T)=>(J.sort??J.number)-(T.sort??T.number)).map(J=>{const T=g.filter(G=>G.chapter_id===J.id).sort((G,L)=>(G.sort??G.number)-(L.sort??L.number));if(!T.length)return"";const C=T.map(G=>G.id).join(",");return`
+                <div style="margin:8px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg)">
+                  <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px">
+                    <span class="small" style="font-weight:700;color:var(--brand)">${t(J.title)}</span>
+                    <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" data-hw-toggle-ch="${C}">
+                      Вся глава
+                    </button>
+                  </div>
+                  <div style="display:grid;gap:5px">
+                    ${T.map(G=>`
+                          <label class="row small" style="gap:8px;cursor:pointer;align-items:flex-start;line-height:1.35">
+                            <input type="checkbox" class="hw-lesson-cb" value="${G.id}" ${w.has(G.id)?"checked":""} style="margin-top:2px;width:16px;height:16px;accent-color:var(--brand);flex-shrink:0" />
+                            <span>${t(G.title)}</span>
+                          </label>
+                        `).join("")}
+                  </div>
+                </div>
+              `}).join("");return le?`
+            <div style="margin-bottom:10px">
+              <div class="small muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">
+                ${t(j.title)}
+              </div>
+              ${le}
+            </div>
+          `:""}).join(""):'<p class="small muted" style="margin:6px 0">В этом уровне пока нет опубликованных модулей.</p>'},_=y=>{const w=y.lesson_ids?.length?y.lesson_ids:y.lesson_id?[y.lesson_id]:[];if(!w.length)return"";if(w.length===1){const Y=u.get(w[0]);return Y?`<div class="small muted">Урок: ${t(Y.title)}</div>`:""}const k=w.map(Y=>u.get(Y)).filter(Boolean).map(Y=>`Ур. ${Y.number}`),j=k.length?k.join(", "):`${w.length} ур.`;return`<div class="small muted">Уроки (${w.length}): ${t(j)}</div>`},f=n.find(y=>y.id===this.selectedAssignmentId)??null,E=s.filter(y=>!y.archived_at);e.innerHTML=`
+      <section class="card" style="margin-bottom:16px">
+        <div class="admin-toolbar">
+          <div class="row">
+            <label class="small muted" style="font-weight:700">Группа для домашних заданий:</label>
+            <select id="hw-group-select" class="admin-select">
+              ${s.map(y=>`<option value="${y.id}" ${y.id===a?.id?"selected":""}>${t(y.name)}</option>`).join("")}
+            </select>
+          </div>
+          <span class="badge">Всего заданий группы: ${n.length}</span>
+        </div>
+
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:800;color:var(--brand)">
+            + Назначить новое домашнее задание группе «${t(a?.name||"")}»
+          </summary>
+          <form id="form-create-hw" class="admin-form-box">
+            ${E.length>1?`
+              <div class="field" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);margin-bottom:12px">
+                <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                  <label class="small" style="margin:0;font-weight:700">Отправить группам *</label>
+                  <button type="button" class="btn outline sm" style="padding:2px 8px;font-size:11px" id="hw-target-groups-all">
+                    Выбрать все группы (${E.length})
+                  </button>
+                </div>
+                <div class="row" style="gap:12px;flex-wrap:wrap">
+                  ${E.map(y=>`
+                        <label class="row small" style="gap:6px;cursor:pointer">
+                          <input type="checkbox" class="hw-target-group-cb" value="${t(y.id)}" ${y.id===a?.id?"checked":""} style="width:16px;height:16px;accent-color:var(--brand)" />
+                          <span><b>${t(y.name)}</b></span>
+                        </label>
+                      `).join("")}
+                </div>
+              </div>
+            `:""}
+            <div class="grid" style="margin-top:0">
+              <div class="field">
+                <label class="small">Название задания *</label>
+                <input name="title" required placeholder="Например: Прописать диалог Урока 1 в тетради и прислать фото" />
+              </div>
+              <div class="field">
+                <label class="small">Формат задания *</label>
+                <select name="type" id="hw-type-select" class="admin-select">
+                  ${Ra.map(y=>`<option value="${y}">${t(Oe[y])}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid" style="margin-top:0">
+              <div class="field" id="hw-qcount-field" style="display:none">
+                <label class="small">Кол-во вопросов (для теста)</label>
+                <input name="question_count" type="number" min="3" max="30" value="8" />
+              </div>
+              <div class="field">
+                <label class="small">Срок сдачи (необязательно)</label>
+                <input name="due_date" type="date" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="small">Привязка к урокам (необязательно — можно отметить несколько галочками)</label>
+              <details id="hw-lessons-picker" style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--surface)">
+                <summary id="hw-lessons-summary" class="small" style="cursor:pointer;font-weight:700;color:var(--text)">
+                  По всему уровню группы (нажмите, чтобы выбрать конкретные уроки)
+                </summary>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+                  <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                    <select id="hw-level-filter" class="admin-select" style="max-width:280px">
+                      ${p.map(y=>`<option value="${y.id}" ${y.id===h?"selected":""}>${t(y.title)}</option>`).join("")}
+                    </select>
+                    <div class="row" style="gap:6px">
+                      <button type="button" class="btn outline sm" id="hw-lessons-clear">По всему уровню</button>
+                      <button type="button" class="btn outline sm" id="hw-lessons-all">Выбрать все</button>
+                    </div>
+                  </div>
+                  <div id="hw-lessons-list" style="max-height:300px;overflow-y:auto;padding-right:4px">
+                    ${b(h,new Set)}
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="field">
+              <label class="small">Инструкция для учеников</label>
+              <textarea name="instructions" rows="2" class="admin-textarea" placeholder="Опишите, что нужно сделать (например: перепишите слова с огласовками 3 раза и составьте 3 именных предложения)..."></textarea>
+            </div>
+
+            <div class="field" id="hw-ref-field">
+              <label class="small">Эталонный ответ / ключ самопроверки (откроется ученику только после сдачи письменной работы)</label>
+              <textarea name="ref_body" rows="2" class="admin-textarea" placeholder="Необязательно: правильный образец текста для сверки после отправки..."></textarea>
+            </div>
+
+            <label class="row small" style="margin-bottom:12px;cursor:pointer">
+              <input type="checkbox" name="notify" checked />
+              <span>Сразу отправить уведомление (в колокольчик) всем ученикам группы</span>
+            </label>
+
+            <button type="submit" class="btn sm">Опубликовать домашнее задание</button>
+          </form>
+        </details>
+      </section>
+
+      ${n.length===0?'<div class="card"><p class="small muted" style="margin:0">Для этой группы пока не назначено ни одного домашнего задания. Нажмите «+ Назначить новое домашнее задание» выше.</p></div>':`
+        <div class="srs-top-cards">
+          <!-- Левая колонка: список заданий -->
+          <section class="card">
+            <h3 style="margin:0 0 10px">Задания группы</h3>
+            <div class="list-stack">
+              ${n.map(y=>{const w=y.id===f?.id;return`
+                    <div class="admin-item-row" style="cursor:pointer;border-color:${w?"var(--brand)":"var(--border)"};background:${w?"var(--brand-soft)":"var(--bg)"}" data-pick-asg="${y.id}">
+                      <div>
+                        <div class="row" style="gap:6px;margin-bottom:4px">
+                          <span class="badge">${t(Oe[y.type]||y.type)}</span>
+                          ${y.due_date?`<span class="small muted">до ${t(y.due_date)}</span>`:""}
+                        </div>
+                        <b>${t(y.title)}</b>
+                        ${_(y)}
+                      </div>
+                      <button type="button" class="btn outline sm" title="Удалить задание" data-del-asg="${y.id}">🗑</button>
+                    </div>
+                  `}).join("")}
+            </div>
+          </section>
+
+          <!-- Правая колонка: работы учеников по выбранному заданию -->
+          <section class="card">
+            ${f?`
+              <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                <span class="badge ok">${t(Oe[f.type])}</span>
+                ${f.due_date?`<span class="small muted">Срок: <b>${t(f.due_date)}</b></span>`:""}
+              </div>
+              <h3 style="margin:0 0 6px">${t(f.title)}</h3>
+              ${f.instructions?`<p class="small muted" style="margin:0 0 14px">${t(f.instructions)}</p>`:""}
+
+              ${f.type==="written"?this.renderWrittenSubmissionsReview(r.written,l):this.renderQuizSubmissionsReview(r.quiz)}
+            `:'<p class="small muted" style="margin:0">Выберите задание слева для просмотра и проверки работ учеников.</p>'}
+          </section>
+        </div>
+      `}
+    `,e.querySelector("#hw-group-select")?.addEventListener("change",y=>{this.selectedGroupId=y.target.value||null,this.selectedAssignmentId=null,c()});const S=new Set,q=e.querySelector("#hw-lessons-summary"),x=e.querySelector("#hw-lessons-list"),N=e.querySelector("#hw-level-filter"),A=()=>{if(!q)return;if(S.size===0){q.textContent="По всему уровню группы (нажмите, чтобы выбрать конкретные уроки)",q.style.color="var(--text)";return}const y=[...S].map(j=>u.get(j)).filter(Boolean).sort((j,Y)=>(j.sort??j.number)-(Y.sort??Y.number)),w=y.slice(0,6).map(j=>`Ур. ${j.number}`).join(", "),k=y.length>6?` и ещё ${y.length-6}`:"";q.textContent=`✓ Выбрано уроков: ${S.size} (${w}${k})`,q.style.color="var(--brand)"},R=()=>{x&&(x.querySelectorAll(".hw-lesson-cb").forEach(y=>{y.addEventListener("change",()=>{const w=Number(y.value);y.checked?S.add(w):S.delete(w),A()})}),x.querySelectorAll("[data-hw-toggle-ch]").forEach(y=>{y.addEventListener("click",()=>{const w=(y.dataset.hwToggleCh||"").split(",").map(Number).filter(j=>Number.isFinite(j)&&j>0),k=w.every(j=>S.has(j));for(const j of w)k?S.delete(j):S.add(j);x.querySelectorAll(".hw-lesson-cb").forEach(j=>{j.checked=S.has(Number(j.value))}),A()})}))};R(),N?.addEventListener("change",()=>{const y=Number(N.value)||null;x&&(x.innerHTML=b(y,S),R())}),e.querySelector("#hw-lessons-clear")?.addEventListener("click",()=>{S.clear(),x?.querySelectorAll(".hw-lesson-cb").forEach(y=>{y.checked=!1}),A()}),e.querySelector("#hw-lessons-all")?.addEventListener("click",()=>{x?.querySelectorAll(".hw-lesson-cb").forEach(y=>{y.checked=!0,S.add(Number(y.value))}),A()});const D=e.querySelector("#hw-type-select"),V=e.querySelector("#hw-qcount-field"),z=e.querySelector("#hw-ref-field"),H=()=>{const y=(D?.value||"written")==="written";V&&(V.style.display=y?"none":""),z&&(z.style.display=y?"":"none")};H(),D?.addEventListener("change",H),e.querySelector("#hw-target-groups-all")?.addEventListener("click",()=>{const y=Array.from(e.querySelectorAll(".hw-target-group-cb")),w=y.every(k=>k.checked);y.forEach(k=>{k.checked=!w||k.value===a?.id})}),e.querySelector("#form-create-hw")?.addEventListener("submit",async y=>{if(y.preventDefault(),!a)return;const w=new FormData(y.target),k=String(w.get("title")||"").trim(),j=String(w.get("type")||"written")||"written",Y=[...S],le=Y.length>0?Y[0]:null,J=Number(w.get("question_count")||8),T=String(w.get("due_date")||"").trim()||null,C=String(w.get("instructions")||"").trim(),G=String(w.get("ref_body")||"").trim(),L=w.get("notify")!==null;if(!k)return;const W=Array.from(e.querySelectorAll(".hw-target-group-cb:checked")).map(X=>X.value),U=W.length>0?W:[a.id];let B=null;for(const X of U){const ee=await Wa({groupId:X,lessonId:le,lessonIds:Y,title:k,type:j,questionCount:J,instructions:C,dueDate:T,refBody:G,notify:L});X===a.id&&(B=ee)}B&&(this.selectedAssignmentId=B.id),this.flash=U.length>1?`✓ Домашнее задание «${k}» опубликовано сразу для ${U.length} групп${L?" и отправлено ученикам в уведомления":""}!`:`✓ Домашнее задание «${k}» опубликовано${L?" и отправлено ученикам в уведомления":""}!`,await c()}),e.querySelectorAll("[data-pick-asg]").forEach(y=>{y.addEventListener("click",w=>{w.target.closest("[data-del-asg]")||(this.selectedAssignmentId=y.dataset.pickAsg||null,c())})}),e.querySelectorAll("[data-del-asg]").forEach(y=>{y.addEventListener("click",async w=>{w.stopPropagation();const k=y.dataset.delAsg||"";window.confirm("Удалить это домашнее задание и все ответы по нему?")&&(await Fa(k),this.selectedAssignmentId===k&&(this.selectedAssignmentId=null),this.flash="Домашнее задание удалено.",await c())})}),e.querySelectorAll("[data-review-ws]").forEach(y=>{y.addEventListener("click",async()=>{const w=y.dataset.reviewWs||"",k=y.dataset.status||"checked",Y=e.querySelector(`#ws-comment-${w}`)?.value||"";await Ga({submissionId:w,status:k,comment:Y}),this.flash=k==="checked"?"✓ Работа проверена и зачтена! Ученику отправлено уведомление.":"↻ Работа отправлена на доработку с вашим комментарием.",await c()})}),e.querySelectorAll("[data-save-qcomment]").forEach(y=>{y.addEventListener("click",async()=>{const w=y.dataset.saveQcomment||"",k=e.querySelector(`#qz-comment-${w}`);await Va(w,k?.value||""),this.flash="✓ Комментарий к тесту сохранён.",await c()})})}renderWrittenSubmissionsReview(e,s){return e.length?`
+      <div class="list-stack">
+        ${e.map(a=>{const d=s[a.id]??[],n=a.status==="checked"?'<span class="badge ok">✓ Зачтено</span>':a.status==="redo"?'<span class="badge danger-badge">↻ На доработку</span>':'<span class="badge">⏳ Ждёт проверки</span>';return`
+              <div style="padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--bg)">
+                <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                  <b>${t(a.profiles?.full_name||"Ученик")}</b>
+                  <div class="row" style="gap:6px">
+                    ${a.late?'<span class="badge danger-badge">Сдано после срока</span>':""}
+                    ${n}
+                  </div>
+                </div>
+                <div class="small muted" style="margin-bottom:8px">
+                  Отправлено: ${new Date(a.updated_at).toLocaleString("ru-RU")}
+                </div>
+                ${a.note?`<div style="padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px;white-space:pre-wrap">${t(a.note)}</div>`:""}
+                ${d.length?`<div class="small muted" style="margin-bottom:6px">Прикреплённые фото тетради / файлы (${d.length}):</div>
+                       <div class="row" style="gap:10px;margin-bottom:10px">
+                         ${d.map(r=>r.name.toLowerCase().endsWith(".pdf")?`<a href="${t(r.url)}" target="_blank" rel="noopener" class="btn outline sm">📄 ${t(r.name)}</a>`:`<a href="${t(r.url)}" target="_blank" rel="noopener" title="Открыть фото в полном размере">
+                                    <img src="${t(r.url)}" alt="${t(r.name)}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border)" />
+                                  </a>`).join("")}
+                       </div>`:""}
+                <div class="field" style="margin-bottom:8px">
+                  <input
+                    id="ws-comment-${a.id}"
+                    value="${t(a.teacher_comment||"")}"
+                    placeholder="Комментарий наставника (замечания по почерку, огласовкам, грамматике)..."
+                  />
+                </div>
+                <div class="row" style="gap:8px">
+                  <button type="button" class="btn sm" data-review-ws="${a.id}" data-status="checked">✓ Зачесть работу</button>
+                  <button type="button" class="btn outline sm" data-review-ws="${a.id}" data-status="redo">↻ Отправить на доработку</button>
+                </div>
+              </div>
+            `}).join("")}
+      </div>
+    `:'<p class="small muted" style="margin:0">Пока никто из учеников не прислал письменную работу по этому заданию.</p>'}renderQuizSubmissionsReview(e){return e.length?`
+      <div class="list-stack">
+        ${e.map(s=>`
+          <div style="padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--bg)">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <b>${t(s.profiles?.full_name||"Ученик")}</b>
+              <span class="badge ${s.score>=75?"ok":"danger-badge"}">Результат: ${s.score}%</span>
+            </div>
+            <div class="small muted" style="margin-bottom:8px">
+              Сдано: ${new Date(s.submitted_at).toLocaleString("ru-RU")}
+            </div>
+            <div class="row" style="gap:8px">
+              <input
+                id="qz-comment-${s.id}"
+                value="${t(s.teacher_comment||"")}"
+                placeholder="Комментарий преподавателя..."
+                style="flex:1;padding:8px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface)"
+              />
+              <button type="button" class="btn outline sm" data-save-qcomment="${s.id}">Сохранить</button>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `:'<p class="small muted" style="margin:0">Пока никто из учеников не прошёл этот тест.</p>'}renderMessagesTab(e,s,a,d,n){const r=this.dmTargetStudent;e.innerHTML=`
+      <div class="srs-top-cards">
+        <section class="card">
+          <h3 style="margin:0 0 8px">🔔 Отправить объявление или личное уведомление</h3>
+          <p class="small muted" style="margin:0 0 12px">
+            Сообщение мгновенно появится у выбранных учеников под иконкой колокольчика в верхней панели.
+          </p>
+          <form id="form-send-msg">
+            <div class="field">
+              <label class="small">Получатели</label>
+              <select name="audience_combo" id="msg-audience-select" class="admin-select">
+                ${r?`<option value="student:${t(r.id)}" selected>Лично ученику: ${t(r.name)}</option>`:""}
+                ${s.filter(l=>!l.archived_at).map(l=>`<option value="group:${l.id}">Группа: ${t(l.name)}</option>`).join("")}
+                <option value="section:male">Все мужские группы (братья)</option>
+                <option value="section:female">Все женские группы (сёстры)</option>
+                <option value="all:">Все ученики моих групп</option>
+                ${a.filter(l=>!r||l.student_id!==r.id).map(l=>`<option value="student:${l.student_id}">Лично: ${t(l.full_name||"Ученик")}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label class="small">Заголовок *</label>
+              <input name="title" required maxlength="120" placeholder="Например: Напоминание о живом уроке в четверг в 19:00" />
+            </div>
+            <div class="field">
+              <label class="small">Текст сообщения</label>
+              <textarea name="body" rows="3" class="admin-textarea" placeholder="Подробности объявления, ссылка на занятие или пожелание ученикам..."></textarea>
+            </div>
+            <button type="submit" class="btn">Отправить уведомление</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 style="margin:0 0 10px">История отправленных уведомлений (${d.length})</h3>
+          ${d.length===0?'<p class="small muted" style="margin:0">Вы ещё не отправляли объявлений ученикам.</p>':`
+            <div class="list-stack" style="max-height:420px;overflow-y:auto">
+              ${d.map(l=>`
+                <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg)">
+                  <div class="row" style="justify-content:space-between;margin-bottom:4px">
+                    <span class="badge">${t(l.audience_label||l.audience)}</span>
+                    <span class="small muted">${new Date(l.created_at).toLocaleString("ru-RU")}</span>
+                  </div>
+                  <b>${t(l.title)}</b>
+                  ${l.body?`<div class="small muted" style="margin-top:4px;white-space:pre-wrap">${t(l.body)}</div>`:""}
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </section>
+      </div>
+    `,e.querySelector("#form-send-msg")?.addEventListener("submit",async l=>{l.preventDefault();const c=new FormData(l.target),p=String(c.get("audience_combo")||"all:"),[m,o]=p.split(":"),g=m||"all",u=o||null,h=String(c.get("title")||"").trim(),b=String(c.get("body")||"").trim();if(!h)return;const _=await qt({title:h,body:b,audience:g,audienceRef:u});this.dmTargetStudent=null,this.flash=`✓ Уведомление «${h}» отправлено (получателей: ${_}).`,await n()})}async openFamilyChatModal(e){document.getElementById("ar-family-chat-modal")?.remove();const s=document.createElement("div");s.id="ar-family-chat-modal",s.className="settings-backdrop";let a=[],d=[],n="create",r=null,l=!0,c=!1,p=null,m=null,o="",g="";const u=new Set,h=()=>s.remove(),b=async()=>{const[f,E]=await Promise.all([ta(),sa()]);a=f,d=E},_=()=>{const f=r&&d.find(z=>z.room_id===r)||null,E=new Set(f?.member_ids||[]),S=g.trim().toLowerCase(),q=f?a.filter(z=>!E.has(z.user_id)):a,x=S?q.filter(z=>z.full_name.toLowerCase().includes(S)||z.group_name.toLowerCase().includes(S)):q,N=x.filter(z=>z.section==="male"),A=x.filter(z=>z.section==="female"),R=x.filter(z=>z.section!=="male"&&z.section!=="female"),D=(z,H)=>H.length?`
+          <div class="small muted" style="font-weight:700;margin:10px 0 6px">${t(z)}</div>
+          <div style="display:grid;gap:6px">
+            ${H.map(y=>{const w=u.has(y.user_id);return`
+                  <label style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;border:1.5px solid ${w?"var(--brand)":"var(--border)"};background:var(--surface-alt);cursor:pointer">
+                    <input type="checkbox" data-fam-uid="${y.user_id}" ${w?"checked":""} style="width:18px;height:18px;accent-color:var(--brand)" />
+                    <div style="min-width:0;flex:1">
+                      <div style="font-weight:700;font-size:14.5px">${t(y.full_name)}</div>
+                      <div class="small muted">${t(y.group_name)}</div>
+                    </div>
+                  </label>
+                `}).join("")}
+          </div>
+        `:"";s.innerHTML=`
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-label="Семейные чаты">
+          <div class="settings-sheet-head">
+            <h2 class="settings-title">👨‍👩‍👧 Семейные чаты</h2>
+            <button type="button" class="settings-close-btn" id="fam-modal-close" aria-label="Закрыть">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="row" style="gap:6px;margin-bottom:12px">
+            <button type="button" class="btn sm ${n==="create"?"":"outline"}" id="fam-tab-create" style="flex:1">+ Создать новый</button>
+            <button type="button" class="btn sm ${n==="manage"?"":"outline"}" id="fam-tab-manage" style="flex:1">Существующие (${d.length})</button>
+          </div>
+
+          <p class="small muted" style="margin:0 0 12px;line-height:1.45">
+            🔒 <b>Полная приватность:</b> переписка и звонки доступны <b>только</b> членам семьи — администратор и учителя видят лишь название и состав участников.
+          </p>
+
+          ${p?`<div class="chat-error-bar" style="border-radius:10px;margin-bottom:10px">${t(p)}</div>`:""}
+          ${m?`<div class="card" style="padding:10px 12px;margin-bottom:10px;border-color:var(--brand);background:var(--brand-soft);font-size:13.5px;font-weight:700">${t(m)}</div>`:""}
+
+          ${n==="manage"&&!f?`<div style="max-height:340px;overflow-y:auto;display:grid;gap:10px">
+                   ${l?'<p class="small muted" style="text-align:center;padding:18px 0">Загрузка…</p>':d.length===0?'<p class="small muted" style="text-align:center;padding:18px 0">Семейных чатов пока нет. Создайте первый во вкладке «+ Создать новый».</p>':d.map(z=>`
+                               <div class="card" style="padding:12px 14px">
+                                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+                                   <strong style="font-size:15px">👨‍👩‍👧 ${t(z.title)}</strong>
+                                   <button type="button" class="btn outline sm" data-fam-add-to="${z.room_id}">+ Добавить участника</button>
+                                 </div>
+                                 <div class="small muted">
+                                   Участники (${z.member_names.length}): ${t(z.member_names.join(", ")||"—")}
+                                 </div>
+                               </div>
+                             `).join("")}
+                 </div>`:`
+                ${f?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;padding:8px 12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border)">
+                         <span class="small"><b>Добавление в:</b> ${t(f.title)}</span>
+                         <button type="button" class="btn outline sm" id="fam-back-list">← Назад</button>
+                       </div>`:`<div class="field" style="margin-bottom:10px">
+                         <label class="small">Название семейного чата *</label>
+                         <input type="text" id="fam-title-input" value="${t(o)}" maxlength="80" placeholder="Например: Семья Ахмадовых" style="font-size:16px" />
+                       </div>`}
+
+                <div class="field" style="margin-bottom:8px">
+                  <input type="search" id="fam-search-input" value="${t(g)}" placeholder="🔍 Поиск ученика по имени или группе…" style="font-size:16px" />
+                </div>
+
+                <div style="max-height:240px;overflow-y:auto;padding-right:2px;margin-bottom:14px">
+                  ${l?'<p class="small muted" style="text-align:center;padding:18px 0">Загрузка учеников…</p>':x.length===0?'<p class="small muted" style="text-align:center;padding:18px 0">Нет доступных учеников</p>':`${D("Мужские группы",N)}${D("Женские группы",A)}${D("Другие группы",R)}`}
+                </div>
+
+                <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+                  <span class="small muted">Выбрано: <b>${u.size}</b></span>
+                  <button type="button" class="btn" id="fam-create-submit" ${c?"disabled":""}>
+                    ${c?"Сохранение…":f?"Добавить в семейный чат":"Создать семейный чат"}
+                  </button>
+                </div>
+              `}
+        </div>
+      `,s.querySelector("#fam-modal-close")?.addEventListener("click",h),s.querySelector("#fam-tab-create")?.addEventListener("click",()=>{n="create",r=null,u.clear(),p=null,m=null,_()}),s.querySelector("#fam-tab-manage")?.addEventListener("click",()=>{n="manage",r=null,u.clear(),p=null,m=null,_()}),s.querySelector("#fam-back-list")?.addEventListener("click",()=>{r=null,u.clear(),g="",p=null,_()}),s.querySelectorAll("[data-fam-add-to]").forEach(z=>{z.addEventListener("click",()=>{r=z.dataset.famAddTo||null,u.clear(),g="",p=null,m=null,_()})}),s.querySelector("#fam-title-input")?.addEventListener("input",z=>{o=z.target.value}),s.querySelector("#fam-search-input")?.addEventListener("input",z=>{g=z.target.value,_();const H=s.querySelector("#fam-search-input");H&&(H.focus(),H.setSelectionRange(g.length,g.length))}),s.querySelectorAll("[data-fam-uid]").forEach(z=>{z.addEventListener("change",()=>{const H=z.dataset.famUid;H&&(z.checked?u.add(H):u.delete(H),_())})}),s.querySelector("#fam-create-submit")?.addEventListener("click",async()=>{if(f){if(u.size<1){p="Выберите хотя бы 1 ученика для добавления",_();return}c=!0,p=null,_();try{const H=await aa(f.room_id,[...u]);await b(),r=null,u.clear(),g="",c=!1,m=`✓ В чат «${f.title}» добавлено участников: ${H}`,_()}catch(H){c=!1,p=H.message,_()}return}const z=o.trim();if(z.length<2){p="Введите название чата (минимум 2 символа)",_();return}if(u.size<2){p="Выберите минимум 2 членов семьи",_();return}c=!0,p=null,_();try{await ia(z,[...u]),h(),this.flash=`✓ Приватный семейный чат «${z}» создан (участников: ${u.size}). Он уже появился в их чатах.`,await e()}catch(H){c=!1,p=H.message,_()}})};s.addEventListener("click",f=>{f.target===s&&h()}),document.body.appendChild(s),_();try{await b()}catch(f){p=f.message}finally{l=!1,_()}}}const en=new hi,tn=new Ui,sn=new Ai,bs=new Zi,Ne=new Wi;let st=null;function zt(i){const e=document.getElementById("chat-open-btn");e&&(e.innerHTML=`<span class="chat-pill-label">Чат</span>${i>0?`<span class="bell-badge">${i>99?"99+":i}</span>`:""}`)}let at=null;function Qe(){st&&(st(),st=null),at&&(at(),at=null)}function an(){Qe(),v.userId&&(at=ua(v.userId),st=pa(async()=>{if(!v.userId)return;const i=await ks();v.unreadChat=i,zt(i)},v.userId))}const fs=window.location.hash.includes("type=recovery")||new URLSearchParams(window.location.search).get("type")==="recovery";function Us(i){switch(i.replace(/^#\/?/,"").split("?")[0].trim().toLowerCase()){case"home":return{tab:"home"};case"study":case"program":return{tab:"study"};case"practice":return{tab:"practice"};case"words":return{tab:"practice",practiceSub:"words"};case"skills":return{tab:"practice",practiceSub:"skills"};case"exams":case"exam":return{tab:"exams"};case"profile":case"cabinet":return{tab:"profile"};case"live":return{tab:"live"};case"teacher":return{tab:"teacher"};case"admin":return{tab:"admin"};default:return{tab:"home"}}}function Gs(i){if(window.location.hash.includes("type=recovery"))return;const e=i==="home"?"":`#${i}`;e===""&&window.location.hash?history.replaceState(null,"",window.location.pathname+window.location.search):e&&window.location.hash!==e&&history.replaceState(null,"",e)}const ys=Us(window.location.hash),v={loading:!0,tab:fs?"profile":ys.tab,practiceSubTab:ys.practiceSub??"words",overview:null,progression:null,focusExamId:null,autoStartPlacement:!1,selectedLevelId:null,activeModuleId:null,activeLesson:null,activeLessonReturnTab:"study",activeSkill:null,skillExercises:[],userId:null,userEmail:null,profile:null,unreadNotifications:0,unreadChat:0,authMode:"signin",passwordRecoveryMode:fs,flash:null},Pe={ru:{online:"Онлайн",offline:"Офлайн",onlineMsg:"Всё в порядке, интернет есть",offlineMsg:"Работает в офлайн-режиме"},tt:{online:"Онлайн",offline:"Офлайн",onlineMsg:"Барысы да тәртиптә, интернет бар",offlineMsg:"Офлайн-режимда эшли"},uz:{online:"Onlayn",offline:"Oflayn",onlineMsg:"Hammasi joyida, internet bor",offlineMsg:"Oflayn rejimda ishlayapti"},"uz-Cyrl":{online:"Онлайн",offline:"Офлайн",onlineMsg:"Ҳаммаси жойида, интернет бор",offlineMsg:"Офлайн режимда ишлаяпти"},tg:{online:"Онлайн",offline:"Офлайн",onlineMsg:"Ҳамааш хуб, интернет ҳаст",offlineMsg:"Дар режими офлайн кор мекунад"}};let it=null,nt=null;function kt(){it!==null&&(window.clearTimeout(it),it=null),nt&&(nt(),nt=null),document.getElementById("ar-net-toast")?.remove()}function nn(i){kt();const e=Pe[P.prefs.lang]||Pe.ru,s=document.createElement("div");s.id="ar-net-toast",s.className=`ar-net-toast ${i?"online":"offline"}`,s.setAttribute("role","status"),s.innerHTML=`<span class="topbar-net-dot" aria-hidden="true"></span><span>${t(i?e.onlineMsg:e.offlineMsg)}</span>`,document.body.appendChild(s);const a=d=>{d.target?.closest("#ar-net-status-btn")||kt()};window.setTimeout(()=>{document.addEventListener("pointerdown",a,{capture:!0,passive:!0}),nt=()=>{document.removeEventListener("pointerdown",a,{capture:!0})}},40),it=window.setTimeout(()=>{kt()},3e3)}function ln(i,e){const s=document.getElementById("ar-net-status-btn");if(!s)return;const a=Pe[P.prefs.lang]||Pe.ru;s.classList.toggle("online",i),s.classList.toggle("offline",!i),s.classList.toggle("syncing",e);const d=s.querySelector(".topbar-net-label");d&&(d.textContent=i?a.online:a.offline),s.setAttribute("aria-label",i?a.onlineMsg:a.offlineMsg)}function rn(i,e){return i==="admin"?I(e,"role_admin"):i==="teacher"?I(e,"role_teacher"):I(e,"role_student")}function Q(i,e){se.stop(),v.tab==="live"&&i!=="live"&&Ne.unmount(),e?.practiceSub&&(v.practiceSubTab=e.practiceSub),(e?.resetModule||i==="study"&&v.tab==="study")&&(v.activeModuleId=null),v.activeLesson=null,v.activeSkill=null,v.tab=i,Gs(i),Z(),window.scrollTo(0,0)}async function je(){if(v.userId){const{data:i}=await $.from("profiles").select("*").eq("id",v.userId).maybeSingle();i&&(v.profile=i)}v.progression=await Ve(v.overview,v.userId,v.profile)}function ct(){P.openModal({userId:v.userId,userEmail:v.userEmail,profile:v.profile,onProfileNameUpdated:i=>{v.profile&&(v.profile.full_name=i),Z()},onLanguageChanged:async i=>{if(v.profile&&(v.profile.lang=i),v.overview=await Nt(i),v.progression=await Ve(v.overview,v.userId,v.profile),v.activeLesson){const e=v.overview.lessons.find(s=>s.id===v.activeLesson.lesson.id)??v.activeLesson.lesson;v.activeLesson=await Rt(e,!0,i)}Z()},onSignOut:async()=>{v.userId&&await Promise.all([Ls(v.userId),Es()]).catch(()=>{}),await $.auth.signOut(),v.userId=null,v.userEmail=null,v.profile=null,v.overview=null,v.progression=null,v.activeLesson=null,v.activeSkill=null,v.unreadNotifications=0,v.unreadChat=0,rt(),Qe(),v.flash=I(P.prefs.lang,"auth_signed_out"),Z()},onAccountDeleted:async()=>{v.userId=null,v.userEmail=null,v.profile=null,v.overview=null,v.progression=null,v.activeLesson=null,v.activeSkill=null,v.unreadNotifications=0,v.unreadChat=0,rt(),Qe(),v.flash="Ваш аккаунт и связанные данные безвозвратно удалены.",Q("home")}})}const pt="arabic_room_pending_invite_v1";function on(){try{const i=new URLSearchParams(window.location.search),e=(i.get("invite")||"").trim().toUpperCase();if(e&&e.length>=4){localStorage.setItem(pt,e),i.delete("invite");const s=i.toString();history.replaceState(null,"",`${window.location.pathname}${s?`?${s}`:""}${window.location.hash}`)}}catch{}}function Vs(){try{return(localStorage.getItem(pt)||"").trim().toUpperCase()}catch{return""}}function _s(){try{localStorage.removeItem(pt)}catch{}}let xe=0,Ge=null;function $s(i){if(!v.userId||!v.overview){Ge=i;return}if(Ge=null,i.lessonId){const e=v.overview.lessons.find(s=>s.id===i.lessonId);e?ut(e,"study"):Q("study");return}if(i.examId){v.focusExamId=i.examId,Q("exams");return}switch(i.target){case"chat":v.userId&&Ss({userId:v.userId,userName:v.profile?.full_name||void 0,userEmail:v.userEmail||void 0,initialRoomId:i.roomId,onUnreadChanged:e=>{v.unreadChat=e,zt(e)}});return;case"live":Q("live");return;case"exams":Q("exams");return;case"study":Q("study");return;case"practice":Q("practice");return;case"homework":case"profile":Q("profile");return;case"notifications":default:v.userId&&Fs({studentId:v.userId,onUnreadChanged:e=>{v.unreadNotifications=e,Z()},onOpenHomework:()=>Q("profile"),onOpenLive:()=>Q("live")});return}}async function Ie(){const i=++xe;on(),na({onOAuthCompleted:()=>{v.flash=null,Ie()},onInviteCodeReceived:e=>{try{localStorage.setItem(pt,e)}catch{}Ie()},onPushTapped:e=>{$s(e)}}),P.init(),la(()=>{v.overview&&v.userId&&Ve(v.overview,v.userId,v.profile).then(e=>{v.progression=e,Z()})}),ra(({online:e,syncing:s})=>{ln(e,s)}),v.loading=!0,Z();try{const{data:e}=await $.auth.getSession(),s=e.session?.user??null;if(v.userId=s?.id??null,v.userEmail=s?.email??null,s&&v.flash===I(P.prefs.lang,"auth_signed_out")&&(v.flash=null),!s){v.profile=null,v.overview=null,v.progression=null,v.activeLesson=null,v.activeSkill=null,v.unreadNotifications=0,v.unreadChat=0,rt(),Qe();const c=new URLSearchParams(window.location.search),p=c.get("error_description")||c.get("error");p&&(v.flash=`Ошибка входа через Google: ${p}`,history.replaceState(null,"",`${window.location.pathname}${window.location.hash}`));return}let a=null;if(oe())try{const c=await $.from("profiles").select("*").eq("id",s.id).maybeSingle();if(i!==xe)return;a=c.data??null,a&&oa(s.id,a)}catch{a=await Qt(s.id)}else a=await Qt(s.id);if(i!==xe)return;v.profile=a;try{const c=localStorage.getItem("arabic_room_preauth_lang");if(c&&xs.some(p=>p.code===c)&&(P.prefs.lang=c,v.profile))if(v.profile.lang!==c){v.profile.lang=c;const{error:p}=await $.from("profiles").update({lang:c}).eq("id",s.id);p||localStorage.removeItem("arabic_room_preauth_lang")}else localStorage.removeItem("arabic_room_preauth_lang")}catch{}if(i!==xe)return;P.syncFromProfile(v.profile);const d=P.prefs.lang,[n,r,l]=await Promise.all([Nt(d),oe()?$.from("message_recipients").select("message_id",{count:"exact",head:!0}).eq("student_id",s.id).is("read_at",null).then(c=>c.count??0,()=>0):Promise.resolve(0),oe()?ks().catch(()=>0):Promise.resolve(0)]);if(i!==xe||(v.overview=n,v.progression=await Ve(n,v.userId,v.profile),i!==xe))return;v.unreadNotifications=r,v.unreadChat=l,oe()&&(an(),da(s.id))}catch(e){if(i!==xe)return;v.flash=`Ошибка загрузки данных: ${e.message}`}finally{if(i===xe&&(v.loading=!1,Z(),Ge&&v.userId&&v.overview)){const e=Ge;Ge=null,$s(e)}}}async function ut(i,e){if(v.progression&&!v.progression.bypassLocks){const s=v.progression.lessons.get(i.id);if(s&&!s.unlocked){v.flash=s.lockReason||"Этот урок откроется после прохождения предыдущего этапа.",Z();return}}if(Ri(i.id),v.activeLessonReturnTab=e??(v.tab==="home"?"home":"study"),v.overview){const s=v.overview.chapters.find(a=>a.id===i.chapter_id);if(s){v.activeModuleId=s.module_id;const a=v.overview.modules.find(d=>d.id===s.module_id);a&&(v.selectedLevelId=a.level_id)}}v.loading=!0,Z();try{v.activeLesson=await Rt(i,!1,P.prefs.lang)}catch(s){v.flash=`Не удалось открыть урок: ${s.message}`}finally{v.loading=!1,Z(),window.scrollTo(0,0)}}async function dn(i){v.loading=!0,Z();try{const e=(v.overview?.lessons??[]).map(m=>m.id),s=v.progression&&!v.progression.bypassLocks?e.filter(m=>v.progression.unlockedLessonIds.has(m)):e;let a=$.from("exercises").select("*").eq("skill",i).eq("status","published").eq("is_exam_pool",!1);s.length>0&&(a=a.in("lesson_id",s));const{data:d,error:n}=await a.order("sort").limit(48);if(n)throw n;const r=[...d??[]];for(let m=r.length-1;m>0;m--){const o=Math.floor(Math.random()*(m+1));[r[m],r[o]]=[r[o],r[m]]}const l=r.slice(0,12),c=P.prefs.lang;let p=l;if(c!=="ru"&&l.length>0){const{data:m}=await $.from("translations").select("entity_id, field, text").eq("entity_type","exercise").eq("lang",c).eq("status","published").in("entity_id",l.map(o=>String(o.id)));if(m?.length){const o=new Map;for(const g of m)g.text&&o.set(`${g.entity_id}:${g.field}`,g.text);p=l.map(g=>({...g,prompt_ru:o.get(`${g.id}:prompt_ru`)??o.get(`${g.id}:text`)??g.prompt_ru,explanation:o.get(`${g.id}:explanation`)??g.explanation,payload:ws(g.payload,o.get(`${g.id}:payload_json`))}))}}p.length===0?(v.flash="В открытых вами уроках пока нет упражнений этого типа — откройте следующий урок в разделе «Обучение».",v.activeSkill=null,v.skillExercises=[]):(v.flash=null,v.activeSkill=i,v.skillExercises=p)}catch(e){v.flash=`Не удалось загрузить тренировку: ${e.message}`}finally{v.loading=!1,Z()}}function Z(){const i=document.getElementById("app");if(!i)return;const e=v.profile,s=P.prefs.lang,a=e?.role==="teacher"||e?.role==="admin",d=e?.role==="admin",n=a||e?.study_mode==="group",r=!v.userId||v.passwordRecoveryMode,l=!!(v.profile?.onboarding_completed_at||v.profile?.study_mode==="group"||(v.profile?.xp??0)>0),c=!!(!r&&v.profile&&v.profile.role==="student"&&(!l||Vs())),p=r||c,m=v.tab==="teacher"||v.tab==="admin"?"profile":v.tab;i.innerHTML=`
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brand-home">
+          <span class="brand-mark">ض</span>
+          <span class="brand-title">Arabic Room</span>
+        </div>
+
+        ${p?"":(()=>{const h=oe(),b=Pe[s]||Pe.ru;return`<button
+                  type="button"
+                  class="topbar-net-pill ${h?"online":"offline"}"
+                  id="ar-net-status-btn"
+                  aria-label="${t(h?b.onlineMsg:b.offlineMsg)}"
+                >
+                  <span class="topbar-net-dot" aria-hidden="true"></span>
+                  <span class="topbar-net-label">${t(h?b.online:b.offline)}</span>
+                </button>`})()}
+
+        ${p||!n?"":`<button
+                 type="button"
+                 class="topbar-live-pill ${v.tab==="live"?"active":""}"
+                 data-goto-tab="live"
+                 title="${t(a?I(s,"nav_live_teacher"):I(s,"nav_live_student"))}"
+               >
+                 ${fi}
+                 <span>${t(a?I(s,"nav_live_teacher"):I(s,"nav_live_student"))}</span>
+               </button>`}
+
+        ${v.userEmail&&!p?`<span class="topbar-user-meta small muted">${t(e?.full_name||v.userEmail)} · <b>${t(rn(e?.role,s))}</b></span>`:""}
+
+        ${v.userId&&!p&&n?`<button type="button" class="bell-btn" id="chat-open-btn" title="Чат" aria-label="Чат">
+                 <span class="chat-pill-label">Чат</span>
+                 ${v.unreadChat>0?`<span class="bell-badge">${v.unreadChat>99?"99+":v.unreadChat}</span>`:""}
+               </button>
+               <button type="button" class="bell-btn" id="notif-bell-btn" title="${t(I(s,"notifications"))}" aria-label="${t(I(s,"notifications"))}">
+                 ${vs}
+                 ${v.unreadNotifications>0?`<span class="bell-badge">${v.unreadNotifications>99?"99+":v.unreadNotifications}</span>`:""}
+               </button>`:""}
+
+        <button type="button" class="gear-btn" id="settings-btn" title="${t(I(s,"settings"))}" aria-label="${t(I(s,"settings"))}">
+          ${ca}
+        </button>
+      </div>
+
+      ${v.activeLesson||p?"":`
+        <!-- Десктопная и планшетная верхняя навигация (5 основных разделов + ролевые вкладки только для teacher/admin) -->
+        <nav class="main-nav" aria-label="Основная навигация">
+          <button type="button" class="nav-tab ${v.tab==="home"?"active":""}" data-goto-tab="home">
+            ${ls}<span>${t(I(s,"nav_home"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${v.tab==="study"?"active":""}" data-goto-tab="study">
+            ${rs}<span>${t(I(s,"nav_study"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${v.tab==="practice"?"active":""}" data-goto-tab="practice">
+            ${os}<span>${t(I(s,"nav_practice"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${v.tab==="exams"?"active":""}" data-goto-tab="exams">
+            ${ds}<span>${t(I(s,"nav_exams"))}</span>
+          </button>
+          <button type="button" class="nav-tab ${v.tab==="profile"?"active":""}" data-goto-tab="profile">
+            ${cs}<span>${t(I(s,"nav_profile"))}</span>
+          </button>
+          ${a?`<button type="button" class="nav-tab ${v.tab==="teacher"?"active":""}" data-goto-tab="teacher">
+                   ${Ds}<span>${t(I(s,"nav_teacher"))}</span>
+                 </button>`:""}
+          ${d?`<button type="button" class="nav-tab ${v.tab==="admin"?"active":""}" data-goto-tab="admin">
+                   ${Bs}<span>${t(I(s,"nav_admin"))}</span>
+                 </button>`:""}
+        </nav>
+      `}
+    </header>
+
+    <main class="container ${v.activeLesson?"container-lesson":""} ${p?"container-auth-gate":""}" id="main-slot"></main>
+
+    ${v.activeLesson||p?"":`
+      <!-- Фиксированная нижняя мобильная навигация для смартфонов и iPhone (п. 4 ТЗ) -->
+      <nav class="bottom-nav" aria-label="Мобильная навигация">
+        <button type="button" class="bottom-nav-btn ${m==="home"?"active":""}" data-goto-tab="home">
+          ${ls}
+          <span>${t(I(s,"nav_home"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${m==="study"?"active":""}" data-goto-tab="study">
+          ${rs}
+          <span>${t(I(s,"nav_study_mobile"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${m==="practice"?"active":""}" data-goto-tab="practice">
+          ${os}
+          <span>${t(I(s,"nav_practice"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${m==="exams"?"active":""}" data-goto-tab="exams">
+          ${ds}
+          <span>${t(I(s,"nav_exams_mobile"))}</span>
+        </button>
+        <button type="button" class="bottom-nav-btn ${m==="profile"?"active":""}" data-goto-tab="profile">
+          ${cs}
+          <span>${t(I(s,"nav_profile"))}</span>
+        </button>
+      </nav>
+    `}
+  `,i.querySelector("#brand-home")?.addEventListener("click",()=>{Q("home",{resetModule:!0})}),i.querySelector("#ar-net-status-btn")?.addEventListener("click",h=>{h.stopPropagation(),nn(oe())}),i.querySelector("#chat-open-btn")?.addEventListener("click",()=>{v.userId&&Ss({userId:v.userId,userName:v.profile?.full_name||void 0,userEmail:v.userEmail||void 0,onUnreadChanged:h=>{v.unreadChat=h,zt(h)}})}),i.querySelector("#notif-bell-btn")?.addEventListener("click",()=>{v.userId&&Fs({studentId:v.userId,onUnreadChanged:h=>{v.unreadNotifications=h;const b=document.getElementById("notif-bell-btn");b&&(b.innerHTML=`${vs}${h>0?`<span class="bell-badge">${h>99?"99+":h}</span>`:""}`)},onOpenHomework:()=>{Q("profile")},onOpenLive:()=>{Q("live")}})}),i.querySelector("#settings-btn")?.addEventListener("click",ct),i.querySelectorAll("[data-goto-tab]").forEach(h=>{h.addEventListener("click",()=>{const b=h.dataset.gotoTab||"home";Q(b)})});const o=i.querySelector("#main-slot");if(!o)return;if(v.loading){o.innerHTML=`<div class="card"><p class="muted" style="margin:0">${t(I(s,"loading"))}</p></div>`;return}if(r){lt(o);return}if(c){cn(o);return}if(v.activeLesson&&v.overview){const h=v.activeLesson;new Ji().mount(o,{bundle:h,characters:v.overview.characters,studentId:v.userId,initialHarakat:v.profile?.harakat_mode||"full",practicedWordIds:v.progression?.practicedWordIds,onPracticeLessonWords:()=>{const b=h.words.map(_=>_.id);as({title:`Слова урока: ${h.lesson.title}`,targetWordIds:b,fallbackAllWordIds:[...v.progression?.unlockedWordIds??b],harakatMode:v.profile?.harakat_mode||"full",studentSignedIn:!!v.userId,onFinished:async()=>{await je(),Z()}})},onBack:()=>{v.activeLesson=null,v.tab=v.activeLessonReturnTab,Gs(v.tab),Z()},onProgressUpdated:async()=>{await je()}});return}const g=(h,b,_)=>{as({title:`Слова главы: ${h}`,targetWordIds:b,fallbackAllWordIds:_,harakatMode:v.profile?.harakat_mode||"full",studentSignedIn:!!v.userId,onFinished:async()=>{await je(),Z()}})},u=h=>{v.focusExamId=h,Q("exams")};if(v.tab==="home")Ni(o,{userId:v.userId,profile:v.profile,overview:v.overview,progression:v.progression,flash:v.flash,onOpenLesson:h=>ut(h,"home"),onOpenModuleInStudy:(h,b)=>{v.progression&&!v.progression.bypassLocks&&v.progression.modules.get(b)?.unlocked===!1||(v.selectedLevelId=h,v.activeModuleId=b,Q("study"))},onOpenStudyAll:()=>Q("study",{resetModule:!0}),onOpenDailyNorm:()=>Q("practice",{practiceSub:"words"}),onOpenPlacement:()=>{v.autoStartPlacement=!0,Q("exams")},onOpenExams:()=>Q("exams"),onOpenExamId:u,onPracticeChapterWords:g,onOpenLive:()=>Q("live"),onOpenTeacher:()=>Q("teacher"),onOpenAdmin:()=>Q("admin")});else if(v.tab==="study")Yi(o,{overview:v.overview,profile:v.profile,progression:v.progression,selectedLevelId:v.selectedLevelId,activeModuleId:v.activeModuleId,flash:v.flash,onSelectLevel:h=>{v.selectedLevelId=h,v.activeModuleId=null,Z()},onSelectModule:h=>{h!==null&&v.progression&&!v.progression.bypassLocks&&v.progression.modules.get(h)?.unlocked===!1||(v.activeModuleId=h,Z())},onOpenLesson:h=>ut(h,"study"),onPracticeChapterWords:g,onOpenExam:u});else if(v.tab==="practice"){const h=!!(v.progression&&!v.progression.bypassLocks);Fi(o,{subTab:v.practiceSubTab,activeSkill:v.activeSkill,skillExercises:v.skillExercises,studentId:v.userId,profile:v.profile,harakatMode:v.profile?.harakat_mode||"full",unlockedWordIds:h?v.progression.unlockedWordIds:null,unlockedLessonsCount:h?v.progression.unlockedLessonIds.size:void 0,totalLessonsCount:v.overview?.lessons.length,wordsSrsView:tn,onChangeSubTab:b=>{v.practiceSubTab=b,v.activeSkill=null,Z()},onStartSkill:b=>dn(b),onClearActiveSkill:()=>{v.activeSkill=null,Z()},onRequireSignIn:()=>Q("profile"),onProfileUpdated:async()=>{await je()}})}else if(v.tab==="exams")sn.mount(o,{studentId:v.userId,profile:v.profile,overview:v.overview,progression:v.progression,focusExamId:v.focusExamId,onClearFocusExam:()=>{v.focusExamId=null},autoStartPlacement:v.autoStartPlacement,onClearAutoStartPlacement:()=>{v.autoStartPlacement=!1},harakatMode:v.profile?.harakat_mode||"full",onRequireSignIn:()=>Q("profile"),onProfileUpdated:async()=>{await je()},onPlacementApplied:(h,b)=>{h&&(v.selectedLevelId=h,v.activeModuleId=null),v.flash=`${I(P.prefs.lang,"ex_diag_applied")}: ${b}!`,Q("study")}});else if(v.tab==="live"){if(!n){o.innerHTML=`
+        <section class="card" style="max-width:560px;margin:0 auto;text-align:center;padding:28px 22px">
+          <h2 style="margin:0 0 8px">Прямые эфиры с преподавателем</h2>
+          <p class="small muted" style="margin:0 0 18px">
+            Онлайн-эфиры доступны ученикам, которые занимаются в учебной группе с устазом. Если у вас появился код приглашения, введите его в разделе «Профиль».
+          </p>
+          <div class="row" style="justify-content:center;gap:10px">
+            <button type="button" class="btn" id="solo-live-goto-profile">Ввести код в Профиле</button>
+            <button type="button" class="btn outline" id="solo-live-goto-home">На главную</button>
+          </div>
+        </section>
+      `,o.querySelector("#solo-live-goto-profile")?.addEventListener("click",()=>Q("profile")),o.querySelector("#solo-live-goto-home")?.addEventListener("click",()=>Q("home"));return}Ne.mount(o,{userId:v.userId,profile:v.profile,onRequireSignIn:()=>{Ne.unmount(),Q("profile")},onOpenJoinGroup:()=>{Ne.unmount(),Q("profile")},onOpenAudienceSettings:()=>{Ne.unmount(),bs.selectSubTab("live_audience"),Q("teacher")}})}else v.tab==="teacher"?v.userId?a?bs.mount(o,{userId:v.userId,profile:v.profile,overview:v.overview,onOpenLiveClassroom:()=>Q("live"),onOpenCourses:()=>Q("study",{resetModule:!0}),onOpenExams:()=>Q("exams")}):Ks(o,"Кабинет преподавателя доступен только пользователям с ролью «Преподаватель» или «Администратор»."):lt(o):v.tab==="admin"?un(o):lt(o)}function Ks(i,e){i.innerHTML=`
+    <section class="card" style="max-width:540px;margin:0 auto">
+      <span class="badge">Ограничение доступа</span>
+      <h3 style="margin:10px 0 6px">Раздел недоступен для вашей роли</h3>
+      <p class="small muted" style="margin:0 0 14px">${t(e)}</p>
+      <button type="button" class="btn sm" id="denied-go-home">Вернуться на Главную</button>
+    </section>
+  `,i.querySelector("#denied-go-home")?.addEventListener("click",()=>Q("home"))}function cn(i){const e=P.prefs.lang,s=Vs();i.innerHTML=`
+    ${v.flash?`<div class="card" style="margin:0 auto 16px;max-width:720px;border-color:var(--brand)">${t(v.flash)}</div>`:""}
+    <div class="onboarding-wrap">
+      <div class="auth-gate-hero">
+        <div class="auth-gate-emblem">ض</div>
+        <h1 class="auth-gate-title">${t(I(e,"ob_title"))}</h1>
+        <p class="auth-gate-subtitle">${t(I(e,"ob_subtitle"))}</p>
+      </div>
+
+      ${s?`<div class="card" style="border-color:var(--brand);text-align:center;padding:12px 16px">
+               <b>${t(I(e,"ob_invite_detected"))}</b>
+             </div>`:""}
+
+      <div class="onboarding-grid">
+        <section class="card onboarding-card ${s?"":"onboarding-card-featured"}">
+          <div class="onboarding-icon">🧭</div>
+          <h3 style="margin:0 0 8px">${t(I(e,"ob_solo_title"))}</h3>
+          <p class="small muted" style="margin:0 0 18px;flex:1">${t(I(e,"ob_solo_desc"))}</p>
+          <button type="button" class="btn ${s?"outline":""}" id="ob-choose-solo" style="width:100%">
+            ${t(I(e,"ob_solo_cta"))}
+          </button>
+        </section>
+
+        <section class="card onboarding-card ${s?"onboarding-card-featured":""}">
+          <div class="onboarding-icon">🎓</div>
+          <h3 style="margin:0 0 8px">${t(I(e,"ob_group_title"))}</h3>
+          <p class="small muted" style="margin:0 0 14px;flex:1">${t(I(e,"ob_group_desc"))}</p>
+          <form id="ob-group-form" style="display:flex;flex-direction:column;gap:10px">
+            <input
+              name="invite_code"
+              value="${t(s)}"
+              maxlength="12"
+              required
+              autocomplete="off"
+              style="text-transform:uppercase;letter-spacing:2px;font-weight:700;text-align:center"
+              placeholder="${t(I(e,"ob_code_placeholder"))}"
+            />
+            <button type="submit" class="btn ${s?"":"outline"}" style="width:100%">
+              ${t(I(e,"ob_code_submit"))}
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <p class="small muted" style="text-align:center;margin:0">${t(I(e,"ob_footer_note"))}</p>
+    </div>
+  `,i.querySelector("#ob-choose-solo")?.addEventListener("click",async a=>{const d=a.currentTarget;d.disabled=!0,_s();const n=new Date().toISOString();if(v.userId){const{error:r}=await $.rpc("complete_onboarding",{p_mode:"solo"});if(r){d.disabled=!1,v.flash=`Не удалось сохранить выбор: ${r.message}`,Z();return}v.profile&&(v.profile.study_mode="solo",v.profile.onboarding_completed_at=n)}v.flash=null,Q("home")}),i.querySelector("#ob-group-form")?.addEventListener("submit",async a=>{a.preventDefault();const d=a.currentTarget,n=d.querySelector('button[type="submit"]'),r=new FormData(d),l=String(r.get("invite_code")||"").trim().toUpperCase();if(!l)return;n&&(n.disabled=!0);const{error:c}=await $.rpc("join_group",{p_code:l});if(c){n&&(n.disabled=!1),v.flash=`Не удалось присоединиться к группе: ${c.message}`,Z();return}_s();const p=new Date().toISOString();v.userId&&(await $.rpc("complete_onboarding",{p_mode:"group"}),v.profile&&(v.profile.study_mode="group",v.profile.onboarding_completed_at=p)),v.flash="✓ Вы успешно присоединились к учебной группе преподавателя!",Q("home")})}function lt(i){if(v.passwordRecoveryMode){i.innerHTML=`
+      ${v.flash?`<div class="card" style="margin-bottom:16px;border-color:var(--brand)">${t(v.flash)}</div>`:""}
+      <section class="card" style="max-width:520px;margin:0 auto">
+        <h3 style="margin:0 0 8px">Установка нового пароля</h3>
+        <p class="small muted" style="margin:0 0 14px">
+          Придумайте новый надёжный пароль для вашего аккаунта Arabic Room (не менее 6 символов).
+        </p>
+        <form id="new-password-form">
+          <div class="field">
+            <label class="small">Новый пароль</label>
+            <input name="new_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Не менее 6 символов" />
+          </div>
+          <div class="field">
+            <label class="small">Повторите новый пароль</label>
+            <input name="confirm_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Повторите пароль" />
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn" type="submit" style="flex:1">Сохранить новый пароль</button>
+            <button class="btn outline" type="button" id="cancel-recovery">Отмена</button>
+          </div>
+        </form>
+      </section>
+    `,i.querySelector("#cancel-recovery")?.addEventListener("click",()=>{v.passwordRecoveryMode=!1,v.flash=null,window.location.hash.includes("type=recovery")&&history.replaceState(null,"",window.location.pathname),Z()});return}if(!v.userEmail||!v.userId){const e=v.authMode==="signup",s=v.authMode==="forgot",a=P.prefs.lang;i.innerHTML=`
+      ${v.flash?`<div class="auth-flash">${t(v.flash)}</div>`:""}
+      <div class="auth-gate-wrap">
+        <div class="auth-gate-left">
+          <div class="auth-gate-hero">
+            <div class="auth-gate-emblem">ض</div>
+            <h1 class="auth-gate-title">Arabic Room</h1>
+            <p class="auth-gate-subtitle">${t(I(a,"auth_subtitle"))}</p>
+          </div>
+
+          <div class="auth-lang-box">
+            <div class="auth-lang-label">${t(I(a,"auth_choose_lang"))}</div>
+            <div class="auth-lang-bar" role="group" aria-label="${t(I(a,"auth_choose_lang"))}">
+              ${xs.map(d=>`<button type="button" class="auth-lang-pill ${a===d.code?"active":""}" data-auth-lang="${d.code}">${t(d.native)}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <section class="card auth-gate-card">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">
+              ${s?t(I(a,"auth_title_forgot")):e?t(I(a,"auth_title_signup")):t(I(a,"auth_title_signin"))}
+            </h3>
+            ${s?`<button class="btn outline sm" type="button" id="back-to-signin">${t(I(a,"auth_back_signin"))}</button>`:`<button class="btn outline sm" type="button" id="toggle-auth">
+                     ${e?t(I(a,"auth_toggle_signin")):t(I(a,"auth_toggle_signup"))}
+                   </button>`}
+          </div>
+          <p class="small muted" style="margin:0 0 14px">
+            ${s?t(I(a,"auth_desc_forgot")):t(I(a,"auth_desc_signin"))}
+          </p>
+          ${s?"":`<button class="btn-google" type="button" id="google-auth-btn">
+                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                     <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                     <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                   </svg>
+                   <span>${t(I(a,"auth_btn_google"))}</span>
+                 </button>
+                 ${ma()==="ios"?`<button class="btn-apple" type="button" id="apple-auth-btn" style="margin-top:8px">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                          </svg>
+                          <span>Sign in with Apple</span>
+                        </button>`:""}
+                 <div class="auth-divider"><span>${t(I(a,"auth_or_email"))}</span></div>`}
+          <form id="auth-form">
+            ${e?`<div class="field"><label class="small">${t(I(a,"auth_label_name"))}</label><input name="full_name" required minlength="2" placeholder="Ясир Ахмадов" /></div>`:""}
+            <div class="field"><label class="small">${t(I(a,"auth_label_email"))}</label><input name="email" type="email" required placeholder="name@example.com" /></div>
+            ${s?"":`<div class="field"><label class="small">${t(I(a,"auth_label_pass"))}</label><input name="password" type="password" required minlength="6" placeholder="••••••••" /></div>`}
+            <button class="btn" type="submit" style="width:100%">
+              ${s?t(I(a,"auth_btn_forgot")):e?t(I(a,"auth_btn_signup")):t(I(a,"auth_btn_signin"))}
+            </button>
+            ${!e&&!s?`<div class="row" style="justify-content:space-between;margin-top:12px">
+                     <button type="button" class="btn outline sm" id="goto-forgot">${t(I(a,"auth_forgot_link"))}</button>
+                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">${t(I(a,"auth_privacy"))}</a>
+                   </div>`:`<div style="text-align:center;margin-top:12px">
+                     <a href="./privacy.html" target="_blank" rel="noopener" class="small muted" style="text-decoration:underline">${t(I(a,"auth_privacy"))}</a>
+                   </div>`}
+          </form>
+        </section>
+      </div>
+    `,i.querySelectorAll("[data-auth-lang]").forEach(d=>{d.addEventListener("click",()=>{const n=d.dataset.authLang;if(n){P.prefs.lang=n;try{localStorage.setItem("arabic_room_prefs_v1",JSON.stringify(P.prefs)),localStorage.setItem("arabic_room_preauth_lang",n)}catch{}document.documentElement.lang=n,Z()}})}),i.querySelector("#google-auth-btn")?.addEventListener("click",async d=>{const n=d.currentTarget;n.disabled=!0;try{localStorage.setItem("arabic_room_preauth_lang",P.prefs.lang)}catch{}const{error:r}=await Jt("google");r&&(n.disabled=!1,v.flash=`Не удалось войти через Google: ${r}`,Z())}),i.querySelector("#apple-auth-btn")?.addEventListener("click",async d=>{const n=d.currentTarget;n.disabled=!0;try{localStorage.setItem("arabic_room_preauth_lang",P.prefs.lang)}catch{}const{error:r}=await Jt("apple");r&&(n.disabled=!1,v.flash=`Не удалось войти через Apple: ${r}`,Z())}),i.querySelector("#toggle-auth")?.addEventListener("click",()=>{v.authMode=v.authMode==="signin"?"signup":"signin",v.flash=null,Z()}),i.querySelector("#goto-forgot")?.addEventListener("click",()=>{v.authMode="forgot",v.flash=null,Z()}),i.querySelector("#back-to-signin")?.addEventListener("click",()=>{v.authMode="signin",v.flash=null,Z()}),i.querySelector("#guest-open-settings")?.addEventListener("click",ct),i.querySelector("#guest-open-live")?.addEventListener("click",()=>Q("live"));return}i.innerHTML='<div class="card"><p class="muted" style="margin:0">Загрузка профиля…</p></div>',Ki(i,{userId:v.userId,userEmail:v.userEmail,profile:v.profile,overview:v.overview,progression:v.progression,flash:v.flash,onSignOut:async()=>{v.userId&&await Promise.all([Ls(v.userId),Es()]).catch(()=>{}),await $.auth.signOut(),v.userId=null,v.userEmail=null,v.profile=null,v.overview=null,v.progression=null,v.activeLesson=null,v.activeSkill=null,v.unreadNotifications=0,v.unreadChat=0,rt(),Qe(),v.flash=I(P.prefs.lang,"auth_signed_out"),Z()},onOpenSettings:ct,onOpenLive:()=>Q("live"),onOpenTeacher:()=>Q("teacher"),onOpenAdmin:()=>Q("admin"),onOpenTab:e=>{v.flash=null,Q(e)},onOpenLesson:e=>{v.flash=null,ut(e,"profile")},onProfileRefresh:async()=>{await je()}})}function un(i){if(v.profile?.role==="admin"){en.mount(i,{profile:v.profile,onCurriculumChanged:async()=>{v.overview=await Nt(P.prefs.lang),v.progression=await Ve(v.overview,v.userId,v.profile)},onOpenExamsManager:()=>Q("exams"),onOpenLiveConfig:()=>Q("live"),onOpenPlatformSettings:ct});return}if(!v.userId){lt(i);return}Ks(i,"Административная панель и Аудиостудия доступны только администраторам и преподавателям платформы.")}document.addEventListener("submit",async i=>{const e=i.target;if(e.id==="auth-form"){i.preventDefault();const s=new FormData(e),a=String(s.get("email")||"").trim(),d=String(s.get("password")||""),n=String(s.get("full_name")||"").trim();if(v.authMode==="forgot"){const r=`${window.location.origin}${window.location.pathname}`,{error:l}=await $.auth.resetPasswordForEmail(a,{redirectTo:r});v.flash=l?`Не удалось отправить письмо: ${l.message}`:"✓ Ссылка для сброса пароля отправлена на вашу почту! Проверьте входящие (и папку «Спам»).",v.authMode="signin",Z();return}if(v.authMode==="signup"){const{error:r}=await $.auth.signUp({email:a,password:d,options:{data:{full_name:n,lang:P.prefs.lang}}});v.flash=r?`Ошибка регистрации: ${r.message}`:"Аккаунт создан! Если включено подтверждение почты — проверьте письмо, иначе вы уже вошли."}else{const{error:r}=await $.auth.signInWithPassword({email:a,password:d});v.flash=r?`Ошибка входа: ${r.message}`:null}await Ie()}else if(e.id==="new-password-form"){i.preventDefault();const s=new FormData(e),a=String(s.get("new_password")||""),d=String(s.get("confirm_password")||"");if(a.length<6){v.flash="Пароль должен содержать не менее 6 символов.",Z();return}if(a!==d){v.flash="Введённые пароли не совпадают.",Z();return}const{error:n}=await $.auth.updateUser({password:a});if(n){v.flash=`Ошибка обновления пароля: ${n.message}`,Z();return}v.passwordRecoveryMode=!1,v.flash="✓ Новый пароль успешно сохранён!",window.location.hash.includes("type=recovery")&&history.replaceState(null,"",window.location.pathname),await Ie()}else if(e.id==="join-group-form"){i.preventDefault();const s=new FormData(e),a=String(s.get("code")||"").trim();if(!a)return;const{error:d}=await $.rpc("join_group",{p_code:a});v.flash=d?`Ошибка: ${d.message}`:"Вы успешно присоединились к учебной группе!",await Ie()}});"serviceWorker"in navigator&&location.protocol.startsWith("http")&&window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});window.addEventListener("hashchange",()=>{if(window.location.hash.includes("type=recovery"))return;const i=Us(window.location.hash);i.practiceSub&&(v.practiceSubTab=i.practiceSub),v.tab!==i.tab&&(v.tab==="live"&&i.tab!=="live"&&Ne.unmount(),v.activeLesson=null,v.activeSkill=null,v.tab=i.tab,Z())});$.auth.onAuthStateChange((i,e)=>{if(i==="PASSWORD_RECOVERY"){v.passwordRecoveryMode=!0,v.activeLesson=null,v.activeSkill=null,v.tab="profile",Z();return}i==="SIGNED_IN"&&e?.user&&(v.flash=null,window.location.search.includes("code=")&&history.replaceState(null,"",`${window.location.pathname}${window.location.hash}`),v.userId!==e.user.id&&Ie())});Ie();
