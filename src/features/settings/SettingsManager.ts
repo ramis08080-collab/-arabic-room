@@ -539,9 +539,9 @@ class SettingsManager {
                   offlineProgress.active
                     ? `
                       <div class="settings-offline-bar-wrap">
-                        <div class="settings-offline-bar" style="width:${offlineProgress.percent}%"></div>
+                        <div class="settings-offline-bar" id="settings-offline-bar" style="width:${offlineProgress.percent}%"></div>
                       </div>
-                      <div class="small muted" style="margin:6px 0 10px">
+                      <div class="small muted" id="settings-offline-progress-text" style="margin:6px 0 10px">
                         ${offlineProgress.percent}% · ${offlineProgress.doneLessons}/${offlineProgress.totalLessons} ${esc(ol.lessonsUnit)} · ${offlineProgress.doneAudio}/${offlineProgress.totalAudio} ${esc(ol.audioUnit)}
                       </div>
                       <button type="button" class="settings-outline-gold" id="settings-offline-stop" style="width:100%">${esc(ol.stopBtn)}</button>
@@ -817,12 +817,26 @@ class SettingsManager {
     draw();
 
     let unsubDownload: (() => void) | null = null;
+    let lastActiveState = offlineProgress.active;
     unsubDownload = subscribeCourseDownload((p) => {
-      if (!document.getElementById('arabic-room-settings-overlay')) {
+      const overlayEl = document.getElementById('arabic-room-settings-overlay');
+      if (!overlayEl) {
         unsubDownload?.();
         return;
       }
       offlineProgress = p;
+      const barEl = overlayEl.querySelector<HTMLElement>('#settings-offline-bar');
+      const txtEl = overlayEl.querySelector<HTMLElement>('#settings-offline-progress-text');
+
+      // Update progress bar & numbers in-place without rebuilding DOM (keeps 120 FPS smooth scrolling on iOS!)
+      if (p.active && lastActiveState && barEl && txtEl) {
+        const ol = offlineLabels[this.prefs.lang] || offlineLabels.ru;
+        barEl.style.width = `${p.percent}%`;
+        txtEl.textContent = `${p.percent}% · ${p.doneLessons}/${p.totalLessons} ${ol.lessonsUnit} · ${p.doneAudio}/${p.totalAudio} ${ol.audioUnit}`;
+        return;
+      }
+
+      lastActiveState = p.active;
       if (!p.active) {
         void getOfflineCourseStats().then((st) => {
           offlineStats = st;
