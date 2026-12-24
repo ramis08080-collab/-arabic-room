@@ -125,6 +125,10 @@ export interface ChatStrings {
   offlineCallMsg: string;
   offlineSendMsg: string;
   offlineActionMsg: string;
+  savePhoto: string;
+  viewedByTitle: string;
+  noViewsYet: string;
+  viewedAtPrefix: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -252,7 +256,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     offlineTitle: 'Нет интернета',
     offlineCallMsg: 'Чтобы позвонить, подключитесь к сети.',
     offlineSendMsg: 'Сообщение нельзя отправить без подключения к сети.',
-    offlineActionMsg: 'Для этого действия требуется интернет.'
+    offlineActionMsg: 'Для этого действия требуется интернет.',
+    savePhoto: 'Сохранить фото',
+    viewedByTitle: 'Просмотры',
+    noViewsYet: 'Пока не просмотрено',
+    viewedAtPrefix: 'Просмотрено'
   },
   tt: {
     chatTitle: 'Чат',
@@ -378,7 +386,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     offlineTitle: 'Интернет юк',
     offlineCallMsg: 'Шалтырату өчен интернетка тоташыгыз.',
     offlineSendMsg: 'Интернетсыз хәбәр җибәреп булмый.',
-    offlineActionMsg: 'Бу гамәл өчен интернет кирәк.'
+    offlineActionMsg: 'Бу гамәл өчен интернет кирәк.',
+    savePhoto: 'Фотоны саклау',
+    viewedByTitle: 'Караулар',
+    noViewsYet: 'Әлегә каралмаган',
+    viewedAtPrefix: 'Каралды'
   },
   uz: {
     chatTitle: 'Chat',
@@ -504,7 +516,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     offlineTitle: 'Internet yoʻq',
     offlineCallMsg: 'Qoʻngʻiroq qilish uchun internetga ulaning.',
     offlineSendMsg: 'Internetsiz xabar yuborib boʻlmaydi.',
-    offlineActionMsg: 'Bu amal uchun internet kerak.'
+    offlineActionMsg: 'Bu amal uchun internet kerak.',
+    savePhoto: 'Rasmni saqlash',
+    viewedByTitle: 'Koʻrishlar',
+    noViewsYet: 'Hali koʻrilmagan',
+    viewedAtPrefix: 'Koʻrildi'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -630,7 +646,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     offlineTitle: 'Интернет йўқ',
     offlineCallMsg: 'Қўнғироқ қилиш учун интернетга уланинг.',
     offlineSendMsg: 'Интернетсиз хабар юбориб бўлмайди.',
-    offlineActionMsg: 'Бу амал учун интернет керак.'
+    offlineActionMsg: 'Бу амал учун интернет керак.',
+    savePhoto: 'Расмни сақлаш',
+    viewedByTitle: 'Кўришлар',
+    noViewsYet: 'Ҳали кўрилмаган',
+    viewedAtPrefix: 'Кўрилди'
   },
   tg: {
     chatTitle: 'Чат',
@@ -756,7 +776,11 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     offlineTitle: 'Интернет нест',
     offlineCallMsg: 'Барои занг задан ба интернет пайваст шавед.',
     offlineSendMsg: 'Бе интернет паём фиристодан мумкин нест.',
-    offlineActionMsg: 'Барои ин амал интернет лозим аст.'
+    offlineActionMsg: 'Барои ин амал интернет лозим аст.',
+    savePhoto: 'Захира кардани акс',
+    viewedByTitle: 'Диданд',
+    noViewsYet: 'Ҳанӯз дида нашудааст',
+    viewedAtPrefix: 'Дида шуд'
   }
 };
 

@@ -15,6 +15,7 @@ import {
   fetchChatMessages,
   fetchChatRoomMembers,
   fetchFemalePeerCandidates,
+  fetchMessageReadReceipts,
   fetchMyChatRooms,
   fetchProfileAvatars,
   fetchRoomAutoDeleteDays,
@@ -40,6 +41,7 @@ import {
   type ChatRoom,
   type ChatRoomMember,
   type FemalePeerCandidate,
+  type MessageReadReceipt,
   type TypingHandle
 } from './chatApi';
 import {
@@ -560,6 +562,10 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let pendingPhotoFile: File | null = null;
   let pendingPhotoPreview: string | null = null;
   let lightboxUrl: string | null = null;
+  let ctxReceiptsMsgId: string | null = null;
+  let ctxReceipts: MessageReadReceipt[] | null = null;
+  let ctxReceiptsLoading = false;
+  let ctxReceiptsExpanded = false;
   let deleteTargetMsg: ChatMessage | null = null;
   let multiSelectMode = false;
   let multiSelectedIds = new Set<string>();
@@ -952,6 +958,96 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       pendingPhotoPreview = null;
     }
     pendingPhotoFile = null;
+  };
+
+  const formatReadAtLabel = (iso: string): string => {
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return '';
+    const now = new Date();
+    const tStr = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return `сегодня, ${tStr}`;
+    const yest = new Date(now);
+    yest.setDate(yest.getDate() - 1);
+    if (d.toDateString() === yest.toDateString()) return `вчера, ${tStr}`;
+    const dStr = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    return `${dStr}, ${tStr}`;
+  };
+
+  const formatViewsLabel = (n: number, lang: AppLang): string => {
+    if (lang !== 'ru') return `${n} · ${chatText(lang).viewedByTitle}`;
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return `${n} просмотр`;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} просмотра`;
+    return `${n} просмотров`;
+  };
+
+  const openContextMenuFor = (mid: string) => {
+    selectedMsgId = mid;
+    expandedReactions = false;
+    ctxReceiptsExpanded = false;
+    const sm = messages.find((x) => x.id === mid);
+    const shouldFetchReceipts = Boolean(
+      sm && sm.sender_id === opts.userId && !isCallLogMessage(sm.body) && isBrowserOnline()
+    );
+    if (shouldFetchReceipts && sm) {
+      if (ctxReceiptsMsgId !== mid) {
+        ctxReceiptsMsgId = mid;
+        ctxReceipts = null;
+      }
+      ctxReceiptsLoading = true;
+      render();
+      void fetchMessageReadReceipts(mid)
+        .then((rows) => {
+          if (closed || selectedMsgId !== mid) return;
+          ctxReceipts = rows;
+          ctxReceiptsLoading = false;
+          for (const r of rows) {
+            if (r.avatar_url) avatarCache.set(r.user_id, r.avatar_url);
+          }
+          render();
+        })
+        .catch(() => {
+          if (closed || selectedMsgId !== mid) return;
+          ctxReceiptsLoading = false;
+          render();
+        });
+    } else {
+      ctxReceiptsMsgId = null;
+      ctxReceipts = null;
+      ctxReceiptsLoading = false;
+      render();
+    }
+  };
+
+  const savePhotoToDevice = async (url: string) => {
+    if (!url) return;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('fetch failed');
+      const blob = await resp.blob();
+      const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
+      const fileName = `arabic-room-photo-${Date.now()}.${ext}`;
+      const file = new File([blob], fileName, { type: blob.type || 'image/jpeg' });
+      const nav = navigator as Navigator & {
+        canShare?: (data: { files?: File[] }) => boolean;
+        share?: (data: { files?: File[]; title?: string }) => Promise<void>;
+      };
+      if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+        await nav.share({ files: [file], title: 'Фото' });
+        return;
+      }
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+    } catch {
+      window.open(url, '_blank', 'noopener');
+    }
   };
 
   const selectRoom = async (roomId: string) => {
@@ -1780,9 +1876,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   : ''
               }
               <div class="chat-msg-col ${isMine ? 'mine' : 'theirs'}">
-                <div class="chat-bubble ${isMine ? 'mine' : 'theirs'} ${isTeacherSender && !isMine ? 'is-teacher' : ''} ${isSelected ? 'selected' : ''}" data-select-msg="${m.id}">
+                ${(() => {
+                  const hasPhoto = Boolean(m.attachment_url);
+                  const hasGroupHeader = !isMine && isAnyGroup && !samePrev;
+                  const hasReply = Boolean(m.reply_body && m.reply_to_id);
+                  const isPhotoOnly = hasPhoto && !m.body && !m.voice_url && !hasReply && !hasGroupHeader;
+                  return `
+                <div class="chat-bubble ${isMine ? 'mine' : 'theirs'} ${isTeacherSender && !isMine ? 'is-teacher' : ''} ${isSelected ? 'selected' : ''} ${hasPhoto ? 'has-photo' : ''} ${isPhotoOnly ? 'is-photo-only' : ''}" data-select-msg="${m.id}">
                   ${
-                    !isMine && isAnyGroup && !samePrev
+                    hasGroupHeader
                       ? `<div class="chat-sender-line">
                            <span class="chat-sender-name" style="${isTeacherSender ? '' : `color:${tone.fg}`}">${esc(m.sender_name)}</span>
                            ${
@@ -1794,18 +1896,30 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       : ''
                   }
                   ${
-                    m.reply_body && m.reply_to_id
+                    hasReply
                       ? `<div class="chat-reply-quote" data-jump-msg="${m.reply_to_id}">
                            <div class="chat-reply-author">${esc(m.reply_sender_name || '')}</div>
-                           <div class="chat-reply-text">${esc(m.reply_body.slice(0, 120))}</div>
+                           <div class="chat-reply-text">${esc((m.reply_body || '').slice(0, 120))}</div>
                          </div>`
                       : ''
                   }
                   ${
                     m.attachment_url
-                      ? `<div class="chat-photo-wrap">
+                      ? `<div class="chat-photo-wrap ${isPhotoOnly ? 'is-fullbleed' : ''}">
                            <img src="${esc(m.attachment_url)}" alt="Фото" class="chat-msg-photo" data-open-photo="${esc(m.attachment_url)}" loading="lazy" />
-                           <span class="chat-media-ttl" title="Автоудаление через 30 дней">⏳ ${esc(formatMediaDaysLeft(m.created_at))}</span>
+                           ${
+                             !m.body && !m.voice_url
+                               ? `<span class="chat-photo-time-pill">
+                                    ${m.edited_at ? `<span>${esc(L.edited)}</span>` : ''}
+                                    <span>${esc(formatTime(m.created_at))}</span>
+                                    ${
+                                      isMine
+                                        ? `<span class="chat-msg-check ${m.is_read ? 'is-read' : ''}">${m.is_read ? '✓✓' : '✓'}</span>`
+                                        : ''
+                                    }
+                                  </span>`
+                               : ''
+                           }
                          </div>`
                       : ''
                   }
@@ -1854,16 +1968,22 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                       ? `<div class="chat-msg-body ${arDir === 'rtl' ? 'ar-text' : ''}" dir="${arDir}">${esc(formatCallMessageBody(m.body, isMine))}</div>`
                       : ''
                   }
-                  <div class="chat-msg-footer">
-                    ${m.edited_at ? `<span class="chat-msg-edited">${esc(L.edited)}</span>` : ''}
-                    <span class="chat-msg-time">${esc(formatTime(m.created_at))}</span>
-                    ${
-                      isMine
-                        ? `<span class="chat-msg-check ${m.is_read ? 'is-read' : ''}" title="${m.is_read ? 'Прочитано' : 'Отправлено'}" aria-label="${m.is_read ? 'Прочитано' : 'Отправлено'}">${m.is_read ? '✓✓' : '✓'}</span>`
-                        : ''
-                    }
-                  </div>
+                  ${
+                    !(hasPhoto && !m.body && !m.voice_url)
+                      ? `<div class="chat-msg-footer">
+                           ${m.edited_at ? `<span class="chat-msg-edited">${esc(L.edited)}</span>` : ''}
+                           <span class="chat-msg-time">${esc(formatTime(m.created_at))}</span>
+                           ${
+                             isMine
+                               ? `<span class="chat-msg-check ${m.is_read ? 'is-read' : ''}" title="${m.is_read ? 'Прочитано' : 'Отправлено'}" aria-label="${m.is_read ? 'Прочитано' : 'Отправлено'}">${m.is_read ? '✓✓' : '✓'}</span>`
+                               : ''
+                           }
+                         </div>`
+                      : ''
+                  }
                 </div>
+                  `;
+                })()}
 
                 ${
                   reactionEntries.length > 0
@@ -2232,8 +2352,22 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         ${
           lightboxUrl
             ? `<div class="chat-lightbox" id="chat-lightbox">
-                 <button type="button" class="chat-close-btn chat-lightbox-close" id="chat-lightbox-close">✕</button>
-                 <img src="${esc(lightboxUrl)}" alt="Фото" class="chat-lightbox-img" />
+                 <div class="chat-lightbox-topbar">
+                   <div class="chat-lightbox-zoom-btns">
+                     <button type="button" class="chat-lb-btn" id="chat-lb-zoom-out" aria-label="Уменьшить">−</button>
+                     <span class="chat-lb-pct" id="chat-lb-pct">100%</span>
+                     <button type="button" class="chat-lb-btn" id="chat-lb-zoom-in" aria-label="Увеличить">+</button>
+                   </div>
+                   <div class="chat-lightbox-right-btns">
+                     <button type="button" class="chat-lb-btn" id="chat-lb-save" title="${esc(L.savePhoto)}" aria-label="${esc(L.savePhoto)}">
+                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                     </button>
+                     <button type="button" class="chat-lb-btn" id="chat-lightbox-close" aria-label="Закрыть">✕</button>
+                   </div>
+                 </div>
+                 <div class="chat-lightbox-stage" id="chat-lightbox-stage">
+                   <img src="${esc(lightboxUrl)}" alt="Фото" class="chat-lightbox-img" id="chat-lightbox-img" draggable="false" />
+                 </div>
                </div>`
             : ''
         }
@@ -2248,10 +2382,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   ? formatCallMessageBody(sm.body, smIsMine)
                   : sm.voice_url
                   ? '🎤 Голосовое сообщение'
-                  : sm.attachment_url
-                  ? '📷 Фото'
                   : '';
                 const shownReactions = expandedReactions ? [...QUICK_REACTIONS, ...EXTRA_REACTIONS] : QUICK_REACTIONS;
+                const receiptsList = ctxReceiptsMsgId === sm.id ? ctxReceipts : null;
                 return `
                   <div class="tg-ctx-backdrop" id="tg-ctx-backdrop">
                     <div class="tg-ctx-sheet ${smIsMine ? 'mine' : 'theirs'}" id="tg-ctx-sheet">
@@ -2267,14 +2400,99 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                         </button>
                       </div>
                       ${
-                        smPreview
+                        sm.attachment_url
+                          ? `<div class="tg-ctx-photo-preview ${smIsMine ? 'mine' : 'theirs'}">
+                               <img src="${esc(sm.attachment_url)}" alt="Фото" />
+                               ${sm.body ? `<div class="tg-ctx-photo-cap">${esc(sm.body.slice(0, 120))}</div>` : ''}
+                             </div>`
+                          : smPreview
                           ? `<div class="tg-ctx-preview ${smIsMine ? 'mine' : 'theirs'}">${esc(smPreview.slice(0, 140))}</div>`
                           : ''
                       }
                       <div class="tg-ctx-menu">
                         ${
-                          !smIsCallLog && smIsMine && sm.is_read
-                            ? `<div class="tg-ctx-read-row"><span>✓✓</span><span>${esc(L.readLabel)}</span></div>`
+                          !smIsCallLog && smIsMine
+                            ? (() => {
+                                if (isAnyGroup) {
+                                  const cnt = receiptsList ? receiptsList.length : sm.is_read ? 1 : 0;
+                                  const miniAvatars = (receiptsList || []).slice(0, 3);
+                                  return `
+                                    <button type="button" class="tg-ctx-views-row ${ctxReceiptsExpanded ? 'open' : ''}" id="tg-ctx-toggle-views">
+                                      <span class="tg-ctx-views-left">
+                                        <span class="tg-ctx-views-check">✓✓</span>
+                                        <span>${
+                                          ctxReceiptsLoading && !receiptsList
+                                            ? esc(L.loading)
+                                            : cnt > 0
+                                            ? esc(formatViewsLabel(cnt, settingsManager.prefs.lang))
+                                            : esc(L.noViewsYet)
+                                        }</span>
+                                      </span>
+                                      ${
+                                        miniAvatars.length > 0
+                                          ? `<span class="tg-ctx-mini-avatars">
+                                               ${miniAvatars
+                                                 .map((r) => {
+                                                   const t = avatarToneFor(r.user_id);
+                                                   return r.avatar_url
+                                                     ? `<img src="${esc(r.avatar_url)}" class="tg-ctx-mini-av" alt="" />`
+                                                     : `<span class="tg-ctx-mini-av" style="background:${t.bg};color:${t.fg}">${esc(initials(r.full_name))}</span>`;
+                                                 })
+                                                 .join('')}
+                                             </span>`
+                                          : ''
+                                      }
+                                    </button>
+                                    ${
+                                      ctxReceiptsExpanded && receiptsList
+                                        ? `<div class="tg-ctx-viewers-list">
+                                             ${
+                                               receiptsList.length === 0
+                                                 ? `<div class="tg-ctx-viewer-empty">${esc(L.noViewsYet)}</div>`
+                                                 : receiptsList
+                                                     .map((r) => {
+                                                       const t = avatarToneFor(r.user_id);
+                                                       return `
+                                                         <div class="tg-ctx-viewer-row">
+                                                           ${
+                                                             r.avatar_url
+                                                               ? `<img src="${esc(r.avatar_url)}" class="tg-ctx-viewer-av" alt="" />`
+                                                               : `<span class="tg-ctx-viewer-av" style="background:${t.bg};color:${t.fg}">${esc(initials(r.full_name))}</span>`
+                                                           }
+                                                           <div class="tg-ctx-viewer-info">
+                                                             <div class="tg-ctx-viewer-name">${esc(r.full_name)}</div>
+                                                             <div class="tg-ctx-viewer-time">✓✓ ${esc(formatReadAtLabel(r.read_at))}</div>
+                                                           </div>
+                                                         </div>
+                                                       `;
+                                                     })
+                                                     .join('')
+                                             }
+                                           </div>`
+                                        : ''
+                                    }
+                                    <div class="tg-ctx-sep"></div>
+                                  `;
+                                }
+                                // Direct chat: show who & exact read time
+                                const directReceipt = receiptsList && receiptsList[0] ? receiptsList[0] : null;
+                                if (directReceipt) {
+                                  return `
+                                    <div class="tg-ctx-read-row">
+                                      <span>✓✓</span>
+                                      <span>${esc(L.viewedAtPrefix)} · ${esc(formatReadAtLabel(directReceipt.read_at))}</span>
+                                    </div>
+                                    <div class="tg-ctx-sep"></div>
+                                  `;
+                                }
+                                if (sm.is_read) {
+                                  return `
+                                    <div class="tg-ctx-read-row"><span>✓✓</span><span>${esc(L.readLabel)}</span></div>
+                                    <div class="tg-ctx-sep"></div>
+                                  `;
+                                }
+                                return '';
+                              })()
                             : ''
                         }
                         <button type="button" class="tg-ctx-item" data-reply-msg="${sm.id}">
@@ -2286,6 +2504,14 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                             ? `<button type="button" class="tg-ctx-item" data-copy-msg="${sm.id}">
                                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                                  <span>${esc(L.copyText)}</span>
+                               </button>`
+                            : ''
+                        }
+                        ${
+                          !smIsCallLog && sm.attachment_url
+                            ? `<button type="button" class="tg-ctx-item" data-save-photo="${esc(sm.attachment_url)}">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                 <span>${esc(L.savePhoto)}</span>
                                </button>`
                             : ''
                         }
@@ -3522,9 +3748,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
               } catch {
                 // ignore
               }
-              selectedMsgId = mid;
-              expandedReactions = false;
-              render();
+              openContextMenuFor(mid);
             }, 350);
           },
           { passive: true }
@@ -3546,9 +3770,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
         el.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
-          selectedMsgId = mid;
-          expandedReactions = false;
-          render();
+          openContextMenuFor(mid);
         });
 
         el.addEventListener('click', (ev) => {
@@ -3559,9 +3781,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
           }
           // On desktop (mouse), allow click to open menu; on phones, only long-press opens it
           if (!isTouchDevice) {
-            selectedMsgId = selectedMsgId === mid ? null : mid;
-            expandedReactions = false;
-            render();
+            if (selectedMsgId === mid) {
+              selectedMsgId = null;
+              expandedReactions = false;
+              render();
+            } else {
+              openContextMenuFor(mid);
+            }
           }
         });
 
@@ -3584,6 +3810,22 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       ev.stopPropagation();
       expandedReactions = !expandedReactions;
       render();
+    });
+
+    overlay.querySelector('#tg-ctx-toggle-views')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ctxReceiptsExpanded = !ctxReceiptsExpanded;
+      render();
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-save-photo]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const url = btn.dataset.savePhoto || '';
+        selectedMsgId = null;
+        render();
+        if (url) void savePhotoToDevice(url);
+      });
     });
 
     overlay.querySelectorAll<HTMLElement>('[data-start-select]').forEach((btn) => {
@@ -3938,23 +4180,206 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       render();
     });
 
-    // Photo lightbox
+    // Photo lightbox with pinch-to-zoom, double-tap zoom, pan, wheel zoom & swipe-down dismiss
     overlay.querySelectorAll<HTMLElement>('[data-open-photo]').forEach((img) => {
       img.addEventListener('click', (ev) => {
+        if (multiSelectMode) return;
         ev.stopPropagation();
         lightboxUrl = img.dataset.openPhoto || null;
         render();
       });
     });
-    overlay.querySelector('#chat-lightbox')?.addEventListener('click', () => {
-      lightboxUrl = null;
-      render();
-    });
-    overlay.querySelector('#chat-lightbox-close')?.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      lightboxUrl = null;
-      render();
-    });
+
+    const lbEl = overlay.querySelector<HTMLElement>('#chat-lightbox');
+    const lbStage = overlay.querySelector<HTMLElement>('#chat-lightbox-stage');
+    const lbImg = overlay.querySelector<HTMLImageElement>('#chat-lightbox-img');
+    const lbPct = overlay.querySelector<HTMLElement>('#chat-lb-pct');
+    if (lbEl && lbStage && lbImg && lightboxUrl) {
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+      let startDist = 0;
+      let startScale = 1;
+      let panStartX = 0;
+      let panStartY = 0;
+      let panOrigX = 0;
+      let panOrigY = 0;
+      let isDragging = false;
+      let swipeStartY = 0;
+      let lastTapTime = 0;
+
+      const clampPan = () => {
+        if (scale <= 1.01) {
+          tx = 0;
+          ty = 0;
+          return;
+        }
+        const rect = lbImg.getBoundingClientRect();
+        const maxX = Math.max(0, (rect.width - window.innerWidth) / 2 + 40);
+        const maxY = Math.max(0, (rect.height - window.innerHeight) / 2 + 40);
+        tx = Math.max(-maxX, Math.min(maxX, tx));
+        ty = Math.max(-maxY, Math.min(maxY, ty));
+      };
+
+      const applyTransform = (animate = false) => {
+        lbImg.style.transition = animate ? 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+        lbImg.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+        if (lbPct) lbPct.textContent = `${Math.round(scale * 100)}%`;
+      };
+
+      const setZoom = (next: number, animate = true) => {
+        scale = Math.max(1, Math.min(4.5, next));
+        if (scale <= 1.02) {
+          scale = 1;
+          tx = 0;
+          ty = 0;
+        } else {
+          clampPan();
+        }
+        applyTransform(animate);
+      };
+
+      const closeLb = () => {
+        lightboxUrl = null;
+        render();
+      };
+
+      overlay.querySelector('#chat-lightbox-close')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeLb();
+      });
+      overlay.querySelector('#chat-lb-zoom-in')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setZoom(scale + 0.6);
+      });
+      overlay.querySelector('#chat-lb-zoom-out')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setZoom(scale - 0.6);
+      });
+      overlay.querySelector('#chat-lb-save')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (lightboxUrl) void savePhotoToDevice(lightboxUrl);
+      });
+
+      lbStage.addEventListener('click', (ev) => {
+        if (ev.target === lbStage && scale <= 1.02) {
+          closeLb();
+        }
+      });
+
+      // Touch pinch-to-zoom, 1-finger pan, double-tap zoom, swipe-down close
+      lbStage.addEventListener(
+        'touchstart',
+        (ev) => {
+          if (ev.touches.length === 2) {
+            ev.preventDefault();
+            const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+            const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+            startDist = Math.hypot(dx, dy) || 1;
+            startScale = scale;
+            isDragging = false;
+          } else if (ev.touches.length === 1) {
+            const now = Date.now();
+            if (now - lastTapTime < 280) {
+              ev.preventDefault();
+              lastTapTime = 0;
+              setZoom(scale > 1.2 ? 1 : 2.5, true);
+              return;
+            }
+            lastTapTime = now;
+            isDragging = true;
+            panStartX = ev.touches[0].clientX;
+            panStartY = ev.touches[0].clientY;
+            panOrigX = tx;
+            panOrigY = ty;
+            swipeStartY = ev.touches[0].clientY;
+          }
+        },
+        { passive: false }
+      );
+
+      lbStage.addEventListener(
+        'touchmove',
+        (ev) => {
+          if (ev.touches.length === 2) {
+            ev.preventDefault();
+            const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+            const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+            const dist = Math.hypot(dx, dy) || 1;
+            scale = Math.max(1, Math.min(4.5, startScale * (dist / startDist)));
+            clampPan();
+            applyTransform(false);
+          } else if (ev.touches.length === 1 && isDragging) {
+            ev.preventDefault();
+            const dx = ev.touches[0].clientX - panStartX;
+            const dy = ev.touches[0].clientY - panStartY;
+            if (scale > 1.02) {
+              tx = panOrigX + dx;
+              ty = panOrigY + dy;
+              clampPan();
+              applyTransform(false);
+            } else if (dy > 0) {
+              ty = dy * 0.65;
+              applyTransform(false);
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      lbStage.addEventListener('touchend', (ev) => {
+        if (ev.touches.length === 0) {
+          if (scale <= 1.02 && ty > 75) {
+            closeLb();
+            return;
+          }
+          if (scale <= 1.02 && swipeStartY > 0) {
+            ty = 0;
+            applyTransform(true);
+          }
+          isDragging = false;
+          swipeStartY = 0;
+        }
+      });
+
+      // Desktop wheel zoom + mouse drag pan
+      lbStage.addEventListener(
+        'wheel',
+        (ev) => {
+          ev.preventDefault();
+          const delta = ev.deltaY < 0 ? 0.35 : -0.35;
+          setZoom(scale + delta, false);
+        },
+        { passive: false }
+      );
+      lbImg.addEventListener('dblclick', (ev) => {
+        ev.stopPropagation();
+        setZoom(scale > 1.2 ? 1 : 2.5, true);
+      });
+      lbImg.addEventListener('mousedown', (ev) => {
+        if (scale <= 1.02) return;
+        ev.preventDefault();
+        isDragging = true;
+        panStartX = ev.clientX;
+        panStartY = ev.clientY;
+        panOrigX = tx;
+        panOrigY = ty;
+        const onMove = (me: MouseEvent) => {
+          if (!isDragging) return;
+          tx = panOrigX + (me.clientX - panStartX);
+          ty = panOrigY + (me.clientY - panStartY);
+          clampPan();
+          applyTransform(false);
+        };
+        const onUp = () => {
+          isDragging = false;
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+    }
 
     // Sticker-curl tray (Phrases & Emoji)
     overlay.querySelector('#chat-tray-toggle')?.addEventListener('click', () => {

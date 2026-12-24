@@ -532,3 +532,16 @@ export function createTypingBroadcaster(
     }
   };
 }
+
+export interface MessageReadReceipt {
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  read_at: string;
+}
+
+export async function fetchMessageReadReceipts(messageId: string): Promise<MessageReadReceipt[]> {
+  const { data, error } = await sb.rpc('get_message_read_receipts', { p_message_id: messageId });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as MessageReadReceipt[];
+}
