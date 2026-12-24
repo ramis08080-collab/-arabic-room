@@ -1,5 +1,11 @@
 import { sb } from './supabase';
-import { getCachedLesson, setCachedLesson } from './cache';
+import { getCachedLesson, getCachedLessonAnyVersion, setCachedLesson } from './cache';
+import {
+  enqueueSyncTask,
+  getOfflineKv,
+  isBrowserOnline,
+  saveOfflineKv
+} from './offlineManager';
 import type {
   Chapter,
   Character,
@@ -62,6 +68,12 @@ function buildTrLookup(rows: TranslationOverlayRow[]): (type: string, id: string
 
 // Ленивая загрузка только метаданных дерева программы (+ наложение опубликованных переводов при lang !== 'ru')
 export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOverview> {
+  if (!isBrowserOnline()) {
+    const offlineSnap = await getOfflineKv<CurriculumOverview>(`overview:${lang}`);
+    if (offlineSnap) return offlineSnap;
+  }
+
+  try {
   const [lvRes, modRes, chRes, lesRes, charRes, lwRes, trRes] = await Promise.all([
     sb.from('levels').select('*').order('sort').order('number'),
     sb.from('modules').select('*').order('sort').order('number'),
@@ -127,7 +139,7 @@ export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOv
     pubLessonIds.has(lk.lesson_id)
   );
 
-  return {
+  const result: CurriculumOverview = {
     levels,
     modules,
     chapters,
@@ -135,6 +147,14 @@ export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOv
     characters: (charRes.data ?? []) as Character[],
     lessonWordLinks
   };
+
+  void saveOfflineKv(`overview:${lang}`, result);
+  return result;
+  } catch (err) {
+    const offlineSnap = await getOfflineKv<CurriculumOverview>(`overview:${lang}`);
+    if (offlineSnap) return offlineSnap;
+    throw err;
+  }
 }
 
 // Ленивая загрузка полного пакета одного выбранного урока + IndexedDB кэширование по (content_version, lang)
@@ -147,6 +167,13 @@ export async function fetchLessonBundle(
     const cached = await getCachedLesson(lesson.id, lesson.content_version, lang);
     if (cached) return cached;
   }
+  if (!isBrowserOnline()) {
+    const anyCached = await getCachedLessonAnyVersion(lesson.id, lang);
+    if (anyCached) return anyCached;
+    throw new Error('Урок не загружен для офлайн-режима. Скачайте курс в Настройках при наличии интернета.');
+  }
+
+  try {
 
   const [secRes, lineRes, lwRes, gramRes, exRes, linkRes] = await Promise.all([
     sb.from('lesson_sections').select('*').eq('lesson_id', lesson.id).order('sort'),
@@ -363,6 +390,11 @@ export async function fetchLessonBundle(
 
   await setCachedLesson(bundle, lang);
   return bundle;
+  } catch (err) {
+    const anyCached = await getCachedLessonAnyVersion(lesson.id, lang);
+    if (anyCached) return anyCached;
+    throw err;
+  }
 }
 
 export function mergeExercisePayload(
@@ -422,7 +454,7 @@ export async function saveLessonCheckResult(
   }
 
   if (studentId) {
-    await sb.from('lesson_progress').upsert({
+    const payload = {
       student_id: studentId,
       lesson_id: lessonId,
       progress_pct: next.golden ? 100 : Math.max(60, next.best_score),
@@ -432,7 +464,19 @@ export async function saveLessonCheckResult(
       last_mistakes: mistakes,
       completed_at: next.best_score >= 75 ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
-    });
+    };
+    if (!isBrowserOnline()) {
+      await enqueueSyncTask({ kind: 'lesson_progress', createdAt: Date.now(), payload });
+    } else {
+      try {
+        const { error } = await sb.from('lesson_progress').upsert(payload);
+        if (error) {
+          await enqueueSyncTask({ kind: 'lesson_progress', createdAt: Date.now(), payload });
+        }
+      } catch {
+        await enqueueSyncTask({ kind: 'lesson_progress', createdAt: Date.now(), payload });
+      }
+    }
   }
 
   return next;

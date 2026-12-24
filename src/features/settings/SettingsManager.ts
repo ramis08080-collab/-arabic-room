@@ -1,3 +1,4 @@
+import { fetchCurriculumOverview, fetchLessonBundle } from '../../core/api';
 import { APP_LANGUAGES, type AppLang, uiText } from '../../core/i18n';
 import {
   getNativePushPermission,
@@ -5,6 +6,19 @@ import {
   registerNativePush,
   unregisterNativePush
 } from '../../core/nativeBridge';
+import {
+  abortCourseDownload,
+  clearOfflineCourseData,
+  downloadFullCourseForOffline,
+  formatBytesCompact,
+  getCourseDownloadProgress,
+  getOfflineCourseStats,
+  getPendingSyncCount,
+  subscribeCourseDownload,
+  syncOfflineQueue,
+  type CourseDownloadProgress,
+  type OfflineCourseStats
+} from '../../core/offlineManager';
 import { sb } from '../../core/supabase';
 import type { Profile } from '../../domain/types';
 import { esc } from '../../ui/helpers';
@@ -234,6 +248,98 @@ class SettingsManager {
     let nameValue = opts.profile?.full_name || '';
     let statusFlash = '';
     let nativePushPerm: 'granted' | 'denied' | 'prompt' = 'prompt';
+    let offlineStats: OfflineCourseStats = {
+      downloadedLessons: 0,
+      totalLessons: 0,
+      audioCount: 0,
+      audioBytes: 0,
+      updatedAt: null
+    };
+    let offlineProgress: CourseDownloadProgress = getCourseDownloadProgress();
+    let offlinePendingSync = 0;
+
+    const offlineLabels: Record<
+      AppLang,
+      {
+        title: string;
+        hint: string;
+        downloadAll: string;
+        updateBtn: string;
+        stopBtn: string;
+        clearBtn: string;
+        readyPrefix: string;
+        lessonsUnit: string;
+        audioUnit: string;
+        pendingPrefix: string;
+        clearedMsg: string;
+      }
+    > = {
+      ru: {
+        title: 'Офлайн-режим',
+        hint: 'Скачайте уроки и озвучку один раз — и учитесь даже без интернета. Очки и прогресс синхронизируются автоматически.',
+        downloadAll: '⬇ Скачать весь курс',
+        updateBtn: '↻ Проверить обновления',
+        stopBtn: 'Пауза',
+        clearBtn: 'Очистить',
+        readyPrefix: '✓ Готово к работе без интернета:',
+        lessonsUnit: 'ур.',
+        audioUnit: 'аудио',
+        pendingPrefix: '⏳ Ожидает синхронизации:',
+        clearedMsg: 'Скачанные офлайн-файлы удалены.'
+      },
+      tt: {
+        title: 'Офлайн-режим',
+        hint: 'Дәресләрне һәм тавышны бер тапкыр йөкләгез — интернетсыз да укыгыз. Баллар автоматик синхронлаша.',
+        downloadAll: '⬇ Бөтен курсны йөкләү',
+        updateBtn: '↻ Яңартуларны тикшерү',
+        stopBtn: 'Туктату',
+        clearBtn: 'Чистарту',
+        readyPrefix: '✓ Интернетсыз эшләүгә әзер:',
+        lessonsUnit: 'дәрес',
+        audioUnit: 'аудио',
+        pendingPrefix: '⏳ Синхронлашуны көтә:',
+        clearedMsg: 'Офлайн-файллар бетерелде.'
+      },
+      uz: {
+        title: 'Oflayn rejim',
+        hint: 'Darslar va audioni bir marta yuklab oling — internetsiz ham oʻqing. Ballar avtomatik sinxronlanadi.',
+        downloadAll: '⬇ Butun kursni yuklash',
+        updateBtn: '↻ Yangilanishlarni tekshirish',
+        stopBtn: 'Toʻxtatish',
+        clearBtn: 'Tozalash',
+        readyPrefix: '✓ Internetsiz ishlashga tayyor:',
+        lessonsUnit: 'dars',
+        audioUnit: 'audio',
+        pendingPrefix: '⏳ Sinxronlash kutilmoqda:',
+        clearedMsg: 'Oflayn fayllar oʻchirildi.'
+      },
+      'uz-Cyrl': {
+        title: 'Офлайн режим',
+        hint: 'Дарслар ва аудиони бир марта юклаб олинг — интернетсиз ҳам ўқинг. Баллар автоматик синхронланади.',
+        downloadAll: '⬇ Бутун курсни юклаш',
+        updateBtn: '↻ Янгиланишларни текшириш',
+        stopBtn: 'Тўхтатиш',
+        clearBtn: 'Тозалаш',
+        readyPrefix: '✓ Интернетсиз ишлашга тайёр:',
+        lessonsUnit: 'дарс',
+        audioUnit: 'аудио',
+        pendingPrefix: '⏳ Синхронлаш кутилмоқда:',
+        clearedMsg: 'Офлайн файллар ўчирилди.'
+      },
+      tg: {
+        title: 'Режими офлайн',
+        hint: 'Дарсҳо ва садоро як бор боргирӣ кунед — бе интернет ҳам омӯзед. Холҳо худкор ҳамоҳанг мешаванд.',
+        downloadAll: '⬇ Боргирии тамоми курс',
+        updateBtn: '↻ Санҷиши навсозиҳо',
+        stopBtn: 'Таваққуф',
+        clearBtn: 'Тоза кардан',
+        readyPrefix: '✓ Барои кори бе интернет омода:',
+        lessonsUnit: 'дарс',
+        audioUnit: 'садо',
+        pendingPrefix: '⏳ Дар интизори ҳамоҳангӣ:',
+        clearedMsg: 'Файлҳои офлайн нест карда шуданд.'
+      }
+    };
 
     const getNotificationStatusText = (): string => {
       const lg = this.prefs.lang;
@@ -419,9 +525,60 @@ class SettingsManager {
               ${notifActive ? esc(t('set_notif_off')) : esc(t('set_notif_on'))}
             </button>
           </div>
-          <p class="small muted" style="margin:6px 0 18px">
+          <p class="small muted" style="margin:6px 0 14px">
             ${esc(t('set_notif_hint'))}
           </p>
+
+          ${(() => {
+            const ol = offlineLabels[lg] || offlineLabels.ru;
+            const hasDownloaded = offlineStats.downloadedLessons > 0 || offlineStats.audioCount > 0;
+            return `
+              <div class="settings-section-label">${esc(ol.title)}</div>
+              <div class="settings-offline-card">
+                ${
+                  offlineProgress.active
+                    ? `
+                      <div class="settings-offline-bar-wrap">
+                        <div class="settings-offline-bar" style="width:${offlineProgress.percent}%"></div>
+                      </div>
+                      <div class="small muted" style="margin:6px 0 10px">
+                        ${offlineProgress.percent}% · ${offlineProgress.doneLessons}/${offlineProgress.totalLessons} ${esc(ol.lessonsUnit)} · ${offlineProgress.doneAudio}/${offlineProgress.totalAudio} ${esc(ol.audioUnit)}
+                      </div>
+                      <button type="button" class="settings-outline-gold" id="settings-offline-stop" style="width:100%">${esc(ol.stopBtn)}</button>
+                    `
+                    : hasDownloaded
+                    ? `
+                      <div class="small" style="font-weight:700;color:var(--brand);margin-bottom:4px">
+                        ${esc(ol.readyPrefix)} ${offlineStats.downloadedLessons} ${esc(ol.lessonsUnit)}, ${offlineStats.audioCount} ${esc(ol.audioUnit)} (${esc(formatBytesCompact(offlineStats.audioBytes))})
+                      </div>
+                      ${
+                        offlinePendingSync > 0
+                          ? `<div class="small muted" style="margin-bottom:8px">${esc(ol.pendingPrefix)} ${offlinePendingSync}</div>`
+                          : ''
+                      }
+                      <div class="row" style="gap:8px;margin-top:8px">
+                        <button type="button" class="settings-outline-gold" id="settings-offline-download" style="flex:1">${esc(ol.updateBtn)}</button>
+                        <button type="button" class="btn outline sm" id="settings-offline-clear" style="border-color:var(--border);color:var(--danger)">${esc(ol.clearBtn)}</button>
+                      </div>
+                    `
+                    : `
+                      <p class="small muted" style="margin:0 0 10px;line-height:1.45">${esc(ol.hint)}</p>
+                      ${
+                        offlinePendingSync > 0
+                          ? `<div class="small muted" style="margin-bottom:8px">${esc(ol.pendingPrefix)} ${offlinePendingSync}</div>`
+                          : ''
+                      }
+                      <button type="button" class="settings-outline-gold" id="settings-offline-download" style="width:100%">${esc(ol.downloadAll)}</button>
+                    `
+                }
+                ${
+                  offlineProgress.error
+                    ? `<div class="small" style="color:var(--danger);margin-top:8px;font-weight:600">${esc(offlineProgress.error)}</div>`
+                    : ''
+                }
+              </div>
+            `;
+          })()}
 
           ${statusFlash ? `<div class="settings-flash">${esc(statusFlash)}</div>` : ''}
 
@@ -618,6 +775,23 @@ class SettingsManager {
         await opts.onSignOut();
       });
 
+      backdrop.querySelector('#settings-offline-download')?.addEventListener('click', () => {
+        void downloadFullCourseForOffline(
+          this.prefs.lang,
+          (l) => fetchCurriculumOverview(l),
+          (les, force, l) => fetchLessonBundle(les, force, l)
+        );
+      });
+      backdrop.querySelector('#settings-offline-stop')?.addEventListener('click', () => {
+        abortCourseDownload();
+      });
+      backdrop.querySelector('#settings-offline-clear')?.addEventListener('click', async () => {
+        await clearOfflineCourseData();
+        offlineStats = await getOfflineCourseStats();
+        statusFlash = (offlineLabels[this.prefs.lang] || offlineLabels.ru).clearedMsg;
+        draw();
+      });
+
       backdrop.querySelector('#settings-close-top')?.addEventListener('click', () => this.closeModal());
       backdrop.querySelector('#settings-done')?.addEventListener('click', () => this.closeModal());
 
@@ -639,8 +813,30 @@ class SettingsManager {
     };
     window.addEventListener('keydown', onEsc);
 
+    const unsubDownload = subscribeCourseDownload((p) => {
+      if (!document.getElementById('arabic-room-settings-overlay')) {
+        unsubDownload();
+        return;
+      }
+      offlineProgress = p;
+      if (!p.active) {
+        void getOfflineCourseStats().then((st) => {
+          offlineStats = st;
+          if (document.getElementById('arabic-room-settings-overlay')) draw();
+        });
+      } else {
+        draw();
+      }
+    });
+
     document.body.appendChild(backdrop);
     draw();
+    void Promise.all([getOfflineCourseStats(), getPendingSyncCount()]).then(([st, pend]) => {
+      offlineStats = st;
+      offlinePendingSync = pend;
+      if (pend > 0) void syncOfflineQueue();
+      if (document.getElementById('arabic-room-settings-overlay')) draw();
+    });
     if (isNativeApp()) {
       void getNativePushPermission().then((perm) => {
         nativePushPerm = perm;

@@ -46,6 +46,26 @@ export async function getCachedLesson(
   }
 }
 
+export async function getCachedLessonAnyVersion(
+  lessonId: number,
+  lang = 'ru'
+): Promise<LessonBundle | null> {
+  try {
+    const db = await openCacheDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).get(`lesson:v6:${lessonId}:${lang}`);
+      req.onsuccess = () => {
+        const rec = req.result as CachedLesson | undefined;
+        resolve(rec?.bundle ?? null);
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function setCachedLesson(bundle: LessonBundle, lang = 'ru'): Promise<void> {
   try {
     const db = await openCacheDb();

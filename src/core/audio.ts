@@ -1,4 +1,5 @@
 import type { DialogLine } from '../domain/types';
+import { getCachedAudioBlob } from './offlineManager';
 
 // Единый аудиоплеер Arabic Room:
 // 1) Воспроизводит студийные MP3 из Supabase Storage (Azure Neural TTS с IPA-разметкой / чтецы Корана)
@@ -8,10 +9,18 @@ import type { DialogLine } from '../domain/types';
 
 class AudioPlayer {
   private current: HTMLAudioElement | null = null;
+  private currentObjectUrl: string | null = null;
   private stopTimer: number | null = null;
   private sequenceToken = 0;
   public studioRate = 1.0;
   public fallbackTtsRate = 0.9;
+
+  private revokeCurrentUrl(): void {
+    if (this.currentObjectUrl) {
+      URL.revokeObjectURL(this.currentObjectUrl);
+      this.currentObjectUrl = null;
+    }
+  }
 
   stop(): void {
     this.sequenceToken++;
@@ -23,6 +32,7 @@ class AudioPlayer {
       this.current.pause();
       this.current = null;
     }
+    this.revokeCurrentUrl();
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -39,22 +49,46 @@ class AudioPlayer {
     return this.playSingleInternal(text, voiceGender, audioUrl, myToken, allowBrowserFallback);
   }
 
-  private playSingleInternal(
+  private async playSingleInternal(
     text: string,
     voiceGender: 'm' | 'f',
     audioUrl: string | null | undefined,
     token: number,
     allowBrowserFallback = true
   ): Promise<void> {
-    if (token !== this.sequenceToken) return Promise.resolve();
+    if (token !== this.sequenceToken) return;
 
     if (audioUrl) {
+      let srcToPlay = audioUrl;
+      let tempObjUrl: string | null = null;
+      try {
+        const cachedBlob = await getCachedAudioBlob(audioUrl);
+        if (token !== this.sequenceToken) return;
+        if (cachedBlob) {
+          tempObjUrl = URL.createObjectURL(cachedBlob);
+          srcToPlay = tempObjUrl;
+        }
+      } catch {
+        // fallback to network URL
+      }
+
       return new Promise((resolve) => {
-        const audio = new Audio(audioUrl);
+        this.revokeCurrentUrl();
+        this.currentObjectUrl = tempObjUrl;
+        const audio = new Audio(srcToPlay);
         audio.playbackRate = this.studioRate;
         this.current = audio;
-        audio.onended = () => resolve();
+        const cleanup = () => {
+          if (tempObjUrl && this.currentObjectUrl === tempObjUrl) {
+            this.revokeCurrentUrl();
+          }
+        };
+        audio.onended = () => {
+          cleanup();
+          resolve();
+        };
         audio.onerror = () => {
+          cleanup();
           if (allowBrowserFallback) {
             this.speakWithBrowserTts(text, voiceGender).then(resolve);
           } else {
@@ -62,6 +96,7 @@ class AudioPlayer {
           }
         };
         audio.play().catch(() => {
+          cleanup();
           if (allowBrowserFallback) {
             this.speakWithBrowserTts(text, voiceGender).then(resolve);
           } else {
@@ -72,7 +107,7 @@ class AudioPlayer {
     }
 
     if (!allowBrowserFallback) {
-      return Promise.resolve();
+      return;
     }
     return this.speakWithBrowserTts(text, voiceGender);
   }

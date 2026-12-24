@@ -1,4 +1,5 @@
 import { getLocalPracticedWordIds } from '../../core/progression';
+import { enqueueSyncTask, isBrowserOnline } from '../../core/offlineManager';
 import { sb } from '../../core/supabase';
 import type { Word } from '../../domain/types';
 import { settingsManager } from '../settings/SettingsManager';
@@ -421,10 +422,18 @@ export function pickTrainingOfDayWords(data: SrsDashboardData): Word[] {
   return out;
 }
 
-// Вызовы серверных RPC
+// Вызовы серверных RPC (с автоматической очередью синхронизации при офлайне)
 export async function rpcSetDailyGoal(goal: DailyGoalTier): Promise<void> {
-  const { error } = await sb.rpc('set_daily_goal', { g: goal });
-  if (error) throw error;
+  if (!isBrowserOnline()) {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'set_daily_goal', args: { g: goal } } });
+    return;
+  }
+  try {
+    const { error } = await sb.rpc('set_daily_goal', { g: goal });
+    if (error) throw error;
+  } catch {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'set_daily_goal', args: { g: goal } } });
+  }
 }
 
 export async function rpcStartDay(newIds: number[], reviewIds: number[]): Promise<DailyLogRow> {
@@ -440,26 +449,76 @@ export async function rpcDayStep(step: DailyStepKey): Promise<DailyLogRow> {
 }
 
 export async function rpcMarkWordKnown(wordId: number): Promise<void> {
-  const { error } = await sb.rpc('mark_word_known', { p_word_id: wordId });
-  if (error) throw error;
+  if (!isBrowserOnline()) {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'mark_word_known', args: { p_word_id: wordId } } });
+    return;
+  }
+  try {
+    const { error } = await sb.rpc('mark_word_known', { p_word_id: wordId });
+    if (error) throw error;
+  } catch {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'mark_word_known', args: { p_word_id: wordId } } });
+  }
 }
 
 export async function rpcRecordWords(
   items: Array<{ id: number; ok: boolean; new?: boolean; r?: number }>
 ): Promise<void> {
   if (!items.length) return;
-  const { error } = await sb.rpc('record_words', { items });
-  if (error) throw error;
+  if (!isBrowserOnline()) {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'record_words', args: { items } } });
+    return;
+  }
+  try {
+    const { error } = await sb.rpc('record_words', { items });
+    if (error) throw error;
+  } catch {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'record_words', args: { items } } });
+  }
 }
 
 export async function rpcCompleteDay(accuracy: number): Promise<DailyLogRow> {
-  const { data, error } = await sb.rpc('complete_day', { p_accuracy: accuracy });
-  if (error) throw error;
-  return data as DailyLogRow;
+  if (!isBrowserOnline()) {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'complete_day', args: { p_accuracy: accuracy } } });
+    return {
+      day_date: new Date().toISOString().slice(0, 10),
+      completed_at: new Date().toISOString(),
+      accuracy_pct: accuracy
+    } as unknown as DailyLogRow;
+  }
+  try {
+    const { data, error } = await sb.rpc('complete_day', { p_accuracy: accuracy });
+    if (error) throw error;
+    return data as DailyLogRow;
+  } catch {
+    await enqueueSyncTask({ kind: 'rpc', createdAt: Date.now(), payload: { fn: 'complete_day', args: { p_accuracy: accuracy } } });
+    return {
+      day_date: new Date().toISOString().slice(0, 10),
+      completed_at: new Date().toISOString(),
+      accuracy_pct: accuracy
+    } as unknown as DailyLogRow;
+  }
 }
 
 export async function rpcCompleteTraining(wordsCount: number, accuracy: number): Promise<TrainingLogRow> {
-  const { data, error } = await sb.rpc('complete_training', { p_words: wordsCount, p_accuracy: accuracy });
-  if (error) throw error;
-  return data as TrainingLogRow;
+  if (!isBrowserOnline()) {
+    await enqueueSyncTask({
+      kind: 'rpc',
+      createdAt: Date.now(),
+      payload: { fn: 'complete_training', args: { p_words: wordsCount, p_accuracy: accuracy } }
+    });
+    return { words_count: wordsCount, accuracy_pct: accuracy } as unknown as TrainingLogRow;
+  }
+  try {
+    const { data, error } = await sb.rpc('complete_training', { p_words: wordsCount, p_accuracy: accuracy });
+    if (error) throw error;
+    return data as TrainingLogRow;
+  } catch {
+    await enqueueSyncTask({
+      kind: 'rpc',
+      createdAt: Date.now(),
+      payload: { fn: 'complete_training', args: { p_words: wordsCount, p_accuracy: accuracy } }
+    });
+    return { words_count: wordsCount, accuracy_pct: accuracy } as unknown as TrainingLogRow;
+  }
 }

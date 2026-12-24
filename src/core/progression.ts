@@ -1,5 +1,6 @@
 import { getLocalLessonProgressMap, type CurriculumOverview } from './api';
 import { uiText } from './i18n';
+import { getOfflineKv, isBrowserOnline, saveOfflineKv } from './offlineManager';
 import { sb } from './supabase';
 import type { HarakatMode, Profile, Word } from '../domain/types';
 import { settingsManager } from '../features/settings/SettingsManager';
@@ -188,23 +189,50 @@ export async function fetchProgressionState(
   const practicedWordIds = getLocalPracticedWordIds();
   const passedExamIds = getLocalPassedExamIds();
 
-  const [exRes, lpRes, wpRes, attRes] = await Promise.all([
-    sb
-      .from('exams')
-      .select('id, scope, title, level_id, module_id, chapter_id, status')
-      .eq('status', 'published'),
-    userId
-      ? sb.from('lesson_progress').select('lesson_id, best_score, golden').eq('student_id', userId)
-      : Promise.resolve({ data: [] }),
-    userId
-      ? sb.from('word_progress').select('word_id, stage, known').eq('student_id', userId)
-      : Promise.resolve({ data: [] }),
-    userId
-      ? sb.from('exam_attempts').select('exam_id, passed').eq('student_id', userId).eq('passed', true)
-      : Promise.resolve({ data: [] })
-  ]);
+  type ProgSnap = {
+    exams: RawExamLite[];
+    lp: Array<{ lesson_id: number; best_score: number; golden: boolean }>;
+    wp: Array<{ word_id: number; stage: number; known: boolean }>;
+    att: Array<{ exam_id: string; passed: boolean | null }>;
+  };
 
-  for (const row of (lpRes.data ?? []) as Array<{ lesson_id: number; best_score: number; golden: boolean }>) {
+  let snap: ProgSnap = { exams: [], lp: [], wp: [], att: [] };
+  const snapKey = `prog_snap:${userId || 'anon'}`;
+
+  if (isBrowserOnline()) {
+    try {
+      const [exRes, lpRes, wpRes, attRes] = await Promise.all([
+        sb
+          .from('exams')
+          .select('id, scope, title, level_id, module_id, chapter_id, status')
+          .eq('status', 'published'),
+        userId
+          ? sb.from('lesson_progress').select('lesson_id, best_score, golden').eq('student_id', userId)
+          : Promise.resolve({ data: [] }),
+        userId
+          ? sb.from('word_progress').select('word_id, stage, known').eq('student_id', userId)
+          : Promise.resolve({ data: [] }),
+        userId
+          ? sb.from('exam_attempts').select('exam_id, passed').eq('student_id', userId).eq('passed', true)
+          : Promise.resolve({ data: [] })
+      ]);
+      snap = {
+        exams: (exRes.data ?? []) as RawExamLite[],
+        lp: (lpRes.data ?? []) as ProgSnap['lp'],
+        wp: (wpRes.data ?? []) as ProgSnap['wp'],
+        att: (attRes.data ?? []) as ProgSnap['att']
+      };
+      void saveOfflineKv(snapKey, snap);
+    } catch {
+      snap = (await getOfflineKv<ProgSnap>(snapKey)) ?? snap;
+    }
+  } else {
+    snap = (await getOfflineKv<ProgSnap>(snapKey)) ?? snap;
+  }
+
+  const exRes = { data: snap.exams };
+
+  for (const row of snap.lp) {
     const prev = lessonScoreMap.get(row.lesson_id);
     lessonScoreMap.set(row.lesson_id, {
       bestScore: Math.max(prev?.bestScore ?? 0, row.best_score ?? 0),
@@ -212,13 +240,13 @@ export async function fetchProgressionState(
     });
   }
 
-  for (const row of (wpRes.data ?? []) as Array<{ word_id: number; stage: number; known: boolean }>) {
+  for (const row of snap.wp) {
     if (row.stage > 0 || row.known) {
       practicedWordIds.add(row.word_id);
     }
   }
 
-  for (const row of (attRes.data ?? []) as Array<{ exam_id: string; passed: boolean | null }>) {
+  for (const row of snap.att) {
     if (row.passed) {
       passedExamIds.add(row.exam_id);
     }

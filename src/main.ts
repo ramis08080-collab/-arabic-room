@@ -20,6 +20,13 @@ import {
   launchTargetedWordsWorkout,
   type ProgressionState
 } from './core/progression';
+import {
+  getOfflineProfile,
+  isBrowserOnline,
+  saveOfflineProfile,
+  startOfflineSyncWatcher,
+  subscribeOfflineStatus
+} from './core/offlineManager';
 import { sb } from './core/supabase';
 import type { Exercise, Lesson, LessonBundle, Profile, SkillType } from './domain/types';
 import { AdminView } from './features/admin/AdminView';
@@ -408,6 +415,38 @@ async function bootstrap(): Promise<void> {
     }
   });
   settingsManager.init();
+  startOfflineSyncWatcher(() => {
+    if (state.overview && state.userId) {
+      void fetchProgressionState(state.overview, state.userId, state.profile).then((p) => {
+        state.progression = p;
+        render();
+      });
+    }
+  });
+  subscribeOfflineStatus(({ online, pendingCount, syncing }) => {
+    let pill = document.getElementById('ar-offline-pill');
+    const shouldShow = !online || syncing || pendingCount > 0;
+    if (!shouldShow) {
+      pill?.remove();
+      return;
+    }
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = 'ar-offline-pill';
+      pill.className = 'ar-offline-pill';
+      document.body.appendChild(pill);
+    }
+    if (!online) {
+      pill.textContent =
+        pendingCount > 0
+          ? `✈ Офлайн-режим · к синхронизации: ${pendingCount}`
+          : '✈ Офлайн-режим';
+    } else if (syncing) {
+      pill.textContent = '↻ Синхронизация прогресса…';
+    } else {
+      pill.textContent = `↻ Ожидает синхронизации: ${pendingCount}`;
+    }
+  });
   state.loading = true;
   render();
 
@@ -439,9 +478,21 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    const profRes = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    let loadedProfile: Profile | null = null;
+    if (isBrowserOnline()) {
+      try {
+        const profRes = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+        if (mySeq !== activeBootstrapSeq) return;
+        loadedProfile = (profRes.data as Profile | null) ?? null;
+        if (loadedProfile) void saveOfflineProfile(user.id, loadedProfile);
+      } catch {
+        loadedProfile = await getOfflineProfile(user.id);
+      }
+    } else {
+      loadedProfile = await getOfflineProfile(user.id);
+    }
     if (mySeq !== activeBootstrapSeq) return;
-    state.profile = (profRes.data as Profile | null) ?? null;
+    state.profile = loadedProfile;
 
     // Если ученик выбрал язык на стартовом экране до входа (в т.ч. через Google/Apple), сохраняем его в профиль
     try {
@@ -468,24 +519,29 @@ async function bootstrap(): Promise<void> {
     settingsManager.syncFromProfile(state.profile);
     const activeLang = settingsManager.prefs.lang;
 
-    const [overview, unreadRes, unreadChatCnt] = await Promise.all([
+    const [overview, unreadCount, unreadChatCnt] = await Promise.all([
       fetchCurriculumOverview(activeLang),
-      sb
-        .from('message_recipients')
-        .select('message_id', { count: 'exact', head: true })
-        .eq('student_id', user.id)
-        .is('read_at', null),
-      fetchTotalUnreadChatCount()
+      isBrowserOnline()
+        ? sb
+            .from('message_recipients')
+            .select('message_id', { count: 'exact', head: true })
+            .eq('student_id', user.id)
+            .is('read_at', null)
+            .then((r) => r.count ?? 0, () => 0)
+        : Promise.resolve(0),
+      isBrowserOnline() ? fetchTotalUnreadChatCount().catch(() => 0) : Promise.resolve(0)
     ]);
 
     if (mySeq !== activeBootstrapSeq) return;
     state.overview = overview;
     state.progression = await fetchProgressionState(overview, state.userId, state.profile);
     if (mySeq !== activeBootstrapSeq) return;
-    state.unreadNotifications = unreadRes.count ?? 0;
+    state.unreadNotifications = unreadCount;
     state.unreadChat = unreadChatCnt;
-    startChatBadgeRealtime();
-    void registerNativePush(user.id);
+    if (isBrowserOnline()) {
+      startChatBadgeRealtime();
+      void registerNativePush(user.id);
+    }
   } catch (err) {
     if (mySeq !== activeBootstrapSeq) return;
     state.flash = `Ошибка загрузки данных: ${(err as Error).message}`;

@@ -6757,3 +6757,44 @@ html[data-theme='dark'] .tg-wheel-highlight {
 .tg-call-row.editing {
   cursor: default;
 }
+
+/* Offline status pill & Settings Offline Course Downloader */
+.ar-offline-pill {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 420;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.settings-offline-card {
+  padding: 13px 14px;
+  border-radius: 15px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  margin-bottom: 16px;
+}
+.settings-offline-bar-wrap {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.settings-offline-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand), var(--gold));
+  transition: width 0.2s ease;
+}
