@@ -496,25 +496,35 @@ export function abortCourseDownload(): void {
 
 function collectAudioUrlsFromBundle(bundle: LessonBundle): string[] {
   const urls = new Set<string>();
-  const add = (u: unknown) => {
-    if (typeof u === 'string' && u.startsWith('http')) urls.add(u);
+  const isAudioUrl = (s: string): boolean => {
+    if (!s.startsWith('http://') && !s.startsWith('https://')) return false;
+    const lower = s.toLowerCase();
+    return (
+      lower.includes('/audio/') ||
+      lower.includes('.mp3') ||
+      lower.includes('.m4a') ||
+      lower.includes('.wav') ||
+      lower.includes('.ogg') ||
+      lower.includes('.aac')
+    );
   };
-  for (const line of bundle.lines) add(line.audio_url);
-  for (const w of bundle.words) {
-    add(w.audio_url);
-    for (const ex of w.examples ?? []) add(ex.audio_url);
-  }
-  for (const s of bundle.sources) add(s.audio_url);
-  for (const ex of bundle.exercises) {
-    const p = ex.payload as Record<string, unknown> | undefined;
-    if (!p) continue;
-    add(p.audio_url);
-    if (Array.isArray(p.options)) {
-      for (const opt of p.options) {
-        if (opt && typeof opt === 'object') add((opt as Record<string, unknown>).audio_url);
+  const walk = (node: unknown): void => {
+    if (!node) return;
+    if (typeof node === 'string') {
+      if (isAudioUrl(node)) urls.add(node);
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (typeof node === 'object') {
+      for (const val of Object.values(node as Record<string, unknown>)) {
+        walk(val);
       }
     }
-  }
+  };
+  walk(bundle);
   return [...urls];
 }
 
