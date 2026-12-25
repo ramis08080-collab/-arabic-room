@@ -730,6 +730,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let typingNames: string[] = [];
   let typingHandle: TypingHandle | null = null;
   let showScrollDownBtn = false;
+  let stickToBottom = false;
   let lastMarkedKey = '';
   let lastMessagesSignature = '';
   let closed = false;
@@ -773,18 +774,28 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   const updateScrollDownButton = () => {
     const feed = overlay.querySelector<HTMLElement>('#chat-feed');
     const btn = overlay.querySelector<HTMLElement>('#chat-scroll-down-btn');
-    if (!feed || !btn) return;
+    if (!feed) return;
     const dist = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+    if (dist < 40) {
+      stickToBottom = true;
+    } else if (dist > 140) {
+      stickToBottom = false;
+    }
     showScrollDownBtn = dist > 150;
-    btn.classList.toggle('visible', showScrollDownBtn);
+    btn?.classList.toggle('visible', showScrollDownBtn);
   };
 
   const scrollMessagesToBottom = (force = false, smooth = false) => {
     const feed = overlay.querySelector<HTMLElement>('#chat-feed');
     if (!feed) return;
     const distFromBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
-    if (force || distFromBottom < 150) {
-      feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    if (force || stickToBottom || distFromBottom < 150) {
+      if (force) stickToBottom = true;
+      if (smooth) {
+        feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+      } else {
+        feed.scrollTop = feed.scrollHeight;
+      }
       showScrollDownBtn = false;
       overlay.querySelector<HTMLElement>('#chat-scroll-down-btn')?.classList.remove('visible');
     }
@@ -921,9 +932,23 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       }
 
       if (changed) {
+        if (forceScroll || wasNearBottom) {
+          stickToBottom = true;
+        }
         render();
         if (forceScroll || wasNearBottom) {
-          requestAnimationFrame(() => scrollMessagesToBottom(true, false));
+          requestAnimationFrame(() => {
+            if (!closed && stickToBottom) scrollMessagesToBottom(true, false);
+            requestAnimationFrame(() => {
+              if (!closed && stickToBottom) scrollMessagesToBottom(true, false);
+            });
+          });
+          window.setTimeout(() => {
+            if (!closed && stickToBottom) scrollMessagesToBottom(true, false);
+          }, 160);
+          window.setTimeout(() => {
+            if (!closed && stickToBottom) scrollMessagesToBottom(true, false);
+          }, 420);
         }
       }
     } catch (err) {
@@ -1181,6 +1206,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     cancelVoiceRecording();
     stopVoicePlayback();
     activeRoomId = roomId;
+    stickToBottom = true;
     lastMessagesSignature = '';
     showContacts = false;
     showMembers = false;
@@ -2065,7 +2091,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                   ${
                     m.attachment_url
                       ? `<div class="chat-photo-wrap ${isPhotoOnly ? 'is-fullbleed' : ''}">
-                           <img src="${esc(m.attachment_url)}" alt="Фото" class="chat-msg-photo" data-open-photo="${esc(m.attachment_url)}" loading="lazy" />
+                           <img src="${esc(m.attachment_url)}" alt="Фото" class="chat-msg-photo" data-open-photo="${esc(m.attachment_url)}" ${idx >= messages.length - 15 ? '' : 'loading="lazy"'} />
                            ${
                              !m.body && !m.voice_url
                                ? `<span class="chat-photo-time-pill">
@@ -2993,8 +3019,33 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
     const feedEl = overlay.querySelector<HTMLElement>('#chat-feed');
     if (feedEl) {
-      if (prevFeedScroll !== null) feedEl.scrollTop = prevFeedScroll;
+      if (stickToBottom) {
+        feedEl.scrollTop = feedEl.scrollHeight;
+      } else if (prevFeedScroll !== null) {
+        feedEl.scrollTop = prevFeedScroll;
+      }
       feedEl.addEventListener('scroll', updateScrollDownButton, { passive: true });
+      feedEl.addEventListener(
+        'touchstart',
+        () => {
+          const dist = feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight;
+          if (dist > 60) stickToBottom = false;
+        },
+        { passive: true }
+      );
+      feedEl.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+        if (!img.complete) {
+          img.addEventListener(
+            'load',
+            () => {
+              if (!closed && stickToBottom) {
+                feedEl.scrollTop = feedEl.scrollHeight;
+              }
+            },
+            { once: true }
+          );
+        }
+      });
       updateScrollDownButton();
     }
 
