@@ -1,5 +1,5 @@
 import type { DialogLine } from '../domain/types';
-import { ensureNativeMediaPlaybackMode, getNativePlatform } from './nativeBridge';
+import { ensureNativeMediaPlaybackMode } from './nativeBridge';
 import {
   deleteCachedAudio,
   fetchAndCacheAudioBuffer,
@@ -8,23 +8,54 @@ import {
 } from './offlineManager';
 
 // Единый аудиоплеер Arabic Room (iOS WKWebView, Android WebView и Web/PWA):
-// 1) Приоритет: локально сохранённый валидный ArrayBuffer в IndexedDB → Web Audio API (0 мс, без сети).
-// 2) Автовосстановление: если локальный файл отсутствует, повреждён или не декодируется —
-//    немедленно удаляет битую запись и заново скачивает аудио из Supabase (без зависаний и без blob:capacitor://).
-// 3) Устойчивый AudioContext: корректно восстанавливается из 'suspended' и iOS-состояния 'interrupted'
-//    с таймаутом и авто-пересозданием; при stop() полностью освобождает HTMLAudioElement-декодеры.
+// 1) Главный движок — единый переиспользуемый HTMLAudioElement (AVPlayer на iOS):
+//    • Воспроизводится ДАЖЕ при включённом бесшумном режиме iPhone (🔕), в отличие от Web Audio API!
+//    • Локально сохранённый в IndexedDB ArrayBuffer воспроизводится через data:audio/mpeg;base64,...
+//      (0 мс офлайн, без ошибок blob:capacitor:// на iOS WKWebView и без утечки декодеров).
+//    • Онлайн (если файла ещё нет в кэше) играет сразу по прямому HTTPS URL из Supabase
+//      с фоновым валидированным сохранением ArrayBuffer в IndexedDB.
+// 2) Автовосстановление: если локальный файл повреждён или не воспроизводится —
+//    немедленно удаляет битую запись и воспроизводит/перекачивает свежую из Supabase.
+// 3) Дополнительно включает navigator.audioSession.type = 'playback' (iOS 17+) и нативный
+//    AVAudioSession .playback (VoipCall.setMediaPlaybackMode), а Web Audio API служит резервом.
 // 4) Для аятов Корана fallback-синтез речи строго отключён (allowBrowserFallback = false).
 
 type WebAudioPlayOutcome = 'played' | 'aborted' | 'decode_failed' | 'context_unavailable';
 
 const AUDIO_CTX_RESUME_TIMEOUT_MS = 1200;
 const HTML_AUDIO_LOAD_TIMEOUT_MS = 12000;
+const MAX_DATA_URI_BYTES = 1_500_000; // >1.5 МБ (редкие длинные суры) играем потоково онлайн или через Web Audio
+// 44-байтный тихий WAV для синхронной разблокировки HTMLAudioElement внутри пользовательского жеста на iOS
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode.apply(null, Array.from(chunk));
+  }
+  return btoa(binary);
+}
+
+function enableWebKitPlaybackAudioSession(): void {
+  try {
+    const nav = navigator as unknown as { audioSession?: { type?: string } };
+    if (nav?.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    // ignore on browsers without Navigator.audioSession
+  }
+}
 
 class AudioPlayer {
-  private current: HTMLAudioElement | null = null;
+  private sharedAudio: HTMLAudioElement | null = null;
+  private sharedAudioUnlocked = false;
   private currentSource: AudioBufferSourceNode | null = null;
   private audioCtx: AudioContext | null = null;
-  private currentObjectUrl: string | null = null;
   private activeCleanup: (() => void) | null = null;
   private stopTimer: number | null = null;
   private sequenceToken = 0;
@@ -42,7 +73,7 @@ class AudioPlayer {
 
     const handleResume = () => {
       if (document.visibilityState === 'hidden') return;
-      // На iOS после возврата из фона AudioContext может оказаться в 'interrupted' — мягко будим его
+      enableWebKitPlaybackAudioSession();
       const ctx = this.audioCtx;
       if (ctx && (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted')) {
         void ctx.resume().catch(() => {});
@@ -51,6 +82,41 @@ class AudioPlayer {
 
     document.addEventListener('visibilitychange', handleResume);
     window.addEventListener('pageshow', handleResume);
+  }
+
+  private getSharedAudio(): HTMLAudioElement | null {
+    if (typeof Audio === 'undefined') return null;
+    if (!this.sharedAudio) {
+      const el = new Audio();
+      el.preload = 'auto';
+      el.setAttribute?.('playsinline', 'true');
+      this.sharedAudio = el;
+    }
+    return this.sharedAudio;
+  }
+
+  private unlockSharedAudioSync(): void {
+    if (this.sharedAudioUnlocked) return;
+    const el = this.getSharedAudio();
+    if (!el) return;
+    this.sharedAudioUnlocked = true;
+    try {
+      el.src = SILENT_WAV_DATA_URI;
+      const p = el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          // Если за это время уже начали играть реальный трек — не трогаем
+          if (el.src === SILENT_WAV_DATA_URI) {
+            el.pause();
+          }
+        }).catch(() => {
+          // Если запуск был вне жеста (автовоспроизведение) — попробуем разблокировать на следующем тапе
+          this.sharedAudioUnlocked = false;
+        });
+      }
+    } catch {
+      this.sharedAudioUnlocked = false;
+    }
   }
 
   private createFreshAudioContext(): AudioContext | null {
@@ -113,32 +179,23 @@ class AudioPlayer {
     if (!ctx) return null;
     if (await this.resumeWithTimeout(ctx)) return ctx;
 
-    // Если старый AudioContext застрял в 'interrupted'/'suspended' после звонка или фона на iOS — пересоздаём
     ctx = this.createFreshAudioContext();
     if (!ctx) return null;
     if (await this.resumeWithTimeout(ctx)) return ctx;
     return null;
   }
 
-  private revokeCurrentUrl(): void {
-    if (this.currentObjectUrl) {
-      URL.revokeObjectURL(this.currentObjectUrl);
-      this.currentObjectUrl = null;
-    }
-  }
-
-  private releaseHtmlAudio(audio: HTMLAudioElement | null): void {
-    if (!audio) return;
+  private stopSharedAudioElement(): void {
+    const el = this.sharedAudio;
+    if (!el) return;
     try {
-      audio.onended = null;
-      audio.onerror = null;
-      audio.onabort = null;
-      audio.oncanplay = null;
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
+      el.onended = null;
+      el.onerror = null;
+      el.onabort = null;
+      el.oncanplay = null;
+      el.pause();
     } catch {
-      // ignore cleanup errors
+      // ignore
     }
   }
 
@@ -158,17 +215,12 @@ class AudioPlayer {
       }
       this.currentSource = null;
     }
-    if (this.current) {
-      const prev = this.current;
-      this.current = null;
-      this.releaseHtmlAudio(prev);
-    }
+    this.stopSharedAudioElement();
     if (this.activeCleanup) {
       const fn = this.activeCleanup;
       this.activeCleanup = null;
       fn();
     }
-    this.revokeCurrentUrl();
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -184,22 +236,95 @@ class AudioPlayer {
     audioUrl?: string | null,
     allowBrowserFallback = true
   ): Promise<void> {
-    // Разблокируем AudioContext синхронно внутри пользовательского жеста (критично для iOS WKWebView)
+    // Включаем режим .playback и синхронно разблокируем плеер внутри пользовательского жеста (важно для iOS)
+    enableWebKitPlaybackAudioSession();
     ensureNativeMediaPlaybackMode();
-    this.ensureAudioContextSync();
     this.stop();
+    this.unlockSharedAudioSync();
     const myToken = this.sequenceToken;
     return this.playSingleInternal(text, voiceGender, audioUrl, myToken, allowBrowserFallback);
   }
 
+  private playSrcViaHtmlAudio(src: string, token: number): Promise<'played' | 'aborted' | 'failed'> {
+    if (token !== this.sequenceToken) return Promise.resolve('aborted');
+    const el = this.getSharedAudio();
+    if (!el) return Promise.resolve('failed');
+
+    return new Promise<'played' | 'aborted' | 'failed'>((resolve) => {
+      let settled = false;
+      let loadTimer: number | null = null;
+
+      const finish = (res: 'played' | 'aborted' | 'failed') => {
+        if (settled) return;
+        settled = true;
+        if (loadTimer !== null) {
+          window.clearTimeout(loadTimer);
+          loadTimer = null;
+        }
+        if (this.activeCleanup === onStopAbort) {
+          this.activeCleanup = null;
+        }
+        if (token === this.sequenceToken) {
+          el.onended = null;
+          el.onerror = null;
+          el.oncanplay = null;
+        }
+        resolve(res);
+      };
+
+      const onStopAbort = () => finish('aborted');
+      this.activeCleanup = onStopAbort;
+
+      loadTimer = window.setTimeout(() => {
+        this.stopSharedAudioElement();
+        finish('failed');
+      }, HTML_AUDIO_LOAD_TIMEOUT_MS);
+
+      el.onended = null;
+      el.onerror = null;
+      el.oncanplay = null;
+      try {
+        el.pause();
+      } catch {
+        // ignore
+      }
+
+      const rate = Math.max(0.5, Math.min(2.0, this.studioRate || 1.0));
+      el.src = src;
+      el.playbackRate = rate;
+
+      el.oncanplay = () => {
+        if (loadTimer !== null) {
+          window.clearTimeout(loadTimer);
+          loadTimer = null;
+        }
+      };
+      el.onended = () => finish('played');
+      el.onerror = () => finish('failed');
+
+      const playRes = el.play();
+      if (playRes && typeof playRes.then === 'function') {
+        playRes
+          .then(() => {
+            this.sharedAudioUnlocked = true;
+            if (loadTimer !== null) {
+              window.clearTimeout(loadTimer);
+              loadTimer = null;
+            }
+          })
+          .catch(() => finish('failed'));
+      }
+    });
+  }
+
   private async playBufferViaWebAudio(buffer: ArrayBuffer, token: number): Promise<WebAudioPlayOutcome> {
+    enableWebKitPlaybackAudioSession();
     const ctx = await this.getRunningAudioContext();
     if (token !== this.sequenceToken) return 'aborted';
     if (!ctx) return 'context_unavailable';
 
     let decoded: AudioBuffer;
     try {
-      // Передаём свежую копию slice(0), т.к. decodeAudioData отсоединяет переданный ArrayBuffer
       decoded = await ctx.decodeAudioData(buffer.slice(0));
     } catch {
       return 'decode_failed';
@@ -241,7 +366,6 @@ class AudioPlayer {
       src.connect(ctx.destination);
       this.currentSource = src;
 
-      // Защита от редкого бага iOS, когда onended не приходит при прерывании AudioContext
       const expectedMs = Math.ceil((decoded.duration / rate) * 1000) + 2500;
       let safetyTimer: number | null = window.setTimeout(() => finish('played'), expectedMs);
 
@@ -252,63 +376,6 @@ class AudioPlayer {
       } catch {
         finish('context_unavailable');
       }
-    });
-  }
-
-  private playDirectUrlViaHtmlAudio(url: string, token: number, blobFallback?: Blob | null): Promise<boolean> {
-    if (token !== this.sequenceToken) return Promise.resolve(true);
-
-    return new Promise<boolean>((resolve) => {
-      let settled = false;
-      let loadTimer: number | null = null;
-      this.revokeCurrentUrl();
-
-      // На iOS WKWebView (capacitor://) blob-URL в HTMLAudioElement ненадёжен — используем его только на Web/Android
-      const allowBlobUrl = Boolean(blobFallback && getNativePlatform() !== 'ios');
-      const tempObjUrl = allowBlobUrl && blobFallback ? URL.createObjectURL(blobFallback) : null;
-      this.currentObjectUrl = tempObjUrl;
-
-      const audio = new Audio();
-      audio.preload = 'auto';
-      audio.playbackRate = this.studioRate;
-      audio.src = tempObjUrl || url;
-      this.current = audio;
-
-      const finish = (ok: boolean) => {
-        if (settled) return;
-        settled = true;
-        if (loadTimer !== null) {
-          window.clearTimeout(loadTimer);
-          loadTimer = null;
-        }
-        if (this.activeCleanup === onStopAbort) {
-          this.activeCleanup = null;
-        }
-        if (this.current === audio) {
-          this.current = null;
-        }
-        this.releaseHtmlAudio(audio);
-        if (tempObjUrl && this.currentObjectUrl === tempObjUrl) {
-          this.revokeCurrentUrl();
-        }
-        resolve(ok);
-      };
-
-      const onStopAbort = () => finish(true);
-      this.activeCleanup = onStopAbort;
-
-      loadTimer = window.setTimeout(() => finish(false), HTML_AUDIO_LOAD_TIMEOUT_MS);
-
-      audio.oncanplay = () => {
-        if (loadTimer !== null) {
-          window.clearTimeout(loadTimer);
-          loadTimer = null;
-        }
-      };
-      audio.onended = () => finish(true);
-      audio.onerror = () => finish(false);
-
-      audio.play().catch(() => finish(false));
     });
   }
 
@@ -324,27 +391,35 @@ class AudioPlayer {
     if (audioUrl) {
       let hadCorruptedCache = false;
 
-      // 1) Приоритет: локально сохранённый валидный ArrayBuffer (0 мс, без обращения к Supabase)
+      // 1) Приоритет: локально сохранённый валидный ArrayBuffer в IndexedDB (0 мс, без обращения к Supabase)
       const cached = await getCachedAudioBuffer(audioUrl);
       if (token !== this.sequenceToken) return;
 
       if (cached) {
-        const outcome = await this.playBufferViaWebAudio(cached.buffer, token);
-        if (outcome === 'played' || outcome === 'aborted' || token !== this.sequenceToken) {
-          return;
-        }
-        if (outcome === 'decode_failed') {
-          // Файл в кэше повреждён — удаляем его и перекачиваем заново из Supabase
-          hadCorruptedCache = true;
-          await deleteCachedAudio(audioUrl);
-        } else if (outcome === 'context_unavailable') {
-          // Web Audio недоступен, но данные валидны — пробуем HTMLAudio (на iOS по HTTPS при наличии сети)
-          const blob = new Blob([cached.buffer], { type: cached.mime });
-          if (getNativePlatform() !== 'ios') {
-            const ok = await this.playDirectUrlViaHtmlAudio(audioUrl, token, blob);
-            if (ok || token !== this.sequenceToken) return;
+        // 1a) Основной путь: data: URI через HTMLAudioElement (работает офлайн на iOS И слышен в бесшумном режиме 🔕!)
+        if (cached.buffer.byteLength <= MAX_DATA_URI_BYTES) {
+          try {
+            const dataUri = `data:${cached.mime || 'audio/mpeg'};base64,${arrayBufferToBase64(cached.buffer)}`;
+            const res = await this.playSrcViaHtmlAudio(dataUri, token);
+            if (res === 'played' || res === 'aborted' || token !== this.sequenceToken) {
+              return;
+            }
+          } catch {
+            // переходим к резервному Web Audio API
           }
         }
+
+        if (token !== this.sequenceToken) return;
+
+        // 1b) Резервный путь для локального кэша: Web Audio API (для очень крупных файлов или если data: URI не подошёл)
+        const waOutcome = await this.playBufferViaWebAudio(cached.buffer, token);
+        if (waOutcome === 'played' || waOutcome === 'aborted' || token !== this.sequenceToken) {
+          return;
+        }
+
+        // Локальный файл оказался битым или не воспроизвёлся — удаляем его, чтобы самовосстановиться из Supabase!
+        hadCorruptedCache = true;
+        await deleteCachedAudio(audioUrl);
       }
 
       if (token !== this.sequenceToken) return;
@@ -357,29 +432,26 @@ class AudioPlayer {
         return;
       }
 
-      // 3) Онлайн: единый fetch из Supabase → валидация → сохранение в IndexedDB → воспроизведение
-      const fetched = await fetchAndCacheAudioBuffer(audioUrl, {
-        bypassHttpCache: hadCorruptedCache
-      });
-      if (token !== this.sequenceToken) return;
+      // 3) Онлайн: играем СРАЗУ по прямому HTTPS URL через HTMLAudioElement (AVPlayer — слышно даже при 🔕!)
+      //    и параллельно в фоне скачиваем + валидируем + сохраняем inline ArrayBuffer в IndexedDB на будущее.
+      void fetchAndCacheAudioBuffer(audioUrl, { bypassHttpCache: hadCorruptedCache });
 
+      const directRes = await this.playSrcViaHtmlAudio(audioUrl, token);
+      if (directRes === 'played' || directRes === 'aborted' || token !== this.sequenceToken) {
+        return;
+      }
+
+      // 4) Резерв: если HTMLAudio по HTTPS не смог — пробуем через скачанный ArrayBuffer + Web Audio API
+      const fetched = await fetchAndCacheAudioBuffer(audioUrl, { bypassHttpCache: hadCorruptedCache });
+      if (token !== this.sequenceToken) return;
       if (fetched) {
-        const outcome = await this.playBufferViaWebAudio(fetched.buffer, token);
-        if (outcome === 'played' || outcome === 'aborted' || token !== this.sequenceToken) {
+        const waRes = await this.playBufferViaWebAudio(fetched.buffer, token);
+        if (waRes === 'played' || waRes === 'aborted' || token !== this.sequenceToken) {
           return;
-        }
-        if (outcome === 'decode_failed') {
-          await deleteCachedAudio(audioUrl);
         }
       }
 
-      if (token !== this.sequenceToken) return;
-
-      // 4) Резерв: прямое HTTPS-воспроизведение из Supabase через HTMLAudioElement (никогда не битый blob!)
-      const playedDirect = await this.playDirectUrlViaHtmlAudio(audioUrl, token, null);
-      if (playedDirect || token !== this.sequenceToken) return;
-
-      // 5) Финальный fallback (отключён для Корана и админки)
+      // 5) Финальный fallback (строго отключён для Корана и админки)
       if (allowBrowserFallback) {
         return this.speakWithBrowserTts(text, voiceGender, token);
       }
@@ -435,9 +507,10 @@ class AudioPlayer {
     lines: DialogLine[],
     onActiveLine: (lineId: number | null) => void
   ): Promise<void> {
+    enableWebKitPlaybackAudioSession();
     ensureNativeMediaPlaybackMode();
-    this.ensureAudioContextSync();
     this.stop();
+    this.unlockSharedAudioSync();
     const token = this.sequenceToken;
 
     for (const line of lines) {

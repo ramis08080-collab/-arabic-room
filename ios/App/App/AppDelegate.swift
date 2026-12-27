@@ -367,6 +367,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             VoipCallCenter.shared.setPendingPushTap(remoteNotif)
         }
         VoipCallCenter.shared.start()
+        VoipCallCenter.shared.setMediaPlaybackMode()
         return true
     }
 
