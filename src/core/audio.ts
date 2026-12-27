@@ -1,5 +1,10 @@
 import type { DialogLine } from '../domain/types';
-import { ensureNativeMediaPlaybackMode } from './nativeBridge';
+import {
+  ensureNativeMediaPlaybackMode,
+  getNativePlatform,
+  playNativeIosAudio,
+  stopNativeIosAudio
+} from './nativeBridge';
 import {
   deleteCachedAudio,
   fetchAndCacheAudioBuffer,
@@ -216,6 +221,7 @@ class AudioPlayer {
       this.currentSource = null;
     }
     this.stopSharedAudioElement();
+    stopNativeIosAudio();
     if (this.activeCleanup) {
       const fn = this.activeCleanup;
       this.activeCleanup = null;
@@ -236,11 +242,13 @@ class AudioPlayer {
     audioUrl?: string | null,
     allowBrowserFallback = true
   ): Promise<void> {
-    // Включаем режим .playback и синхронно разблокируем плеер внутри пользовательского жеста (важно для iOS)
+    // Включаем режим .playback и синхронно разблокируем плеер внутри пользовательского жеста (важно для iOS Web/Safari)
     enableWebKitPlaybackAudioSession();
     ensureNativeMediaPlaybackMode();
     this.stop();
-    this.unlockSharedAudioSync();
+    if (getNativePlatform() !== 'ios') {
+      this.unlockSharedAudioSync();
+    }
     const myToken = this.sequenceToken;
     return this.playSingleInternal(text, voiceGender, audioUrl, myToken, allowBrowserFallback);
   }
@@ -396,8 +404,23 @@ class AudioPlayer {
       if (token !== this.sequenceToken) return;
 
       if (cached) {
-        // 1a) Основной путь: data: URI через HTMLAudioElement (работает офлайн на iOS И слышен в бесшумном режиме 🔕!)
-        if (cached.buffer.byteLength <= MAX_DATA_URI_BYTES) {
+        // 1a) На iOS играем через нативный AVAudioPlayer — 100% обходит бесшумный режим 🔕 и 0 мс офлайн!
+        if (getNativePlatform() === 'ios') {
+          const b64 = arrayBufferToBase64(cached.buffer);
+          const nativeRes = await playNativeIosAudio(b64, this.studioRate);
+          if (nativeRes === 'played' || nativeRes === 'aborted' || token !== this.sequenceToken) {
+            return;
+          }
+          if (nativeRes === 'decode_failed') {
+            hadCorruptedCache = true;
+            await deleteCachedAudio(audioUrl);
+          }
+        }
+
+        if (token !== this.sequenceToken) return;
+
+        // 1b) На Android / Web (или если нативный AVAudioPlayer недоступен): data: URI через HTMLAudioElement
+        if (!hadCorruptedCache && cached.buffer.byteLength <= MAX_DATA_URI_BYTES) {
           try {
             const dataUri = `data:${cached.mime || 'audio/mpeg'};base64,${arrayBufferToBase64(cached.buffer)}`;
             const res = await this.playSrcViaHtmlAudio(dataUri, token);
@@ -411,15 +434,15 @@ class AudioPlayer {
 
         if (token !== this.sequenceToken) return;
 
-        // 1b) Резервный путь для локального кэша: Web Audio API (для очень крупных файлов или если data: URI не подошёл)
-        const waOutcome = await this.playBufferViaWebAudio(cached.buffer, token);
-        if (waOutcome === 'played' || waOutcome === 'aborted' || token !== this.sequenceToken) {
-          return;
+        // 1c) Резервный путь для локального кэша: Web Audio API
+        if (!hadCorruptedCache) {
+          const waOutcome = await this.playBufferViaWebAudio(cached.buffer, token);
+          if (waOutcome === 'played' || waOutcome === 'aborted' || token !== this.sequenceToken) {
+            return;
+          }
+          hadCorruptedCache = true;
+          await deleteCachedAudio(audioUrl);
         }
-
-        // Локальный файл оказался битым или не воспроизвёлся — удаляем его, чтобы самовосстановиться из Supabase!
-        hadCorruptedCache = true;
-        await deleteCachedAudio(audioUrl);
       }
 
       if (token !== this.sequenceToken) return;
@@ -432,7 +455,21 @@ class AudioPlayer {
         return;
       }
 
-      // 3) Онлайн: играем СРАЗУ по прямому HTTPS URL через HTMLAudioElement (AVPlayer — слышно даже при 🔕!)
+      // 3) На iOS онлайн: скачиваем валидный ArrayBuffer, сохраняем в IndexedDB и играем через нативный AVAudioPlayer (слышно даже при 🔕!)
+      if (getNativePlatform() === 'ios') {
+        const fetchedIos = await fetchAndCacheAudioBuffer(audioUrl, { bypassHttpCache: hadCorruptedCache });
+        if (token !== this.sequenceToken) return;
+        if (fetchedIos) {
+          const nativeRes = await playNativeIosAudio(arrayBufferToBase64(fetchedIos.buffer), this.studioRate);
+          if (nativeRes === 'played' || nativeRes === 'aborted' || token !== this.sequenceToken) {
+            return;
+          }
+        }
+      }
+
+      if (token !== this.sequenceToken) return;
+
+      // 4) Онлайн (Android / Web / резерв iOS): играем по прямому HTTPS URL через HTMLAudioElement
       //    и параллельно в фоне скачиваем + валидируем + сохраняем inline ArrayBuffer в IndexedDB на будущее.
       void fetchAndCacheAudioBuffer(audioUrl, { bypassHttpCache: hadCorruptedCache });
 
@@ -510,7 +547,9 @@ class AudioPlayer {
     enableWebKitPlaybackAudioSession();
     ensureNativeMediaPlaybackMode();
     this.stop();
-    this.unlockSharedAudioSync();
+    if (getNativePlatform() !== 'ios') {
+      this.unlockSharedAudioSync();
+    }
     const token = this.sequenceToken;
 
     for (const line of lines) {

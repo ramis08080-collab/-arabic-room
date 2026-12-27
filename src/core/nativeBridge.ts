@@ -64,13 +64,15 @@ export interface PushTapPayload {
 const VoipCallNative = registerPlugin<{
   consumePendingPushTap(): Promise<{ data?: Record<string, unknown> }>;
   setMediaPlaybackMode(): Promise<void>;
+  playNativeAudio(options: { base64: string; rate?: number }): Promise<{ played?: boolean; aborted?: boolean; error?: string }>;
+  stopNativeAudio(): Promise<void>;
 }>('VoipCall');
 
 let lastMediaModeSyncAt = 0;
 
 /**
  * На iOS переводит AVAudioSession в режим .playback (если нет активного звонка),
- * чтобы Web Audio API и HTMLAudio воспроизводились стабильно после сворачиваний и звонков.
+ * чтобы аудио воспроизводилось стабильно даже при включённом бесшумном режиме.
  */
 export function ensureNativeMediaPlaybackMode(): void {
   if (getNativePlatform() !== 'ios') return;
@@ -78,6 +80,31 @@ export function ensureNativeMediaPlaybackMode(): void {
   if (now - lastMediaModeSyncAt < 3000) return;
   lastMediaModeSyncAt = now;
   void VoipCallNative.setMediaPlaybackMode().catch(() => {});
+}
+
+/**
+ * Воспроизведение аудио на iOS через нативный AVAudioPlayer (AVFoundation):
+ * 100% слышно даже при включённом бесшумном режиме (🔕) и работает офлайн без WKWebView GPUProcess.
+ */
+export async function playNativeIosAudio(
+  base64: string,
+  rate = 1.0
+): Promise<'played' | 'aborted' | 'decode_failed' | 'unavailable'> {
+  if (getNativePlatform() !== 'ios') return 'unavailable';
+  try {
+    const res = await VoipCallNative.playNativeAudio({ base64, rate });
+    if (res?.aborted) return 'aborted';
+    if (res?.played) return 'played';
+    if (res?.error === 'decode_failed' || res?.error === 'invalid_base64') return 'decode_failed';
+    return 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export function stopNativeIosAudio(): void {
+  if (getNativePlatform() !== 'ios') return;
+  void VoipCallNative.stopNativeAudio().catch(() => {});
 }
 
 function parsePushPayload(raw: Record<string, unknown>): PushTapPayload {

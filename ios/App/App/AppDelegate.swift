@@ -102,12 +102,16 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         guard activeCalls.isEmpty else { return }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
+            try session.setCategory(.playback, mode: .default, options: [])
             try session.setActive(true)
             try session.overrideOutputAudioPort(.none)
         } catch {
             // ignore transient route errors
         }
+    }
+
+    var hasActiveCall: Bool {
+        !activeCalls.isEmpty
     }
 
     func endCallFromJs(callId: String?) {
@@ -255,7 +259,98 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
     }
 }
 
-// MARK: - Capacitor 9 Plugin Bridge for VoIP + CallKit
+// MARK: - Native AVAudioPlayer for Lesson Audio (100% immune to iPhone Silent Switch 🔕 & WKWebView GPUProcess)
+final class NativeLessonAudioPlayer: NSObject, AVAudioPlayerDelegate {
+    static let shared = NativeLessonAudioPlayer()
+
+    private var player: AVAudioPlayer?
+    private var pendingCall: CAPPluginCall?
+
+    func play(base64: String, rate: Float, call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.finishPending(played: false, aborted: true)
+
+            guard let data = Data(base64Encoded: base64, options: .ignoreUnknownCharacters), !data.isEmpty else {
+                call.resolve(["played": false, "error": "invalid_base64"])
+                return
+            }
+
+            if !VoipCallCenter.shared.hasActiveCall {
+                do {
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.playback, mode: .default, options: [])
+                    try session.setActive(true)
+                } catch {
+                    // continue even if session activation had transient error
+                }
+            }
+
+            do {
+                let p: AVAudioPlayer
+                do {
+                    p = try AVAudioPlayer(data: data)
+                } catch {
+                    p = try AVAudioPlayer(data: data, fileTypeHint: AVFileType.mp3.rawValue)
+                }
+                p.delegate = self
+                p.volume = 1.0
+                p.enableRate = true
+                p.rate = min(max(rate, 0.5), 2.0)
+                p.prepareToPlay()
+                if p.play() {
+                    self.player = p
+                    self.pendingCall = call
+                } else {
+                    call.resolve(["played": false, "error": "play_failed"])
+                }
+            } catch {
+                call.resolve(["played": false, "error": "decode_failed"])
+            }
+        }
+    }
+
+    func stop() {
+        DispatchQueue.main.async {
+            self.finishPending(played: false, aborted: true)
+        }
+    }
+
+    private func finishPending(played: Bool, aborted: Bool) {
+        if let p = self.player {
+            p.delegate = nil
+            p.stop()
+            self.player = nil
+        }
+        if let call = self.pendingCall {
+            self.pendingCall = nil
+            call.resolve(["played": played, "aborted": aborted])
+        }
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        DispatchQueue.main.async {
+            guard self.player === player else { return }
+            self.finishPending(played: flag, aborted: false)
+        }
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        DispatchQueue.main.async {
+            guard self.player === player else { return }
+            if let p = self.player {
+                p.delegate = nil
+                p.stop()
+                self.player = nil
+            }
+            if let call = self.pendingCall {
+                self.pendingCall = nil
+                call.resolve(["played": false, "error": "decode_failed"])
+            }
+        }
+    }
+}
+
+// MARK: - Capacitor 9 Plugin Bridge for VoIP + CallKit + Native Lesson Audio
 @objc(VoipCallPlugin)
 public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "VoipCallPlugin"
@@ -267,6 +362,8 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "consumePendingPushTap", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setSpeakerphone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setMediaPlaybackMode", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "playNativeAudio", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopNativeAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
     ]
 
@@ -348,6 +445,17 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
             VoipCallCenter.shared.setMediaPlaybackMode()
             call.resolve()
         }
+    }
+
+    @objc func playNativeAudio(_ call: CAPPluginCall) {
+        let base64 = call.getString("base64") ?? ""
+        let rate = call.getFloat("rate") ?? 1.0
+        NativeLessonAudioPlayer.shared.play(base64: base64, rate: rate, call: call)
+    }
+
+    @objc func stopNativeAudio(_ call: CAPPluginCall) {
+        NativeLessonAudioPlayer.shared.stop()
+        call.resolve()
     }
 
     @objc func endCall(_ call: CAPPluginCall) {
