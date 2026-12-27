@@ -4,6 +4,8 @@
 // тишины по краям — гарантированно воспроизводится на iOS Safari, Android и Web.
 // ============================================================================
 
+import { prepareAudioCapture } from '../../core/nativeBridge';
+
 export interface RecordedClip {
   blob: Blob;
   url: string;
@@ -21,6 +23,7 @@ export class WavRecorder {
 
   async start(): Promise<void> {
     if (this.isRecording) return;
+    await prepareAudioCapture(false);
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,

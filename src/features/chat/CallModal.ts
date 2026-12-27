@@ -21,6 +21,7 @@ import {
   type ActiveChatCall,
   type CallType
 } from './chatCallApi';
+import { prepareAudioCapture } from '../../core/nativeBridge';
 import { initNativeVoipCalls, notifyNativeEndCall, setNativeSpeakerphone } from './nativeCallBridge';
 
 export interface ActiveCallSessionOpts {
@@ -636,6 +637,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
     stageWrap.querySelector('#call-btn-mic')?.addEventListener('click', async () => {
       try {
         micEnabled = !micEnabled;
+        if (micEnabled) await prepareAudioCapture(true);
         await room.localParticipant.setMicrophoneEnabled(micEnabled);
         const mBtn = stageWrap.querySelector<HTMLElement>('#call-btn-mic');
         if (mBtn) {
@@ -819,6 +821,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
 
     const enableMicWithRetry = async () => {
       try {
+        await prepareAudioCapture(true);
         await room.localParticipant.setMicrophoneEnabled(true);
         micEnabled = true;
         errorText = null;
@@ -827,6 +830,7 @@ export async function openActiveCall(opts: ActiveCallSessionOpts): Promise<void>
         await new Promise((r) => window.setTimeout(r, 700));
         if (destroyed) return;
         try {
+          await prepareAudioCapture(true);
           await room.localParticipant.setMicrophoneEnabled(true);
           micEnabled = true;
           errorText = null;

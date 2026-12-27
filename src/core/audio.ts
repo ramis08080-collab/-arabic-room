@@ -46,14 +46,10 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 function enableWebKitPlaybackAudioSession(): void {
-  try {
-    const nav = navigator as unknown as { audioSession?: { type?: string } };
-    if (nav?.audioSession && nav.audioSession.type !== 'playback') {
-      nav.audioSession.type = 'playback';
-    }
-  } catch {
-    // ignore on browsers without Navigator.audioSession
-  }
+  // ВАЖНО: НЕ ставим navigator.audioSession.type = 'playback'!
+  // В iOS 17+/26 WebKit режим 'playback' жёстко запрещает getUserMedia (голосовые сообщения и звонки)
+  // с ошибкой "AudioSession category is not compatible with audio capture."
+  // На iOS озвучка уроков идёт через нативный AVAudioPlayer (обходит 🔕 без блокировки микрофона).
 }
 
 class AudioPlayer {

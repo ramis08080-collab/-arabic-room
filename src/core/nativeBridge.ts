@@ -64,22 +64,37 @@ export interface PushTapPayload {
 const VoipCallNative = registerPlugin<{
   consumePendingPushTap(): Promise<{ data?: Record<string, unknown> }>;
   setMediaPlaybackMode(): Promise<void>;
+  setAudioCaptureMode(options: { voiceChat?: boolean }): Promise<void>;
   playNativeAudio(options: { base64: string; rate?: number }): Promise<{ played?: boolean; aborted?: boolean; error?: string }>;
   stopNativeAudio(): Promise<void>;
 }>('VoipCall');
 
-let lastMediaModeSyncAt = 0;
-
 /**
- * На iOS переводит AVAudioSession в режим .playback (если нет активного звонка),
- * чтобы аудио воспроизводилось стабильно даже при включённом бесшумном режиме.
+ * Переводит аудиосессию в режим записи+воспроизведения (.playAndRecord) ПЕРЕД
+ * открытием микрофона (голосовые сообщения, звонки, упражнения говорения, диктофон).
+ * Предотвращает ошибку iOS WebKit "AudioSession category is not compatible with audio capture."
  */
+export async function prepareAudioCapture(voiceChat = false): Promise<void> {
+  try {
+    const nav = navigator as unknown as { audioSession?: { type?: string } };
+    if (nav?.audioSession && nav.audioSession.type !== 'play-and-record') {
+      nav.audioSession.type = 'play-and-record';
+    }
+  } catch {
+    // ignore on browsers without Navigator.audioSession
+  }
+  if (getNativePlatform() === 'ios') {
+    try {
+      await VoipCallNative.setAudioCaptureMode({ voiceChat });
+    } catch {
+      // ignore if native bridge unavailable
+    }
+  }
+}
+
 export function ensureNativeMediaPlaybackMode(): void {
-  if (getNativePlatform() !== 'ios') return;
-  const now = Date.now();
-  if (now - lastMediaModeSyncAt < 3000) return;
-  lastMediaModeSyncAt = now;
-  void VoipCallNative.setMediaPlaybackMode().catch(() => {});
+  // На iOS нативный AVAudioPlayer сам активирует .playback на время проигрывания урока,
+  // поэтому не блокируем глобальную аудиосессию, чтобы микрофон и звонки всегда работали.
 }
 
 /**

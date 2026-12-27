@@ -1,5 +1,6 @@
 import { formatArabic, normalizeArabicForCheck } from '../core/arabic';
 import { audioPlayer } from '../core/audio';
+import { prepareAudioCapture } from '../core/nativeBridge';
 import { uiText } from '../core/i18n';
 import type { Exercise, HarakatMode } from '../domain/types';
 import { settingsManager } from '../features/settings/SettingsManager';
@@ -729,6 +730,7 @@ export class ExerciseRunner {
           return;
         }
         try {
+          await prepareAudioCapture(false);
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           const mr = new MediaRecorder(stream);
           const chunks: BlobPart[] = [];

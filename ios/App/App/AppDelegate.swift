@@ -110,6 +110,28 @@ final class VoipCallCenter: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         }
     }
 
+    func setAudioCaptureMode(voiceChat: Bool) {
+        NativeLessonAudioPlayer.shared.stopSyncOnMain()
+        do {
+            let session = AVAudioSession.sharedInstance()
+            var opts: AVAudioSession.CategoryOptions = [.allowBluetooth, .defaultToSpeaker]
+            if !voiceChat {
+                opts.insert(.allowBluetoothA2DP)
+            }
+            try session.setCategory(
+                .playAndRecord,
+                mode: voiceChat ? .voiceChat : .default,
+                options: opts
+            )
+            try session.setActive(true)
+            if !voiceChat {
+                try session.overrideOutputAudioPort(.speaker)
+            }
+        } catch {
+            // ignore transient route errors
+        }
+    }
+
     var hasActiveCall: Bool {
         !activeCalls.isEmpty
     }
@@ -315,6 +337,16 @@ final class NativeLessonAudioPlayer: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    func stopSyncOnMain() {
+        if Thread.isMainThread {
+            self.finishPending(played: false, aborted: true)
+        } else {
+            DispatchQueue.main.sync {
+                self.finishPending(played: false, aborted: true)
+            }
+        }
+    }
+
     private func finishPending(played: Bool, aborted: Bool) {
         if let p = self.player {
             p.delegate = nil
@@ -362,6 +394,7 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "consumePendingPushTap", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setSpeakerphone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setMediaPlaybackMode", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAudioCaptureMode", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "playNativeAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopNativeAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCall", returnType: CAPPluginReturnPromise)
@@ -447,6 +480,14 @@ public class VoipCallPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func setAudioCaptureMode(_ call: CAPPluginCall) {
+        let voiceChat = call.getBool("voiceChat") ?? false
+        DispatchQueue.main.async {
+            VoipCallCenter.shared.setAudioCaptureMode(voiceChat: voiceChat)
+            call.resolve()
+        }
+    }
+
     @objc func playNativeAudio(_ call: CAPPluginCall) {
         let base64 = call.getString("base64") ?? ""
         let rate = call.getFloat("rate") ?? 1.0
@@ -475,7 +516,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             VoipCallCenter.shared.setPendingPushTap(remoteNotif)
         }
         VoipCallCenter.shared.start()
-        VoipCallCenter.shared.setMediaPlaybackMode()
         return true
     }
 

@@ -1,3 +1,5 @@
+import { prepareAudioCapture } from '../../core/nativeBridge';
+
 export const MAX_VOICE_SECONDS = 240; // 4 minutes
 
 export interface RecordedVoice {
@@ -39,6 +41,8 @@ export async function startVoiceRecording(opts: {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
     throw new Error('Запись голоса не поддерживается в этом браузере.');
   }
+
+  await prepareAudioCapture(false);
 
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
