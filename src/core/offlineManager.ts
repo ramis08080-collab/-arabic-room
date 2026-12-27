@@ -4,15 +4,18 @@ import { sb } from './supabase';
 
 // Unified Offline Engine for Arabic Room (iOS, Android & Web):
 // 1) Offline snapshots (profile, curriculum overview) so app boots smoothly with zero network.
-// 2) Persistent IndexedDB audio blob store so downloaded MP3s play instantly at 0ms offline.
+// 2) Persistent IndexedDB inline ArrayBuffer audio store (immune to iOS WKWebView Blob backing-file eviction)
+//    with magic-byte & Content-Length validation, legacy Blob auto-migration, and self-healing delete/refetch.
 // 3) Persistent Sync Queue (Outbox) for lesson progress, XP, and SRS reviews with automatic background sync.
-// 4) Resumable, delta-aware full-course downloader (skips unchanged lessons & already-downloaded audio).
+// 4) Resumable, delta-aware full-course downloader (repairs corrupted audio & prunes stale URLs).
 
 const OFFLINE_DB_NAME = 'arabic_room_offline_v1';
 const OFFLINE_DB_VERSION = 1;
 const STORE_KV = 'kv';
 const STORE_AUDIO = 'audio_blobs';
 const STORE_QUEUE = 'sync_queue';
+const AUDIO_FORMAT_VERSION = 2;
+const MIN_VALID_AUDIO_BYTES = 256;
 
 export type SyncTask =
   | {
@@ -71,8 +74,26 @@ export interface CourseDownloadProgress {
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+let persistRequested = false;
+
+export function requestPersistentStorage(): void {
+  if (persistRequested) return;
+  persistRequested = true;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      void navigator.storage.persist().catch(() => {});
+    }
+  } catch {
+    // ignore unsupported environments
+  }
+}
+
+function resetOfflineDb(): void {
+  dbPromise = null;
+}
 
 function openOfflineDb(): Promise<IDBDatabase> {
+  requestPersistentStorage();
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
@@ -88,13 +109,38 @@ function openOfflineDb(): Promise<IDBDatabase> {
         db.createObjectStore(STORE_QUEUE, { keyPath: 'id', autoIncrement: true });
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // iOS WKWebView may close idle IDB connections after backgrounding — clear cached promise so next op reconnects cleanly
+      db.onclose = () => resetOfflineDb();
+      db.onversionchange = () => {
+        try {
+          db.close();
+        } catch {
+          // ignore
+        }
+        resetOfflineDb();
+      };
+      resolve(db);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error);
     };
   });
   return dbPromise;
+}
+
+async function withOfflineDb<T>(op: (db: IDBDatabase) => Promise<T>, fallback: T): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const db = await openOfflineDb();
+      return await op(db);
+    } catch {
+      resetOfflineDb();
+    }
+  }
+  return fallback;
 }
 
 // ============================================================================
@@ -140,81 +186,309 @@ export async function getOfflineProfile(userId: string): Promise<Profile | null>
 }
 
 // ============================================================================
-// 2. Audio Blob Store (0ms offline playback on iOS/Android/Web)
+// 2. Validated Inline ArrayBuffer Audio Store (0ms offline playback on iOS/Android/Web)
 // ============================================================================
-export async function hasCachedAudio(url: string): Promise<boolean> {
-  if (!url) return false;
-  try {
-    const db = await openOfflineDb();
-    return await new Promise<boolean>((resolve) => {
-      const tx = db.transaction(STORE_AUDIO, 'readonly');
-      const req = tx.objectStore(STORE_AUDIO).getKey(url);
-      req.onsuccess = () => resolve(Boolean(req.result));
-      req.onerror = () => resolve(false);
-    });
-  } catch {
+interface CachedAudioRecord {
+  url: string;
+  buffer?: ArrayBuffer;
+  mime?: string;
+  blob?: Blob; // legacy format (auto-migrated to inline ArrayBuffer on read)
+  size?: number;
+  formatVersion?: number;
+  savedAt?: number;
+}
+
+export interface CachedAudioData {
+  buffer: ArrayBuffer;
+  mime: string;
+}
+
+const inFlightAudioFetches = new Map<string, Promise<CachedAudioData | null>>();
+
+export function isValidAudioBytes(buf: ArrayBuffer | null | undefined, contentType?: string | null): boolean {
+  if (!buf || !(buf instanceof ArrayBuffer) || buf.byteLength < MIN_VALID_AUDIO_BYTES) {
     return false;
   }
+  const ct = (contentType || '').toLowerCase();
+  if (
+    ct &&
+    (ct.includes('text/') ||
+      ct.includes('application/json') ||
+      ct.includes('application/xml') ||
+      ct.includes('image/'))
+  ) {
+    return false;
+  }
+
+  const bytes = new Uint8Array(buf, 0, Math.min(buf.byteLength, 64));
+  // Reject obvious HTML/JSON/XML error payloads even if Content-Type was omitted
+  let firstNonWs = 0;
+  while (firstNonWs < bytes.length && (bytes[firstNonWs] === 0x20 || bytes[firstNonWs] === 0x09 || bytes[firstNonWs] === 0x0a || bytes[firstNonWs] === 0x0d)) {
+    firstNonWs++;
+  }
+  if (firstNonWs < bytes.length) {
+    const ch = bytes[firstNonWs];
+    if (ch === 0x3c /* '<' */ || ch === 0x7b /* '{' */) {
+      return false;
+    }
+  }
+
+  // Check standard audio file signatures:
+  // 1) ID3v2 MP3 tag ("ID3")
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true;
+  // 2) Raw MPEG/ADTS frame sync (0xFF followed by 0xE0..0xFF)
+  if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return true;
+  // 3) RIFF / WAV ("RIFF")
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return true;
+  // 4) OGG ("OggS")
+  if (bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) return true;
+  // 5) MP4 / M4A ("....ftyp")
+  if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return true;
+  // 6) FLAC ("fLaC")
+  if (bytes[0] === 0x66 && bytes[1] === 0x4c && bytes[2] === 0x61 && bytes[3] === 0x43) return true;
+  // 7) WebM / Matroska
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return true;
+
+  // Some MP3 encoders prepend zero padding before the first MPEG sync frame
+  for (let i = 1; i < bytes.length - 2; i++) {
+    if (bytes[i] === 0x49 && bytes[i + 1] === 0x44 && bytes[i + 2] === 0x33) return true;
+    if (bytes[i] === 0xff && (bytes[i + 1] & 0xe0) === 0xe0) return true;
+  }
+
+  return false;
+}
+
+export async function deleteCachedAudio(url: string): Promise<void> {
+  if (!url) return;
+  await withOfflineDb<void>(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_AUDIO, 'readwrite');
+        tx.objectStore(STORE_AUDIO).delete(url);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      }),
+    undefined
+  );
+}
+
+export async function saveCachedAudioBuffer(
+  url: string,
+  buffer: ArrayBuffer,
+  mime = 'audio/mpeg'
+): Promise<boolean> {
+  if (!url || !isValidAudioBytes(buffer, mime)) return false;
+  const cleanMime = mime && mime.startsWith('audio/') ? mime : 'audio/mpeg';
+  // Store a clean detached copy as inline ArrayBuffer inside IndexedDB (never external Blob files)
+  const copy = buffer.slice(0);
+  return withOfflineDb<boolean>(
+    (db) =>
+      new Promise<boolean>((resolve, reject) => {
+        const tx = db.transaction(STORE_AUDIO, 'readwrite');
+        const rec: CachedAudioRecord = {
+          url,
+          buffer: copy,
+          mime: cleanMime,
+          size: copy.byteLength,
+          formatVersion: AUDIO_FORMAT_VERSION,
+          savedAt: Date.now()
+        };
+        tx.objectStore(STORE_AUDIO).put(rec);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      }),
+    false
+  );
+}
+
+export async function getCachedAudioBuffer(url: string): Promise<CachedAudioData | null> {
+  if (!url) return null;
+  const rec = await withOfflineDb<CachedAudioRecord | null>(
+    (db) =>
+      new Promise<CachedAudioRecord | null>((resolve, reject) => {
+        const tx = db.transaction(STORE_AUDIO, 'readonly');
+        const req = tx.objectStore(STORE_AUDIO).get(url);
+        req.onsuccess = () => resolve((req.result as CachedAudioRecord | undefined) ?? null);
+        req.onerror = () => reject(req.error);
+      }),
+    null
+  );
+  if (!rec) return null;
+
+  // Fast path: validated inline ArrayBuffer (v2)
+  if (rec.buffer instanceof ArrayBuffer) {
+    const mime = rec.mime || 'audio/mpeg';
+    if (isValidAudioBytes(rec.buffer, mime)) {
+      return { buffer: rec.buffer, mime };
+    }
+    // Corrupted record — self-heal by removing it immediately
+    void deleteCachedAudio(url);
+    return null;
+  }
+
+  // Legacy migration path: Blob stored by older app versions (may fail on iOS if WebKit evicted backing file)
+  if (rec.blob instanceof Blob) {
+    try {
+      const ab = await rec.blob.arrayBuffer();
+      const mime = rec.blob.type || rec.mime || 'audio/mpeg';
+      if (isValidAudioBytes(ab, mime)) {
+        // Transparently upgrade to durable inline ArrayBuffer so future restarts never lose it
+        void saveCachedAudioBuffer(url, ab, mime);
+        return { buffer: ab, mime };
+      }
+    } catch {
+      // Evicted or unreadable iOS WKWebView Blob backing file
+    }
+    void deleteCachedAudio(url);
+    return null;
+  }
+
+  // Unknown/empty record — remove
+  void deleteCachedAudio(url);
+  return null;
+}
+
+export async function hasCachedAudio(url: string): Promise<boolean> {
+  const data = await getCachedAudioBuffer(url);
+  return Boolean(data && data.buffer.byteLength >= MIN_VALID_AUDIO_BYTES);
 }
 
 export async function getCachedAudioBlob(url: string): Promise<Blob | null> {
-  if (!url) return null;
-  try {
-    const db = await openOfflineDb();
-    return await new Promise<Blob | null>((resolve) => {
-      const tx = db.transaction(STORE_AUDIO, 'readonly');
-      const req = tx.objectStore(STORE_AUDIO).get(url);
-      req.onsuccess = () => {
-        const rec = req.result as { blob?: Blob } | undefined;
-        resolve(rec?.blob ?? null);
-      };
-      req.onerror = () => resolve(null);
-    });
-  } catch {
-    return null;
-  }
+  const data = await getCachedAudioBuffer(url);
+  if (!data) return null;
+  return new Blob([data.buffer], { type: data.mime });
 }
 
 export async function saveCachedAudioBlob(url: string, blob: Blob): Promise<void> {
-  if (!url || !blob || blob.size === 0) return;
+  if (!url || !blob || blob.size < MIN_VALID_AUDIO_BYTES) return;
   try {
-    const db = await openOfflineDb();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_AUDIO, 'readwrite');
-      tx.objectStore(STORE_AUDIO).put({ url, blob, size: blob.size, savedAt: Date.now() });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
+    const ab = await blob.arrayBuffer();
+    await saveCachedAudioBuffer(url, ab, blob.type || 'audio/mpeg');
   } catch {
-    // ignore quota errors
+    // ignore unreadable blob
   }
+}
+
+export async function fetchAndCacheAudioBuffer(
+  url: string,
+  opts: { signal?: AbortSignal; timeoutMs?: number; bypassHttpCache?: boolean } = {}
+): Promise<CachedAudioData | null> {
+  if (!url) return null;
+
+  // Deduplicate concurrent network fetches for the same URL (unless bypassing HTTP cache for repair)
+  if (!opts.bypassHttpCache) {
+    const existing = inFlightAudioFetches.get(url);
+    if (existing) return existing;
+  }
+
+  const run = (async (): Promise<CachedAudioData | null> => {
+    const timeoutMs = opts.timeoutMs ?? 15000;
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
+    const onOuterAbort = () => ctrl.abort();
+    opts.signal?.addEventListener('abort', onOuterAbort, { once: true });
+
+    try {
+      const resp = await fetch(url, {
+        signal: ctrl.signal,
+        cache: opts.bypassHttpCache ? 'reload' : 'default'
+      });
+      if (!resp.ok) return null;
+
+      const contentType = resp.headers.get('content-type');
+      const contentLengthRaw = resp.headers.get('content-length');
+      const contentEncoding = resp.headers.get('content-encoding');
+      const ab = await resp.arrayBuffer();
+
+      // Verify download wasn't truncated mid-stream
+      if (contentLengthRaw && !contentEncoding) {
+        const expectedLen = Number(contentLengthRaw);
+        if (Number.isFinite(expectedLen) && expectedLen > 0 && ab.byteLength < expectedLen) {
+          return null;
+        }
+      }
+
+      if (!isValidAudioBytes(ab, contentType)) {
+        return null;
+      }
+
+      const mime = contentType && contentType.toLowerCase().startsWith('audio/') ? contentType.split(';')[0].trim() : 'audio/mpeg';
+      await saveCachedAudioBuffer(url, ab, mime);
+      return { buffer: ab, mime };
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', onOuterAbort);
+    }
+  })();
+
+  if (!opts.bypassHttpCache) {
+    inFlightAudioFetches.set(url, run);
+    run.finally(() => {
+      if (inFlightAudioFetches.get(url) === run) {
+        inFlightAudioFetches.delete(url);
+      }
+    });
+  }
+
+  return run;
+}
+
+async function pruneStaleAudioUrls(validUrls: Set<string>): Promise<number> {
+  if (validUrls.size === 0) return 0;
+  return withOfflineDb<number>(
+    (db) =>
+      new Promise<number>((resolve, reject) => {
+        let removed = 0;
+        const tx = db.transaction(STORE_AUDIO, 'readwrite');
+        const store = tx.objectStore(STORE_AUDIO);
+        const req = store.openKeyCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (cursor) {
+            const key = String(cursor.key);
+            if (!validUrls.has(key)) {
+              store.delete(cursor.key);
+              removed++;
+            }
+            cursor.continue();
+          }
+        };
+        tx.oncomplete = () => resolve(removed);
+        tx.onerror = () => reject(tx.error);
+      }),
+    0
+  );
 }
 
 export async function getOfflineCourseStats(): Promise<OfflineCourseStats> {
   const meta = await getOfflineKv<{ downloadedLessons?: number; totalLessons?: number; updatedAt?: string }>('course_meta');
   let audioCount = 0;
   let audioBytes = 0;
-  try {
-    const db = await openOfflineDb();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_AUDIO, 'readonly');
-      const req = tx.objectStore(STORE_AUDIO).openCursor();
-      req.onsuccess = () => {
-        const cursor = req.result;
-        if (cursor) {
-          const val = cursor.value as { size?: number; blob?: Blob };
-          audioCount++;
-          audioBytes += Number(val.size ?? val.blob?.size ?? 0);
-          cursor.continue();
-        } else {
-          resolve();
-        }
-      };
-      req.onerror = () => resolve();
-    });
-  } catch {
-    // ignore
-  }
+  await withOfflineDb<void>(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_AUDIO, 'readonly');
+        const req = tx.objectStore(STORE_AUDIO).openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (cursor) {
+            const val = cursor.value as CachedAudioRecord;
+            const sz = Number(val.size ?? val.buffer?.byteLength ?? val.blob?.size ?? 0);
+            if (sz >= MIN_VALID_AUDIO_BYTES) {
+              audioCount++;
+              audioBytes += sz;
+            }
+            cursor.continue();
+          } else {
+            resolve();
+          }
+        };
+        req.onerror = () => reject(req.error);
+      }),
+    undefined
+  );
   return {
     downloadedLessons: meta?.downloadedLessons ?? 0,
     totalLessons: meta?.totalLessons ?? 0,
@@ -225,18 +499,17 @@ export async function getOfflineCourseStats(): Promise<OfflineCourseStats> {
 }
 
 export async function clearOfflineCourseData(): Promise<void> {
-  try {
-    const db = await openOfflineDb();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction([STORE_AUDIO, STORE_KV], 'readwrite');
-      tx.objectStore(STORE_AUDIO).clear();
-      tx.objectStore(STORE_KV).delete('course_meta');
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch {
-    // ignore
-  }
+  await withOfflineDb<void>(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction([STORE_AUDIO, STORE_KV], 'readwrite');
+        tx.objectStore(STORE_AUDIO).clear();
+        tx.objectStore(STORE_KV).delete('course_meta');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      }),
+    undefined
+  );
 }
 
 // ============================================================================
@@ -592,11 +865,12 @@ export async function downloadFullCourseForOffline(
           try {
             const exists = await hasCachedAudio(url);
             if (!exists) {
-              const resp = await fetch(url, { signal: controller.signal });
-              if (resp.ok) {
-                const blob = await resp.blob();
-                await saveCachedAudioBlob(url, blob);
-                downloadedBytes += blob.size;
+              const fetched = await fetchAndCacheAudioBuffer(url, {
+                signal: controller.signal,
+                timeoutMs: 20000
+              });
+              if (fetched) {
+                downloadedBytes += fetched.buffer.byteLength;
               }
             }
           } catch {
@@ -611,6 +885,9 @@ export async function downloadFullCourseForOffline(
     }
 
     if (controller.signal.aborted) return;
+
+    // Remove outdated audio versions (?v=...) so IndexedDB never bloats or hits iOS storage quota
+    await pruneStaleAudioUrls(allAudioUrls);
 
     await saveOfflineKv('course_meta', {
       downloadedLessons: totalLessons,

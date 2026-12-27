@@ -11,8 +11,11 @@ interface CachedLesson {
   bundle: LessonBundle;
 }
 
+let cacheDbPromise: Promise<IDBDatabase> | null = null;
+
 function openCacheDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (cacheDbPromise) return cacheDbPromise;
+  cacheDbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -20,9 +23,27 @@ function openCacheDb(): Promise<IDBDatabase> {
         db.createObjectStore(STORE, { keyPath: 'key' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = () => {
+        cacheDbPromise = null;
+      };
+      db.onversionchange = () => {
+        try {
+          db.close();
+        } catch {
+          // ignore
+        }
+        cacheDbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      cacheDbPromise = null;
+      reject(req.error);
+    };
   });
+  return cacheDbPromise;
 }
 
 export async function getCachedLesson(

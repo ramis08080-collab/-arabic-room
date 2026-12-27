@@ -63,7 +63,22 @@ export interface PushTapPayload {
 
 const VoipCallNative = registerPlugin<{
   consumePendingPushTap(): Promise<{ data?: Record<string, unknown> }>;
+  setMediaPlaybackMode(): Promise<void>;
 }>('VoipCall');
+
+let lastMediaModeSyncAt = 0;
+
+/**
+ * На iOS переводит AVAudioSession в режим .playback (если нет активного звонка),
+ * чтобы Web Audio API и HTMLAudio воспроизводились стабильно после сворачиваний и звонков.
+ */
+export function ensureNativeMediaPlaybackMode(): void {
+  if (getNativePlatform() !== 'ios') return;
+  const now = Date.now();
+  if (now - lastMediaModeSyncAt < 3000) return;
+  lastMediaModeSyncAt = now;
+  void VoipCallNative.setMediaPlaybackMode().catch(() => {});
+}
 
 function parsePushPayload(raw: Record<string, unknown>): PushTapPayload {
   const rawTarget = typeof raw.target === 'string' ? raw.target.trim().toLowerCase() : '';

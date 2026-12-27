@@ -87,6 +87,8 @@ export class ExerciseRunner {
 
   // Состояния интерактивных виджетов текущего вопроса
   private selectedOption: number | null = null;
+  private shuffledOptions: string[] = [];
+  private shuffledCorrectIdx = 0;
   private tilesPool: string[] = [];
   private builtIndices: number[] = [];
   private matchRightPool: string[] = [];
@@ -154,6 +156,8 @@ export class ExerciseRunner {
     this.answered = null;
     this.lastExpected = '';
     this.selectedOption = null;
+    this.shuffledOptions = [];
+    this.shuffledCorrectIdx = 0;
     this.tilesPool = [];
     this.builtIndices = [];
     this.matchRightPool = [];
@@ -163,6 +167,15 @@ export class ExerciseRunner {
     this.recordedAudioUrl = null;
 
     const p = ex.payload;
+    if (Array.isArray(p.options)) {
+      const rawOptions = (p.options as unknown[]).map((o) => String(o));
+      const rawCorrect = Number(p.correct ?? 0);
+      const indexed = rawOptions.map((text, origIdx) => ({ text, origIdx }));
+      const mixed = indexed.length > 1 ? shuffle(indexed) : indexed;
+      this.shuffledOptions = mixed.map((x) => x.text);
+      const newIdx = mixed.findIndex((x) => x.origIdx === rawCorrect);
+      this.shuffledCorrectIdx = newIdx >= 0 ? newIdx : 0;
+    }
     if (ex.type === 'build_sentence' || ex.type === 'compose_sentence') {
       const target = (p.target_tokens as string[]) || [];
       const dist = (p.distractors as string[]) || [];
@@ -242,8 +255,8 @@ export class ExerciseRunner {
 
     // 1. Тестовые вопросы с выбором варианта
     if (Array.isArray(p.options)) {
-      const options = p.options as string[];
-      const correctIdx = Number(p.correct ?? 0);
+      const options = this.shuffledOptions.length ? this.shuffledOptions : (p.options as string[]);
+      const correctIdx = this.shuffledOptions.length ? this.shuffledCorrectIdx : Number(p.correct ?? 0);
       return `
         <div class="options-grid">
           ${options
@@ -506,8 +519,8 @@ export class ExerciseRunner {
     let expected = '';
 
     if (Array.isArray(p.options)) {
-      const options = p.options as string[];
-      const correctIdx = Number(p.correct ?? 0);
+      const options = this.shuffledOptions.length ? this.shuffledOptions : (p.options as string[]);
+      const correctIdx = this.shuffledOptions.length ? this.shuffledCorrectIdx : Number(p.correct ?? 0);
       yours = this.selectedOption !== null ? options[this.selectedOption] : '—';
       expected = options[correctIdx] ?? '';
       isOk = this.selectedOption === correctIdx;
