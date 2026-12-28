@@ -1755,7 +1755,13 @@ html[data-theme='dark'] .canvas-wrap {
   border-radius: 13px;
   border: 1.5px solid var(--border);
   background: var(--bg);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.opt-btn .ar-inline {
+  font-weight: 400;
+  font-size: 1.18em;
 }
 
 .opt-btn.selected {

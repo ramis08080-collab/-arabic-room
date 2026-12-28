@@ -59,6 +59,38 @@ function hasArabic(s: string): boolean {
   return /[\u0600-\u06FF]/.test(s);
 }
 
+function hasLtrLetters(s: string): boolean {
+  return /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(s);
+}
+
+const AR_RUN_RE =
+  /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u0640]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+
+/**
+ * Единообразный рендер текста варианта ответа:
+ * - чисто арабский вариант рендерится крупным шрифтом .ar (RTL);
+ * - смешанный текст (русский/узбекский/татарский/таджикский + арабские вставки)
+ *   ВСЕГДА сохраняет единый обычный шрифт кнопки, оборачивая в .ar-inline только арабские слова,
+ *   чтобы вариант с арабской вставкой не выделялся жирным/крупным шрифтом среди остальных.
+ */
+function renderOptionText(text: string, harakatMode: HarakatMode, pureArSizePx = 22): string {
+  if (!hasArabic(text)) return esc(text);
+  const formatted = fixRtlArrows(formatArabic(text, harakatMode));
+  if (!hasLtrLetters(formatted)) {
+    return `<span class="ar" dir="rtl" style="font-size:${pureArSizePx}px">${esc(formatted)}</span>`;
+  }
+  let out = '';
+  let last = 0;
+  for (const m of formatted.matchAll(AR_RUN_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out += esc(formatted.slice(last, idx));
+    out += `<span class="ar-inline" dir="rtl">${esc(m[0])}</span>`;
+    last = idx + m[0].length;
+  }
+  if (last < formatted.length) out += esc(formatted.slice(last));
+  return out;
+}
+
 function typeLabel(type: string): string {
   const lg = settingsManager.prefs.lang;
   const map: Record<string, Parameters<typeof uiText>[1]> = {
@@ -268,12 +300,7 @@ export class ExerciseRunner {
                 if (idx === correctIdx) cls += ' correct';
                 else if (idx === this.selectedOption) cls += ' wrong';
               }
-              const isPureAr = hasArabic(opt) && !/[A-Za-zА-Яа-яЁё]/.test(opt);
-              const content = hasArabic(opt)
-                ? `<span class="ar" ${isPureAr ? 'dir="rtl"' : ''} style="font-size:22px">${esc(
-                    fixRtlArrows(formatArabic(opt, opts.harakatMode))
-                  )}</span>`
-                : esc(opt);
+              const content = renderOptionText(opt, opts.harakatMode, 22);
               return `<button type="button" class="${cls}" data-opt="${idx}" ${locked ? 'disabled' : ''}>${content}</button>`;
             })
             .join('')}
@@ -326,13 +353,7 @@ export class ExerciseRunner {
                   <button type="button" class="match-item ${active ? 'active' : ''} ${matched ? 'matched' : ''}" data-match-left="${li}" ${
                     locked ? 'disabled' : ''
                   }>
-                    ${
-                      hasArabic(pair.left)
-                        ? `<span class="ar" ${!/[A-Za-zА-Яа-яЁё]/.test(pair.left) ? 'dir="rtl"' : ''} style="font-size:21px">${esc(
-                            fixRtlArrows(pair.left)
-                          )}</span>`
-                        : esc(pair.left)
-                    }
+                    ${renderOptionText(pair.left, opts.harakatMode, 21)}
                     ${matched ? `<span class="match-tag">#${li + 1}</span>` : ''}
                   </button>
                 `;
@@ -351,13 +372,7 @@ export class ExerciseRunner {
                     locked ? 'disabled' : ''
                   }>
                     ${pairNum ? `<span class="match-tag">#${pairNum}</span>` : ''}
-                    ${
-                      hasArabic(rText)
-                        ? `<span class="ar" ${!/[A-Za-zА-Яа-яЁё]/.test(rText) ? 'dir="rtl"' : ''} style="font-size:21px">${esc(
-                            fixRtlArrows(rText)
-                          )}</span>`
-                        : esc(rText)
-                    }
+                    ${renderOptionText(rText, opts.harakatMode, 21)}
                   </button>
                 `;
               })

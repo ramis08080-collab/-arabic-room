@@ -566,13 +566,28 @@ export class DailySessionModal {
                   else if (idx === pickedIdx) cls += ' wrong';
                 }
                 const hasAr = /[\u0600-\u06FF]/.test(opt);
+                const hasLtr = /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(opt);
+                let optHtml = esc(opt);
+                if (hasAr && !hasLtr) {
+                  optHtml = `<span class="ar" dir="rtl" style="font-size:24px">${esc(formatArabic(opt, cfg.harakatMode))}</span>`;
+                } else if (hasAr) {
+                  const arRun =
+                    /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u0640]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+                  const formatted = formatArabic(opt, cfg.harakatMode);
+                  let out = '';
+                  let last = 0;
+                  for (const m of formatted.matchAll(arRun)) {
+                    const i = m.index ?? 0;
+                    if (i > last) out += esc(formatted.slice(last, i));
+                    out += `<span class="ar-inline" dir="rtl">${esc(m[0])}</span>`;
+                    last = i + m[0].length;
+                  }
+                  if (last < formatted.length) out += esc(formatted.slice(last));
+                  optHtml = out;
+                }
                 return `
                   <button type="button" class="${cls}" data-srs-opt="${idx}" ${answered ? 'disabled' : ''}>
-                    ${
-                      hasAr
-                        ? `<span class="ar" style="font-size:24px">${esc(formatArabic(opt, cfg.harakatMode))}</span>`
-                        : esc(opt)
-                    }
+                    ${optHtml}
                   </button>
                 `;
               })
