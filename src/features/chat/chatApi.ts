@@ -564,3 +564,46 @@ export async function setHideOnlineStatus(hide: boolean): Promise<void> {
   const { error } = await sb.rpc('set_hide_online_status', { p_hide: hide });
   if (error) throw new Error(error.message);
 }
+
+export type ChatReportReason = 'spam' | 'harassment' | 'inappropriate' | 'other';
+
+export interface BlockedChatUser {
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  blocked_at: string;
+}
+
+export async function fetchMyBlockedUsers(): Promise<BlockedChatUser[]> {
+  const { data, error } = await sb.rpc('get_my_blocked_users');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as BlockedChatUser[];
+}
+
+export async function blockChatUser(targetUserId: string): Promise<void> {
+  const { error } = await sb.rpc('block_chat_user', { p_target_user_id: targetUserId });
+  if (error) throw new Error(error.message);
+}
+
+export async function unblockChatUser(targetUserId: string): Promise<void> {
+  const { error } = await sb.rpc('unblock_chat_user', { p_target_user_id: targetUserId });
+  if (error) throw new Error(error.message);
+}
+
+export async function reportChatContent(opts: {
+  reportedUserId: string;
+  roomId?: string | null;
+  messageId?: string | null;
+  reason: ChatReportReason;
+  details?: string | null;
+}): Promise<string> {
+  const { data, error } = await sb.rpc('report_chat_content', {
+    p_reported_user_id: opts.reportedUserId,
+    p_room_id: opts.roomId || null,
+    p_message_id: opts.messageId || null,
+    p_reason: opts.reason,
+    p_details: opts.details?.trim() || null
+  });
+  if (error) throw new Error(error.message);
+  return String(data ?? '');
+}

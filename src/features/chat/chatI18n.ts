@@ -134,6 +134,26 @@ export interface ChatStrings {
   statusRecently: string;
   showOnlineStatus: string;
   showOnlineStatusSub: string;
+  reportMsg: string;
+  reportUser: string;
+  blockUser: string;
+  unblockUser: string;
+  blockedUsersTitle: string;
+  noBlockedUsers: string;
+  blockedBanner: string;
+  reportModalTitle: string;
+  reportReasonSpam: string;
+  reportReasonHarassment: string;
+  reportReasonInappropriate: string;
+  reportReasonOther: string;
+  reportDetailsPlaceholder: string;
+  reportAlsoBlock: string;
+  reportSubmit: string;
+  reportSentToast: string;
+  blockModalTitle: string;
+  blockModalDesc: string;
+  userBlockedToast: string;
+  userUnblockedToast: string;
 }
 
 const CHAT_I18N: Record<AppLang, ChatStrings> = {
@@ -270,7 +290,27 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     statusJustNow: 'был(а) только что',
     statusRecently: 'был(а) недавно',
     showOnlineStatus: 'Показывать статус «в сети»',
-    showOnlineStatusSub: 'Зелёная точка и время последнего визита'
+    showOnlineStatusSub: 'Зелёная точка и время последнего визита',
+    reportMsg: 'Пожаловаться',
+    reportUser: 'Пожаловаться на пользователя',
+    blockUser: 'Заблокировать',
+    unblockUser: 'Разблокировать',
+    blockedUsersTitle: 'Заблокированные пользователи',
+    noBlockedUsers: 'Нет заблокированных пользователей',
+    blockedBanner: 'Вы заблокировали этого пользователя',
+    reportModalTitle: 'Отправить жалобу',
+    reportReasonSpam: 'Спам или реклама',
+    reportReasonHarassment: 'Оскорбление или грубость',
+    reportReasonInappropriate: 'Неприемлемый контент',
+    reportReasonOther: 'Другое',
+    reportDetailsPlaceholder: 'Опишите ситуацию (необязательно)…',
+    reportAlsoBlock: 'Также заблокировать пользователя и скрыть его сообщения',
+    reportSubmit: 'Отправить жалобу',
+    reportSentToast: 'Жалоба отправлена администратору ✓',
+    blockModalTitle: 'Заблокировать пользователя?',
+    blockModalDesc: 'Вы перестанете видеть его сообщения и не будете получать от него личные сообщения и звонки. Разблокировать можно в Настройках → Конфиденциальность.',
+    userBlockedToast: 'Пользователь заблокирован ✓',
+    userUnblockedToast: 'Пользователь разблокирован ✓'
   },
   tt: {
     chatTitle: 'Чат',
@@ -405,7 +445,27 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     statusJustNow: 'әле генә булды',
     statusRecently: 'күптән түгел булды',
     showOnlineStatus: '«Онлайн» статусын күрсәтү',
-    showOnlineStatusSub: 'Яшел нокта һәм соңгы керү вакыты'
+    showOnlineStatusSub: 'Яшел нокта һәм соңгы керү вакыты',
+    reportMsg: 'Шикаять итү',
+    reportUser: 'Кулланучыга шикаять итү',
+    blockUser: 'Блоклау',
+    unblockUser: 'Блоктан чыгару',
+    blockedUsersTitle: 'Блокланган кулланучылар',
+    noBlockedUsers: 'Блокланган кулланучылар юк',
+    blockedBanner: 'Сез бу кулланучыны блокладыгыз',
+    reportModalTitle: 'Шикаять җибәрү',
+    reportReasonSpam: 'Спам яки реклама',
+    reportReasonHarassment: 'Кимсетү яки дорфалык',
+    reportReasonInappropriate: 'Яраксыз эчтәлек',
+    reportReasonOther: 'Башка',
+    reportDetailsPlaceholder: 'Хәлне тасвирлагыз (мәҗбүри түгел)…',
+    reportAlsoBlock: 'Шулай ук кулланучыны блоклау һәм хәбәрләрен яшерү',
+    reportSubmit: 'Шикаять җибәрү',
+    reportSentToast: 'Шикаять администраторга җибәрелде ✓',
+    blockModalTitle: 'Кулланучыны блокларгамы?',
+    blockModalDesc: 'Сез аның хәбәрләрен күрмәячәксез, шәхси хәбәрләр һәм шалтыратулар килмәячәк. Көйләүләр → Хосусыйлык бүлегендә кире ачып була.',
+    userBlockedToast: 'Кулланучы блокланды ✓',
+    userUnblockedToast: 'Кулланучы блоктан чыгарылды ✓'
   },
   uz: {
     chatTitle: 'Chat',
@@ -540,7 +600,27 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     statusJustNow: 'hozirgina edi',
     statusRecently: 'yaqinda edi',
     showOnlineStatus: '«Onlayn» holatini koʻrsatish',
-    showOnlineStatusSub: 'Yashil nuqta va oxirgi kirish vaqti'
+    showOnlineStatusSub: 'Yashil nuqta va oxirgi kirish vaqti',
+    reportMsg: 'Shikoyat qilish',
+    reportUser: 'Foydalanuvchi ustidan shikoyat',
+    blockUser: 'Bloklash',
+    unblockUser: 'Blokdan chiqarish',
+    blockedUsersTitle: 'Bloklangan foydalanuvchilar',
+    noBlockedUsers: 'Bloklangan foydalanuvchilar yoʻq',
+    blockedBanner: 'Siz ushbu foydalanuvchini blokladingiz',
+    reportModalTitle: 'Shikoyat yuborish',
+    reportReasonSpam: 'Spam yoki reklama',
+    reportReasonHarassment: 'Haqorat yoki qoʻpollik',
+    reportReasonInappropriate: 'Nomaqbul kontent',
+    reportReasonOther: 'Boshqa',
+    reportDetailsPlaceholder: 'Vaziyatni tasvirlang (ixtiyoriy)…',
+    reportAlsoBlock: 'Shuningdek foydalanuvchini bloklash va xabarlarini yashirish',
+    reportSubmit: 'Shikoyat yuborish',
+    reportSentToast: 'Shikoyat administratorga yuborildi ✓',
+    blockModalTitle: 'Foydalanuvchini bloklaysizmi?',
+    blockModalDesc: 'Siz uning xabarlarini koʻrmaysiz, shaxsiy xabarlar va qoʻngʻiroqlar kelmaydi. Sozlamalar → Maxfiylik boʻlimida blokdan chiqarish mumkin.',
+    userBlockedToast: 'Foydalanuvchi bloklandi ✓',
+    userUnblockedToast: 'Foydalanuvchi blokdan chiqarildi ✓'
   },
   'uz-Cyrl': {
     chatTitle: 'Чат',
@@ -675,7 +755,27 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     statusJustNow: 'ҳозиргина эди',
     statusRecently: 'яқинда эди',
     showOnlineStatus: '«Онлайн» ҳолатини кўрсатиш',
-    showOnlineStatusSub: 'Яшил нуқта ва охирги кириш вақти'
+    showOnlineStatusSub: 'Яшил нуқта ва охирги кириш вақти',
+    reportMsg: 'Шикоят қилиш',
+    reportUser: 'Фойдаланувчи устидан шикоят',
+    blockUser: 'Блоклаш',
+    unblockUser: 'Блокдан чиқариш',
+    blockedUsersTitle: 'Блокланган фойдаланувчилар',
+    noBlockedUsers: 'Блокланган фойдаланувчилар йўқ',
+    blockedBanner: 'Сиз ушбу фойдаланувчини блокладингиз',
+    reportModalTitle: 'Шикоят юбориш',
+    reportReasonSpam: 'Спам ёки реклама',
+    reportReasonHarassment: 'Ҳақорат ёки қўполлик',
+    reportReasonInappropriate: 'Номақбул контент',
+    reportReasonOther: 'Бошқа',
+    reportDetailsPlaceholder: 'Вазиятни тасвирланг (ихтиёрий)…',
+    reportAlsoBlock: 'Шунингдек фойдаланувчини блоклаш ва хабарларини яшириш',
+    reportSubmit: 'Шикоят юбориш',
+    reportSentToast: 'Шикоят администраторга юборилди ✓',
+    blockModalTitle: 'Фойдаланувчини блоклайсизми?',
+    blockModalDesc: 'Сиз унинг хабарларини кўрмайсиз, шахсий хабарлар ва қўнғироқлар келмайди. Созламалар → Махфийлик бўлимида блокдан чиқариш мумкин.',
+    userBlockedToast: 'Фойдаланувчи блокланди ✓',
+    userUnblockedToast: 'Фойдаланувчи блокдан чиқарилди ✓'
   },
   tg: {
     chatTitle: 'Чат',
@@ -810,7 +910,27 @@ const CHAT_I18N: Record<AppLang, ChatStrings> = {
     statusJustNow: 'ҳоло буд',
     statusRecently: 'ба наздикӣ буд',
     showOnlineStatus: 'Нишон додани ҳолати «онлайн»',
-    showOnlineStatusSub: 'Нуқтаи сабз ва вақти охирин воридшавӣ'
+    showOnlineStatusSub: 'Нуқтаи сабз ва вақти охирин воридшавӣ',
+    reportMsg: 'Шикоят кардан',
+    reportUser: 'Шикоят ба корбар',
+    blockUser: 'Блок кардан',
+    unblockUser: 'Аз блок баровардан',
+    blockedUsersTitle: 'Корбарони блокшуда',
+    noBlockedUsers: 'Корбарони блокшуда нестанд',
+    blockedBanner: 'Шумо ин корбарро блок кардед',
+    reportModalTitle: 'Фиристодани шикоят',
+    reportReasonSpam: 'Спам ё реклама',
+    reportReasonHarassment: 'Таҳқир ё дағалӣ',
+    reportReasonInappropriate: 'Муҳтавои номуносиб',
+    reportReasonOther: 'Дигар',
+    reportDetailsPlaceholder: 'Вазъиятро шарҳ диҳед (ихтиёрӣ)…',
+    reportAlsoBlock: 'Ҳамчунин корбарро блок карда, паёмҳояшро пинҳон кардан',
+    reportSubmit: 'Фиристодани шикоят',
+    reportSentToast: 'Шикоят ба маъмур фиристода шуд ✓',
+    blockModalTitle: 'Корбарро блок мекунед?',
+    blockModalDesc: 'Шумо паёмҳои ӯро намебинед ва паёму зангҳои шахсӣ намегиред. Дар Танзимот → Махфият метавонед аз блок бароред.',
+    userBlockedToast: 'Корбар блок шуд ✓',
+    userUnblockedToast: 'Корбар аз блок бароварда шуд ✓'
   }
 };
 

@@ -12,6 +12,7 @@ import { esc } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
 import {
   addPeerGroupMembers,
+  blockChatUser,
   clearChatHistory,
   createFemalePeerGroup,
   createTypingBroadcaster,
@@ -23,6 +24,7 @@ import {
   fetchChatRoomMembers,
   fetchFemalePeerCandidates,
   fetchMessageReadReceipts,
+  fetchMyBlockedUsers,
   fetchMyChatRooms,
   fetchProfileAvatars,
   fetchRoomAutoDeleteDays,
@@ -34,6 +36,7 @@ import {
   openSavedMessagesChat,
   removePeerGroupMember,
   removeProfileAvatar,
+  reportChatContent,
   sendChatMessage,
   setChatRoomPinned,
   setChatRoomTeacherOnly,
@@ -42,11 +45,14 @@ import {
   subscribeChatRealtime,
   toggleChatReaction,
   triggerChatMediaCleanupIfDue,
+  unblockChatUser,
   uploadChatPhoto,
   uploadChatVoice,
   uploadProfileAvatar,
+  type BlockedChatUser,
   type ChatContact,
   type ChatMessage,
+  type ChatReportReason,
   type ChatRoom,
   type ChatRoomMember,
   type FemalePeerCandidate,
@@ -586,6 +592,57 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   let ctxReceipts: MessageReadReceipt[] | null = null;
   let ctxReceiptsLoading = false;
   let ctxReceiptsExpanded = false;
+  let blockedUsers: BlockedChatUser[] = [];
+  let blockedUserIds = new Set<string>();
+  let loadingBlockedUsers = false;
+  let showDirectSafetyMenu = false;
+  let reportTarget: {
+    userId: string;
+    userName: string;
+    roomId: string | null;
+    messageId: string | null;
+    snippet: string | null;
+  } | null = null;
+  let reportReason: ChatReportReason = 'inappropriate';
+  let reportDetails = '';
+  let reportAlsoBlock = false;
+  let reportBusy = false;
+  let blockConfirmTarget: { userId: string; userName: string } | null = null;
+  let blockBusy = false;
+  let safetyToast: string | null = null;
+  let safetyToastTimer: number | null = null;
+
+  const showSafetyToast = (msg: string) => {
+    safetyToast = msg;
+    if (safetyToastTimer) window.clearTimeout(safetyToastTimer);
+    safetyToastTimer = window.setTimeout(() => {
+      safetyToast = null;
+      safetyToastTimer = null;
+      if (!closed) render();
+    }, 3400);
+    render();
+  };
+
+  const loadBlockedUsers = async (showSpinner = false) => {
+    if (!isBrowserOnline()) return;
+    if (showSpinner) {
+      loadingBlockedUsers = true;
+      render();
+    }
+    try {
+      const list = await fetchMyBlockedUsers();
+      blockedUsers = list;
+      blockedUserIds = new Set(list.map((u) => u.user_id));
+      for (const u of list) {
+        if (u.avatar_url) avatarCache.set(u.user_id, u.avatar_url);
+      }
+    } catch {
+      // ignore if migration not yet applied or offline
+    } finally {
+      loadingBlockedUsers = false;
+      if (!closed) render();
+    }
+  };
   const presenceMap = new Map<string, { last_seen_at: string | null; hide_online_status: boolean }>();
 
   const formatLastSeenStatus = (peerId: string | null | undefined): { text: string; isOnline: boolean } => {
@@ -1748,6 +1805,33 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                          <span class="tg-switch ${!isPresenceHidden() ? 'on' : ''}"></span>
                        </button>
                      </div>
+                     <div class="tg-settings-card" style="margin-bottom:14px">
+                       <div class="tg-settings-label">🚫 ${esc(L.blockedUsersTitle)} (${blockedUsers.length})</div>
+                       ${
+                         loadingBlockedUsers
+                           ? `<p class="small muted" style="margin:6px 0">${esc(L.loading)}</p>`
+                           : blockedUsers.length === 0
+                           ? `<p class="small muted" style="margin:4px 0">${esc(L.noBlockedUsers)}</p>`
+                           : `<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                                ${blockedUsers
+                                  .map((bu) => {
+                                    const tone = avatarToneFor(bu.user_id);
+                                    return `
+                                      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+                                        <div class="row" style="gap:10px;min-width:0;align-items:center">
+                                          <div class="chat-avatar" style="width:34px;height:34px;font-size:12px;background:${tone.bg};color:${tone.fg};border-color:transparent">
+                                            ${avatarHtml(bu.user_id, initials(bu.full_name))}
+                                          </div>
+                                          <strong style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(bu.full_name)}</strong>
+                                        </div>
+                                        <button type="button" class="btn outline sm" data-unblock-uid="${bu.user_id}">${esc(L.unblockUser)}</button>
+                                      </div>
+                                    `;
+                                  })
+                                  .join('')}
+                              </div>`
+                       }
+                     </div>
                      <div class="tg-settings-card">
                        <div class="tg-settings-label">Безопасность и приватность</div>
                        <p class="small" style="margin:0 0 8px;line-height:1.5;color:var(--ink-soft)">
@@ -1999,7 +2083,9 @@ export function openChatOverlay(opts: OpenChatOptions): void {
     }
 
     const isAnyGroup = room.kind === 'group' || room.kind === 'peer_group';
-    const canSend = room.kind !== 'group' || !room.teacher_only || room.can_moderate;
+    const isOtherDirectPeer = room.kind === 'direct' && Boolean(room.peer_id) && room.peer_id !== opts.userId;
+    const isDirectPeerBlocked = isOtherDirectPeer && Boolean(room.peer_id && blockedUserIds.has(room.peer_id));
+    const canSend = (room.kind !== 'group' || !room.teacher_only || room.can_moderate) && !isDirectPeerBlocked;
     const isTeacherPeer = room.peer_role === 'teacher' || room.peer_role === 'admin';
 
     let lastDay = '';
@@ -2228,6 +2314,15 @@ export function openChatOverlay(opts: OpenChatOptions): void {
               </svg>
             </button>
             ${
+              isOtherDirectPeer
+                ? `<button type="button" class="chat-icon-btn" id="chat-direct-safety-btn" title="${esc(L.reportUser)} / ${esc(L.blockUser)}" aria-label="${esc(L.reportUser)}">
+                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                       <circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>
+                     </svg>
+                   </button>`
+                : ''
+            }
+            ${
               isAnyGroup
                 ? `<button type="button" class="chat-icon-btn ${showMembers ? 'active' : ''}" id="chat-members-btn" title="${esc(L.membersTitle)}">👥</button>`
                 : ''
@@ -2282,6 +2377,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
         ${!isBrowserOnline() ? `<div class="chat-offline-bar"><span class="chat-offline-dot" aria-hidden="true"></span><span>${esc(L.offlineBanner)}</span></div>` : ''}
         ${errorBanner ? `<div class="chat-error-bar">${esc(errorBanner)}</div>` : ''}
+        ${safetyToast ? `<div class="chat-error-bar" style="background:rgba(15,92,74,0.14);color:var(--brand);border-bottom:1px solid rgba(15,92,74,0.22)">${esc(safetyToast)}</div>` : ''}
 
         <div class="chat-feed-stage">
           <div class="chat-feed chat-wallpaper" id="chat-feed">
@@ -2348,7 +2444,13 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                                    <div class="row" style="gap:4px;flex-shrink:0">
                                      ${
                                        !mb.is_me
-                                         ? `<button type="button" class="btn outline sm" data-start-dm="${mb.user_id}">💬</button>`
+                                         ? `<button type="button" class="btn outline sm" data-start-dm="${mb.user_id}" title="${esc(L.writeDm)}">💬</button>
+                                            <button type="button" class="btn outline sm" data-report-member="${mb.user_id}" data-report-member-name="${esc(mb.full_name)}" title="${esc(L.reportUser)}">🚩</button>
+                                            ${
+                                              blockedUserIds.has(mb.user_id)
+                                                ? `<button type="button" class="btn outline sm" data-unblock-uid="${mb.user_id}" title="${esc(L.unblockUser)}">✓</button>`
+                                                : `<button type="button" class="btn outline sm" data-block-member="${mb.user_id}" data-block-member-name="${esc(mb.full_name)}" title="${esc(L.blockUser)}">🚫</button>`
+                                            }`
                                          : ''
                                      }
                                      ${
@@ -2378,7 +2480,12 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         </div>
 
         ${
-          !canSend
+          isDirectPeerBlocked && room.peer_id
+            ? `<div class="chat-locked-bar" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">
+                 <span>🚫 ${esc(L.blockedBanner)}</span>
+                 <button type="button" class="btn outline sm" data-unblock-uid="${room.peer_id}">${esc(L.unblockUser)}</button>
+               </div>`
+            : !canSend
             ? `<div class="chat-locked-bar">${esc(L.teacherOnlyBanner)}</div>`
             : (() => {
                 const autoGender =
@@ -2710,6 +2817,26 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                           <span>${esc(L.deleteMsg)}</span>
                         </button>
                         ${
+                          !smIsMine && !smIsCallLog
+                            ? `<div class="tg-ctx-sep"></div>
+                               <button type="button" class="tg-ctx-item danger" data-report-msg="${sm.id}">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                 <span>${esc(L.reportMsg)}</span>
+                               </button>
+                               ${
+                                 blockedUserIds.has(sm.sender_id)
+                                   ? `<button type="button" class="tg-ctx-item" data-unblock-uid="${sm.sender_id}">
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11.5 14.5 15.5 9.5"/></svg>
+                                        <span>${esc(L.unblockUser)}</span>
+                                      </button>`
+                                   : `<button type="button" class="tg-ctx-item danger" data-block-msg-user="${sm.sender_id}" data-block-msg-name="${esc(sm.sender_name)}">
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                        <span>${esc(L.blockUser)}</span>
+                                      </button>`
+                               }`
+                            : ''
+                        }
+                        ${
                           !smIsCallLog
                             ? `<div class="tg-ctx-sep"></div>
                                <button type="button" class="tg-ctx-item" data-start-select="${sm.id}">
@@ -2896,6 +3023,103 @@ export function openChatOverlay(opts: OpenChatOptions): void {
                  </div>
                </div>
              </div>`
+          : ''
+      }
+      ${
+        showDirectSafetyMenu
+          ? (() => {
+              const room = getActiveRoom();
+              const L = chatText(settingsManager.prefs.lang);
+              if (!room || room.kind !== 'direct' || !room.peer_id || room.peer_id === opts.userId) return '';
+              const isBlocked = blockedUserIds.has(room.peer_id);
+              return `
+                <div class="chat-modal-backdrop" id="chat-direct-safety-backdrop">
+                  <div class="chat-modal-card">
+                    <h3 class="chat-modal-title">${esc(room.title)}</h3>
+                    <div class="chat-modal-actions">
+                      <button type="button" class="chat-modal-btn danger" id="chat-direct-report-btn">🚩 ${esc(L.reportUser)}</button>
+                      ${
+                        isBlocked
+                          ? `<button type="button" class="chat-modal-btn" id="chat-direct-unblock-btn">✅ ${esc(L.unblockUser)}</button>`
+                          : `<button type="button" class="chat-modal-btn danger" id="chat-direct-block-btn">🚫 ${esc(L.blockUser)}</button>`
+                      }
+                      <button type="button" class="chat-modal-btn muted" id="chat-direct-safety-cancel">${esc(L.cancel)}</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()
+          : ''
+      }
+      ${
+        reportTarget
+          ? (() => {
+              const L = chatText(settingsManager.prefs.lang);
+              const reasons: Array<{ id: ChatReportReason; label: string }> = [
+                { id: 'harassment', label: L.reportReasonHarassment },
+                { id: 'spam', label: L.reportReasonSpam },
+                { id: 'inappropriate', label: L.reportReasonInappropriate },
+                { id: 'other', label: L.reportReasonOther }
+              ];
+              return `
+                <div class="chat-modal-backdrop" id="chat-report-backdrop">
+                  <div class="chat-modal-card" style="max-width:400px;text-align:left">
+                    <h3 class="chat-modal-title" style="text-align:center">🚩 ${esc(L.reportModalTitle)}</h3>
+                    <p class="chat-modal-snippet" style="text-align:center">
+                      <strong>${esc(reportTarget.userName)}</strong>${reportTarget.snippet ? ` · «${esc(reportTarget.snippet.slice(0, 80))}»` : ''}
+                    </p>
+                    <div style="display:flex;flex-direction:column;gap:6px;margin:10px 0">
+                      ${reasons
+                        .map(
+                          (r) => `
+                            <button type="button" class="chat-modal-btn ${reportReason === r.id ? 'active-choice' : ''}" data-report-reason="${r.id}" style="text-align:left;justify-content:flex-start">
+                              ${reportReason === r.id ? '● ' : '○ '}${esc(r.label)}
+                            </button>
+                          `
+                        )
+                        .join('')}
+                    </div>
+                    <textarea id="chat-report-details" rows="2" maxlength="1000" placeholder="${esc(L.reportDetailsPlaceholder)}" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;resize:none;margin-bottom:10px">${esc(reportDetails)}</textarea>
+                    ${
+                      !blockedUserIds.has(reportTarget.userId)
+                        ? `<label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-soft);margin-bottom:12px;cursor:pointer">
+                             <input type="checkbox" id="chat-report-also-block" ${reportAlsoBlock ? 'checked' : ''} style="margin-top:2px" />
+                             <span>${esc(L.reportAlsoBlock)}</span>
+                           </label>`
+                        : ''
+                    }
+                    <div class="chat-modal-actions">
+                      <button type="button" class="chat-modal-btn danger" id="chat-report-submit" ${reportBusy ? 'disabled' : ''}>
+                        ${reportBusy ? esc(L.loading) : `🚩 ${esc(L.reportSubmit)}`}
+                      </button>
+                      <button type="button" class="chat-modal-btn muted" id="chat-report-cancel" ${reportBusy ? 'disabled' : ''}>${esc(L.cancel)}</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()
+          : ''
+      }
+      ${
+        blockConfirmTarget
+          ? (() => {
+              const L = chatText(settingsManager.prefs.lang);
+              return `
+                <div class="chat-modal-backdrop" id="chat-block-backdrop">
+                  <div class="chat-modal-card" style="max-width:380px">
+                    <h3 class="chat-modal-title">🚫 ${esc(L.blockModalTitle)}</h3>
+                    <p class="chat-modal-snippet"><strong>${esc(blockConfirmTarget.userName)}</strong></p>
+                    <p class="small muted" style="margin:0 0 14px;line-height:1.45">${esc(L.blockModalDesc)}</p>
+                    <div class="chat-modal-actions">
+                      <button type="button" class="chat-modal-btn danger" id="chat-block-confirm" ${blockBusy ? 'disabled' : ''}>
+                        ${blockBusy ? esc(L.loading) : `🚫 ${esc(L.blockUser)}`}
+                      </button>
+                      <button type="button" class="chat-modal-btn muted" id="chat-block-cancel" ${blockBusy ? 'disabled' : ''}>${esc(L.cancel)}</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()
           : ''
       }
       ${
@@ -3164,7 +3388,11 @@ export function openChatOverlay(opts: OpenChatOptions): void {
         settingsSubPage = (btn.dataset.settingsSub as typeof settingsSubPage) || 'root';
         profileSaveFlash = null;
         cacheClearFlash = null;
-        render();
+        if (settingsSubPage === 'privacy') {
+          void loadBlockedUsers(true);
+        } else {
+          render();
+        }
       });
     });
 
@@ -4316,6 +4544,244 @@ export function openChatOverlay(opts: OpenChatOptions): void {
       });
     });
 
+    // Report / Block triggers (message menu, direct chat topbar, group members drawer, privacy list)
+    const openReportModalFor = (target: {
+      userId: string;
+      userName: string;
+      roomId: string | null;
+      messageId: string | null;
+      snippet: string | null;
+    }) => {
+      selectedMsgId = null;
+      showDirectSafetyMenu = false;
+      reportTarget = target;
+      reportReason = 'inappropriate';
+      reportDetails = '';
+      reportAlsoBlock = false;
+      reportBusy = false;
+      render();
+    };
+
+    const openBlockModalFor = (userId: string, userName: string) => {
+      selectedMsgId = null;
+      showDirectSafetyMenu = false;
+      blockConfirmTarget = { userId, userName };
+      blockBusy = false;
+      render();
+    };
+
+    const doUnblockUser = async (uid: string) => {
+      if (!uid) return;
+      if (!isBrowserOnline()) {
+        showOfflineNotice('action');
+        return;
+      }
+      selectedMsgId = null;
+      showDirectSafetyMenu = false;
+      try {
+        await unblockChatUser(uid);
+        blockedUsers = blockedUsers.filter((u) => u.user_id !== uid);
+        blockedUserIds.delete(uid);
+        if (activeRoomId) {
+          void loadMessages(activeRoomId, true, false);
+        }
+        showSafetyToast(chatText(settingsManager.prefs.lang).userUnblockedToast);
+      } catch (err) {
+        errorBanner = (err as Error).message;
+        render();
+      }
+    };
+
+    overlay.querySelectorAll<HTMLElement>('[data-report-msg]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const m = messages.find((x) => x.id === btn.dataset.reportMsg);
+        if (!m) return;
+        openReportModalFor({
+          userId: m.sender_id,
+          userName: m.sender_name,
+          roomId: m.room_id,
+          messageId: m.id,
+          snippet: m.body || (m.voice_url ? '🎤 Голосовое сообщение' : m.attachment_url ? '📷 Фото' : null)
+        });
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-block-msg-user]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const uid = btn.dataset.blockMsgUser;
+        if (!uid) return;
+        openBlockModalFor(uid, btn.dataset.blockMsgName || 'Участник');
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-report-member]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const uid = btn.dataset.reportMember;
+        if (!uid) return;
+        openReportModalFor({
+          userId: uid,
+          userName: btn.dataset.reportMemberName || 'Участник',
+          roomId: activeRoomId,
+          messageId: null,
+          snippet: null
+        });
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-block-member]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const uid = btn.dataset.blockMember;
+        if (!uid) return;
+        openBlockModalFor(uid, btn.dataset.blockMemberName || 'Участник');
+      });
+    });
+
+    overlay.querySelectorAll<HTMLElement>('[data-unblock-uid]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const uid = btn.dataset.unblockUid;
+        if (uid) void doUnblockUser(uid);
+      });
+    });
+
+    overlay.querySelector('#chat-direct-safety-btn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      showDirectSafetyMenu = true;
+      render();
+    });
+
+    overlay.querySelector('#chat-direct-safety-backdrop')?.addEventListener('click', (ev) => {
+      if (ev.target === overlay.querySelector('#chat-direct-safety-backdrop')) {
+        showDirectSafetyMenu = false;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-direct-safety-cancel')?.addEventListener('click', () => {
+      showDirectSafetyMenu = false;
+      render();
+    });
+    overlay.querySelector('#chat-direct-report-btn')?.addEventListener('click', () => {
+      const room = getActiveRoom();
+      if (!room || !room.peer_id) return;
+      openReportModalFor({
+        userId: room.peer_id,
+        userName: room.title,
+        roomId: room.room_id,
+        messageId: null,
+        snippet: null
+      });
+    });
+    overlay.querySelector('#chat-direct-block-btn')?.addEventListener('click', () => {
+      const room = getActiveRoom();
+      if (!room || !room.peer_id) return;
+      openBlockModalFor(room.peer_id, room.title);
+    });
+    overlay.querySelector('#chat-direct-unblock-btn')?.addEventListener('click', () => {
+      const room = getActiveRoom();
+      if (!room || !room.peer_id) return;
+      void doUnblockUser(room.peer_id);
+    });
+
+    // Report modal handlers
+    overlay.querySelector('#chat-report-backdrop')?.addEventListener('click', (ev) => {
+      if (!reportBusy && ev.target === overlay.querySelector('#chat-report-backdrop')) {
+        reportTarget = null;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-report-cancel')?.addEventListener('click', () => {
+      if (reportBusy) return;
+      reportTarget = null;
+      render();
+    });
+    overlay.querySelectorAll<HTMLElement>('[data-report-reason]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const r = btn.dataset.reportReason as ChatReportReason;
+        if (!r) return;
+        const ta = overlay.querySelector<HTMLTextAreaElement>('#chat-report-details');
+        if (ta) reportDetails = ta.value;
+        reportReason = r;
+        render();
+      });
+    });
+    overlay.querySelector<HTMLInputElement>('#chat-report-also-block')?.addEventListener('change', (ev) => {
+      reportAlsoBlock = (ev.target as HTMLInputElement).checked;
+    });
+    overlay.querySelector('#chat-report-submit')?.addEventListener('click', async () => {
+      const target = reportTarget;
+      if (!target || reportBusy) return;
+      if (!isBrowserOnline()) {
+        showOfflineNotice('action');
+        return;
+      }
+      const ta = overlay.querySelector<HTMLTextAreaElement>('#chat-report-details');
+      reportDetails = ta ? ta.value : reportDetails;
+      reportBusy = true;
+      render();
+      try {
+        await reportChatContent({
+          reportedUserId: target.userId,
+          roomId: target.roomId,
+          messageId: target.messageId,
+          reason: reportReason,
+          details: reportDetails
+        });
+        if (reportAlsoBlock && !blockedUserIds.has(target.userId)) {
+          await blockChatUser(target.userId);
+          blockedUserIds.add(target.userId);
+          messages = messages.filter((m) => m.sender_id !== target.userId);
+          void loadBlockedUsers(false);
+        }
+        reportTarget = null;
+        reportBusy = false;
+        showSafetyToast(chatText(settingsManager.prefs.lang).reportSentToast);
+      } catch (err) {
+        reportBusy = false;
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+
+    // Block modal handlers
+    overlay.querySelector('#chat-block-backdrop')?.addEventListener('click', (ev) => {
+      if (!blockBusy && ev.target === overlay.querySelector('#chat-block-backdrop')) {
+        blockConfirmTarget = null;
+        render();
+      }
+    });
+    overlay.querySelector('#chat-block-cancel')?.addEventListener('click', () => {
+      if (blockBusy) return;
+      blockConfirmTarget = null;
+      render();
+    });
+    overlay.querySelector('#chat-block-confirm')?.addEventListener('click', async () => {
+      const target = blockConfirmTarget;
+      if (!target || blockBusy) return;
+      if (!isBrowserOnline()) {
+        showOfflineNotice('action');
+        return;
+      }
+      blockBusy = true;
+      render();
+      try {
+        await blockChatUser(target.userId);
+        blockedUserIds.add(target.userId);
+        messages = messages.filter((m) => m.sender_id !== target.userId);
+        blockConfirmTarget = null;
+        blockBusy = false;
+        void loadBlockedUsers(false);
+        showSafetyToast(chatText(settingsManager.prefs.lang).userBlockedToast);
+      } catch (err) {
+        blockBusy = false;
+        errorBanner = (err as Error).message;
+        render();
+      }
+    });
+
     // Delete confirmation modal handlers (For Everyone / For Me / Cancel)
     overlay.querySelector('#chat-delete-backdrop')?.addEventListener('click', (ev) => {
       if (ev.target === overlay.querySelector('#chat-delete-backdrop')) {
@@ -4796,6 +5262,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   };
   const onChatNetOnline = () => {
     if (closed) return;
+    if (safetyToastTimer) window.clearTimeout(safetyToastTimer);
     dismissChatOfflineToast();
     errorBanner = null;
     render();
@@ -4921,6 +5388,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
   activeOverlayCleanup = () => {
     closed = true;
     activeChatBackHandler = null;
+    if (safetyToastTimer) window.clearTimeout(safetyToastTimer);
     dismissChatOfflineToast();
     cancelVoiceRecording();
     stopVoicePlayback();
@@ -4947,6 +5415,7 @@ export function openChatOverlay(opts: OpenChatOptions): void {
 
   render();
   void loadRooms(false);
+  void loadBlockedUsers(false);
   void refreshActiveCalls();
   triggerChatMediaCleanupIfDue();
 }
