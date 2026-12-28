@@ -1,7 +1,11 @@
 import type { HarakatMode } from '../domain/types';
 
-// Диапазон арабских огласовок (харакатов) и татвиля
-const HARAKAT_RE = /[\u064B-\u065F\u0670\u0640]/g;
+// Невидимые управляющие символы направления текста (RLM, LRM, ALM, ZWSP, ZWNJ, ZWJ, BOM и др.),
+// которые автоматически вставляют клавиатуры iOS/Android и голосовой ввод
+const INVISIBLE_BIDI_RE = /[\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+// Диапазон арабских огласовок (харакатов), коранических знаков и татвиля
+const HARAKAT_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 // Внутренние харакаты слова (сохраняет только огласовку на последней букве перед пробелом/знаком)
 const INNER_HARAKAT_RE = /([\u064B-\u065F\u0670])(?=[^\s.,!?:;،؛؟«»"()[\]…–—-])/g;
 
@@ -17,10 +21,11 @@ export function formatArabic(text: string, mode: HarakatMode = 'full'): string {
 }
 
 export function normalizeArabicForCheck(text: string): string {
-  return stripHarakat(text)
+  return stripHarakat((text || '').normalize('NFKC').replace(INVISIBLE_BIDI_RE, ''))
     .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
+    .replace(/[ىی]/g, 'ي')
+    .replace(/ک/g, 'ك')
+    .replace(/[ةھہە]/g, 'ه')
     .replace(/[.,!?:;،؛؟«»"()[\]…–—-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
