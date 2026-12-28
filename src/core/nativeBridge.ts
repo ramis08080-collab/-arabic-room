@@ -12,6 +12,11 @@ export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform();
 }
 
+export function getAuthRedirectUrl(): string {
+  if (isNativeApp()) return NATIVE_OAUTH_REDIRECT;
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
 export function getNativePlatform(): 'ios' | 'android' | 'web' {
   const p = Capacitor.getPlatform();
   if (p === 'ios' || p === 'android') return p;
@@ -154,6 +159,7 @@ function parsePushPayload(raw: Record<string, unknown>): PushTapPayload {
  */
 export function initNativeBridge(opts: {
   onOAuthCompleted: () => void;
+  onPasswordRecovery?: () => void;
   onInviteCodeReceived?: (code: string) => void;
   onPushTapped?: (payload: PushTapPayload) => void;
   onBackButton?: () => boolean;
@@ -186,30 +192,52 @@ export function initNativeBridge(opts: {
     }
   }).catch(() => {});
 
-  App.addListener('appUrlOpen', async ({ url }) => {
-    if (!url) return;
+  let lastHandledDeepLink = '';
+  const handleIncomingUrl = async (url: string) => {
+    if (!url || url === lastHandledDeepLink) return;
+    lastHandledDeepLink = url;
 
-    // 1. Возврат после Google / Apple OAuth
+    // 1. Возврат после Google/Apple OAuth, подтверждения email или сброса пароля
     if (url.startsWith(NATIVE_OAUTH_REDIRECT)) {
       await Browser.close().catch(() => {});
       try {
         const parsed = new URL(url);
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+        const typeParam = hashParams.get('type') || parsed.searchParams.get('type') || '';
+        const isRecovery = typeParam === 'recovery';
+        const finish = () => {
+          if (isRecovery && opts.onPasswordRecovery) {
+            opts.onPasswordRecovery();
+          } else {
+            opts.onOAuthCompleted();
+          }
+        };
+
         const code = parsed.searchParams.get('code');
         if (code) {
           await sb.auth.exchangeCodeForSession(code);
-          opts.onOAuthCompleted();
+          finish();
           return;
         }
-        // Fallback на implicit fragment, если пришёл access_token
-        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-        const access_token = hashParams.get('access_token');
-        const refresh_token = hashParams.get('refresh_token');
+        // Implicit fragment: access_token + refresh_token (стандартный редирект подтверждения email)
+        const access_token = hashParams.get('access_token') || parsed.searchParams.get('access_token');
+        const refresh_token = hashParams.get('refresh_token') || parsed.searchParams.get('refresh_token');
         if (access_token && refresh_token) {
           await sb.auth.setSession({ access_token, refresh_token });
-          opts.onOAuthCompleted();
+          finish();
+          return;
+        }
+        // Fallback: token_hash + type (OTP / email link)
+        const token_hash = parsed.searchParams.get('token_hash') || hashParams.get('token_hash');
+        if (token_hash && (typeParam === 'signup' || typeParam === 'email' || typeParam === 'recovery' || typeParam === 'magiclink')) {
+          await sb.auth.verifyOtp({
+            token_hash,
+            type: typeParam as 'signup' | 'email' | 'recovery' | 'magiclink'
+          });
+          finish();
         }
       } catch (e) {
-        console.warn('Deep link OAuth error:', e);
+        console.warn('Deep link auth error:', e);
       }
       return;
     }
@@ -224,6 +252,17 @@ export function initNativeBridge(opts: {
     } catch {
       // ignore malformed URL
     }
+  };
+
+  // Холодный старт приложения по ссылке из письма или приглашения
+  void App.getLaunchUrl()
+    .then((res) => {
+      if (res?.url) void handleIncomingUrl(res.url);
+    })
+    .catch(() => {});
+
+  App.addListener('appUrlOpen', ({ url }) => {
+    if (url) void handleIncomingUrl(url);
   }).catch(() => {});
 }
 

@@ -8,6 +8,7 @@ import {
 import { audioPlayer } from './core/audio';
 import { APP_LANGUAGES, type AppLang, uiText } from './core/i18n';
 import {
+  getAuthRedirectUrl,
   getNativePlatform,
   initNativeBridge,
   registerNativePush,
@@ -497,6 +498,13 @@ async function bootstrap(): Promise<void> {
     onOAuthCompleted: () => {
       state.flash = null;
       void bootstrap();
+    },
+    onPasswordRecovery: () => {
+      state.passwordRecoveryMode = true;
+      state.activeLesson = null;
+      state.activeSkill = null;
+      state.tab = 'profile';
+      render();
     },
     onInviteCodeReceived: (code) => {
       try {
@@ -1661,7 +1669,7 @@ document.addEventListener('submit', async (ev) => {
     const fullName = String(fd.get('full_name') || '').trim();
 
     if (state.authMode === 'forgot') {
-      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const redirectTo = getAuthRedirectUrl();
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
       state.flash = error
         ? `Не удалось отправить письмо: ${error.message}`
@@ -1675,7 +1683,10 @@ document.addEventListener('submit', async (ev) => {
       const { error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName, lang: settingsManager.prefs.lang } }
+        options: {
+          emailRedirectTo: getAuthRedirectUrl(),
+          data: { full_name: fullName, lang: settingsManager.prefs.lang }
+        }
       });
       state.flash = error
         ? `Ошибка регистрации: ${error.message}`
