@@ -1,7 +1,7 @@
 import { saveLessonCheckResult } from '../../core/api';
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
-import { uiText } from '../../core/i18n';
+import { formatTranscription, uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT } from '../../core/progression';
 import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
@@ -502,7 +502,7 @@ export class LessonView {
             </div>
 
             <div class="ar vocab-ar">${esc(formatArabic(w.ar_vocalized, this.harakat))}</div>
-            ${w.transcription ? `<div class="small muted">[${esc(w.transcription)}]</div>` : ''}
+            ${w.transcription ? `<div class="small muted">[${esc(formatTranscription(w.transcription, settingsManager.prefs.lang))}]</div>` : ''}
             ${this.showTranslation ? `<div class="vocab-ru">${esc(w.ru)}</div>` : ''}
 
             <div class="vocab-meta">

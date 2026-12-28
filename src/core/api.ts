@@ -1,4 +1,4 @@
-import { sb } from './supabase';
+import { fetchAllRows, sb } from './supabase';
 import { getCachedLesson, getCachedLessonAnyVersion, setCachedLesson } from './cache';
 import {
   enqueueSyncTask,
@@ -80,15 +80,20 @@ export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOv
     sb.from('chapters').select('*').order('sort').order('number'),
     sb.from('lessons').select('*').order('sort').order('number'),
     sb.from('characters').select('*').order('id'),
-    sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort'),
+    fetchAllRows<{ lesson_id: number; word_id: number; sort: number }>(() =>
+      sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort').order('word_id')
+    ),
     lang !== 'ru'
-      ? sb
-          .from('translations')
-          .select('entity_type, entity_id, field, text')
-          .eq('lang', lang)
-          .eq('status', 'published')
-          .in('entity_type', ['level', 'module', 'chapter', 'lesson'])
-      : Promise.resolve({ data: null })
+      ? fetchAllRows<TranslationOverlayRow>(() =>
+          sb
+            .from('translations')
+            .select('entity_type, entity_id, field, text')
+            .eq('lang', lang)
+            .eq('status', 'published')
+            .in('entity_type', ['level', 'module', 'chapter', 'lesson'])
+            .order('id')
+        )
+      : Promise.resolve({ data: [] as TranslationOverlayRow[], error: null })
   ]);
 
   if (lvRes.error) throw lvRes.error;

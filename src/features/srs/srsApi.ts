@@ -5,7 +5,7 @@ import {
   isBrowserOnline,
   saveOfflineKv
 } from '../../core/offlineManager';
-import { sb } from '../../core/supabase';
+import { fetchAllRows, sb } from '../../core/supabase';
 import type { Word } from '../../domain/types';
 import { settingsManager } from '../settings/SettingsManager';
 
@@ -164,7 +164,7 @@ export async function fetchSrsDashboard(
   const todayStr = getLocalTodayIso(tz);
 
   const activeLang = settingsManager.prefs.lang;
-  const srsCacheKey = `srs_snap:${studentId || 'anon'}:${activeLang}`;
+  const srsCacheKey = `srs_snap_v2:${studentId || 'anon'}:${activeLang}`;
   type SerializedSrsSnap = {
     words: Word[];
     totalProgramWords: number;
@@ -203,21 +203,26 @@ export async function fetchSrsDashboard(
 
   try {
   const [wordsRes, lwRes, lessonsRes, chRes, modRes, lvRes, wordTrRes] = await Promise.all([
-    sb.from('words').select('*').eq('status', 'published').order('id'),
-    sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort'),
+    fetchAllRows<Word>(() => sb.from('words').select('*').eq('status', 'published').order('id')),
+    fetchAllRows<{ lesson_id: number; word_id: number; sort: number }>(() =>
+      sb.from('lesson_words').select('lesson_id, word_id, sort').order('lesson_id').order('sort').order('word_id')
+    ),
     sb.from('lessons').select('id, chapter_id, number, sort').eq('status', 'published').order('sort').order('number'),
     sb.from('chapters').select('id, module_id').eq('status', 'published'),
     sb.from('modules').select('id, level_id').eq('status', 'published'),
     sb.from('levels').select('id').eq('status', 'published'),
     activeLang !== 'ru'
-      ? sb
-          .from('translations')
-          .select('entity_id, field, text')
-          .eq('entity_type', 'word')
-          .eq('lang', activeLang)
-          .eq('status', 'published')
-          .limit(2000)
-      : Promise.resolve({ data: null })
+      ? fetchAllRows<{ entity_id: string; field: string; text: string }>(() =>
+          sb
+            .from('translations')
+            .select('entity_id, field, text')
+            .eq('entity_type', 'word')
+            .eq('lang', activeLang)
+            .eq('status', 'published')
+            .in('field', ['ru', 'text'])
+            .order('id')
+        )
+      : Promise.resolve({ data: [] as Array<{ entity_id: string; field: string; text: string }>, error: null })
   ]);
 
   if (wordsRes.error) throw wordsRes.error;
@@ -307,8 +312,12 @@ export async function fetchSrsDashboard(
   }
 
   const [progRes, favRes, dayRes, trRes, histRes] = await Promise.all([
-    sb.from('word_progress').select('*').eq('student_id', studentId),
-    sb.from('favorite_words').select('word_id').eq('student_id', studentId),
+    fetchAllRows<WordProgressRow>(() =>
+      sb.from('word_progress').select('*').eq('student_id', studentId).order('word_id')
+    ),
+    fetchAllRows<{ word_id: number }>(() =>
+      sb.from('favorite_words').select('word_id').eq('student_id', studentId).order('word_id')
+    ),
     sb.from('daily_log').select('*').eq('student_id', studentId).eq('day', todayStr).maybeSingle(),
     sb.from('training_log').select('*').eq('student_id', studentId).eq('day', todayStr).maybeSingle(),
     sb

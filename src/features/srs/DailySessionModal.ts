@@ -1,6 +1,6 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
-import { uiText } from '../../core/i18n';
+import { formatTranscription, uiText } from '../../core/i18n';
 import { recordLocalPracticedWords } from '../../core/progression';
 import type { HarakatMode, Word } from '../../domain/types';
 import { esc, ICON_VOLUME } from '../../ui/helpers';
@@ -135,7 +135,7 @@ export class DailySessionModal {
       const pct = Math.round(((stepIdx - 1) / Math.max(1, stepTotal)) * 100);
       return `
         <div class="srs-qtop">
-          <button type="button" class="icon-btn" id="srs-close" aria-label="Закрыть">✕</button>
+          <button type="button" class="icon-btn" id="srs-close" aria-label="${esc(t('modal_close'))}">✕</button>
           <div class="progress-track" style="flex:1"><i style="width:${pct}%"></i></div>
           <span class="small muted" style="font-weight:700">${stepIdx}/${stepTotal} · ${esc(title)}</span>
         </div>
@@ -170,7 +170,7 @@ export class DailySessionModal {
             </div>
 
             <div class="ar srs-big-word">${esc(formatArabic(w.ar_vocalized, opts.harakatMode))}</div>
-            ${w.transcription ? `<div class="small muted" style="text-align:center">[${esc(w.transcription)}]</div>` : ''}
+            ${w.transcription ? `<div class="small muted" style="text-align:center">[${esc(formatTranscription(w.transcription, settingsManager.prefs.lang))}]</div>` : ''}
             <div class="srs-word-ru">${esc(w.ru)}</div>
 
             <div style="text-align:center;margin:14px 0">
@@ -242,7 +242,7 @@ export class DailySessionModal {
         recBtn?.addEventListener('click', async () => {
           if (this.recorder.isRecording) {
             recBtn.disabled = true;
-            recBtn.textContent = 'Обработка…';
+            recBtn.textContent = t('quiz_rec_processing');
             try {
               this.clip = await this.recorder.stop();
               const slot = backdrop.querySelector<HTMLElement>('#srs-rec-slot');
@@ -253,15 +253,15 @@ export class DailySessionModal {
               // ignore
             }
             recBtn.disabled = false;
-            recBtn.textContent = '🎙 Записать ещё раз';
+            recBtn.textContent = t('quiz_rec_again');
             return;
           }
           try {
             audioPlayer.stop();
             await this.recorder.start();
-            recBtn.textContent = '■ Остановить запись';
+            recBtn.textContent = t('quiz_rec_stop');
           } catch {
-            recBtn.textContent = 'Нет доступа к микрофону';
+            recBtn.textContent = t('quiz_rec_no_mic');
           }
         });
 
@@ -333,7 +333,7 @@ export class DailySessionModal {
     };
 
     const finishDaily = async (): Promise<void> => {
-      backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">Завершаем дневную норму…</p></div>`;
+      backdrop.innerHTML = `<div class="card srs-modal"><p class="muted" style="text-align:center">${esc(t('srs_finishing_day'))}</p></div>`;
       recordLocalPracticedWords([...curLog.new_ids, ...curLog.review_ids]);
       let streakNow = opts.currentStreak;
       if (!opts.extraMode && !curLog.completed_at) {
@@ -447,7 +447,7 @@ export class DailySessionModal {
         const pct = Math.round((qAt / Math.max(1, questions.length)) * 100);
         return `
           <div class="srs-qtop">
-            <button type="button" class="icon-btn" id="srs-close" aria-label="Закрыть">✕</button>
+            <button type="button" class="icon-btn" id="srs-close" aria-label="${esc(uiText(settingsManager.prefs.lang, 'modal_close'))}">✕</button>
             <div class="progress-track" style="flex:1"><i style="width:${pct}%"></i></div>
             <span class="small muted" style="font-weight:700">${qAt + 1}/${questions.length} · ${esc(opts.title)}</span>
           </div>

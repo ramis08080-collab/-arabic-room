@@ -1,6 +1,6 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
-import { uiText } from '../../core/i18n';
+import { formatTranscription, uiText } from '../../core/i18n';
 import type { HarakatMode, Profile, Word } from '../../domain/types';
 import { esc, ICON_VOLUME, posLabel } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
@@ -541,7 +541,7 @@ export class WordsSrsView {
         </div>
 
         <div class="ar vocab-ar">${esc(formatArabic(w.ar_vocalized, harakat))}</div>
-        ${w.transcription ? `<div class="small muted">[${esc(w.transcription)}]</div>` : ''}
+        ${w.transcription ? `<div class="small muted">[${esc(formatTranscription(w.transcription, settingsManager.prefs.lang))}]</div>` : ''}
         <div class="vocab-ru">${esc(w.ru)}</div>
 
         <div class="vocab-meta">

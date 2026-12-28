@@ -290,6 +290,10 @@ export type UiKey =
   | 'quiz_rec_self'
   | 'quiz_rec_again'
   | 'quiz_rec_stop'
+  | 'quiz_rec_processing'
+  | 'quiz_rec_no_mic'
+  | 'srs_finishing_day'
+  | 'modal_close'
   | 'quiz_know_already'
   | 'quiz_to_speak'
   | 'quiz_to_practice'
@@ -793,6 +797,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     quiz_rec_self: '🎙 Записать себя',
     quiz_rec_again: '🎙 Записать ещё раз',
     quiz_rec_stop: '■ Остановить запись',
+    quiz_rec_processing: 'Обработка…',
+    quiz_rec_no_mic: 'Нет доступа к микрофону',
+    srs_finishing_day: 'Завершаем дневную норму…',
+    modal_close: 'Закрыть',
     quiz_know_already: 'Уже знаю это слово (не повторять)',
     quiz_to_speak: 'К произношению →',
     quiz_to_practice: 'К практике →',
@@ -1293,6 +1301,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     quiz_rec_self: '🎙 Ovozni yozish',
     quiz_rec_again: '🎙 Qayta yozish',
     quiz_rec_stop: '■ Yozishni toʻxtatish',
+    quiz_rec_processing: 'Qayta ishlanmoqda…',
+    quiz_rec_no_mic: 'Mikrofonga ruxsat yoʻq',
+    srs_finishing_day: 'Kunlik meʼyor yakunlanmoqda…',
+    modal_close: 'Yopish',
     quiz_know_already: 'Bu soʻzni bilaman (takrorlamaslik)',
     quiz_to_speak: 'Talaffuzga →',
     quiz_to_practice: 'Mashqqa →',
@@ -1793,6 +1805,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     quiz_rec_self: '🎙 Овозни ёзиш',
     quiz_rec_again: '🎙 Қайта ёзиш',
     quiz_rec_stop: '■ Ёзишни тўхтатиш',
+    quiz_rec_processing: 'Қайта ишланмоқда…',
+    quiz_rec_no_mic: 'Микрофонга рухсат йўқ',
+    srs_finishing_day: 'Кунлик меъёр якунланмоқда…',
+    modal_close: 'Ёпиш',
     quiz_know_already: 'Бу сўзни биламан (такрорламаслик)',
     quiz_to_speak: 'Талаффузга →',
     quiz_to_practice: 'Машққа →',
@@ -2293,6 +2309,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     quiz_rec_self: '🎙 Тавышны яздыру',
     quiz_rec_again: '🎙 Тагын яздыру',
     quiz_rec_stop: '■ Яздыруны туктату',
+    quiz_rec_processing: 'Эшкәртелә…',
+    quiz_rec_no_mic: 'Микрофонга рөхсәт юк',
+    srs_finishing_day: 'Көндәлек норма тәмамлана…',
+    modal_close: 'Ябу',
     quiz_know_already: 'Бу сүзне беләм (кабатламаска)',
     quiz_to_speak: 'Әйтелешкә →',
     quiz_to_practice: 'Күнекмәгә →',
@@ -2793,6 +2813,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     quiz_rec_self: '🎙 Сабти овоз',
     quiz_rec_again: '🎙 Боз сабт кардан',
     quiz_rec_stop: '■ Қатъи сабт',
+    quiz_rec_processing: 'Коркард…',
+    quiz_rec_no_mic: 'Дастрасӣ ба микрофон нест',
+    srs_finishing_day: 'Меъёри рӯзона анҷом меёбад…',
+    modal_close: 'Пӯшидан',
     quiz_know_already: 'Ин калимаро медонам (такрор нашавад)',
     quiz_to_speak: 'Ба талаффуз →',
     quiz_to_practice: 'Ба машқ →',
@@ -3024,4 +3048,34 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
 export function uiText(lang: string | undefined | null, key: UiKey): string {
   const code = (APP_LANGUAGES.some((l) => l.code === lang) ? lang : 'ru') as AppLang;
   return UI_STRINGS[code][key] || UI_STRINGS.ru[key];
+}
+
+const CYR_TO_UZ_LATN: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', ғ: 'gʻ', д: 'd', е: 'e', ё: 'yo',
+  ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', қ: 'q', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ў: 'oʻ',
+  ф: 'f', х: 'h', ҳ: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh',
+  ъ: 'ʼ', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  А: 'A', Б: 'B', В: 'V', Г: 'G', Ғ: 'Gʻ', Д: 'D', Е: 'E', Ё: 'Yo',
+  Ж: 'J', З: 'Z', И: 'I', Й: 'Y', К: 'K', Қ: 'Q', Л: 'L', М: 'M',
+  Н: 'N', О: 'O', П: 'P', Р: 'R', С: 'S', Т: 'T', У: 'U', Ў: 'Oʻ',
+  Ф: 'F', Х: 'H', Ҳ: 'H', Ц: 'Ts', Ч: 'Ch', Ш: 'Sh', Щ: 'Sh',
+  Ъ: 'ʼ', Ы: 'I', Ь: '', Э: 'E', Ю: 'Yu', Я: 'Ya'
+};
+
+/**
+ * Formats an Arabic word transcription for the active UI language.
+ * For Uzbek Latin (`uz`), converts Cyrillic transcriptions (e.g. `мифтаахун` -> `miftaahun`).
+ */
+export function formatTranscription(tr: string | null | undefined, lang: string | null | undefined): string {
+  const raw = String(tr ?? '').trim();
+  if (!raw || lang !== 'uz') return raw;
+  return raw
+    .replace(/Дж/g, 'J')
+    .replace(/дж/g, 'j')
+    .replace(/Къ/g, 'Q')
+    .replace(/къ/g, 'q')
+    .replace(/Гъ/g, 'Gʻ')
+    .replace(/гъ/g, 'gʻ')
+    .replace(/[А-Яа-яЁёЎўҚқҒғҲҳ]/g, (ch) => CYR_TO_UZ_LATN[ch] ?? ch);
 }
