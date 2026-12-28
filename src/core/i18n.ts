@@ -378,7 +378,12 @@ export type UiKey =
   | 'les_gram_compare'
   | 'les_gram_examples'
   | 'les_final_title'
+  | 'les_final_desc'
   | 'les_final_start'
+  | 'fc_listen_word'
+  | 'fc_ru2ar_word'
+  | 'fc_build_phrase'
+  | 'fc_listen_phrase'
   | 'gate_open_after'
   | 'gate_pass_lesson'
   | 'gate_ch_lessons'
@@ -885,7 +890,12 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_gram_compare: 'Сравнение конструкций',
     les_gram_examples: 'Примеры с озвучкой',
     les_final_title: '⭐ Итоговая проверка урока без подсказок',
+    les_final_desc: 'Мини-экзамен по уроку: аудирование, словарь, сборка фраз и грамматика.',
     les_final_start: 'Начать проверку',
+    fc_listen_word: 'Послушайте слово и выберите правильный перевод:',
+    fc_ru2ar_word: 'Выберите арабское слово для значения «{meaning}»:',
+    fc_build_phrase: 'Соберите арабскую фразу по переводу: «{meaning}»',
+    fc_listen_phrase: 'Послушайте фразу из урока и выберите её перевод:',
     gate_open_after: 'Откроется после завершения «{name}» (≥ 80%).',
     gate_pass_lesson: 'Сдайте итоговую проверку урока «{name}» на {pct}%+',
     gate_ch_lessons: 'Уроки',
@@ -1389,7 +1399,12 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_gram_compare: 'Tuzilmalarni solishtirish',
     les_gram_examples: 'Ovozli misollar',
     les_final_title: '⭐ Darsning yordamsiz yakuniy tekshiruvi',
+    les_final_desc: 'Dars boʻyicha imtihon: tinglab tushunish, lugʻat, jumla tuzish va grammatika.',
     les_final_start: 'Tekshiruvni boshlash',
+    fc_listen_word: 'Soʻzni tinglang va toʻgʻri tarjimasini tanlang:',
+    fc_ru2ar_word: '«{meaning}» maʼnosi uchun arabcha soʻzni tanlang:',
+    fc_build_phrase: 'Tarjima boʻyicha arabcha iborani tuzing: «{meaning}»',
+    fc_listen_phrase: 'Darsdagi iborani tinglang va uning tarjimasini tanlang:',
     gate_open_after: '«{name}» yakunlangandan keyin ochiladi (≥ 80%).',
     gate_pass_lesson: '«{name}» darsining yakuniy tekshiruvini {pct}%+ ga topshiring',
     gate_ch_lessons: 'Darslar',
@@ -1893,7 +1908,12 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_gram_compare: 'Тузилмаларни солиштириш',
     les_gram_examples: 'Овозли мисоллар',
     les_final_title: '⭐ Дарснинг ёрдамсиз якуний текшируви',
+    les_final_desc: 'Дарс бўйича имтиҳон: тинглаб тушуниш, луғат, жумла тузиш ва грамматика.',
     les_final_start: 'Текширувни бошлаш',
+    fc_listen_word: 'Сўзни тингланг ва тўғри таржимасини танланг:',
+    fc_ru2ar_word: '«{meaning}» маъноси учун арабча сўзни танланг:',
+    fc_build_phrase: 'Таржима бўйича арабча иборани тузинг: «{meaning}»',
+    fc_listen_phrase: 'Дарсдаги иборани тингланг ва унинг таржимасини танланг:',
     gate_open_after: '«{name}» якунлангандан кейин очилади (≥ 80%).',
     gate_pass_lesson: '«{name}» дарсининг якуний текширувини {pct}%+ га топширинг',
     gate_ch_lessons: 'Дарслар',
@@ -2397,7 +2417,12 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_gram_compare: 'Төзелмәләрне чагыштыру',
     les_gram_examples: 'Тавышлы мисаллар',
     les_final_title: '⭐ Дәреснең ярдәмсез йомгаклау тикшерүе',
+    les_final_desc: 'Дәрес буенча имтихан: тыңлап аңлау, сүзлек, җөмлә төзү һәм грамматика.',
     les_final_start: 'Тикшерүне башлау',
+    fc_listen_word: 'Сүзне тыңлагыз һәм дөрес тәрҗемәсен сайлагыз:',
+    fc_ru2ar_word: '«{meaning}» мәгънәсе өчен гарәп сүзен сайлагыз:',
+    fc_build_phrase: 'Тәрҗемә буенча гарәпчә гыйбарәне төзегез: «{meaning}»',
+    fc_listen_phrase: 'Дәрестәге гыйбарәне тыңлагыз һәм аның тәрҗемәсен сайлагыз:',
     gate_open_after: '«{name}» тәмамланганнан соң ачыла (≥ 80%).',
     gate_pass_lesson: '«{name}» дәресенең йомгаклау тикшерүен {pct}%+ ка тапшырыгыз',
     gate_ch_lessons: 'Дәресләр',
@@ -2901,7 +2926,12 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_gram_compare: 'Муқоисаи сохторҳо',
     les_gram_examples: 'Мисолҳои садодор',
     les_final_title: '⭐ Санҷиши ниҳоии дарс бе кӯмак',
+    les_final_desc: 'Имтиҳони дарс: шунидан, луғат, сохтани ҷумла ва грамматика.',
     les_final_start: 'Оғози санҷиш',
+    fc_listen_word: 'Калимаро гӯш кунед ва тарҷумаи дурустро интихоб намоед:',
+    fc_ru2ar_word: 'Барои маънои «{meaning}» калимаи арабиро интихоб кунед:',
+    fc_build_phrase: 'Аз рӯи тарҷума ибораи арабиро созед: «{meaning}»',
+    fc_listen_phrase: 'Ибораи дарсро гӯш кунед ва тарҷумаи онро интихоб намоед:',
     gate_open_after: 'Пас аз анҷоми «{name}» кушода мешавад (≥ 80%).',
     gate_pass_lesson: 'Санҷиши ниҳоии дарси «{name}»-ро ба {pct}%+ супоред',
     gate_ch_lessons: 'Дарсҳо',

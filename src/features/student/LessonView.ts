@@ -5,6 +5,7 @@ import { formatTranscription, uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT } from '../../core/progression';
 import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
+import { buildFinalCheckExercises } from '../../engine/finalCheckGenerator';
 import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
 import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSection';
 import { settingsManager } from '../settings/SettingsManager';
@@ -700,26 +701,31 @@ export class LessonView {
   }
 
   private renderFinalCheck(body: HTMLElement, opts: LessonViewOptions): void {
-    const t = (k: Parameters<typeof uiText>[1]): string => uiText(settingsManager.prefs.lang, k);
-    const checkPool = opts.bundle.exercises.filter((e) => e.type !== 'pronunciation_repeat');
+    const lg = settingsManager.prefs.lang;
+    const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+    let initialPool = buildFinalCheckExercises(opts.bundle, lg);
     body.innerHTML = `
       <div class="card" style="margin-bottom:14px">
         <h3 style="margin:0 0 6px">${esc(t('les_final_title'))}</h3>
+        <p class="small muted" style="margin:0 0 6px">${esc(t('les_final_desc'))}</p>
         <p class="small muted" style="margin:0 0 12px">
           ≥ <b>${LESSON_PASS_PCT}%</b> (≥ <b>90%</b> — ${esc(t('study_golden'))})
         </p>
-        <button type="button" class="btn gold" id="start-final-check">${esc(t('les_final_start'))} (${checkPool.length})</button>
+        <button type="button" class="btn gold" id="start-final-check">${esc(t('les_final_start'))} (${initialPool.length})</button>
       </div>
       <div id="final-runner-slot"></div>
     `;
 
-    body.querySelector('#start-final-check')?.addEventListener('click', () => {
+    const launchRun = (useInitial: boolean) => {
       const slot = body.querySelector<HTMLElement>('#final-runner-slot');
       if (!slot) return;
+      const runPool = useInitial ? initialPool : buildFinalCheckExercises(opts.bundle, settingsManager.prefs.lang);
+      initialPool = runPool;
       new ExerciseRunner().mount(slot, {
-        exercises: checkPool,
+        exercises: runPool,
         harakatMode: this.harakat,
         finalCheckMode: true,
+        onRestart: () => launchRun(false),
         onComplete: async (scorePct, mistakes) => {
           await saveLessonCheckResult(
             opts.studentId,
@@ -770,6 +776,12 @@ export class LessonView {
           });
         }
       });
+    };
+
+    let startedOnce = false;
+    body.querySelector('#start-final-check')?.addEventListener('click', () => {
+      launchRun(!startedOnce);
+      startedOnce = true;
     });
   }
 

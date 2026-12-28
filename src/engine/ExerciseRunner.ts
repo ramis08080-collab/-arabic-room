@@ -27,6 +27,7 @@ export interface RunnerOptions {
   harakatMode: HarakatMode;
   finalCheckMode: boolean; // true = без подсказок и без показа ответа до завершения всех вопросов (п. 5.5 ТЗ)
   onComplete?: (scorePct: number, mistakes: MistakeRecord[]) => Promise<void> | void;
+  onRestart?: () => void;
 }
 
 const ARABIC_KEYS = [
@@ -847,6 +848,12 @@ export class ExerciseRunner {
       }
     `;
 
-    container.querySelector('#ex-restart')?.addEventListener('click', onRetry);
+    container.querySelector('#ex-restart')?.addEventListener('click', () => {
+      if (opts.onRestart) {
+        opts.onRestart();
+      } else {
+        onRetry();
+      }
+    });
   }
 }
