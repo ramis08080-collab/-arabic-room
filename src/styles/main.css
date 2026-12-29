@@ -7435,3 +7435,192 @@ html[data-theme='dark'] .chat-offline-toast {
   flex-wrap: wrap;
   gap: 10px;
 }
+
+/* ============================================================
+   Аудирование «فَهْمُ الْمَسْمُوعِ» (ListeningComprehensionCard)
+   ============================================================ */
+.lc-lesson-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.lc-card {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.lc-head {
+  margin-bottom: 14px;
+}
+
+.lc-title-ar {
+  font-size: calc(26px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  color: var(--brand);
+  margin: 8px 0 2px;
+}
+
+.lc-player {
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+.lc-player-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lc-speed-seg {
+  margin-left: auto;
+}
+
+.lc-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.lc-seek {
+  flex: 1;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.lc-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.lc-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lc-q-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.lc-q-prompt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: calc(22px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  margin-bottom: 10px;
+}
+
+.lc-q-num {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--brand);
+  flex-shrink: 0;
+}
+
+.lc-q-opts {
+  display: grid;
+  gap: 8px;
+}
+
+.lc-q-opts.is-tf {
+  grid-template-columns: 1fr 1fr;
+}
+
+.lc-opt-btn {
+  text-align: right;
+  font-size: calc(21px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  padding: 10px 14px;
+}
+
+.lc-q-opts.is-tf .lc-opt-btn {
+  text-align: center;
+}
+
+.lc-transcript-box {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 15px;
+  background: var(--bg);
+  border: 1.5px solid var(--brand);
+}
+
+.lc-transcript-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.lc-transcript-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lc-t-line {
+  font-size: calc(23px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.lc-t-line:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.lc-t-speaker {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.lc-tr-details {
+  margin-top: 14px;
+}
+
+.lc-tr-summary {
+  display: inline-flex;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.lc-tr-summary::-webkit-details-marker {
+  display: none;
+}
+
+.lc-tr-list {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.lc-hub-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.lc-hub-card .btn {
+  margin-top: auto;
+}

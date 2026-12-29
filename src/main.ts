@@ -46,6 +46,7 @@ import { mountStudentCabinetDashboard } from './features/student/CabinetDashboar
 import { LessonView } from './features/student/LessonView';
 import { ICON_BELL, openNotificationsModal } from './features/student/NotificationsModal';
 import { renderStudyView } from './features/study/StudyView';
+import { stopActiveListeningAudio } from './features/study/ListeningComprehensionCard';
 import { TeacherView } from './features/teacher/TeacherView';
 import { esc } from './ui/helpers';
 import {
@@ -118,6 +119,7 @@ interface AppState {
   activeLessonReturnTab: MainTab;
   activeSkill: SkillType | null;
   skillExercises: Exercise[];
+  listeningCompExercises: Exercise[];
   userId: string | null;
   userEmail: string | null;
   profile: Profile | null;
@@ -192,6 +194,7 @@ const state: AppState = {
   activeLessonReturnTab: 'study',
   activeSkill: null,
   skillExercises: [],
+  listeningCompExercises: [],
   userId: null,
   userEmail: null,
   profile: null,
@@ -302,6 +305,7 @@ function roleLabel(role?: string, lang?: string): string {
 
 function navigateToTab(nextTab: MainTab, opts?: { practiceSub?: PracticeSubTab; resetModule?: boolean }): void {
   audioPlayer.stop();
+  stopActiveListeningAudio();
   if (state.tab === 'live' && nextTab !== 'live') {
     liveClassroomView.unmount();
   }
@@ -739,11 +743,30 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
       .from('exercises')
       .select('*')
       .eq('skill', skill)
+      .neq('type', 'listening_comprehension')
       .eq('status', 'published')
       .eq('is_exam_pool', false);
     if (allowedLessonIds.length > 0) {
       query = query.in('lesson_id', allowedLessonIds);
     }
+
+    let lcRows: Exercise[] = [];
+    if (skill === 'listening') {
+      let lcQuery = sb
+        .from('exercises')
+        .select('*')
+        .eq('type', 'listening_comprehension')
+        .eq('status', 'published');
+      if (allowedLessonIds.length > 0) {
+        lcQuery = lcQuery.in('lesson_id', allowedLessonIds);
+      }
+      const { data: lcData } = await lcQuery;
+      const sortByLesson = new Map((state.overview?.lessons ?? []).map((l) => [l.id, l.sort]));
+      lcRows = [...((lcData ?? []) as Exercise[])].sort(
+        (a, b) => (sortByLesson.get(a.lesson_id ?? 0) ?? 999) - (sortByLesson.get(b.lesson_id ?? 0) ?? 999)
+      );
+    }
+
     const { data, error } = await query.order('sort').limit(48);
     if (error) throw error;
     const pool = [...((data ?? []) as Exercise[])];
@@ -775,14 +798,16 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
         }));
       }
     }
-    if (localizedPicked.length === 0) {
+    if (localizedPicked.length === 0 && lcRows.length === 0) {
       state.flash = 'В открытых вами уроках пока нет упражнений этого типа — откройте следующий урок в разделе «Обучение».';
       state.activeSkill = null;
       state.skillExercises = [];
+      state.listeningCompExercises = [];
     } else {
       state.flash = null;
       state.activeSkill = skill;
       state.skillExercises = localizedPicked;
+      state.listeningCompExercises = lcRows;
     }
   } catch (err) {
     state.flash = `Не удалось загрузить тренировку: ${(err as Error).message}`;
@@ -1155,6 +1180,7 @@ function render(): void {
       subTab: state.practiceSubTab,
       activeSkill: state.activeSkill,
       skillExercises: state.skillExercises,
+      listeningCompExercises: state.listeningCompExercises,
       studentId: state.userId,
       profile: state.profile,
       overview: state.overview,

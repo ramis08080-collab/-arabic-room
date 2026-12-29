@@ -114,6 +114,62 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
+
+    // Синтез одной реплики через ElevenLabs v4 без записи промежуточного файла в Storage (для сборки «فَهْمُ الْمَسْمُوعِ»)
+    if (body.synth_line && typeof body.synth_line.text === "string") {
+      if (!EL_KEY) return json({ error: "Не задан секрет ELEVENLABS_API_KEY" }, 400);
+      const vname = resolveVoice(body.synth_line.voice, "m");
+      const voiceId = vname.startsWith("el:") ? vname.slice(3).trim() : DEFAULT_VOICES.m.slice(3);
+      const elText = toElevenLabsText(body.synth_line.text);
+      const r = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+        {
+          method: "POST",
+          headers: {
+            "xi-api-key": EL_KEY,
+            "Content-Type": "application/json",
+            Accept: "audio/mpeg",
+          },
+          body: JSON.stringify({
+            text: elText,
+            model_id: "eleven_v4",
+            language_code: "ar",
+            voice_settings: {
+              stability: 0.65,
+              similarity_boost: 0.8,
+            },
+          }),
+        }
+      );
+      if (!r.ok) {
+        return json({ error: `ElevenLabs ${r.status}: ${(await r.text()).slice(0, 200)}` }, 502);
+      }
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      return new Response(bytes, {
+        status: 200,
+        headers: { ...CORS, "Content-Type": "audio/mpeg" },
+      });
+    }
+
+    // Загрузка готового склеенного MP3 для раздела «فَهْمُ الْمَسْمُوعِ» в audio/listening/<code>.mp3
+    if (body.upload_listening && typeof body.upload_listening.code === "string" && typeof body.upload_listening.mp3_base64 === "string") {
+      const code = body.upload_listening.code.trim();
+      if (!/^[a-z0-9_]+$/.test(code)) {
+        return json({ error: "Недопустимый code для audio/listening" }, 400);
+      }
+      const binStr = atob(body.upload_listening.mp3_base64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      const storagePath = `listening/${code}.mp3`;
+      const up = await admin.storage.from("audio").upload(storagePath, bytes, {
+        contentType: "audio/mpeg",
+        upsert: true,
+      });
+      if (up.error) return json({ error: up.error.message }, 500);
+      const pub = admin.storage.from("audio").getPublicUrl(storagePath).data.publicUrl;
+      return json({ ok: true, path: storagePath, url: pub });
+    }
+
     const lessonId = Number(body.lesson_id);
     const force = Boolean(body.force);
     const defaultRate = typeof body.rate === "string" ? body.rate : "-12%";

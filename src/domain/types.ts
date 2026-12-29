@@ -47,7 +47,8 @@ export type ExerciseType =
   | 'harakat_drill'
   | 'syllable_reading'
   | 'dictation'
-  | 'pronunciation_repeat';
+  | 'pronunciation_repeat'
+  | 'listening_comprehension';
 
 export type IslamicSourceType =
   | 'quran'

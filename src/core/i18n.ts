@@ -220,6 +220,28 @@ export type UiKey =
   | 'prac_cards_levels_label'
   | 'prac_cards_level_short'
   | 'prac_cards_levels_all'
+  | 'lc_badge'
+  | 'lc_lesson_tab'
+  | 'lc_mode_dialog'
+  | 'lc_mode_monolog'
+  | 'lc_play'
+  | 'lc_pause'
+  | 'lc_from_start'
+  | 'lc_hint'
+  | 'lc_check_answers'
+  | 'lc_result'
+  | 'lc_retry'
+  | 'lc_transcript_title'
+  | 'lc_show_translation'
+  | 'lc_practice_title'
+  | 'lc_practice_sub'
+  | 'lc_status_done'
+  | 'lc_status_new'
+  | 'lc_open_btn'
+  | 'lc_back_list'
+  | 'lc_short_drill_title'
+  | 'lc_short_drill_sub'
+  | 'lc_short_drill_btn'
   | 'prac_back_all'
   | 'prac_start_ex'
   | 'skill_listening'
@@ -754,6 +776,28 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_cards_levels_label: 'Уровни:',
     prac_cards_level_short: 'Ур. {n}',
     prac_cards_levels_all: 'Все',
+    lc_badge: 'فَهْمُ الْمَسْمُوعِ · Понимание на слух',
+    lc_lesson_tab: 'فَهْمُ الْمَسْمُوعِ · Аудирование главы',
+    lc_mode_dialog: 'Диалог',
+    lc_mode_monolog: 'Монолог',
+    lc_play: 'Слушать',
+    lc_pause: 'Пауза',
+    lc_from_start: 'Сначала',
+    lc_hint: 'Прослушайте запись 1–2 раза и ответьте на вопросы на арабском. Текст откроется после проверки.',
+    lc_check_answers: 'Проверить ответы',
+    lc_result: 'Результат: {c} из {t}',
+    lc_retry: 'Пройти ещё раз',
+    lc_transcript_title: 'Текст аудиозаписи (можно переслушать, следя глазами)',
+    lc_show_translation: 'Показать перевод',
+    lc_practice_title: 'فَهْمُ الْمَسْمُوعِ · Аудирования глав',
+    lc_practice_sub: 'Цельные диалоги и монологи строго по открытым вами главам с вопросами на арабском.',
+    lc_status_done: 'Пройдено · {c}/{t}',
+    lc_status_new: 'Новое',
+    lc_open_btn: 'Слушать и ответить →',
+    lc_back_list: '← К списку аудирований',
+    lc_short_drill_title: 'Короткий тренажёр аудирования',
+    lc_short_drill_sub: 'Быстрая тренировка из отдельных слов, фраз и диктантов.',
+    lc_short_drill_btn: 'Запустить тренажёр ({n}) →',
     prac_back_all: '← Все направления практики',
     prac_start_ex: 'Начать упражнения →',
     skill_listening: 'Аудирование',
@@ -1285,6 +1329,28 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_cards_levels_label: 'Darajalar:',
     prac_cards_level_short: 'Dar. {n}',
     prac_cards_levels_all: 'Barchasi',
+    lc_badge: 'فَهْمُ الْمَسْمُوعِ · Tinglab tushunish',
+    lc_lesson_tab: 'فَهْمُ الْمَسْمُوعِ · Bob audiosi',
+    lc_mode_dialog: 'Dialog',
+    lc_mode_monolog: 'Monolog',
+    lc_play: 'Tinglash',
+    lc_pause: 'Pauza',
+    lc_from_start: 'Boshidan',
+    lc_hint: 'Yozuvni 1–2 marta tinglang va arabcha savollarga javob bering. Matn tekshiruvdan keyin ochiladi.',
+    lc_check_answers: 'Javoblarni tekshirish',
+    lc_result: 'Natija: {c} / {t}',
+    lc_retry: 'Qayta oʻtish',
+    lc_transcript_title: 'Audio matni (koʻz bilan kuzatib qayta tinglashingiz mumkin)',
+    lc_show_translation: 'Tarjimani koʻrsatish',
+    lc_practice_title: 'فَهْمُ الْمَسْمُوعِ · Boblar audiosi',
+    lc_practice_sub: 'Ochiq boblaringiz boʻyicha yaxlit dialog va monologlar hamda arabcha savollar.',
+    lc_status_done: 'Oʻtilgan · {c}/{t}',
+    lc_status_new: 'Yangi',
+    lc_open_btn: 'Tinglash va javob berish →',
+    lc_back_list: '← Audiolar roʻyxatiga',
+    lc_short_drill_title: 'Qisqa tinglab tushunish mashqi',
+    lc_short_drill_sub: 'Alohida soʻzlar, iboralar va diktantlardan tezkor mashq.',
+    lc_short_drill_btn: 'Mashqni boshlash ({n}) →',
     prac_back_all: '← Barcha mashq yoʻnalishlari',
     prac_start_ex: 'Mashqlarni boshlash →',
     skill_listening: 'Tinglab tushunish',
@@ -1816,6 +1882,28 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_cards_levels_label: 'Даражалар:',
     prac_cards_level_short: 'Дар. {n}',
     prac_cards_levels_all: 'Барчаси',
+    lc_badge: 'فَهْمُ الْمَسْمُوعِ · Тинглаб тушуниш',
+    lc_lesson_tab: 'فَهْمُ الْمَسْمُوعِ · Боб аудиоси',
+    lc_mode_dialog: 'Диалог',
+    lc_mode_monolog: 'Монолог',
+    lc_play: 'Тинглаш',
+    lc_pause: 'Пауза',
+    lc_from_start: 'Бошидан',
+    lc_hint: 'Ёзувни 1–2 марта тингланг ва арабча саволларга жавоб беринг. Матн текширувдан кейин очилади.',
+    lc_check_answers: 'Жавобларни текшириш',
+    lc_result: 'Натижа: {c} / {t}',
+    lc_retry: 'Қайта ўтиш',
+    lc_transcript_title: 'Аудио матни (кўз билан кузатиб қайта тинглашингиз мумкин)',
+    lc_show_translation: 'Таржимани кўрсатиш',
+    lc_practice_title: 'فَهْمُ الْمَسْمُوعِ · Боблар аудиоси',
+    lc_practice_sub: 'Очиқ бобларингиз бўйича яхлит диалог ва монологлар ҳамда арабча саволлар.',
+    lc_status_done: 'Ўтилган · {c}/{t}',
+    lc_status_new: 'Янги',
+    lc_open_btn: 'Тинглаш ва жавоб бериш →',
+    lc_back_list: '← Аудиолар рўйхатига',
+    lc_short_drill_title: 'Қисқа тинглаб тушуниш машқи',
+    lc_short_drill_sub: 'Алоҳида сўзлар, иборалар ва диктантлардан тезкор машқ.',
+    lc_short_drill_btn: 'Машқни бошлаш ({n}) →',
     prac_back_all: '← Барча машқ йўналишлари',
     prac_start_ex: 'Машқларни бошлаш →',
     skill_listening: 'Тинглаб тушуниш',
@@ -2347,6 +2435,28 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_cards_levels_label: 'Дәрәҗәләр:',
     prac_cards_level_short: 'Дәр. {n}',
     prac_cards_levels_all: 'Барысы',
+    lc_badge: 'فَهْمُ الْمَسْمُوعِ · Тыңлап аңлау',
+    lc_lesson_tab: 'فَهْمُ الْمَسْمُوعِ · Бүлек аудированиесе',
+    lc_mode_dialog: 'Диалог',
+    lc_mode_monolog: 'Монолог',
+    lc_play: 'Тыңлау',
+    lc_pause: 'Пауза',
+    lc_from_start: 'Баштан',
+    lc_hint: 'Язманы 1–2 тапкыр тыңлагыз һәм гарәпчә сорауларга җавап бирегез. Текст тикшергәннән соң ачыла.',
+    lc_check_answers: 'Җавапларны тикшерү',
+    lc_result: 'Нәтиҗә: {c} / {t}',
+    lc_retry: 'Кабат үтү',
+    lc_transcript_title: 'Аудио тексты (күз белән карап кабат тыңларга мөмкин)',
+    lc_show_translation: 'Тәрҗемәне күрсәтү',
+    lc_practice_title: 'فَهْمُ الْمَسْمُوعِ · Бүлекләр аудированиесе',
+    lc_practice_sub: 'Ачык бүлекләрегез буенча тулы диалог һәм монологлар, гарәпчә сораулар.',
+    lc_status_done: 'Үтелде · {c}/{t}',
+    lc_status_new: 'Яңа',
+    lc_open_btn: 'Тыңлау һәм җавап бирү →',
+    lc_back_list: '← Аудированиеләр исемлегенә',
+    lc_short_drill_title: 'Кыска тыңлап аңлау тренажёры',
+    lc_short_drill_sub: 'Аерым сүзләр, гыйбарәләр һәм диктантлар буенча тиз күнегү.',
+    lc_short_drill_btn: 'Тренажёрны башлау ({n}) →',
     prac_back_all: '← Барлык күнекмә юнәлешләре',
     prac_start_ex: 'Күнегүләрне башлау →',
     skill_listening: 'Тыңлап аңлау',
@@ -2878,6 +2988,28 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_cards_levels_label: 'Сатҳҳо:',
     prac_cards_level_short: 'Сатҳ {n}',
     prac_cards_levels_all: 'Ҳама',
+    lc_badge: 'فَهْمُ الْمَسْمُوعِ · Фаҳмиши шунидорӣ',
+    lc_lesson_tab: 'فَهْمُ الْمَسْمُوعِ · Шунидории боб',
+    lc_mode_dialog: 'Муколама',
+    lc_mode_monolog: 'Монолог',
+    lc_play: 'Шунидан',
+    lc_pause: 'Таваққуф',
+    lc_from_start: 'Аз аввал',
+    lc_hint: 'Сабтро 1–2 бор гӯш кунед ва ба саволҳои арабӣ посух диҳед. Матн пас аз санҷиш кушода мешавад.',
+    lc_check_answers: 'Санҷиши посухҳо',
+    lc_result: 'Натиҷа: {c} аз {t}',
+    lc_retry: 'Боз гузаштан',
+    lc_transcript_title: 'Матни сабт (бо нигоҳ ба матн дубора гӯш кунед)',
+    lc_show_translation: 'Намоиши тарҷума',
+    lc_practice_title: 'فَهْمُ الْمَسْمُوعِ · Шунидории бобҳо',
+    lc_practice_sub: 'Муколамаҳо ва монологҳои комил аз рӯи бобҳои кушодаи шумо бо саволҳои арабӣ.',
+    lc_status_done: 'Гузашта · {c}/{t}',
+    lc_status_new: 'Нав',
+    lc_open_btn: 'Гӯш кардан ва посух додан →',
+    lc_back_list: '← Ба рӯйхати шунидорӣ',
+    lc_short_drill_title: 'Машқи кӯтоҳи шунидорӣ',
+    lc_short_drill_sub: 'Машқи зуд аз калимаҳо, ибораҳо ва диктантҳо.',
+    lc_short_drill_btn: 'Оғози машқ ({n}) →',
     prac_back_all: '← Ҳамаи самтҳои машқ',
     prac_start_ex: 'Оғози машқҳо →',
     skill_listening: 'Шунидан',

@@ -331,7 +331,7 @@ const VALID_EX_TYPES = new Set<string>([
   'ar2ru', 'ru2ar', 'listen_pick', 'build_sentence', 'fill_blank', 'compose_sentence',
   'matching', 'grammar_choice', 'dialog_comprehension', 'reading_comprehension',
   'translate_sentence', 'writing_prompt', 'letter_forms', 'harakat_drill',
-  'syllable_reading', 'dictation', 'pronunciation_repeat'
+  'syllable_reading', 'dictation', 'pronunciation_repeat', 'listening_comprehension'
 ]);
 
 const VALID_SKILLS = new Set<string>(['listening', 'speaking', 'reading', 'writing', 'grammar_vocab']);

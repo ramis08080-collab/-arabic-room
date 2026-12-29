@@ -77,7 +77,9 @@ export function buildFinalCheckExercises(bundle: LessonBundle, lang: AppLang): E
 
   const validWords = bundle.words.filter((w) => w.ar_vocalized?.trim() && w.ru?.trim());
   const validLines = bundle.lines.filter((l) => l.ar_vocalized?.trim() && l.ru?.trim());
-  const baseExercises = bundle.exercises.filter((e) => e.type !== 'pronunciation_repeat');
+  const baseExercises = bundle.exercises.filter(
+    (e) => e.type !== 'pronunciation_repeat' && e.type !== 'listening_comprehension'
+  );
 
   let synthId = -1000;
   const nextId = () => --synthId;

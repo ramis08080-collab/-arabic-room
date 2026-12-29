@@ -11,6 +11,12 @@ import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSect
 import { settingsManager } from '../settings/SettingsManager';
 import { FlashcardsDeck, type FlashcardDirection } from '../srs/FlashcardsDeck';
 import { getLocalFavorites, toggleFavoriteWord } from '../srs/srsApi';
+import {
+  getListeningProgressMap,
+  ListeningComprehensionCard,
+  parseListeningPayload,
+  stopActiveListeningAudio
+} from '../study/ListeningComprehensionCard';
 
 export type LessonTab = 'main' | 'vocabulary' | 'cards' | 'grammar' | 'exercises' | 'final_check';
 
@@ -32,6 +38,7 @@ export class LessonView {
   private readingTrMode: 'paragraph' | 'sentences' = 'paragraph';
   private rootFilter: string | null = null;
   private cardDirection: FlashcardDirection = 'ar2tr';
+  private exercisesSubMode: 'regular' | 'listening' = 'regular';
   private playingSectionId: number | null = null;
   private activeLineId: number | null = null;
 
@@ -39,6 +46,7 @@ export class LessonView {
     this.harakat = opts.initialHarakat;
     this.tab = 'main';
     this.rootFilter = null;
+    this.exercisesSubMode = 'regular';
 
     const { bundle } = opts;
     const isAlpha = bundle.lesson.lesson_type === 'alphabet';
@@ -57,6 +65,7 @@ export class LessonView {
 
     const draw = (): void => {
       audioPlayer.stop();
+      stopActiveListeningAudio();
       this.playingSectionId = null;
       this.activeLineId = null;
 
@@ -130,6 +139,7 @@ export class LessonView {
 
       container.querySelector('#lesson-back')?.addEventListener('click', () => {
         audioPlayer.stop();
+        stopActiveListeningAudio();
         opts.onBack();
       });
 
@@ -186,11 +196,17 @@ export class LessonView {
       } else if (this.tab === 'grammar') {
         this.renderGrammar(body, bundle);
       } else if (this.tab === 'exercises') {
-        new ExerciseRunner().mount(body, {
-          exercises: bundle.exercises,
-          harakatMode: this.harakat,
-          finalCheckMode: false
-        });
+        const regularEx = bundle.exercises.filter((e) => e.type !== 'listening_comprehension');
+        const listeningEx = bundle.exercises.filter((e) => e.type === 'listening_comprehension');
+        if (listeningEx.length === 0) {
+          new ExerciseRunner().mount(body, {
+            exercises: regularEx,
+            harakatMode: this.harakat,
+            finalCheckMode: false
+          });
+        } else {
+          this.renderExercisesWithListening(body, regularEx, listeningEx);
+        }
       } else if (this.tab === 'final_check') {
         this.renderFinalCheck(body, opts);
       }
@@ -711,6 +727,69 @@ export class LessonView {
         audioPlayer.speakArabic(el.dataset.speakGram || '', 'm', el.dataset.speakGramUrl || null);
       });
     });
+  }
+
+  private renderExercisesWithListening(
+    body: HTMLElement,
+    regularEx: LessonBundle['exercises'],
+    listeningEx: LessonBundle['exercises']
+  ): void {
+    const drawEx = (): void => {
+      stopActiveListeningAudio();
+      audioPlayer.stop();
+      const lg = settingsManager.prefs.lang;
+      const t = (k: Parameters<typeof uiText>[1]): string => uiText(lg, k);
+      const lcItem = listeningEx[0];
+      const payload = parseListeningPayload(lcItem);
+      const prog = payload ? getListeningProgressMap()[payload.code] : undefined;
+
+      body.innerHTML = `
+        <div class="lc-lesson-subnav">
+          <button type="button" class="seg-btn ${this.exercisesSubMode === 'regular' ? 'active' : ''}" data-ex-sub="regular">
+            ${esc(t('les_tab_exercises'))} (${regularEx.length})
+          </button>
+          <button type="button" class="seg-btn ${this.exercisesSubMode === 'listening' ? 'active' : ''}" data-ex-sub="listening">
+            🎧 ${esc(t('lc_lesson_tab'))}${prog ? ` · ✓ ${prog.bestCorrect}/${prog.total}` : ''}
+          </button>
+        </div>
+        <div id="lesson-ex-sub-slot" style="margin-top:14px"></div>
+      `;
+
+      body.querySelectorAll<HTMLElement>('[data-ex-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.exSub === 'listening' ? 'listening' : 'regular';
+          if (next !== this.exercisesSubMode) {
+            this.exercisesSubMode = next;
+            drawEx();
+          }
+        });
+      });
+
+      const slot = body.querySelector<HTMLElement>('#lesson-ex-sub-slot');
+      if (!slot) return;
+
+      if (this.exercisesSubMode === 'listening') {
+        new ListeningComprehensionCard().mount(slot, {
+          exercise: lcItem,
+          harakatMode: this.harakat,
+          onChecked: () => {
+            const btn = body.querySelector<HTMLElement>('[data-ex-sub="listening"]');
+            const updated = payload ? getListeningProgressMap()[payload.code] : undefined;
+            if (btn && updated) {
+              btn.textContent = `🎧 ${t('lc_lesson_tab')} · ✓ ${updated.bestCorrect}/${updated.total}`;
+            }
+          }
+        });
+      } else {
+        new ExerciseRunner().mount(slot, {
+          exercises: regularEx,
+          harakatMode: this.harakat,
+          finalCheckMode: false
+        });
+      }
+    };
+
+    drawEx();
   }
 
   private renderFinalCheck(body: HTMLElement, opts: LessonViewOptions): void {

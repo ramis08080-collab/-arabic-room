@@ -126,7 +126,8 @@ function typeLabel(type: string): string {
     reading_comprehension: 'ex_type_read_comp',
     translate_sentence: 'ex_type_translate',
     writing_prompt: 'ex_type_writing',
-    pronunciation_repeat: 'ex_type_pron'
+    pronunciation_repeat: 'ex_type_pron',
+    listening_comprehension: 'lc_badge'
   };
   return map[type] ? uiText(lg, map[type]) : type;
 }
