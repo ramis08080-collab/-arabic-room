@@ -205,7 +205,7 @@ export class LessonView {
             finalCheckMode: false
           });
         } else {
-          this.renderExercisesWithListening(body, regularEx, listeningEx);
+          this.renderExercisesWithListening(body, regularEx, listeningEx, opts);
         }
       } else if (this.tab === 'final_check') {
         this.renderFinalCheck(body, opts);
@@ -732,7 +732,8 @@ export class LessonView {
   private renderExercisesWithListening(
     body: HTMLElement,
     regularEx: LessonBundle['exercises'],
-    listeningEx: LessonBundle['exercises']
+    listeningEx: LessonBundle['exercises'],
+    opts: LessonViewOptions
   ): void {
     const drawEx = (): void => {
       stopActiveListeningAudio();
@@ -772,6 +773,8 @@ export class LessonView {
         new ListeningComprehensionCard().mount(slot, {
           exercise: lcItem,
           harakatMode: this.harakat,
+          studentId: opts.studentId,
+          onProfileUpdated: opts.onProgressUpdated,
           onChecked: () => {
             const btn = body.querySelector<HTMLElement>('[data-ex-sub="listening"]');
             const updated = payload ? getListeningProgressMap()[payload.code] : undefined;

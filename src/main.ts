@@ -46,7 +46,10 @@ import { mountStudentCabinetDashboard } from './features/student/CabinetDashboar
 import { LessonView } from './features/student/LessonView';
 import { ICON_BELL, openNotificationsModal } from './features/student/NotificationsModal';
 import { renderStudyView } from './features/study/StudyView';
-import { stopActiveListeningAudio } from './features/study/ListeningComprehensionCard';
+import {
+  stopActiveListeningAudio,
+  syncListeningProgressFromServer
+} from './features/study/ListeningComprehensionCard';
 import { TeacherView } from './features/teacher/TeacherView';
 import { esc } from './ui/helpers';
 import {
@@ -327,6 +330,7 @@ async function refreshProgressionAndProfile(): Promise<void> {
   if (state.userId) {
     const { data } = await sb.from('profiles').select('*').eq('id', state.userId).maybeSingle();
     if (data) state.profile = data as Profile;
+    void syncListeningProgressFromServer(state.userId);
   }
   state.progression = await fetchProgressionState(state.overview, state.userId, state.profile);
 }

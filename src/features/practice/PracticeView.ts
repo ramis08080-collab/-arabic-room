@@ -19,7 +19,8 @@ import {
   getLocalizedListeningTitle,
   ListeningComprehensionCard,
   parseListeningPayload,
-  stopActiveListeningAudio
+  stopActiveListeningAudio,
+  syncListeningProgressFromServer
 } from '../study/ListeningComprehensionCard';
 import { PracticeFlashcardsView } from './PracticeFlashcardsView';
 
@@ -223,7 +224,9 @@ function renderListeningSkillHub(slot: HTMLElement, opts: PracticeViewOptions): 
       if (box) {
         new ListeningComprehensionCard().mount(box, {
           exercise: activeComp,
-          harakatMode: opts.harakatMode
+          harakatMode: opts.harakatMode,
+          studentId: opts.studentId,
+          onProfileUpdated: opts.onProfileUpdated
         });
       }
       return;
@@ -336,4 +339,9 @@ function renderListeningSkillHub(slot: HTMLElement, opts: PracticeViewOptions): 
   };
 
   draw();
+  if (opts.studentId) {
+    void syncListeningProgressFromServer(opts.studentId).then(() => {
+      if (mode === 'hub' && slot.isConnected) draw();
+    });
+  }
 }

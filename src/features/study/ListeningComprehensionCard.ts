@@ -1,6 +1,7 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
 import { uiText } from '../../core/i18n';
+import { sb } from '../../core/supabase';
 import type { Exercise, HarakatMode } from '../../domain/types';
 import { esc, ICON_PLAY, ICON_STOP } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
@@ -37,6 +38,7 @@ export interface ListeningPayload {
 export interface ListeningProgressEntry {
   bestCorrect: number;
   total: number;
+  xpAwarded?: boolean;
   updatedAt: string;
 }
 
@@ -53,7 +55,7 @@ export function getListeningProgressMap(): Record<string, ListeningProgressEntry
   }
 }
 
-export function saveListeningProgress(code: string, correct: number, total: number): void {
+export function saveListeningProgress(code: string, correct: number, total: number, xpAwarded?: boolean): void {
   if (!code || total <= 0) return;
   try {
     const map = getListeningProgressMap();
@@ -61,11 +63,42 @@ export function saveListeningProgress(code: string, correct: number, total: numb
     map[code] = {
       bestCorrect: Math.max(prev?.bestCorrect ?? 0, correct),
       total,
+      xpAwarded: Boolean(prev?.xpAwarded || xpAwarded),
       updatedAt: new Date().toISOString()
     };
     localStorage.setItem(LISTENING_PROGRESS_KEY, JSON.stringify(map));
   } catch {
     // ignore storage errors
+  }
+}
+
+export async function syncListeningProgressFromServer(studentId: string | null): Promise<void> {
+  if (!studentId) return;
+  try {
+    const { data, error } = await sb
+      .from('listening_progress')
+      .select('code, best_correct, total, xp_awarded, updated_at')
+      .eq('student_id', studentId);
+    if (error || !data) return;
+    const map = getListeningProgressMap();
+    for (const row of data as Array<{
+      code: string;
+      best_correct: number;
+      total: number;
+      xp_awarded: boolean;
+      updated_at: string;
+    }>) {
+      const prev = map[row.code];
+      map[row.code] = {
+        bestCorrect: Math.max(prev?.bestCorrect ?? 0, Number(row.best_correct || 0)),
+        total: Number(row.total || 4),
+        xpAwarded: Boolean(prev?.xpAwarded || row.xp_awarded),
+        updatedAt: row.updated_at || prev?.updatedAt || new Date().toISOString()
+      };
+    }
+    localStorage.setItem(LISTENING_PROGRESS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore offline/network errors
   }
 }
 
@@ -124,7 +157,9 @@ function formatTime(sec: number): string {
 export interface ListeningCardOptions {
   exercise: Exercise;
   harakatMode: HarakatMode;
+  studentId?: string | null;
   onChecked?: (correct: number, total: number) => void;
+  onProfileUpdated?: () => Promise<void> | void;
 }
 
 interface PreparedQ {
@@ -154,6 +189,7 @@ export class ListeningComprehensionCard {
   private speed: 1 | 0.85 = 1;
   private answers: Map<number, number> = new Map();
   private checked = false;
+  private awardedXpNow = 0;
   private prepared: PreparedQ[] = [];
 
   unmount(): void {
@@ -183,6 +219,7 @@ export class ListeningComprehensionCard {
     const prepareQuestions = (): void => {
       this.answers = new Map();
       this.checked = false;
+      this.awardedXpNow = 0;
       this.prepared = payload.questions.map((q) => {
         if (q.kind === 'tf') {
           return {
@@ -307,9 +344,21 @@ export class ListeningComprehensionCard {
               ? `
             <div class="feedback-box ${correctCount === totalQ ? 'ok' : correctCount >= Math.ceil(totalQ * 0.75) ? 'ok' : 'bad'}" style="margin-bottom:16px">
               <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <b>${esc(t('lc_result').replace('{c}', String(correctCount)).replace('{t}', String(totalQ)))}</b>
+                <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+                  <b>${esc(t('lc_result').replace('{c}', String(correctCount)).replace('{t}', String(totalQ)))}</b>
+                  ${
+                    this.awardedXpNow > 0
+                      ? `<span class="badge ok">★ ${esc(t('lc_xp_awarded'))}</span>`
+                      : ''
+                  }
+                </div>
                 <button type="button" class="btn outline sm" id="lc-retry">↻ ${esc(t('lc_retry'))}</button>
               </div>
+              ${
+                correctCount * 100 < totalQ * 75 && !getListeningProgressMap()[payload.code]?.xpAwarded
+                  ? `<div class="small muted" style="margin-top:6px">${esc(t('lc_xp_need_pass'))}</div>`
+                  : ''
+              }
             </div>
           `
               : ''
@@ -470,6 +519,36 @@ export class ListeningComprehensionCard {
         window.requestAnimationFrame(() => {
           container.querySelector('.lc-transcript-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
+
+        if (opts.studentId) {
+          void sb
+            .rpc('complete_listening_comprehension', {
+              p_code: payload.code,
+              p_correct: ok,
+              p_total: totalQ
+            })
+            .then(async ({ data, error }) => {
+              if (error || !data) return;
+              const res = data as {
+                best_correct?: number;
+                total?: number;
+                xp_awarded?: boolean;
+                awarded_now?: number;
+              };
+              saveListeningProgress(
+                payload.code,
+                Number(res.best_correct ?? ok),
+                Number(res.total ?? totalQ),
+                Boolean(res.xp_awarded)
+              );
+              const awarded = Number(res.awarded_now ?? 0);
+              if (awarded > 0) {
+                this.awardedXpNow = awarded;
+                draw();
+                await opts.onProfileUpdated?.();
+              }
+            });
+        }
       });
 
       // Повторить заново

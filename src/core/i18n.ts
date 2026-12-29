@@ -242,6 +242,8 @@ export type UiKey =
   | 'lc_short_drill_title'
   | 'lc_short_drill_sub'
   | 'lc_short_drill_btn'
+  | 'lc_xp_awarded'
+  | 'lc_xp_need_pass'
   | 'prac_back_all'
   | 'prac_start_ex'
   | 'skill_listening'
@@ -798,6 +800,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     lc_short_drill_title: 'Короткий тренажёр аудирования',
     lc_short_drill_sub: 'Быстрая тренировка из отдельных слов, фраз и диктантов.',
     lc_short_drill_btn: 'Запустить тренажёр ({n}) →',
+    lc_xp_awarded: '+20 XP начислено!',
+    lc_xp_need_pass: 'Наберите от 75% (3 из 4), чтобы получить +20 XP',
     prac_back_all: '← Все направления практики',
     prac_start_ex: 'Начать упражнения →',
     skill_listening: 'Аудирование',
@@ -1351,6 +1355,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     lc_short_drill_title: 'Qisqa tinglab tushunish mashqi',
     lc_short_drill_sub: 'Alohida soʻzlar, iboralar va diktantlardan tezkor mashq.',
     lc_short_drill_btn: 'Mashqni boshlash ({n}) →',
+    lc_xp_awarded: '+20 XP berildi!',
+    lc_xp_need_pass: '+20 XP olish uchun kamida 75% (4 tadan 3 ta) toʻplang',
     prac_back_all: '← Barcha mashq yoʻnalishlari',
     prac_start_ex: 'Mashqlarni boshlash →',
     skill_listening: 'Tinglab tushunish',
@@ -1904,6 +1910,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     lc_short_drill_title: 'Қисқа тинглаб тушуниш машқи',
     lc_short_drill_sub: 'Алоҳида сўзлар, иборалар ва диктантлардан тезкор машқ.',
     lc_short_drill_btn: 'Машқни бошлаш ({n}) →',
+    lc_xp_awarded: '+20 XP берилди!',
+    lc_xp_need_pass: '+20 XP олиш учун камида 75% (4 тадан 3 та) тўпланг',
     prac_back_all: '← Барча машқ йўналишлари',
     prac_start_ex: 'Машқларни бошлаш →',
     skill_listening: 'Тинглаб тушуниш',
@@ -2457,6 +2465,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     lc_short_drill_title: 'Кыска тыңлап аңлау тренажёры',
     lc_short_drill_sub: 'Аерым сүзләр, гыйбарәләр һәм диктантлар буенча тиз күнегү.',
     lc_short_drill_btn: 'Тренажёрны башлау ({n}) →',
+    lc_xp_awarded: '+20 XP өстәлде!',
+    lc_xp_need_pass: '+20 XP алу өчен кимендә 75% (4 тән 3) җыегыз',
     prac_back_all: '← Барлык күнекмә юнәлешләре',
     prac_start_ex: 'Күнегүләрне башлау →',
     skill_listening: 'Тыңлап аңлау',
@@ -3010,6 +3020,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     lc_short_drill_title: 'Машқи кӯтоҳи шунидорӣ',
     lc_short_drill_sub: 'Машқи зуд аз калимаҳо, ибораҳо ва диктантҳо.',
     lc_short_drill_btn: 'Оғози машқ ({n}) →',
+    lc_xp_awarded: '+20 XP илова шуд!',
+    lc_xp_need_pass: 'Барои гирифтани +20 XP ҳадди ақал 75% (3 аз 4) ҷамъ кунед',
     prac_back_all: '← Ҳамаи самтҳои машқ',
     prac_start_ex: 'Оғози машқҳо →',
     skill_listening: 'Шунидан',
