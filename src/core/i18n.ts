@@ -327,6 +327,8 @@ export type UiKey =
   | 'ex_wrong'
   | 'ex_right_answer'
   | 'ex_tap_order'
+  | 'ex_syllables_label'
+  | 'ex_hint_words_label'
   | 'ex_reading_text'
   | 'ex_play_text'
   | 'ex_play_audio'
@@ -839,6 +841,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_wrong: '✕ Обратите внимание:',
     ex_right_answer: 'Правильный ответ',
     ex_tap_order: 'Нажимайте на слова ниже в правильном порядке…',
+    ex_syllables_label: 'Слоги для сборки слова:',
+    ex_hint_words_label: 'Опорные слова (нажмите для вставки):',
     ex_reading_text: 'Текст для чтения',
     ex_play_text: 'Прослушать текст',
     ex_play_audio: 'Прослушать запись',
@@ -1348,6 +1352,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_wrong: '✕ Eʼtibor bering:',
     ex_right_answer: 'Toʻgʻri javob',
     ex_tap_order: 'Quyidagi soʻzlarni toʻgʻri tartibda bosing…',
+    ex_syllables_label: 'Soʻz tuzish uchun boʻgʻinlar:',
+    ex_hint_words_label: 'Tayanch soʻzlar (kiritish uchun bosing):',
     ex_reading_text: 'Oʻqish matni',
     ex_play_text: 'Matnni tinglash',
     ex_play_audio: 'Audio yozuvni tinglash',
@@ -1857,6 +1863,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_wrong: '✕ Эътибор беринг:',
     ex_right_answer: 'Тўғри жавоб',
     ex_tap_order: 'Қуйидаги сўзларни тўғри тартибда босинг…',
+    ex_syllables_label: 'Сўз тузиш учун бўғинлар:',
+    ex_hint_words_label: 'Таянч сўзлар (киритиш учун босинг):',
     ex_reading_text: 'Ўқиш матни',
     ex_play_text: 'Матнни тинглаш',
     ex_play_audio: 'Аудио ёзувни тинглаш',
@@ -2366,6 +2374,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_wrong: '✕ Игътибар итегез:',
     ex_right_answer: 'Дөрес җавап',
     ex_tap_order: 'Түбәндәге сүзләргә дөрес тәртиптә басыгыз…',
+    ex_syllables_label: 'Сүз җыю өчен иҗекләр:',
+    ex_hint_words_label: 'Таяныч сүзләр (өстәү өчен басыгыз):',
     ex_reading_text: 'Уку тексты',
     ex_play_text: 'Текстны тыңлау',
     ex_play_audio: 'Язманы тыңлау',
@@ -2875,6 +2885,8 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_wrong: '✕ Таваҷҷуҳ кунед:',
     ex_right_answer: 'Посухи дуруст',
     ex_tap_order: 'Ба калимаҳои зер бо тартиби дуруст пахш кунед…',
+    ex_syllables_label: 'Ҳиҷоҳо барои сохтани калима:',
+    ex_hint_words_label: 'Калимаҳои такягоҳӣ (барои ворид кардан пахш кунед):',
     ex_reading_text: 'Матни хониш',
     ex_play_text: 'Шунидани матн',
     ex_play_audio: 'Шунидани сабт',

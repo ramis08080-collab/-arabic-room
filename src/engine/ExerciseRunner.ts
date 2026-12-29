@@ -56,6 +56,25 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
+/**
+ * Перемешивает элементы и гарантирует, что порядок отличается от исходного
+ * (если есть хотя бы 2 различающихся элемента), чтобы короткие фразы и опорные
+ * слова никогда не выпадали сразу в правильной последовательности.
+ */
+function shuffleDifferentOrder<T>(items: T[], getKey: (item: T) => string = (x) => String(x)): T[] {
+  if (items.length < 2) return [...items];
+  const origKeys = items.map(getKey);
+  if (new Set(origKeys).size < 2) return [...items];
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const mixed = shuffle(items);
+    if (mixed.some((item, idx) => getKey(item) !== origKeys[idx])) {
+      return mixed;
+    }
+  }
+  return [...items.slice(1), items[0]];
+}
+
 function hasArabic(s: string): boolean {
   return /[\u0600-\u06FF]/.test(s);
 }
@@ -124,6 +143,7 @@ export class ExerciseRunner {
   private shuffledOptions: string[] = [];
   private shuffledCorrectIdx = 0;
   private tilesPool: string[] = [];
+  private hintWordsPool: string[] = [];
   private builtIndices: number[] = [];
   private matchRightPool: string[] = [];
   private matchLeftPick: number | null = null;
@@ -193,6 +213,7 @@ export class ExerciseRunner {
     this.shuffledOptions = [];
     this.shuffledCorrectIdx = 0;
     this.tilesPool = [];
+    this.hintWordsPool = [];
     this.builtIndices = [];
     this.matchRightPool = [];
     this.matchLeftPick = null;
@@ -213,13 +234,22 @@ export class ExerciseRunner {
     if (ex.type === 'build_sentence' || ex.type === 'compose_sentence') {
       const target = (p.target_tokens as string[]) || [];
       const dist = (p.distractors as string[]) || [];
-      this.tilesPool = shuffle([...target, ...dist]);
+      this.tilesPool = shuffleDifferentOrder([...target, ...dist]);
     } else if (ex.type === 'dictation') {
       const tiles = (p.tiles as string[]) || [];
-      this.tilesPool = finalCheckMode ? [] : shuffle(tiles);
+      this.tilesPool = finalCheckMode ? [] : shuffleDifferentOrder(tiles);
     } else if (ex.type === 'matching') {
       const pairs = (p.pairs as Array<{ left: string; right: string }>) || [];
-      this.matchRightPool = shuffle(pairs.map((x) => x.right));
+      this.matchRightPool = shuffleDifferentOrder(pairs.map((x) => x.right));
+    }
+
+    if (
+      !finalCheckMode &&
+      (ex.type === 'dictation' || ex.type === 'translate_sentence' || ex.type === 'writing_prompt') &&
+      Array.isArray(p.hint_words)
+    ) {
+      const rawHints = (p.hint_words as unknown[]).map((hw) => String(hw).trim()).filter(Boolean);
+      this.hintWordsPool = shuffleDifferentOrder(rawHints);
     }
 
     if (ex.type === 'listen_pick' || ex.type === 'dictation') {
@@ -385,7 +415,7 @@ export class ExerciseRunner {
 
     // 4. Диктант, перевод предложения и письменная практика
     if (ex.type === 'dictation' || ex.type === 'translate_sentence' || ex.type === 'writing_prompt') {
-      const hints = !opts.finalCheckMode && Array.isArray(p.hint_words) ? (p.hint_words as string[]) : [];
+      const hints = this.hintWordsPool;
       return `
         <div class="writing-area">
           <textarea
@@ -399,7 +429,7 @@ export class ExerciseRunner {
 
           ${
             ex.type === 'dictation' && this.tilesPool.length
-              ? `<div class="small muted" style="margin-top:10px">Слоги для сборки слова:</div>
+              ? `<div class="small muted" style="margin-top:10px">${esc(uiText(settingsManager.prefs.lang, 'ex_syllables_label'))}</div>
                  <div class="row" style="margin-top:6px" dir="rtl">
                    ${this.tilesPool
                      .map(
@@ -415,13 +445,13 @@ export class ExerciseRunner {
 
           ${
             hints.length
-              ? `<div class="small muted" style="margin-top:10px">Опорные слова (нажмите для вставки):</div>
+              ? `<div class="small muted" style="margin-top:10px">${esc(uiText(settingsManager.prefs.lang, 'ex_hint_words_label'))}</div>
                  <div class="row" style="margin-top:6px" dir="rtl">
                    ${hints
                      .map(
                        (hw) =>
-                         `<button type="button" class="word-tile" data-insert-word="${esc(hw.trim())}" ${locked ? 'disabled' : ''}><span class="ar">${esc(
-                           hw.trim()
+                         `<button type="button" class="word-tile" data-insert-word="${esc(hw)}" ${locked ? 'disabled' : ''}><span class="ar">${esc(
+                           hw
                          )}</span></button>`
                      )
                      .join('')}
