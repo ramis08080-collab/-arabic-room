@@ -161,7 +161,8 @@ export function mountPracticeView(slot: HTMLElement, opts: PracticeViewOptions):
       profile: opts.profile,
       overview: opts.overview,
       harakatMode: opts.harakatMode,
-      unlockedWordIds: opts.unlockedWordIds ?? null
+      unlockedWordIds: opts.unlockedWordIds ?? null,
+      onProfileUpdated: opts.onProfileUpdated
     });
     return;
   }

@@ -16,6 +16,7 @@ export interface PracticeFlashcardsViewOptions {
   overview: CurriculumOverview | null;
   harakatMode: HarakatMode;
   unlockedWordIds?: Set<number> | null;
+  onProfileUpdated?: () => Promise<void> | void;
 }
 
 function sampleWords(list: Word[], limit: DeckSizeOpt): Word[] {
@@ -311,10 +312,13 @@ export class PracticeFlashcardsView {
           words: activePack,
           harakatMode: curHarakat,
           studentId: opts.studentId,
+          tz: opts.profile?.tz ?? null,
+          rewardScope: 'practice',
           initialDirection: this.direction,
           onDirectionChange: (dir) => {
             this.direction = dir;
-          }
+          },
+          onProfileUpdated: opts.onProfileUpdated
         });
       };
 

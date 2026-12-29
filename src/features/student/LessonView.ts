@@ -188,10 +188,13 @@ export class LessonView {
           words: bundle.words,
           harakatMode: this.harakat,
           studentId: opts.studentId,
+          rewardScope: 'lesson',
+          lessonId: bundle.lesson.id,
           initialDirection: this.cardDirection,
           onDirectionChange: (dir) => {
             this.cardDirection = dir;
-          }
+          },
+          onProfileUpdated: opts.onProgressUpdated
         });
       } else if (this.tab === 'grammar') {
         this.renderGrammar(body, bundle);

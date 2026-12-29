@@ -430,6 +430,9 @@ export type UiKey =
   | 'fc_done_sub'
   | 'fc_switch_dir'
   | 'fc_restart'
+  | 'fc_xp_awarded'
+  | 'fc_xp_other_dir'
+  | 'fc_xp_both_done'
   | 'gate_open_after'
   | 'gate_pass_lesson'
   | 'gate_ch_lessons'
@@ -988,6 +991,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_done_sub: 'Вы повторили все {t} слов урока. Попробуйте в обратном направлении!',
     fc_switch_dir: 'Поменять: {dir}',
     fc_restart: 'Пройти ещё раз',
+    fc_xp_awarded: '+5 XP начислено!',
+    fc_xp_other_dir: 'Пройдите в обратном направлении ещё за +5 XP',
+    fc_xp_both_done: 'Оба направления закрыты (+10 XP)',
     gate_open_after: 'Откроется после завершения «{name}» (≥ 80%).',
     gate_pass_lesson: 'Сдайте итоговую проверку урока «{name}» на {pct}%+',
     gate_ch_lessons: 'Уроки',
@@ -1543,6 +1549,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_done_sub: 'Darsning barcha {t} soʻzini takrorladingiz. Teskari yoʻnalishda sinab koʻring!',
     fc_switch_dir: 'Almashtirish: {dir}',
     fc_restart: 'Qayta oʻtish',
+    fc_xp_awarded: '+5 XP berildi!',
+    fc_xp_other_dir: 'Yana +5 XP olish uchun teskari yoʻnalishda ham oʻting',
+    fc_xp_both_done: 'Har ikki yoʻnalish yakunlandi (+10 XP)',
     gate_open_after: '«{name}» yakunlangandan keyin ochiladi (≥ 80%).',
     gate_pass_lesson: '«{name}» darsining yakuniy tekshiruvini {pct}%+ ga topshiring',
     gate_ch_lessons: 'Darslar',
@@ -2098,6 +2107,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_done_sub: 'Дарснинг барча {t} сўзини такрорладингиз. Тескари йўналишда синаб кўринг!',
     fc_switch_dir: 'Алмаштириш: {dir}',
     fc_restart: 'Қайта ўтиш',
+    fc_xp_awarded: '+5 XP берилди!',
+    fc_xp_other_dir: 'Яна +5 XP олиш учун тескари йўналишда ҳам ўтинг',
+    fc_xp_both_done: 'Ҳар икки йўналиш якунланди (+10 XP)',
     gate_open_after: '«{name}» якунлангандан кейин очилади (≥ 80%).',
     gate_pass_lesson: '«{name}» дарсининг якуний текширувини {pct}%+ га топширинг',
     gate_ch_lessons: 'Дарслар',
@@ -2653,6 +2665,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_done_sub: 'Дәреснең барлык {t} сүзен кабатладыгыз. Кире юнәлештә сынап карагыз!',
     fc_switch_dir: 'Алыштыру: {dir}',
     fc_restart: 'Кабат үтү',
+    fc_xp_awarded: '+5 XP өстәлде!',
+    fc_xp_other_dir: 'Тагын +5 XP алу өчен кире юнәлештә дә үтегез',
+    fc_xp_both_done: 'Ике юнәлеш тә ябылды (+10 XP)',
     gate_open_after: '«{name}» тәмамланганнан соң ачыла (≥ 80%).',
     gate_pass_lesson: '«{name}» дәресенең йомгаклау тикшерүен {pct}%+ ка тапшырыгыз',
     gate_ch_lessons: 'Дәресләр',
@@ -3208,6 +3223,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_done_sub: 'Шумо ҳамаи {t} калимаи дарсро такрор кардед. Дар самти баръакс санҷед!',
     fc_switch_dir: 'Иваз кардан: {dir}',
     fc_restart: 'Боз гузаштан',
+    fc_xp_awarded: '+5 XP илова шуд!',
+    fc_xp_other_dir: 'Барои гирифтани +5 XP-и дигар дар самти баръакс низ гузаред',
+    fc_xp_both_done: 'Ҳар ду самт анҷом ёфт (+10 XP)',
     gate_open_after: 'Пас аз анҷоми «{name}» кушода мешавад (≥ 80%).',
     gate_pass_lesson: 'Санҷиши ниҳоии дарси «{name}»-ро ба {pct}%+ супоред',
     gate_ch_lessons: 'Дарсҳо',

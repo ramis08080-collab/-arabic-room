@@ -1,20 +1,34 @@
 import { formatArabic } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
 import { formatTranscription, uiText } from '../../core/i18n';
+import { sb } from '../../core/supabase';
 import type { HarakatMode, Word, WordExample } from '../../domain/types';
 import { esc, ICON_VOLUME, posLabel } from '../../ui/helpers';
 import { settingsManager } from '../settings/SettingsManager';
 import { getLocalFavorites, toggleFavoriteWord } from './srsApi';
 
 export type FlashcardDirection = 'ar2tr' | 'tr2ar';
+export type FlashcardRewardScope = 'lesson' | 'practice';
 export type FlashcardWord = Word & { examples?: WordExample[] };
 
 export interface FlashcardsDeckOptions {
   words: FlashcardWord[];
   harakatMode: HarakatMode;
   studentId: string | null;
+  tz?: string | null;
+  rewardScope?: FlashcardRewardScope;
+  lessonId?: number;
   initialDirection?: FlashcardDirection;
   onDirectionChange?: (dir: FlashcardDirection) => void;
+  onProfileUpdated?: () => Promise<void> | void;
+}
+
+function localDateKey(tz?: string | null): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Europe/Moscow' }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
 }
 
 function shuffleWords(items: FlashcardWord[]): FlashcardWord[] {
@@ -37,6 +51,9 @@ export class FlashcardsDeck {
   private idx = 0;
   private knownIds: Set<number> = new Set();
   private flipped = false;
+  private claimedDirs: Set<FlashcardDirection> = new Set();
+  private awardedXpNow = 0;
+  private completionSubmittedForDir: FlashcardDirection | null = null;
 
   mount(container: HTMLElement, opts: FlashcardsDeckOptions): void {
     const total = opts.words.length;
@@ -47,8 +64,83 @@ export class FlashcardsDeck {
     this.idx = 0;
     this.knownIds = new Set();
     this.flipped = false;
+    this.claimedDirs = new Set();
+    this.awardedXpNow = 0;
+    this.completionSubmittedForDir = null;
 
     const favSet = getLocalFavorites();
+
+    const getRewardKey = (dir: FlashcardDirection): string | null => {
+      if (!opts.rewardScope) return null;
+      if (opts.rewardScope === 'lesson' && opts.lessonId) {
+        return `lesson:${opts.lessonId}:${dir}`;
+      }
+      if (opts.rewardScope === 'practice') {
+        return `practice:${localDateKey(opts.tz)}:${dir}`;
+      }
+      return null;
+    };
+
+    const loadClaimedRewards = async (): Promise<void> => {
+      if (!opts.studentId || !opts.rewardScope) return;
+      const k1 = getRewardKey('ar2tr');
+      const k2 = getRewardKey('tr2ar');
+      if (!k1 || !k2) return;
+      try {
+        const { data } = await sb
+          .from('flashcard_rewards')
+          .select('reward_key')
+          .eq('student_id', opts.studentId)
+          .in('reward_key', [k1, k2]);
+        if (!data || !container.isConnected) return;
+        let changed = false;
+        for (const r of data as Array<{ reward_key: string }>) {
+          if (r.reward_key === k1 && !this.claimedDirs.has('ar2tr')) {
+            this.claimedDirs.add('ar2tr');
+            changed = true;
+          }
+          if (r.reward_key === k2 && !this.claimedDirs.has('tr2ar')) {
+            this.claimedDirs.add('tr2ar');
+            changed = true;
+          }
+        }
+        if (changed) draw();
+      } catch {
+        // ignore offline errors
+      }
+    };
+
+    const submitCompletionReward = (): void => {
+      if (!opts.studentId || !opts.rewardScope) return;
+      if (this.completionSubmittedForDir === this.direction) return;
+      const completedDir = this.direction;
+      this.completionSubmittedForDir = completedDir;
+      void sb
+        .rpc('complete_flashcards', {
+          p_scope: opts.rewardScope,
+          p_direction: completedDir,
+          p_lesson_id: opts.rewardScope === 'lesson' ? (opts.lessonId ?? null) : null,
+          p_cards_count: total
+        })
+        .then(async ({ data, error }) => {
+          if (error || !data || !container.isConnected) return;
+          const res = data as {
+            awarded_now?: number;
+            opposite_claimed?: boolean;
+          };
+          this.claimedDirs.add(completedDir);
+          const oppDir: FlashcardDirection = completedDir === 'ar2tr' ? 'tr2ar' : 'ar2tr';
+          if (res.opposite_claimed) this.claimedDirs.add(oppDir);
+          const awarded = Number(res.awarded_now ?? 0);
+          if (awarded > 0) {
+            this.awardedXpNow = awarded;
+            await opts.onProfileUpdated?.();
+          }
+          if (this.queue.length === 0 && container.isConnected) {
+            draw();
+          }
+        });
+    };
 
     const resetDeck = (dir: FlashcardDirection, shouldShuffle = false): void => {
       audioPlayer.stop();
@@ -58,6 +150,8 @@ export class FlashcardsDeck {
       this.idx = 0;
       this.knownIds = new Set();
       this.flipped = false;
+      this.awardedXpNow = 0;
+      this.completionSubmittedForDir = null;
       draw();
     };
 
@@ -145,14 +239,17 @@ export class FlashcardsDeck {
       const knownCount = this.knownIds.size;
       const pct = Math.round((knownCount / total) * 100);
 
+      const ar2trTag = opts.studentId && opts.rewardScope ? (this.claimedDirs.has('ar2tr') ? ' ✓' : ' · +5 XP') : '';
+      const tr2arTag = opts.studentId && opts.rewardScope ? (this.claimedDirs.has('tr2ar') ? ' ✓' : ' · +5 XP') : '';
+
       const topControls = `
         <div class="fc-toolbar">
           <div class="seg-group fc-dir-seg" role="group">
             <button type="button" class="seg-btn ${this.direction === 'ar2tr' ? 'active' : ''}" data-fc-dir="ar2tr">
-              ${esc(t('fc_dir_ar2tr'))}
+              ${esc(t('fc_dir_ar2tr'))}${ar2trTag}
             </button>
             <button type="button" class="seg-btn ${this.direction === 'tr2ar' ? 'active' : ''}" data-fc-dir="tr2ar">
-              ${esc(t('fc_dir_tr2ar'))}
+              ${esc(t('fc_dir_tr2ar'))}${tr2arTag}
             </button>
           </div>
           ${
@@ -165,20 +262,35 @@ export class FlashcardsDeck {
 
       // Экран завершения колоды
       if (this.queue.length === 0) {
+        submitCompletionReward();
         const nextDir: FlashcardDirection = this.direction === 'ar2tr' ? 'tr2ar' : 'ar2tr';
         const nextDirLabel = t(nextDir === 'ar2tr' ? 'fc_dir_ar2tr' : 'fc_dir_tr2ar');
+        const nextUnclaimed = Boolean(opts.studentId && opts.rewardScope && !this.claimedDirs.has(nextDir));
+        const bothDone = Boolean(opts.studentId && opts.rewardScope && this.claimedDirs.has('ar2tr') && this.claimedDirs.has('tr2ar'));
         container.innerHTML = `
           <div class="fc-wrap">
             ${topControls}
             <div class="card fc-done-card">
               <div class="srs-done-check">✓</div>
               <h2 style="margin:10px 0 6px">${esc(t('fc_done_title'))}</h2>
+              ${
+                this.awardedXpNow > 0 || bothDone
+                  ? `<div class="row" style="justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+                       ${this.awardedXpNow > 0 ? `<span class="badge ok">★ ${esc(t('fc_xp_awarded'))}</span>` : ''}
+                       ${bothDone ? `<span class="badge ok">${esc(t('fc_xp_both_done'))}</span>` : ''}
+                     </div>`
+                  : ''
+              }
               <p class="small muted" style="margin:0 0 18px">
-                ${esc(t('fc_done_sub').replace('{t}', String(total)))}
+                ${esc(
+                  nextUnclaimed
+                    ? t('fc_xp_other_dir')
+                    : t('fc_done_sub').replace('{t}', String(total))
+                )}
               </p>
               <div class="list-stack">
                 <button type="button" class="btn gold" id="fc-done-switch" style="width:100%">
-                  ${esc(t('fc_switch_dir').replace('{dir}', nextDirLabel))}
+                  ${esc(t('fc_switch_dir').replace('{dir}', nextDirLabel))}${nextUnclaimed ? ' (+5 XP)' : ''}
                 </button>
                 <button type="button" class="btn outline" id="fc-done-restart" style="width:100%">
                   ${esc(t('fc_restart'))}
@@ -425,5 +537,6 @@ export class FlashcardsDeck {
     };
 
     draw();
+    void loadClaimedRewards();
   }
 }
