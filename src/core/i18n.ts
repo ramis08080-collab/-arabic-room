@@ -192,6 +192,7 @@ export type UiKey =
   | 'les_tab_dialog_text'
   | 'les_tab_alphabet'
   | 'les_tab_vocab'
+  | 'les_tab_cards'
   | 'les_tab_grammar'
   | 'les_tab_exercises'
   | 'les_tab_final'
@@ -386,6 +387,18 @@ export type UiKey =
   | 'fc_ru2ar_word'
   | 'fc_build_phrase'
   | 'fc_listen_phrase'
+  | 'fc_dir_ar2tr'
+  | 'fc_dir_tr2ar'
+  | 'fc_tap_flip'
+  | 'fc_show_answer'
+  | 'fc_repeat_again'
+  | 'fc_know'
+  | 'fc_shuffle'
+  | 'fc_known_stat'
+  | 'fc_done_title'
+  | 'fc_done_sub'
+  | 'fc_switch_dir'
+  | 'fc_restart'
   | 'gate_open_after'
   | 'gate_pass_lesson'
   | 'gate_ch_lessons'
@@ -707,6 +720,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_tab_dialog_text: '📖 Диалог и текст',
     les_tab_alphabet: '✍️ Буквы и пропись',
     les_tab_vocab: '🔤 Словарь',
+    les_tab_cards: '🃏 Карточки',
     les_tab_grammar: '📐 Грамматика',
     les_tab_exercises: '🧩 Упражнения',
     les_tab_final: '⭐ Итоговая проверка',
@@ -900,6 +914,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_ru2ar_word: 'Выберите арабское слово для значения «{meaning}»:',
     fc_build_phrase: 'Соберите арабскую фразу по переводу: «{meaning}»',
     fc_listen_phrase: 'Послушайте фразу из урока и выберите её перевод:',
+    fc_dir_ar2tr: 'Арабский → Русский',
+    fc_dir_tr2ar: 'Русский → Арабский',
+    fc_tap_flip: 'Нажмите на карточку, чтобы перевернуть',
+    fc_show_answer: 'Показать ответ',
+    fc_repeat_again: '↻ Ещё повторить',
+    fc_know: '✓ Знаю',
+    fc_shuffle: '🔀 Перемешать',
+    fc_known_stat: 'Изучено: {k} из {t}',
+    fc_done_title: 'Все карточки пройдены!',
+    fc_done_sub: 'Вы повторили все {t} слов урока. Попробуйте в обратном направлении!',
+    fc_switch_dir: 'Поменять: {dir}',
+    fc_restart: 'Пройти ещё раз',
     gate_open_after: 'Откроется после завершения «{name}» (≥ 80%).',
     gate_pass_lesson: 'Сдайте итоговую проверку урока «{name}» на {pct}%+',
     gate_ch_lessons: 'Уроки',
@@ -1218,6 +1244,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_tab_dialog_text: '📖 Dialog va matn',
     les_tab_alphabet: '✍️ Harflar va yozuv',
     les_tab_vocab: '🔤 Lugʻat',
+    les_tab_cards: '🃏 Kartochkalar',
     les_tab_grammar: '📐 Grammatika',
     les_tab_exercises: '🧩 Mashqlar',
     les_tab_final: '⭐ Yakuniy tekshiruv',
@@ -1411,6 +1438,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_ru2ar_word: '«{meaning}» maʼnosi uchun arabcha soʻzni tanlang:',
     fc_build_phrase: 'Tarjima boʻyicha arabcha iborani tuzing: «{meaning}»',
     fc_listen_phrase: 'Darsdagi iborani tinglang va uning tarjimasini tanlang:',
+    fc_dir_ar2tr: 'Arabcha → Oʻzbekcha',
+    fc_dir_tr2ar: 'Oʻzbekcha → Arabcha',
+    fc_tap_flip: 'Agʻdarish uchun kartochkani bosing',
+    fc_show_answer: 'Javobni koʻrsatish',
+    fc_repeat_again: '↻ Yana takrorlash',
+    fc_know: '✓ Bilaman',
+    fc_shuffle: '🔀 Aralashtirish',
+    fc_known_stat: 'Oʻrganildi: {k} / {t}',
+    fc_done_title: 'Barcha kartochkalar tugadi!',
+    fc_done_sub: 'Darsning barcha {t} soʻzini takrorladingiz. Teskari yoʻnalishda sinab koʻring!',
+    fc_switch_dir: 'Almashtirish: {dir}',
+    fc_restart: 'Qayta oʻtish',
     gate_open_after: '«{name}» yakunlangandan keyin ochiladi (≥ 80%).',
     gate_pass_lesson: '«{name}» darsining yakuniy tekshiruvini {pct}%+ ga topshiring',
     gate_ch_lessons: 'Darslar',
@@ -1729,6 +1768,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_tab_dialog_text: '📖 Диалог ва матн',
     les_tab_alphabet: '✍️ Ҳарфлар ва ёзув',
     les_tab_vocab: '🔤 Луғат',
+    les_tab_cards: '🃏 Карточкалар',
     les_tab_grammar: '📐 Грамматика',
     les_tab_exercises: '🧩 Машқлар',
     les_tab_final: '⭐ Якуний текширув',
@@ -1922,6 +1962,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_ru2ar_word: '«{meaning}» маъноси учун арабча сўзни танланг:',
     fc_build_phrase: 'Таржима бўйича арабча иборани тузинг: «{meaning}»',
     fc_listen_phrase: 'Дарсдаги иборани тингланг ва унинг таржимасини танланг:',
+    fc_dir_ar2tr: 'Арабча → Ўзбекча',
+    fc_dir_tr2ar: 'Ўзбекча → Арабча',
+    fc_tap_flip: 'Ағдариш учун карточкани босинг',
+    fc_show_answer: 'Жавобни кўрсатиш',
+    fc_repeat_again: '↻ Яна такрорлаш',
+    fc_know: '✓ Биламан',
+    fc_shuffle: '🔀 Аралаштириш',
+    fc_known_stat: 'Ўрганилди: {k} / {t}',
+    fc_done_title: 'Барча карточкалар тугади!',
+    fc_done_sub: 'Дарснинг барча {t} сўзини такрорладингиз. Тескари йўналишда синаб кўринг!',
+    fc_switch_dir: 'Алмаштириш: {dir}',
+    fc_restart: 'Қайта ўтиш',
     gate_open_after: '«{name}» якунлангандан кейин очилади (≥ 80%).',
     gate_pass_lesson: '«{name}» дарсининг якуний текширувини {pct}%+ га топширинг',
     gate_ch_lessons: 'Дарслар',
@@ -2240,6 +2292,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_tab_dialog_text: '📖 Диалог һәм текст',
     les_tab_alphabet: '✍️ Хәрефләр һәм язу',
     les_tab_vocab: '🔤 Сүзлек',
+    les_tab_cards: '🃏 Карточкалар',
     les_tab_grammar: '📐 Грамматика',
     les_tab_exercises: '🧩 Күнегүләр',
     les_tab_final: '⭐ Йомгаклау тикшерүе',
@@ -2433,6 +2486,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_ru2ar_word: '«{meaning}» мәгънәсе өчен гарәп сүзен сайлагыз:',
     fc_build_phrase: 'Тәрҗемә буенча гарәпчә гыйбарәне төзегез: «{meaning}»',
     fc_listen_phrase: 'Дәрестәге гыйбарәне тыңлагыз һәм аның тәрҗемәсен сайлагыз:',
+    fc_dir_ar2tr: 'Гарәпчә → Татарча',
+    fc_dir_tr2ar: 'Татарча → Гарәпчә',
+    fc_tap_flip: 'Әйләндерү өчен карточкага басыгыз',
+    fc_show_answer: 'Җавапны күрсәтү',
+    fc_repeat_again: '↻ Тагын кабатлау',
+    fc_know: '✓ Беләм',
+    fc_shuffle: '🔀 Бутау',
+    fc_known_stat: 'Өйрәнелде: {k} / {t}',
+    fc_done_title: 'Барлык карточкалар үтелде!',
+    fc_done_sub: 'Дәреснең барлык {t} сүзен кабатладыгыз. Кире юнәлештә сынап карагыз!',
+    fc_switch_dir: 'Алыштыру: {dir}',
+    fc_restart: 'Кабат үтү',
     gate_open_after: '«{name}» тәмамланганнан соң ачыла (≥ 80%).',
     gate_pass_lesson: '«{name}» дәресенең йомгаклау тикшерүен {pct}%+ ка тапшырыгыз',
     gate_ch_lessons: 'Дәресләр',
@@ -2751,6 +2816,7 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     les_tab_dialog_text: '📖 Муколама ва матн',
     les_tab_alphabet: '✍️ Ҳарфҳо ва хат',
     les_tab_vocab: '🔤 Луғат',
+    les_tab_cards: '🃏 Кортҳо',
     les_tab_grammar: '📐 Грамматика',
     les_tab_exercises: '🧩 Машқҳо',
     les_tab_final: '⭐ Санҷиши ниҳоӣ',
@@ -2944,6 +3010,18 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     fc_ru2ar_word: 'Барои маънои «{meaning}» калимаи арабиро интихоб кунед:',
     fc_build_phrase: 'Аз рӯи тарҷума ибораи арабиро созед: «{meaning}»',
     fc_listen_phrase: 'Ибораи дарсро гӯш кунед ва тарҷумаи онро интихоб намоед:',
+    fc_dir_ar2tr: 'Арабӣ → Тоҷикӣ',
+    fc_dir_tr2ar: 'Тоҷикӣ → Арабӣ',
+    fc_tap_flip: 'Барои гардондан ба корт пахш кунед',
+    fc_show_answer: 'Намоиши посух',
+    fc_repeat_again: '↻ Боз такрор кардан',
+    fc_know: '✓ Медонам',
+    fc_shuffle: '🔀 Омехта кардан',
+    fc_known_stat: 'Омӯхта шуд: {k} аз {t}',
+    fc_done_title: 'Ҳамаи кортҳо гузашта шуданд!',
+    fc_done_sub: 'Шумо ҳамаи {t} калимаи дарсро такрор кардед. Дар самти баръакс санҷед!',
+    fc_switch_dir: 'Иваз кардан: {dir}',
+    fc_restart: 'Боз гузаштан',
     gate_open_after: 'Пас аз анҷоми «{name}» кушода мешавад (≥ 80%).',
     gate_pass_lesson: 'Санҷиши ниҳоии дарси «{name}»-ро ба {pct}%+ супоред',
     gate_ch_lessons: 'Дарсҳо',

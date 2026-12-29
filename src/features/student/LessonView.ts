@@ -9,9 +9,10 @@ import { buildFinalCheckExercises } from '../../engine/finalCheckGenerator';
 import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
 import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSection';
 import { settingsManager } from '../settings/SettingsManager';
+import { FlashcardsDeck, type FlashcardDirection } from '../srs/FlashcardsDeck';
 import { getLocalFavorites, toggleFavoriteWord } from '../srs/srsApi';
 
-export type LessonTab = 'main' | 'vocabulary' | 'grammar' | 'exercises' | 'final_check';
+export type LessonTab = 'main' | 'vocabulary' | 'cards' | 'grammar' | 'exercises' | 'final_check';
 
 export interface LessonViewOptions {
   bundle: LessonBundle;
@@ -30,6 +31,7 @@ export class LessonView {
   private showTranslation = true;
   private readingTrMode: 'paragraph' | 'sentences' = 'paragraph';
   private rootFilter: string | null = null;
+  private cardDirection: FlashcardDirection = 'ar2tr';
   private playingSectionId: number | null = null;
   private activeLineId: number | null = null;
 
@@ -61,6 +63,7 @@ export class LessonView {
       const tabs: Array<[LessonTab, string]> = [
         ['main', mainTabLabel],
         ['vocabulary', `${t('les_tab_vocab')} (${bundle.words.length})`],
+        ...(bundle.words.length > 0 ? ([['cards', t('les_tab_cards')]] as Array<[LessonTab, string]>) : []),
         ['grammar', t('les_tab_grammar')],
         ['exercises', `${t('les_tab_exercises')} (${bundle.exercises.length})`],
         ['final_check', t('les_tab_final')]
@@ -170,6 +173,16 @@ export class LessonView {
         }
       } else if (this.tab === 'vocabulary') {
         this.renderVocabulary(body, bundle, opts.studentId, opts);
+      } else if (this.tab === 'cards') {
+        new FlashcardsDeck().mount(body, {
+          words: bundle.words,
+          harakatMode: this.harakat,
+          studentId: opts.studentId,
+          initialDirection: this.cardDirection,
+          onDirectionChange: (dir) => {
+            this.cardDirection = dir;
+          }
+        });
       } else if (this.tab === 'grammar') {
         this.renderGrammar(body, bundle);
       } else if (this.tab === 'exercises') {

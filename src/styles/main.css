@@ -7210,3 +7210,208 @@ html[data-theme='dark'] .chat-offline-toast {
 .chat-offline-toast-copy span {
   opacity: 0.82;
 }
+
+/* ============================================================
+   Флеш-карточки урока (FlashcardsDeck)
+   ============================================================ */
+.fc-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.fc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.fc-dir-seg {
+  flex: 1 1 auto;
+  display: flex;
+}
+
+.fc-dir-seg .seg-btn {
+  flex: 1 1 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.fc-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc-card {
+  perspective: 1100px;
+  -webkit-perspective: 1100px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fc-card-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fc-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.fc-face {
+  grid-area: 1 / 1;
+  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  padding: 18px 20px;
+}
+
+.fc-face-front {
+  pointer-events: auto;
+}
+
+.fc-card-inner.is-flipped .fc-face-front {
+  pointer-events: none;
+}
+
+.fc-face-back {
+  transform: rotateY(180deg);
+  pointer-events: none;
+  border-color: var(--brand);
+}
+
+.fc-card-inner.is-flipped .fc-face-back {
+  pointer-events: auto;
+}
+
+.fc-face-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc-face-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px 4px;
+}
+
+.fc-ar-main {
+  font-size: calc(40px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.fc-ar-sub {
+  font-size: calc(28px * var(--lesson-scale) * var(--ar-font-boost));
+  line-height: var(--ar-line-height);
+  color: var(--brand);
+}
+
+.fc-tr-main {
+  font-family: var(--font-lesson);
+  font-size: calc(24px * var(--lesson-scale));
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.fc-tr-answer {
+  font-family: var(--font-lesson);
+  font-size: calc(22px * var(--lesson-scale));
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.fc-tr-sub {
+  font-family: var(--font-lesson);
+  font-size: calc(16px * var(--lesson-scale));
+}
+
+.fc-say-btn {
+  margin-top: 2px;
+}
+
+.fc-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.fc-meta-row .ar {
+  font-size: 18px;
+}
+
+.fc-example-box {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fc-tap-hint {
+  text-align: center;
+  opacity: 0.78;
+}
+
+.fc-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fc-nav-arrow {
+  min-width: 52px;
+  padding-inline: 14px;
+  font-size: 18px;
+}
+
+.fc-btn-flip {
+  flex: 1;
+}
+
+.fc-rate-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fc-btn-repeat {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.fc-btn-know {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.fc-done-card {
+  text-align: center;
+  padding: 28px 22px;
+}
