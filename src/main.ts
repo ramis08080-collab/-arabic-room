@@ -1157,6 +1157,7 @@ function render(): void {
       skillExercises: state.skillExercises,
       studentId: state.userId,
       profile: state.profile,
+      overview: state.overview,
       harakatMode: state.profile?.harakat_mode || 'full',
       unlockedWordIds: enforceLocks ? state.progression!.unlockedWordIds : null,
       unlockedLessonsCount: enforceLocks ? state.progression!.unlockedLessonIds.size : undefined,

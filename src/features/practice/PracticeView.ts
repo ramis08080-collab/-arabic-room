@@ -1,3 +1,4 @@
+import type { CurriculumOverview } from '../../core/api';
 import { uiText, type UiKey } from '../../core/i18n';
 import type { Exercise, HarakatMode, Profile, SkillType } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
@@ -23,6 +24,7 @@ export interface PracticeViewOptions {
   skillExercises: Exercise[];
   studentId: string | null;
   profile: Profile | null;
+  overview: CurriculumOverview | null;
   harakatMode: HarakatMode;
   unlockedWordIds?: Set<number> | null;
   unlockedLessonsCount?: number;
@@ -139,6 +141,7 @@ export function mountPracticeView(slot: HTMLElement, opts: PracticeViewOptions):
     practiceFlashcardsView.mount(subSlot, {
       studentId: opts.studentId,
       profile: opts.profile,
+      overview: opts.overview,
       harakatMode: opts.harakatMode,
       unlockedWordIds: opts.unlockedWordIds ?? null
     });

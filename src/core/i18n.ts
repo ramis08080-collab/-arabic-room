@@ -216,6 +216,10 @@ export type UiKey =
   | 'prac_sub_cards'
   | 'prac_cards_pack'
   | 'prac_cards_new_pack'
+  | 'prac_cards_open_lessons'
+  | 'prac_cards_levels_label'
+  | 'prac_cards_level_short'
+  | 'prac_cards_levels_all'
   | 'prac_back_all'
   | 'prac_start_ex'
   | 'skill_listening'
@@ -746,6 +750,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub_cards: '🃏 Карточки слов',
     prac_cards_pack: 'В колоде:',
     prac_cards_new_pack: '↻ Новая порция',
+    prac_cards_open_lessons: 'Открытые уроки',
+    prac_cards_levels_label: 'Уровни:',
+    prac_cards_level_short: 'Ур. {n}',
+    prac_cards_levels_all: 'Все',
     prac_back_all: '← Все направления практики',
     prac_start_ex: 'Начать упражнения →',
     skill_listening: 'Аудирование',
@@ -1273,6 +1281,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub_cards: '🃏 Soʻz kartochkalari',
     prac_cards_pack: 'Toʻplamda:',
     prac_cards_new_pack: '↻ Yangi toʻplam',
+    prac_cards_open_lessons: 'Ochiq darslar',
+    prac_cards_levels_label: 'Darajalar:',
+    prac_cards_level_short: 'Dar. {n}',
+    prac_cards_levels_all: 'Barchasi',
     prac_back_all: '← Barcha mashq yoʻnalishlari',
     prac_start_ex: 'Mashqlarni boshlash →',
     skill_listening: 'Tinglab tushunish',
@@ -1800,6 +1812,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub_cards: '🃏 Сўз карточкалари',
     prac_cards_pack: 'Тўпламда:',
     prac_cards_new_pack: '↻ Янги тўплам',
+    prac_cards_open_lessons: 'Очиқ дарслар',
+    prac_cards_levels_label: 'Даражалар:',
+    prac_cards_level_short: 'Дар. {n}',
+    prac_cards_levels_all: 'Барчаси',
     prac_back_all: '← Барча машқ йўналишлари',
     prac_start_ex: 'Машқларни бошлаш →',
     skill_listening: 'Тинглаб тушуниш',
@@ -2327,6 +2343,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub_cards: '🃏 Сүз карточкалары',
     prac_cards_pack: 'Колодада:',
     prac_cards_new_pack: '↻ Яңа өлеш',
+    prac_cards_open_lessons: 'Ачык дәресләр',
+    prac_cards_levels_label: 'Дәрәҗәләр:',
+    prac_cards_level_short: 'Дәр. {n}',
+    prac_cards_levels_all: 'Барысы',
     prac_back_all: '← Барлык күнекмә юнәлешләре',
     prac_start_ex: 'Күнегүләрне башлау →',
     skill_listening: 'Тыңлап аңлау',
@@ -2854,6 +2874,10 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub_cards: '🃏 Кортҳои калима',
     prac_cards_pack: 'Дар даста:',
     prac_cards_new_pack: '↻ Дастаи нав',
+    prac_cards_open_lessons: 'Дарсҳои кушода',
+    prac_cards_levels_label: 'Сатҳҳо:',
+    prac_cards_level_short: 'Сатҳ {n}',
+    prac_cards_levels_all: 'Ҳама',
     prac_back_all: '← Ҳамаи самтҳои машқ',
     prac_start_ex: 'Оғози машқҳо →',
     skill_listening: 'Шунидан',
