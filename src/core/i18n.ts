@@ -213,6 +213,9 @@ export type UiKey =
   | 'prac_sub'
   | 'prac_sub_words'
   | 'prac_sub_skills'
+  | 'prac_sub_cards'
+  | 'prac_cards_pack'
+  | 'prac_cards_new_pack'
   | 'prac_back_all'
   | 'prac_start_ex'
   | 'skill_listening'
@@ -740,6 +743,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub: 'Ежедневная норма слов, интервальное повторение и тренировки 5 навыков строго по открытым вами урокам.',
     prac_sub_words: 'Норма дня и повторение слов',
     prac_sub_skills: '5 навыков и упражнения',
+    prac_sub_cards: '🃏 Карточки слов',
+    prac_cards_pack: 'В колоде:',
+    prac_cards_new_pack: '↻ Новая порция',
     prac_back_all: '← Все направления практики',
     prac_start_ex: 'Начать упражнения →',
     skill_listening: 'Аудирование',
@@ -1264,6 +1270,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub: 'Kunlik soʻz meʼyori, intervalli takrorlash va ochiq darslar boʻyicha 5 koʻnikma mashqlari.',
     prac_sub_words: 'Kunlik meʼyor va soʻzlar',
     prac_sub_skills: '5 koʻnikma va mashqlar',
+    prac_sub_cards: '🃏 Soʻz kartochkalari',
+    prac_cards_pack: 'Toʻplamda:',
+    prac_cards_new_pack: '↻ Yangi toʻplam',
     prac_back_all: '← Barcha mashq yoʻnalishlari',
     prac_start_ex: 'Mashqlarni boshlash →',
     skill_listening: 'Tinglab tushunish',
@@ -1788,6 +1797,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub: 'Кунлик сўз меъёри, интервалли такрорлаш ва очиқ дарслар бўйича 5 кўникма машқлари.',
     prac_sub_words: 'Кунлик меъёр ва сўзлар',
     prac_sub_skills: '5 кўникма ва машқлар',
+    prac_sub_cards: '🃏 Сўз карточкалари',
+    prac_cards_pack: 'Тўпламда:',
+    prac_cards_new_pack: '↻ Янги тўплам',
     prac_back_all: '← Барча машқ йўналишлари',
     prac_start_ex: 'Машқларни бошлаш →',
     skill_listening: 'Тинглаб тушуниш',
@@ -2312,6 +2324,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub: 'Көнлек сүз нормасы, интерваллы кабатлау һәм ачык дәресләр буенча 5 күнекмә.',
     prac_sub_words: 'Көнлек норма һәм сүзләр',
     prac_sub_skills: '5 күнекмә һәм биремнәр',
+    prac_sub_cards: '🃏 Сүз карточкалары',
+    prac_cards_pack: 'Колодада:',
+    prac_cards_new_pack: '↻ Яңа өлеш',
     prac_back_all: '← Барлык күнекмә юнәлешләре',
     prac_start_ex: 'Күнегүләрне башлау →',
     skill_listening: 'Тыңлап аңлау',
@@ -2836,6 +2851,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     prac_sub: 'Меъёри рӯзонаи калимаҳо, такрори фосилавӣ ва машқи 5 малака аз рӯи дарсҳои кушодаи шумо.',
     prac_sub_words: 'Меъёри рӯз ва калимаҳо',
     prac_sub_skills: '5 малака ва машқҳо',
+    prac_sub_cards: '🃏 Кортҳои калима',
+    prac_cards_pack: 'Дар даста:',
+    prac_cards_new_pack: '↻ Дастаи нав',
     prac_back_all: '← Ҳамаи самтҳои машқ',
     prac_start_ex: 'Оғози машқҳо →',
     skill_listening: 'Шунидан',

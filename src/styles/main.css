@@ -649,6 +649,10 @@ button:disabled {
     width: 100%;
   }
 
+  .practice-subnav > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .practice-subbtn {
     padding: 9px 8px;
     font-size: 13px;
@@ -7414,4 +7418,20 @@ html[data-theme='dark'] .chat-offline-toast {
 .fc-done-card {
   text-align: center;
   padding: 28px 22px;
+}
+
+.fc-practice-filters {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fc-practice-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
 }

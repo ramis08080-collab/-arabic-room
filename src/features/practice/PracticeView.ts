@@ -11,8 +11,11 @@ import {
 } from '../../ui/navIcons';
 import { settingsManager } from '../settings/SettingsManager';
 import { WordsSrsView } from '../srs/WordsSrsView';
+import { PracticeFlashcardsView } from './PracticeFlashcardsView';
 
-export type PracticeSubTab = 'words' | 'skills';
+export type PracticeSubTab = 'words' | 'skills' | 'cards';
+
+const practiceFlashcardsView = new PracticeFlashcardsView();
 
 export interface PracticeViewOptions {
   subTab: PracticeSubTab;
@@ -96,6 +99,15 @@ export function mountPracticeView(slot: HTMLElement, opts: PracticeViewOptions):
       >
         ${esc(t('prac_sub_skills'))}
       </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${opts.subTab === 'cards'}"
+        class="practice-subbtn ${opts.subTab === 'cards' ? 'active' : ''}"
+        data-practice-sub="cards"
+      >
+        ${esc(t('prac_sub_cards'))}
+      </button>
     </div>
 
     <div id="practice-sub-slot"></div>
@@ -119,6 +131,16 @@ export function mountPracticeView(slot: HTMLElement, opts: PracticeViewOptions):
       unlockedWordIds: opts.unlockedWordIds ?? null,
       onRequireSignIn: opts.onRequireSignIn,
       onProfileUpdated: opts.onProfileUpdated
+    });
+    return;
+  }
+
+  if (opts.subTab === 'cards') {
+    practiceFlashcardsView.mount(subSlot, {
+      studentId: opts.studentId,
+      profile: opts.profile,
+      harakatMode: opts.harakatMode,
+      unlockedWordIds: opts.unlockedWordIds ?? null
     });
     return;
   }

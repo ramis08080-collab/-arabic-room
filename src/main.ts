@@ -147,6 +147,8 @@ function resolveRouteFromHash(rawHash: string): { tab: MainTab; practiceSub?: Pr
       return { tab: 'practice', practiceSub: 'words' };
     case 'skills':
       return { tab: 'practice', practiceSub: 'skills' };
+    case 'cards':
+      return { tab: 'practice', practiceSub: 'cards' };
     case 'exams':
     case 'exam':
       return { tab: 'exams' };
