@@ -341,7 +341,7 @@ Deno.serve(async (req) => {
           .order("sort"),
         admin
           .from("exercises")
-          .select("id, type, prompt_ar, payload, audio_url")
+          .select("id, type, prompt_ru, prompt_ar, payload, audio_url")
           .eq("lesson_id", lessonId)
           .order("sort"),
       ]);
@@ -377,6 +377,22 @@ Deno.serve(async (req) => {
 
       const maleVoice = voiceOverride ? resolveVoice(voiceOverride, "m") : DEFAULT_VOICES.m;
 
+      const normAr = (s: string) =>
+        s.replace(/[\u064B-\u065F\u0670\u0640.,!?:;«»"()[\]…–—\-؟،؛\s]+/g, "");
+      const femaleLineVoiceByNorm = new Map<string, string>();
+      for (const l of (linesRes.data ?? []) as any[]) {
+        if (l.voice === "f" && l.ar_vocalized) {
+          const k = normAr(String(l.ar_vocalized));
+          if (k.length >= 8) {
+            femaleLineVoiceByNorm.set(k, l.characters?.tts_voice || DEFAULT_VOICES.f);
+          }
+        }
+      }
+      const femaleCueRe =
+        /(?:تَفَضَّلي|تَفَضَّلِي|(?:اِسْمِي|اسْمِي)\s+(?:آمِنَة|مَرْيَم|فَاطِمَة|فاطِمَة|خَدِيجَة|سَلْمَى|زَيْنَب)|(?:أَنَا|أَنا)\s+(?:طَالِبَة|طالِبَة|مُعَلِّمَة|طَبِيبَة|مُهَنْدِسَة|مُتَعَلِّمَة))/;
+      const femalePromptRe =
+        /(?:реплик\S*\s+(?:из\s+женского\s+диалога|Амин|Марьям|Умм\s+Марьям|Зайнаб|Сальм|Хадидж|устаз[ые]|доктора\s+Хадидж)|(?:слова|совет|ответ|объяснение|высказывание|наблюдение|рекомендацию|фразу)\s+(?:Амин|Марьям|Умм\s+Марьям|устаз[ые]|доктора\s+Хадидж|учениц))/i;
+
       jobs = [
         ...wordRows.map((w) => ({
           kind: "w" as const,
@@ -403,14 +419,18 @@ Deno.serve(async (req) => {
             pitch: ch?.tts_pitch || (l.speaker_slot === "b" ? "-5%" : "0%"),
           };
         }),
-        ...exRows.map((ex) => {
+        ...exRows.map((ex: any) => {
           const text = String(ex.payload?.tts_text || ex.prompt_ar).trim();
-          const isFemale = text.includes("تَفَضَّلي") || text.includes("تَفَضَّلِي");
+          const matchedFemaleVoice = femaleLineVoiceByNorm.get(normAr(text));
+          const isFemale =
+            Boolean(matchedFemaleVoice) ||
+            femaleCueRe.test(text) ||
+            femalePromptRe.test(String(ex.prompt_ru || ""));
           return {
             kind: "ex" as const,
             id: ex.id,
             text,
-            voiceName: isFemale ? DEFAULT_VOICES.f : maleVoice,
+            voiceName: matchedFemaleVoice || (isFemale ? DEFAULT_VOICES.f : maleVoice),
             pitch: "0%",
           };
         }),

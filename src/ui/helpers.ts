@@ -1,7 +1,45 @@
+import { AR_RUN_RE, fixRtlArrowsInRun, formatArabic, hasArabic, hasLtrLetters } from '../core/arabic';
+import type { HarakatMode } from '../domain/types';
+
 export function esc(v: unknown): string {
   return String(v ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c)
   );
+}
+
+/**
+ * Оборачивает арабские фрагменты (включая корни вида «ص - د - ق», формулы и
+ * пары глаголов) внутри смешанного текста в единый <span class="ar-inline" dir="rtl">,
+ * чтобы они всегда отображались справа налево.
+ */
+export function renderMixedArabic(text: string, harakatMode: HarakatMode = 'full'): string {
+  if (!hasArabic(text)) return esc(text);
+  const formatted = formatArabic(text, harakatMode);
+  let out = '';
+  let last = 0;
+  for (const m of formatted.matchAll(AR_RUN_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out += esc(formatted.slice(last, idx));
+    out += `<span class="ar-inline" dir="rtl">${esc(fixRtlArrowsInRun(m[0]))}</span>`;
+    last = idx + m[0].length;
+  }
+  if (last < formatted.length) out += esc(formatted.slice(last));
+  return out;
+}
+
+/**
+ * Единообразный рендер текста варианта ответа:
+ * - чисто арабский вариант рендерится крупным шрифтом .ar (RTL);
+ * - смешанный текст (русский/узбекский/татарский/таджикский + арабские вставки)
+ *   сохраняет единый обычный шрифт кнопки, оборачивая в .ar-inline только арабские фрагменты.
+ */
+export function renderOptionText(text: string, harakatMode: HarakatMode = 'full', pureArSizePx = 22): string {
+  if (!hasArabic(text)) return esc(text);
+  const formatted = formatArabic(text, harakatMode);
+  if (!hasLtrLetters(formatted)) {
+    return `<span class="ar" dir="rtl" style="font-size:${pureArSizePx}px">${esc(fixRtlArrowsInRun(formatted))}</span>`;
+  }
+  return renderMixedArabic(text, harakatMode);
 }
 
 export function renderMarkdownLite(md: string): string {

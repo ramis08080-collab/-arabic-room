@@ -1,12 +1,12 @@
 import { saveLessonCheckResult } from '../../core/api';
-import { formatArabic } from '../../core/arabic';
+import { fixRtlArrowsInRun, formatArabic, hasArabic, hasLtrLetters } from '../../core/arabic';
 import { audioPlayer } from '../../core/audio';
 import { formatTranscription, uiText } from '../../core/i18n';
 import { LESSON_PASS_PCT } from '../../core/progression';
 import type { Character, DialogLine, HarakatMode, IslamicSource, LessonBundle } from '../../domain/types';
 import { ExerciseRunner } from '../../engine/ExerciseRunner';
 import { buildFinalCheckExercises } from '../../engine/finalCheckGenerator';
-import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite } from '../../ui/helpers';
+import { esc, ICON_PLAY, ICON_STOP, ICON_VOLUME, posLabel, renderMarkdownLite, renderMixedArabic } from '../../ui/helpers';
 import { AlphabetTrainer, type AlphabetConfig } from '../level-zero/AlphabetSection';
 import { settingsManager } from '../settings/SettingsManager';
 import { FlashcardsDeck, type FlashcardDirection } from '../srs/FlashcardsDeck';
@@ -555,7 +555,7 @@ export class LessonView {
               }
             </div>
 
-            ${w.grammar_notes ? `<p class="small muted" style="margin:8px 0 0" dir="ltr">${this.renderMixedArabic(w.grammar_notes)}</p>` : ''}
+            ${w.grammar_notes ? `<p class="small muted" style="margin:8px 0 0" dir="ltr">${renderMixedArabic(w.grammar_notes, this.harakat)}</p>` : ''}
 
             ${
               w.examples.length
@@ -654,13 +654,13 @@ export class LessonView {
                     (row) =>
                       `<tr>${row
                         .map((cell) => {
-                          const hasAr = /[\u0600-\u06FF]/.test(cell);
-                          const hasLtr = /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(cell);
+                          const hasAr = hasArabic(cell);
+                          const hasLtr = hasLtrLetters(cell);
                           if (hasAr && !hasLtr) {
-                            return `<td class="ar" dir="rtl" style="font-size:20px">${esc(formatArabic(cell, this.harakat))}</td>`;
+                            return `<td class="ar" dir="rtl" style="font-size:20px">${esc(fixRtlArrowsInRun(formatArabic(cell, this.harakat)))}</td>`;
                           }
                           if (hasAr) {
-                            return `<td dir="ltr">${this.renderMixedArabic(cell)}</td>`;
+                            return `<td dir="ltr">${renderMixedArabic(cell, this.harakat)}</td>`;
                           }
                           return `<td>${esc(cell)}</td>`;
                         })
@@ -688,7 +688,7 @@ export class LessonView {
                   <div style="font-weight:800;color:var(--brand)">↔</div>
                   ${this.renderCompareSide(cmp.right)}
                 </div>
-                <div class="small muted" style="margin-top:6px" dir="ltr">${this.renderMixedArabic(cmp.note)}</div>
+                <div class="small muted" style="margin-top:6px" dir="ltr">${renderMixedArabic(cmp.note, this.harakat)}</div>
               </div>
             `
               )
@@ -883,28 +883,14 @@ export class LessonView {
     });
   }
 
-  private renderMixedArabic(text: string): string {
-    const arRun = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u0640]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
-    let out = '';
-    let last = 0;
-    for (const m of text.matchAll(arRun)) {
-      const idx = m.index ?? 0;
-      if (idx > last) out += esc(text.slice(last, idx));
-      out += `<span class="ar-inline" dir="rtl">${esc(formatArabic(m[0], this.harakat))}</span>`;
-      last = idx + m[0].length;
-    }
-    if (last < text.length) out += esc(text.slice(last));
-    return out;
-  }
-
   private renderCompareSide(text: string): string {
-    const hasAr = /[\u0600-\u06FF]/.test(text);
-    const hasLtr = /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(text);
+    const hasAr = hasArabic(text);
+    const hasLtr = hasLtrLetters(text);
     if (hasAr && !hasLtr) {
-      return `<div class="ar" dir="rtl" style="font-size:20px">${esc(formatArabic(text, this.harakat))}</div>`;
+      return `<div class="ar" dir="rtl" style="font-size:20px">${esc(fixRtlArrowsInRun(formatArabic(text, this.harakat)))}</div>`;
     }
     if (hasAr) {
-      return `<div dir="ltr" style="font-size:15px;line-height:1.5">${this.renderMixedArabic(text)}</div>`;
+      return `<div dir="ltr" style="font-size:15px;line-height:1.5">${renderMixedArabic(text, this.harakat)}</div>`;
     }
     return `<div style="font-size:15px">${esc(text)}</div>`;
   }

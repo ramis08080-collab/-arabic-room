@@ -4,16 +4,7 @@ import { prepareAudioCapture } from '../core/nativeBridge';
 import { uiText } from '../core/i18n';
 import type { Exercise, HarakatMode } from '../domain/types';
 import { settingsManager } from '../features/settings/SettingsManager';
-import { esc, ICON_VOLUME } from '../ui/helpers';
-
-function fixRtlArrows(text: string): string {
-  // Unicode → (U+2192) is not bidi-mirrored in RTL, so flip → to ← in pure-Arabic sequences
-  // so "ث → ب → ت" renders visually right-to-left as "ت ← ب ← ث".
-  if (/[\u0600-\u06FF]/.test(text) && !/[A-Za-zА-Яа-яЁё]/.test(text) && text.includes('→')) {
-    return text.replace(/→/g, '←');
-  }
-  return text;
-}
+import { esc, ICON_VOLUME, renderMixedArabic, renderOptionText } from '../ui/helpers';
 
 export interface MistakeRecord {
   prompt: string;
@@ -73,42 +64,6 @@ function shuffleDifferentOrder<T>(items: T[], getKey: (item: T) => string = (x) 
     }
   }
   return [...items.slice(1), items[0]];
-}
-
-function hasArabic(s: string): boolean {
-  return /[\u0600-\u06FF]/.test(s);
-}
-
-function hasLtrLetters(s: string): boolean {
-  return /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(s);
-}
-
-const AR_RUN_RE =
-  /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u0640]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
-
-/**
- * Единообразный рендер текста варианта ответа:
- * - чисто арабский вариант рендерится крупным шрифтом .ar (RTL);
- * - смешанный текст (русский/узбекский/татарский/таджикский + арабские вставки)
- *   ВСЕГДА сохраняет единый обычный шрифт кнопки, оборачивая в .ar-inline только арабские слова,
- *   чтобы вариант с арабской вставкой не выделялся жирным/крупным шрифтом среди остальных.
- */
-function renderOptionText(text: string, harakatMode: HarakatMode, pureArSizePx = 22): string {
-  if (!hasArabic(text)) return esc(text);
-  const formatted = fixRtlArrows(formatArabic(text, harakatMode));
-  if (!hasLtrLetters(formatted)) {
-    return `<span class="ar" dir="rtl" style="font-size:${pureArSizePx}px">${esc(formatted)}</span>`;
-  }
-  let out = '';
-  let last = 0;
-  for (const m of formatted.matchAll(AR_RUN_RE)) {
-    const idx = m.index ?? 0;
-    if (idx > last) out += esc(formatted.slice(last, idx));
-    out += `<span class="ar-inline" dir="rtl">${esc(m[0])}</span>`;
-    last = idx + m[0].length;
-  }
-  if (last < formatted.length) out += esc(formatted.slice(last));
-  return out;
 }
 
 function typeLabel(type: string): string {
@@ -530,12 +485,14 @@ export class ExerciseRunner {
         <b>${esc(this.answered ? t('ex_ok') : t('ex_wrong'))}</b>
         ${
           !this.answered && this.lastExpected
-            ? `<div style="margin-top:4px">${esc(t('ex_right_answer'))}: <b class="${hasArabic(this.lastExpected) ? 'ar' : ''}">${esc(
-                this.lastExpected
+            ? `<div style="margin-top:4px">${esc(t('ex_right_answer'))}: <b>${renderOptionText(
+                this.lastExpected,
+                opts.harakatMode,
+                20
               )}</b></div>`
             : ''
         }
-        ${ex.explanation ? `<div class="small" style="margin-top:6px;opacity:.92">${esc(ex.explanation)}</div>` : ''}
+        ${ex.explanation ? `<div class="small" style="margin-top:6px;opacity:.92">${renderMixedArabic(ex.explanation, opts.harakatMode)}</div>` : ''}
       </div>
       <div class="ex-footer">
         <button type="button" class="btn" id="ex-next" style="width:100%">
@@ -866,9 +823,9 @@ export class ExerciseRunner {
               (m) => `
             <div class="card">
               <div style="font-weight:700;margin-bottom:6px">${esc(m.prompt)}</div>
-              <div class="small muted">${esc(tr('ex_your_answer'))}: <span style="color:var(--danger)">${esc(m.yours)}</span></div>
-              <div class="small">${esc(tr('ex_correct_answer'))}: <b class="${hasArabic(m.expected) ? 'ar' : ''}">${esc(m.expected)}</b></div>
-              ${m.explanation ? `<div class="small muted" style="margin-top:6px">${esc(m.explanation)}</div>` : ''}
+              <div class="small muted">${esc(tr('ex_your_answer'))}: <span style="color:var(--danger)">${renderOptionText(m.yours, opts.harakatMode, 18)}</span></div>
+              <div class="small">${esc(tr('ex_correct_answer'))}: <b>${renderOptionText(m.expected, opts.harakatMode, 18)}</b></div>
+              ${m.explanation ? `<div class="small muted" style="margin-top:6px">${renderMixedArabic(m.explanation, opts.harakatMode)}</div>` : ''}
             </div>
           `
             )

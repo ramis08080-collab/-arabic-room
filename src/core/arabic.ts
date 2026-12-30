@@ -31,6 +31,32 @@ export function normalizeArabicForCheck(text: string): string {
     .trim();
 }
 
+// Непрерывный арабский фрагмент внутри смешанного текста (включая разделители
+// корней «ص - د - ق», «ص-د-ق», слогов «بَدْ-رٌ», формул «بَيْتِ + هِ»,
+// «بِ + نْ = بِنْ», перечислений «ا · ب · ت», «ا / ب / ت», глагольных пар
+// «رَاجَعَ — يُرَاجِعُ», шаблонов «تَـ ... ـِينَ» и стрелок «تَتَفَرَّقُوا → تَفَرَّقُوا»).
+// Благодаря единому прогону <span dir="rtl"> буквы корней и арабские выражения
+// всегда идут справа налево, а не разбиваются на изолированные LTR-блоки.
+export const AR_RUN_RE =
+  /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:(?:\s+|\s*(?:[-–—+=·/→←↔…]|\.{3})\s*)[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+
+export function hasArabic(text: string): boolean {
+  return /[\u0600-\u06FF]/.test(text);
+}
+
+export function hasLtrLetters(text: string): boolean {
+  return /[A-Za-zА-Яа-яЁёҒғӢӣҚқӮӯҲҳҶҷӘәӨөҮүҖҗҢңҺһЎў]/.test(text);
+}
+
+/**
+ * В Unicode стрелка → (U+2192) не зеркалируется автоматически в RTL,
+ * поэтому внутри арабского RTL-фрагмента заменяем → на ←,
+ * чтобы «ث → ب → ت» отображалось справа налево как «ت ← ب ← ث».
+ */
+export function fixRtlArrowsInRun(arabicRun: string): string {
+  return arabicRun.includes('→') ? arabicRun.replace(/→/g, '←') : arabicRun;
+}
+
 export function toArabicDigits(n: number | string): string {
   return String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)] || d);
 }
