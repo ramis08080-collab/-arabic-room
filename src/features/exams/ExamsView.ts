@@ -122,7 +122,7 @@ export class ExamsView {
 
         const hasLevel0Active = levels.some((l) => l.number === 0);
         const displayExamTitle = !hasLevel0Active
-          ? exam.title.replace(/Уровни\s*0[–-]5/gi, 'Уровни 1–5')
+          ? exam.title.replace(/Уровни\s*0[–-][35]/gi, 'Уровни 1–3')
           : exam.title;
 
         container.innerHTML = `
@@ -133,7 +133,7 @@ export class ExamsView {
               ${
                 exam.scope !== 'placement'
                   ? `<span class="badge warn">${esc(t('ex_pass_pct'))}: ${exam.pass_pct}%</span>`
-                  : `<span class="badge ok">${esc(t('ex_placement_badge'))} (${hasLevel0Active ? '0' : '1'}–5)</span>`
+                  : `<span class="badge ok">${esc(t('ex_placement_badge'))} (${hasLevel0Active ? '0' : '1'}–3)</span>`
               }
               <span class="badge ok" id="exam-timer-badge" style="font-size:14px">⏱ ${fmtClock(this.remainingSec)}</span>
             </div>

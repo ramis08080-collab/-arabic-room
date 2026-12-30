@@ -267,18 +267,18 @@ export async function countExamPoolQuestions(
   return Number(data ?? 0);
 }
 
-// Ступенчатый расчёт рекомендованного уровня (0..5 или 1..5, если Уровень 0 отключён)
+// Ступенчатый расчёт рекомендованного уровня (порог 85% на каждую ступень, максимум L3)
 export function evaluatePlacementDiagnostic(
   questions: Exercise[],
   mistakePrompts: Set<string>,
   hasLevel0 = true,
   scorePct?: number
 ): PlacementDiagnostic {
+  const lg = settingsManager.prefs.lang;
   const buckets: Record<string, { label: string; correct: number; total: number }> = {
-    t0: { label: 'Уровень 0 · Письменность и чтение огласовок', correct: 0, total: 0 },
-    t1: { label: 'Уровень 1 · Приветствие, именное предложение и род', correct: 0, total: 0 },
-    t2: { label: 'Уровень 2 · Глагол настоящего времени, предлоги и идафа', correct: 0, total: 0 },
-    t35: { label: 'Уровни 3–5 · Прошедшее время, частицы إِنَّ / كَانَ и чтение текста', correct: 0, total: 0 }
+    t0: { label: uiText(lg, 'ex_diag_t0'), correct: 0, total: 0 },
+    t1: { label: uiText(lg, 'ex_diag_t1'), correct: 0, total: 0 },
+    t2: { label: uiText(lg, 'ex_diag_t2'), correct: 0, total: 0 }
   };
 
   // Защита от таймаута или нулевого результата (неотвеченные вопросы никогда не считаются верными)
@@ -292,9 +292,7 @@ export function evaluatePlacementDiagnostic(
     t1Ok = 0,
     t1Tot = 0,
     t2Ok = 0,
-    t2Tot = 0,
-    t35Ok = 0,
-    t35Tot = 0;
+    t2Tot = 0;
 
   for (const q of questions) {
     const tier = Number(q.payload?.placement_tier ?? 0);
@@ -309,57 +307,39 @@ export function evaluatePlacementDiagnostic(
       if (ok) t1Ok++;
       buckets.t1.total++;
       if (ok) buckets.t1.correct++;
-    } else if (tier === 2) {
+    } else {
       t2Tot++;
       if (ok) t2Ok++;
       buckets.t2.total++;
       if (ok) buckets.t2.correct++;
-    } else {
-      t35Tot++;
-      if (ok) t35Ok++;
-      buckets.t35.total++;
-      if (ok) buckets.t35.correct++;
     }
   }
 
   let rec = hasLevel0 ? 0 : 1;
-  let summary = hasLevel0
-    ? 'Рекомендуем начать с Уровня 0 (Арабская письменность), чтобы уверенно освоить соединение букв, огласовки, шадду и беглое чтение.'
-    : 'Рекомендуем начать с Уровня 1 (Начальный I), чтобы последовательно освоить приветствия, именное предложение, базовые диалоги и словарь.';
+  let summary = hasLevel0 ? uiText(lg, 'ex_diag_sum_l0') : uiText(lg, 'ex_diag_sum_l1');
 
-  const passedTier0 = !hasLevel0 || t0Tot === 0 || t0Ok >= Math.ceil(t0Tot * 0.75);
+  const PASS_RATE = 0.85;
+  const passedTier0 = !hasLevel0 || t0Tot === 0 || t0Ok >= Math.ceil(t0Tot * PASS_RATE);
 
   if (passedTier0) {
     if (hasLevel0 && t0Tot > 0) {
       rec = 1;
-      summary =
-        'Вы уверенно читаете по-арабски и знаете правила письма! Вам не нужно проходить Уровень 0 — рекомендуем начать сразу с Уровня 1 (Начальный I).';
+      summary = uiText(lg, 'ex_diag_sum_l1');
     }
 
-    if (t1Tot > 0 && t1Ok >= Math.ceil(t1Tot * 0.75)) {
+    if (t1Tot > 0 && t1Ok >= Math.ceil(t1Tot * PASS_RATE)) {
       rec = 2;
-      summary =
-        'Вы отлично владеете базой Уровня 1 (именное предложение, род и базовые диалоги). Рекомендуем начать с Уровня 2 (Начальный II).';
+      summary = uiText(lg, 'ex_diag_sum_l2');
 
-      if (t2Tot > 0 && t2Ok >= Math.ceil(t2Tot * 0.66)) {
+      if (t2Tot > 0 && t2Ok >= Math.ceil(t2Tot * PASS_RATE)) {
         rec = 3;
-        summary =
-          'Вы уверенно строите глагольные конструкции, предложные обороты и идафу! Рекомендуемый старт — Уровень 3 (Базовый I).';
-
-        if (t35Tot > 0 && t35Ok >= 3) {
-          rec = t35Ok === t35Tot ? 5 : 4;
-          summary =
-            rec === 5
-              ? 'Высокий результат! Вы знаете управление частиц إِنَّ и كَانَ и свободно понимаете связный классический текст. Рекомендуемый старт — Уровень 5 (Средний I).'
-              : 'Отличное знание базовой грамматики и падежного управления! Рекомендуемый старт — Уровень 4 (Базовый II).';
-        }
+        summary = uiText(lg, 'ex_diag_sum_l3');
       }
     }
   }
 
-  const tierScores = hasLevel0 && t0Tot > 0
-    ? [buckets.t0, buckets.t1, buckets.t2, buckets.t35]
-    : [buckets.t1, buckets.t2, buckets.t35];
+  const tierScores =
+    hasLevel0 && t0Tot > 0 ? [buckets.t0, buckets.t1, buckets.t2] : [buckets.t1, buckets.t2];
 
   return {
     recommendedLevelNumber: rec,
