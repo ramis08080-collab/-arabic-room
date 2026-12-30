@@ -506,6 +506,9 @@ export type UiKey =
   | 'ex_start_err'
   | 'ex_load_err'
   | 'ex_diag_result'
+  | 'ex_diag_timeout_title'
+  | 'ex_diag_timeout_desc'
+  | 'ex_diag_retry_btn'
   | 'ex_diag_rec_start'
   | 'ex_diag_of'
   | 'ex_diag_apply'
@@ -1066,6 +1069,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_start_err: 'Не удалось запустить экзамен',
     ex_load_err: 'Ошибка загрузки экзаменов',
     ex_diag_result: '🎯 Результат вступительной диагностики',
+    ex_diag_timeout_title: '⏱ Время диагностики истекло',
+    ex_diag_timeout_desc: 'Тест не был завершён вовремя, поэтому уровень не был изменён. Пройдите диагностику заново, чтобы точно определить свой уровень.',
+    ex_diag_retry_btn: '↻ Пройти диагностику заново',
     ex_diag_rec_start: 'Рекомендуемый старт',
     ex_diag_of: 'из',
     ex_diag_apply: '✓ Установить «{lv}» как мой текущий уровень',
@@ -1624,6 +1630,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_start_err: 'Imtihonni boshlab boʻlmadi',
     ex_load_err: 'Imtihonlarni yuklashda xatolik',
     ex_diag_result: '🎯 Kirish diagnostikasi natijasi',
+    ex_diag_timeout_title: '⏱ Diagnostika vaqti tugadi',
+    ex_diag_timeout_desc: 'Test oʻz vaqtida yakunlanmadi, shuning uchun daraja oʻzgartirilmadi. Darajangizni aniq aniqlash uchun diagnostikani qaytadan oʻting.',
+    ex_diag_retry_btn: '↻ Diagnostikani qaytadan oʻtish',
     ex_diag_rec_start: 'Tavsiya etilgan boshlanish',
     ex_diag_of: 'dan',
     ex_diag_apply: '✓ «{lv}» ni joriy darajam sifatida belgilash',
@@ -2182,6 +2191,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_start_err: 'Имтиҳонни бошлаб бўлмади',
     ex_load_err: 'Имтиҳонларни юклашда хатолик',
     ex_diag_result: '🎯 Кириш диагностикаси натижаси',
+    ex_diag_timeout_title: '⏱ Диагностика вақти тугади',
+    ex_diag_timeout_desc: 'Тест ўз вақтида якунланмади, шунинг учун даража ўзгартирилмади. Даражангизни аниқ аниқлаш учун диагностикани қайтадан ўтинг.',
+    ex_diag_retry_btn: '↻ Диагностикани қайтадан ўтиш',
     ex_diag_rec_start: 'Тавсия этилган бошланиш',
     ex_diag_of: 'дан',
     ex_diag_apply: '✓ «{lv}» ни жорий даражам сифатида белгилаш',
@@ -2740,6 +2752,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_start_err: 'Имтиханны башлап булмады',
     ex_load_err: 'Имтиханнарны йөкләүдә хата',
     ex_diag_result: '🎯 Кереш диагностикасы нәтиҗәсе',
+    ex_diag_timeout_title: '⏱ Диагностика вакыты чыкты',
+    ex_diag_timeout_desc: 'Тест вакытында тәмамланмады, шуңа күрә дәрәҗә үзгәртелмәде. Дәрәҗәгезне төгәл билгеләү өчен диагностиканы яңадан узыгыз.',
+    ex_diag_retry_btn: '↻ Диагностиканы яңадан узу',
     ex_diag_rec_start: 'Тәкъдим ителгән башлангыч',
     ex_diag_of: 'дән',
     ex_diag_apply: '✓ «{lv}» дәрәҗәсен минем агымдагы дәрәҗәм итеп кую',
@@ -3298,6 +3313,9 @@ const UI_STRINGS: Record<AppLang, Record<UiKey, string>> = {
     ex_start_err: 'Оғози имтиҳон имконнопазир шуд',
     ex_load_err: 'Хатогии боргирии имтиҳонҳо',
     ex_diag_result: '🎯 Натиҷаи санҷиши воридшавӣ',
+    ex_diag_timeout_title: '⏱ Вақти санҷиш ба охир расид',
+    ex_diag_timeout_desc: 'Санҷиш сари вақт ба охир нарасид, бинобар ин сатҳ тағйир дода нашуд. Барои дақиқ муайян кардани сатҳи худ санҷишро дубора гузаред.',
+    ex_diag_retry_btn: '↻ Санҷишро дубора гузаштан',
     ex_diag_rec_start: 'Оғози тавсияшуда',
     ex_diag_of: 'аз',
     ex_diag_apply: '✓ «{lv}»-ро ҳамчун сатҳи ҷории ман гузоштан',

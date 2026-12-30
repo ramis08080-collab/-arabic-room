@@ -271,7 +271,8 @@ export async function countExamPoolQuestions(
 export function evaluatePlacementDiagnostic(
   questions: Exercise[],
   mistakePrompts: Set<string>,
-  hasLevel0 = true
+  hasLevel0 = true,
+  scorePct?: number
 ): PlacementDiagnostic {
   const buckets: Record<string, { label: string; correct: number; total: number }> = {
     t0: { label: 'Уровень 0 · Письменность и чтение огласовок', correct: 0, total: 0 },
@@ -279,6 +280,12 @@ export function evaluatePlacementDiagnostic(
     t2: { label: 'Уровень 2 · Глагол настоящего времени, предлоги и идафа', correct: 0, total: 0 },
     t35: { label: 'Уровни 3–5 · Прошедшее время, частицы إِنَّ / كَانَ и чтение текста', correct: 0, total: 0 }
   };
+
+  // Защита от таймаута или нулевого результата (неотвеченные вопросы никогда не считаются верными)
+  const forceAllWrong =
+    mistakePrompts.has('Время экзамена истекло') ||
+    (typeof scorePct === 'number' && scorePct <= 0) ||
+    (mistakePrompts.size === 0 && typeof scorePct === 'number' && scorePct < 100);
 
   let t0Ok = 0,
     t0Tot = 0,
@@ -291,7 +298,7 @@ export function evaluatePlacementDiagnostic(
 
   for (const q of questions) {
     const tier = Number(q.payload?.placement_tier ?? 0);
-    const ok = !mistakePrompts.has(q.prompt_ru);
+    const ok = !forceAllWrong && !mistakePrompts.has(q.prompt_ru);
     if (tier === 0) {
       t0Tot++;
       if (ok) t0Ok++;

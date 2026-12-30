@@ -157,7 +157,11 @@ export class ExamsView {
         });
 
         let finished = false;
-        const handleFinished = async (scorePct: number, mistakes: MistakeRecord[]): Promise<void> => {
+        const handleFinished = async (
+          scorePct: number,
+          mistakes: MistakeRecord[],
+          timedOut = false
+        ): Promise<void> => {
           if (finished) return;
           finished = true;
           this.stopTimer();
@@ -166,6 +170,28 @@ export class ExamsView {
           if (!resultSlot) return;
 
           if (exam.scope === 'placement') {
+            if (timedOut) {
+              audioPlayer.stop();
+              resultSlot.innerHTML = `
+                <div class="card" style="border-color:var(--danger)">
+                  <span class="badge danger-badge">${esc(t('ex_diag_timeout_title'))}</span>
+                  <h2 style="margin:10px 0 6px">${esc(t('ex_diag_timeout_title'))}</h2>
+                  <p class="muted" style="margin:0 0 16px">${esc(t('ex_diag_timeout_desc'))}</p>
+                  <div class="row" style="gap:10px;flex-wrap:wrap">
+                    <button type="button" class="btn gold" id="exam-retry-placement">${esc(t('ex_diag_retry_btn'))}</button>
+                    <button type="button" class="btn outline" id="exam-back-hub">${esc(t('ex_back_hub'))}</button>
+                  </div>
+                </div>
+              `;
+              resultSlot.querySelector('#exam-retry-placement')?.addEventListener('click', () => {
+                void startExamSession(exam);
+              });
+              resultSlot.querySelector('#exam-back-hub')?.addEventListener('click', () => {
+                this.activeExam = null;
+                void reloadAll();
+              });
+              return;
+            }
             try {
               localStorage.setItem('ar_placement_done', '1');
             } catch {
@@ -173,7 +199,7 @@ export class ExamsView {
             }
             const mistakeSet = new Set<string>(mistakes.map((m) => m.prompt));
             const hasLevel0 = levels.some((l) => l.number === 0);
-            const diag = evaluatePlacementDiagnostic(this.activeQuestions, mistakeSet, hasLevel0);
+            const diag = evaluatePlacementDiagnostic(this.activeQuestions, mistakeSet, hasLevel0, scorePct);
             const recLv = levels.find((l) => l.number === diag.recommendedLevelNumber);
 
             if (opts.studentId) {
@@ -313,6 +339,10 @@ export class ExamsView {
             </p>
             <button type="button" class="btn outline sm" id="exam-return-list">${esc(t('ex_return_list'))}</button>
           `;
+          if (timedOut) {
+            audioPlayer.stop();
+            resultSlot.innerHTML = '';
+          }
           resultSlot.prepend(banner);
           banner.querySelector('#exam-return-list')?.addEventListener('click', () => {
             this.activeExam = null;
@@ -333,14 +363,18 @@ export class ExamsView {
           }
           if (this.remainingSec <= 0) {
             this.stopTimer();
-            handleFinished(0, [
-              {
-                prompt: 'Время экзамена истекло',
-                yours: 'Таймер дошёл до 00:00',
-                expected: 'Завершить ответы до окончания отведённого времени',
-                explanation: null
-              }
-            ]);
+            handleFinished(
+              0,
+              [
+                {
+                  prompt: 'Время экзамена истекло',
+                  yours: 'Таймер дошёл до 00:00',
+                  expected: 'Завершить ответы до окончания отведённого времени',
+                  explanation: null
+                }
+              ],
+              true
+            );
           }
         }, 1000);
 

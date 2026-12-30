@@ -1401,13 +1401,9 @@ function renderStudyModeOnboarding(slot: HTMLElement): void {
       return;
     }
     clearPendingInviteCode();
-    const nowIso = new Date().toISOString();
     if (state.userId) {
       await sb.rpc('complete_onboarding', { p_mode: 'group' });
-      if (state.profile) {
-        state.profile.study_mode = 'group';
-        state.profile.onboarding_completed_at = nowIso;
-      }
+      await refreshProgressionAndProfile();
     }
     state.flash = '✓ Вы успешно присоединились к учебной группе преподавателя!';
     navigateToTab('home');
