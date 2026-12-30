@@ -1,5 +1,8 @@
+import { mergeExercisePayload } from '../../core/api';
+import { type AppLang, uiText } from '../../core/i18n';
 import { sb } from '../../core/supabase';
 import type { Exercise } from '../../domain/types';
+import { settingsManager } from '../settings/SettingsManager';
 
 export type GroupSection = 'male' | 'female' | null;
 export type HomeworkType =
@@ -136,6 +139,28 @@ export function sectionLabel(sec: GroupSection): string {
   if (sec === 'male') return 'Мужская группа';
   if (sec === 'female') return 'Женская группа';
   return 'Общая группа';
+}
+
+export function sectionLabelLocalized(lang: AppLang, sec: GroupSection): string {
+  if (sec === 'male') return uiText(lang, 'hw_sec_male');
+  if (sec === 'female') return uiText(lang, 'hw_sec_female');
+  return uiText(lang, 'hw_sec_general');
+}
+
+export function hwTypeLabel(lang: AppLang, type: HomeworkType): string {
+  const keyMap: Record<HomeworkType, Parameters<typeof uiText>[1]> = {
+    written: 'hw_type_written',
+    mix: 'hw_type_mix',
+    grammar: 'hw_type_grammar',
+    translate: 'hw_type_translate',
+    ar2ru: 'hw_type_ar2ru',
+    reading: 'hw_type_reading',
+    listen_pick: 'hw_type_listen_pick',
+    build_sentence: 'hw_type_build_sentence',
+    ru2ar: 'hw_type_ru2ar',
+    cards: 'hw_type_mix'
+  };
+  return uiText(lang, keyMap[type] ?? 'hw_type_mix');
 }
 
 // ============================================================================
@@ -480,7 +505,29 @@ export async function leaveStudyGroup(groupId: string): Promise<void> {
 export async function fetchHomeworkQuestions(assignmentId: string): Promise<Exercise[]> {
   const { data, error } = await sb.rpc('get_homework_questions', { p_assignment_id: assignmentId });
   if (error) throw error;
-  return (data ?? []) as Exercise[];
+  const qs = (data ?? []) as Exercise[];
+  const activeLang = settingsManager.prefs.lang;
+  if (activeLang === 'ru' || !qs.length) return qs;
+
+  const { data: trRows } = await sb
+    .from('translations')
+    .select('entity_id, field, text')
+    .eq('entity_type', 'exercise')
+    .eq('lang', activeLang)
+    .eq('status', 'published')
+    .in('entity_id', qs.map((q) => String(q.id)));
+
+  if (!trRows?.length) return qs;
+  const map = new Map<string, string>();
+  for (const r of trRows as Array<{ entity_id: string; field: string; text: string }>) {
+    if (r.text) map.set(`${r.entity_id}:${r.field}`, r.text);
+  }
+  return qs.map((q) => ({
+    ...q,
+    prompt_ru: map.get(`${q.id}:prompt_ru`) ?? map.get(`${q.id}:text`) ?? q.prompt_ru,
+    explanation: map.get(`${q.id}:explanation`) ?? q.explanation,
+    payload: mergeExercisePayload(q.payload, map.get(`${q.id}:payload_json`))
+  }));
 }
 
 export async function submitHomeworkQuiz(
