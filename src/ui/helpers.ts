@@ -19,9 +19,35 @@ export function renderMixedArabic(text: string, harakatMode: HarakatMode = 'full
   let last = 0;
   for (const m of formatted.matchAll(AR_RUN_RE)) {
     const idx = m.index ?? 0;
+    let end = idx + m[0].length;
+    let run = m[0];
+
+    // Если сразу после арабской фразы стоит знак препинания (!, ?, или точка в начале строки
+    // перед пояснением), включаем его в тот же RTL-блок, чтобы он отображался в конце
+    // арабской фразы (слева), а не прилипал к её началу (справа).
+    const nextChar = formatted[end];
+    const afterNext = formatted[end + 1] ?? '';
+    if (nextChar === '!' || nextChar === '?') {
+      const startsWithArabic = !hasLtrLetters(formatted.slice(0, idx));
+      const isQuoted = afterNext === '»' || afterNext === '"' || afterNext === "'";
+      const isMultiWord = /\s/.test(run);
+      const beforeParen = /^\s*\(/.test(formatted.slice(end + 1));
+      if (startsWithArabic || isQuoted || isMultiWord || beforeParen) {
+        run += nextChar;
+        end += 1;
+      }
+    } else if (nextChar === '.' && afterNext !== '.') {
+      const startsWithArabic = !hasLtrLetters(formatted.slice(0, idx));
+      const hasTrailingExplain = /\s+\S/.test(formatted.slice(end + 1));
+      if (startsWithArabic && hasTrailingExplain) {
+        run += nextChar;
+        end += 1;
+      }
+    }
+
     if (idx > last) out += esc(formatted.slice(last, idx));
-    out += `<span class="ar-inline" dir="rtl">${esc(fixRtlArrowsInRun(m[0]))}</span>`;
-    last = idx + m[0].length;
+    out += `<span class="ar-inline" dir="rtl">${esc(fixRtlArrowsInRun(run))}</span>`;
+    last = end;
   }
   if (last < formatted.length) out += esc(formatted.slice(last));
   return out;
