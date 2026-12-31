@@ -162,6 +162,39 @@ export async function fetchCurriculumOverview(lang = 'ru'): Promise<CurriculumOv
   }
 }
 
+export interface ListeningExerciseRow {
+  id: number;
+  code: string;
+  lesson_id: number;
+  prompt_ru: string;
+  prompt_ar: string | null;
+  audio_url: string;
+  payload: Record<string, unknown>;
+  difficulty: number;
+  status: 'draft' | 'published';
+  sort: number;
+}
+
+export function listeningRowToExercise(row: ListeningExerciseRow): Exercise {
+  return {
+    id: 900000 + Number(row.id || 0),
+    lesson_id: row.lesson_id,
+    section_id: null,
+    grammar_block_id: null,
+    skill: 'listening',
+    type: 'listening_comprehension',
+    prompt_ru: row.prompt_ru,
+    prompt_ar: row.prompt_ar,
+    audio_url: row.audio_url,
+    payload: row.payload,
+    explanation: null,
+    difficulty: row.difficulty ?? 1,
+    is_exam_pool: false,
+    status: row.status,
+    sort: row.sort ?? 99
+  };
+}
+
 // Ленивая загрузка полного пакета одного выбранного урока + IndexedDB кэширование по (content_version, lang)
 export async function fetchLessonBundle(
   lesson: Lesson,
@@ -180,7 +213,7 @@ export async function fetchLessonBundle(
 
   try {
 
-  const [secRes, lineRes, lwRes, gramRes, exRes, linkRes] = await Promise.all([
+  const [secRes, lineRes, lwRes, gramRes, exRes, lcRes, linkRes] = await Promise.all([
     sb.from('lesson_sections').select('*').eq('lesson_id', lesson.id).order('sort'),
     sb.from('dialog_lines').select('*').eq('lesson_id', lesson.id).order('sort'),
     sb
@@ -190,6 +223,7 @@ export async function fetchLessonBundle(
       .order('sort'),
     sb.from('grammar_blocks').select('*').eq('lesson_id', lesson.id).order('sort'),
     sb.from('exercises').select('*').eq('lesson_id', lesson.id).order('sort'),
+    sb.from('listening_exercises').select('*').eq('lesson_id', lesson.id).eq('status', 'published').order('sort'),
     sb
       .from('content_source_links')
       .select('source_id, islamic_sources(*)')
@@ -239,7 +273,10 @@ export async function fetchLessonBundle(
   let sections = (secRes.data ?? []) as LessonSection[];
   let lines = (lineRes.data ?? []) as DialogLine[];
   let grammar = (gramRes.data ?? []) as GrammarBlock[];
-  let exercises = (exRes.data ?? []) as Exercise[];
+  let exercises = [
+    ...((exRes.data ?? []) as Exercise[]),
+    ...((lcRes.data ?? []) as ListeningExerciseRow[]).map(listeningRowToExercise)
+  ];
   let sources = [...sourcesMap.values()];
   let finalWords = words;
 

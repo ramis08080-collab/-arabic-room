@@ -2,8 +2,10 @@ import './styles/main.css';
 import {
   fetchCurriculumOverview,
   fetchLessonBundle,
+  listeningRowToExercise,
   mergeExercisePayload,
-  type CurriculumOverview
+  type CurriculumOverview,
+  type ListeningExerciseRow
 } from './core/api';
 import { audioPlayer } from './core/audio';
 import { APP_LANGUAGES, type AppLang, uiText } from './core/i18n';
@@ -757,18 +759,19 @@ async function startSkillTraining(skill: SkillType): Promise<void> {
     let lcRows: Exercise[] = [];
     if (skill === 'listening') {
       let lcQuery = sb
-        .from('exercises')
+        .from('listening_exercises')
         .select('*')
-        .eq('type', 'listening_comprehension')
         .eq('status', 'published');
       if (allowedLessonIds.length > 0) {
         lcQuery = lcQuery.in('lesson_id', allowedLessonIds);
       }
       const { data: lcData } = await lcQuery;
       const sortByLesson = new Map((state.overview?.lessons ?? []).map((l) => [l.id, l.sort]));
-      lcRows = [...((lcData ?? []) as Exercise[])].sort(
-        (a, b) => (sortByLesson.get(a.lesson_id ?? 0) ?? 999) - (sortByLesson.get(b.lesson_id ?? 0) ?? 999)
-      );
+      lcRows = ((lcData ?? []) as ListeningExerciseRow[])
+        .map(listeningRowToExercise)
+        .sort(
+          (a, b) => (sortByLesson.get(a.lesson_id ?? 0) ?? 999) - (sortByLesson.get(b.lesson_id ?? 0) ?? 999)
+        );
     }
 
     const { data, error } = await query.order('sort').limit(48);
