@@ -227,7 +227,7 @@ export class LiveClassroomView {
     }
 
     const allowAttr = isIosPlatform()
-      ? 'camera; microphone; autoplay; screen-wake-lock'
+      ? 'camera; microphone; autoplay; fullscreen; screen-wake-lock'
       : 'camera; microphone; display-capture; autoplay; fullscreen; screen-wake-lock';
 
     container.innerHTML = `
@@ -302,6 +302,7 @@ export class LiveClassroomView {
       const frame = document.createElement('iframe');
       frame.title = isTeacher ? 'Видеокласс' : 'Прямой эфир';
       frame.allow = allowAttr;
+      frame.allowFullscreen = true;
       frame.src = `${serverUrl}/`;
       iframeHost.appendChild(frame);
       this.liveFrame = frame;
@@ -310,7 +311,17 @@ export class LiveClassroomView {
       });
     }
 
-    // Протокол бесшовной авторизации vk-ready / vk-need-auth / vk-auth (100% совместимо с live.darulmaarif.ru)
+    const stageWrap = container.querySelector<HTMLElement>('#live-stage-wrap');
+    const exitFsBtn = container.querySelector<HTMLButtonElement>('#live-exit-fs');
+
+    const applyFsState = (on: boolean): void => {
+      this.fullscreenMode = on;
+      stageWrap?.classList.toggle('fullscreen', on);
+      document.body.classList.toggle('live-fullscreen-on', on);
+      if (exitFsBtn) exitFsBtn.hidden = !on;
+    };
+
+    // Протокол бесшовной авторизации vk-ready / vk-need-auth / vk-auth и синхронизации полного экрана vk-fullscreen
     this.boundOnMessage = (e: MessageEvent): void => {
       if (
         e.origin !== this.liveOrigin ||
@@ -320,14 +331,16 @@ export class LiveClassroomView {
       ) {
         return;
       }
-      const msgType = (e.data as { type?: string }).type;
-      if (msgType === 'vk-ready') {
+      const msg = e.data as { type?: string; on?: boolean };
+      if (msg.type === 'vk-ready') {
         void this.sendVkAuthToken();
-      } else if (msgType === 'vk-need-auth') {
+      } else if (msg.type === 'vk-need-auth') {
         sb.auth.refreshSession().then(
           () => this.sendVkAuthToken(),
           () => this.sendVkAuthToken()
         );
+      } else if (msg.type === 'vk-fullscreen') {
+        applyFsState(typeof msg.on === 'boolean' ? msg.on : !this.fullscreenMode);
       }
     };
     window.addEventListener('message', this.boundOnMessage);
@@ -358,16 +371,6 @@ export class LiveClassroomView {
         this.liveFrame.src = `${serverUrl}/`;
       }
     });
-
-    const stageWrap = container.querySelector<HTMLElement>('#live-stage-wrap');
-    const exitFsBtn = container.querySelector<HTMLButtonElement>('#live-exit-fs');
-
-    const applyFsState = (on: boolean): void => {
-      this.fullscreenMode = on;
-      stageWrap?.classList.toggle('fullscreen', on);
-      document.body.classList.toggle('live-fullscreen-on', on);
-      if (exitFsBtn) exitFsBtn.hidden = !on;
-    };
 
     container.querySelector('#live-toggle-fs')?.addEventListener('click', () => {
       applyFsState(!this.fullscreenMode);
