@@ -1,0 +1,33 @@
+{
+  "name": "Пульт эфира · Arabic Room",
+  "short_name": "Пульт эфира",
+  "description": "Пульт преподавателя: чаты и поднятые руки во время прямого эфира",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./remote.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1413",
+  "theme_color": "#0c1413",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "180x180",
+      "purpose": "any"
+    }
+  ]
+}
