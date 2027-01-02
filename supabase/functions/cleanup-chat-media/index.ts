@@ -30,9 +30,24 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+    // Require an authenticated Supabase user JWT (reject anonymous/bot calls)
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const {
+      data: { user },
+    } = await userClient.auth.getUser();
+    if (!user) return json({ error: "Unauthorized" }, 401);
+
     // Check throttle in app_settings so automatic client pings run cleanup at most once every 12 hours
     const body = await req.json().catch(() => ({}));
     const force = Boolean(body?.force);
+
+    if (force) {
+      const { data: prof } = await admin.from("profiles").select("role").eq("id", user.id).single();
+      if (prof?.role !== "admin") return json({ error: "Forbidden" }, 403);
+    }
 
     if (!force) {
       const { data: setting } = await admin
