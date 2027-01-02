@@ -1,5 +1,5 @@
 /* Arabic Room — Service Worker (офлайн-оболочка и умное кэширование REST без перехвата Range-запросов аудио на iOS) */
-const V = 'ar-v208';
+const V = 'ar-v209';
 const SHELL = 'shell-' + V, STATIC = 'static-' + V, API = 'api-' + V;
 const PRE = ['./', 'index.html', 'chat.html', 'remote.html', 'fonts/fonts.css', 'manifest.webmanifest', 'manifest-chat.webmanifest', 'manifest-remote.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

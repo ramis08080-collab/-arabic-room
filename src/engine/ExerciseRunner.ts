@@ -1,4 +1,9 @@
-import { formatArabic, normalizeArabicForCheck } from '../core/arabic';
+import {
+  formatArabic,
+  matchesAnyAcceptedArabic,
+  matchesArabicTiles,
+  normalizeArabicForCheck
+} from '../core/arabic';
 import { audioPlayer } from '../core/audio';
 import { prepareAudioCapture } from '../core/nativeBridge';
 import { uiText } from '../core/i18n';
@@ -533,7 +538,7 @@ export class ExerciseRunner {
       const target = ((p.target_tokens as string[]) || []).join(' ');
       yours = this.builtIndices.map((i) => this.tilesPool[i]).join(' ');
       expected = target;
-      isOk = normalizeArabicForCheck(yours) === normalizeArabicForCheck(target);
+      isOk = matchesArabicTiles(yours, target);
     } else if (ex.type === 'matching') {
       const pairs = (p.pairs as Array<{ left: string; right: string }>) || [];
       isOk = pairs.every((pair, li) => {
@@ -546,8 +551,7 @@ export class ExerciseRunner {
       const accepted = (p.accepted as string[]) || [];
       yours = this.textAnswer.trim();
       expected = accepted[0] || '';
-      const normYours = normalizeArabicForCheck(yours);
-      isOk = accepted.some((acc) => normalizeArabicForCheck(acc) === normYours);
+      isOk = matchesAnyAcceptedArabic(yours, accepted);
     } else if (ex.type === 'writing_prompt') {
       const minWords = Number(p.min_words || 2);
       const reqAny = (p.required_any as string[]) || [];
